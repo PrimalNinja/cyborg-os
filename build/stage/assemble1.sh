@@ -34,6 +34,7 @@ fail=0
 (cd "DUMP.CYB" && "$SJ" --nologo --msg=err --sym=DUMP.sym DUMP.ASM) || { echo "DUMP.CYB failed"; fail=1; }
 (cd "REVIVE.CYB" && "$SJ" --nologo --msg=err --sym=REVIVE.sym REVIVE.ASM) || { echo "REVIVE.CYB failed"; fail=1; }
 (cd "SPEED.CYB" && "$SJ" --nologo --msg=err --sym=SPEED.sym SPEED.ASM) || { echo "SPEED.CYB failed"; fail=1; }
+(cd "VER.CYB" && "$SJ" --nologo --msg=err --sym=VER.sym VER.ASM) || { echo "VER.CYB failed"; fail=1; }
 (cd "LANG.CYB" && "$SJ" --nologo --msg=err --sym=LANG.sym LANG.ASM) || { echo "LANG.CYB failed"; fail=1; }
 (cd "AUTOEXEC.CYB" && "$SJ" --nologo --msg=err --sym=AUTOEXEC.sym AUTOEXEC.ASM) || { echo "AUTOEXEC.CYB failed"; fail=1; }
 (cd "SLOTD.CYB" && "$SJ" --nologo --msg=err --sym=SLOTD.sym SLOTD.ASM) || { echo "SLOTD.CYB failed"; fail=1; }

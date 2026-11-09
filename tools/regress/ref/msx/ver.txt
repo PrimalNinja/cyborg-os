@@ -1,0 +1,7 @@
+CyborgOS slot 1 of 4 - Control + 1-4, Control + ESC TOP, HELP               [1]
+
+1> ver
+CyborgOS 20261108.003 (MSX)
+
+[VER.CYB ended]
+1> _

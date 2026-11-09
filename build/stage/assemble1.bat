@@ -125,6 +125,10 @@ pushd "SPEED.CYB"
 "%SJ%" --nologo --msg=err --sym=SPEED.sym SPEED.ASM
 if errorlevel 1 (echo SPEED.CYB failed & set fail=1)
 popd
+pushd "VER.CYB"
+"%SJ%" --nologo --msg=err --sym=VER.sym VER.ASM
+if errorlevel 1 (echo VER.CYB failed & set fail=1)
+popd
 pushd "LANG.CYB"
 "%SJ%" --nologo --msg=err --sym=LANG.sym LANG.ASM
 if errorlevel 1 (echo LANG.CYB failed & set fail=1)

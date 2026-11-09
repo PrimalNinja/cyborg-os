@@ -1,0 +1,4 @@
+VER
+  CyborgOS's version: the build it was built as, YYYYMMDD.NNN - the date
+  and that day's build number (the entry in docs/build-info.txt) - and the
+  machine it runs on (CPC, Next, MSX, vCPC). Every build has a new number.

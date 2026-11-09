@@ -12,7 +12,11 @@ NTC_MEMBANKS	equ 64		; Option Memory: the most 64K banks the Memory class looks 
 NTC_ROMENABLE	equ 0		; Option RomEnable (cpcfw, cpcmin): the start code starts the ROMs
 NTC_ROMLIB	equ 0		; 1 = the library is the keyword ROM (Library: ROM; ntcRomAsm builds it)
 NTC_WINHOLE	equ 0		; 1 = the program is built round an Option Reserve range over the window #4000-#7FFF
+NTC_WINPAGED	equ 0		; 1 = page 0 code may sit under the window (Option Memory Paged, not Reserved): the Memory class never hands out page 1 (main RAM's own #4000-#7FFF) when the code reaches past #4000
 NTC_BUFSIZE	equ 2048		; the library's buffer (ntc_buf: FileSystem, Memory.Copy): Option Buffer
+NTC_ISLN	equ 1		; interrupt classes (Option Class Interrupt): the slots ntc_isl has (8 bytes each)
+NTC_INTS	equ 1		; 0 = the platform never lets interrupts in (;@ints 0: ntc_xn's safe point has no ei)
+NTC_PLATRSV	equ 0		; 1 = the platform's fixed areas (;@reserved) are Reserved in the memory map: the build goes round them (the old top-of-RAM asserts are off)
 NTC_CPMGFX	equ 1		; 1 = CP/M: Graphics draws on an Amstrad CPC's screen (2.2: #C000, Plus: block 1 from common memory)
 
 ntc_start:
@@ -31,36 +35,52 @@ ntc_start:
 
 main_thread:
 			dw kw_bssinit, ntc_bss, ntc_bss_size		; the arrays: do they fit, clear them
+
+			; NEURAL.bas 45: fl = UCase$(Trim$(CybSys.Tail()))
 			dw p_cybsys_tail_c
 			dw kw_strcpy, stmp0, var_cybsys_tail_tail
 			dw kw_strtrim, stmp0, stmp0
 			dw kw_strucase, stmp0, stmp0
 			dw kw_strcpy, var_fl, stmp0
+
+			; NEURAL.bas 46: If fl = "" Then Print "NEURAL file[.NN]: a neural net for its records, served on a port named after the file" : End
 			dw kw_strcmpeq, var_fl, str0
 			dw kw_goto_iffalse_n, if1_1
 			dw kw_printstrvar, str1
 			dw kw_printnl
 			dw kw_stop
 if1_1:
+
+			; NEURAL.bas 47: k = InStr(fl, " ")
 			dw kw_strinstr, lit_1, var_fl, str2, var_k
+
+			; NEURAL.bas 48: If k > 0 Then fl = Left$(fl, k - 1)
 			dw kw_scpgtvl, var_k, 0
 			dw kw_goto_iffalse_n, if2_1
 			dw kw_addl, var_k, -1, tmp1
 			dw kw_strleft, stmp0, var_fl, tmp1
 			dw kw_strcpy, var_fl, stmp0
 if2_1:
+
+			; NEURAL.bas 49: If InStr(fl, ".") = 0 Then fl = fl + ".NN"
 			dw kw_strinstr, lit_1, var_fl, str3, tmp0
 			dw kw_cpeqvl, tmp0, 0
 			dw kw_goto_iffalse_n, if3_1
 			dw kw_strcat, var_fl, str4
 if3_1:
+
+			; NEURAL.bas 50: pt = Left$(Left$(fl, InStr(fl, ".") - 1), 8)
 			dw kw_strinstr, lit_1, var_fl, str3, tmp1
 			dw kw_dec, tmp1
 			dw kw_strleft, stmp0, var_fl, tmp1
 			dw kw_strleft, stmp0, stmp0, lit_8
 			dw kw_strcpy, var_pt, stmp0
+
+			; NEURAL.bas 51: r = CybSys.PortOpen(pt)                       ' (the port first: calls wait while it learns)
 			dw p_cybsys_portopen_c, var_pt
 			dw kw_vtov, var_cybsys_portopen_portopen, var_r
+
+			; NEURAL.bas 52: If r <> 0 Then Print "The port "; pt; " is taken (another NEURAL "; pt; "?)" : End
 			dw kw_cpnevl, var_r, 0
 			dw kw_goto_iffalse_n, if4_1
 			dw kw_printstrvar, str5
@@ -71,36 +91,58 @@ if3_1:
 			dw kw_printnl
 			dw kw_stop
 if4_1:
+
+			; NEURAL.bas 53: n = FileSystem.Load(fl, VarPtr(fb), FBN + 1)  ' the file in at once (the disc's read stream is one for
 			dw fn_filesystem_load, var_fl, vp_arr_fb, lit_8192, var_n
+
+			; NEURAL.bas 54: If n > 0 Then                                 ' every slot: held no longer than that), then learnt
 			dw kw_scpgtvl, var_n, 0
 			dw kw_goto_iffalse_n, if5_1
+
+			; NEURAL.bas 55: h = 0                                       ' (h: where the line starts)
 			dw kw_ztov, var_h
+
+			; NEURAL.bas 56: For k = 0 To n
 			dw kw_ztov, var_k
 			dw kw_vtov, var_n, for6_l
 			dw kw_forupv_n, var_k, for6_l, if5_e
 for6_t:
+
+			; NEURAL.bas 57: ch = 10
 			dw kw_ltov, 10, var_ch
+
+			; NEURAL.bas 58: If k < n Then ch = fb(k)
 			dw kw_scpltvv, var_k, var_n
 			dw kw_goto_iffalse_n, if7_1
 			dw kw_aget8, arr_fb, var_k, var_ch
 if7_1:
+
+			; NEURAL.bas 59: If ch = 26 Then ch = 10 : n = k
 			dw kw_cpeqvl, var_ch, 26
 			dw kw_goto_iffalse_n, if8_1
 			dw kw_ltov, 10, var_ch
 			dw kw_vtov, var_k, var_n
 if8_1:
+
+			; NEURAL.bas 60: If ch = 13 Or ch = 10 Then
 			dw kw_cpeqvl, var_ch, 13
 			dw kw_ftov, tmp0
 			dw kw_cpeqvl, var_ch, 10
 			dw kw_ftov, tmp1
 			dw kw_orvv, tmp0, tmp1, tmp0
 			dw kw_goto_ifzero_n, tmp0, if9_1
+
+			; NEURAL.bas 61: ln = ""                                 ' the line copied into ln (a String: its text, then 0)
 			dw kw_strcpy, var_ln, str0
+
+			; NEURAL.bas 62: For r = 0 To k - h - 1
 			dw kw_ztov, var_r
 			dw kw_subvv, var_k, var_h, tmp0
 			dw kw_addl, tmp0, -1, for10_l
 			dw kw_forupv_n, var_r, for10_l, for10_e
 for10_t:
+
+			; NEURAL.bas 63: If r < 127 Then Poke VarPtr(ln) + r, fb(h + r)
 			dw kw_scpltvl, var_r, 127
 			dw kw_goto_iffalse_n, if11_1
 			dw kw_add, vp_var_ln, var_r, tmp0
@@ -108,16 +150,26 @@ for10_t:
 			dw kw_aget8, arr_fb, tmp1, tmp1
 			dw kw_vtovptr8, tmp1, tmp0
 if11_1:
+
+			; NEURAL.bas 64: Next
 			dw kw_next1v_n, var_r, for10_l, for10_t
 for10_e:
+
+			; NEURAL.bas 65: r = k - h : If r > 127 Then r = 127
 			dw kw_subvv, var_k, var_h, var_r
 			dw kw_scpgtvl, var_r, 127
 			dw kw_goto_iffalse_n, if12_1
 			dw kw_ltov, 127, var_r
 if12_1:
+
+			; NEURAL.bas 66: Poke VarPtr(ln) + r, 0
 			dw kw_add, vp_var_ln, var_r, tmp0
 			dw kw_ltovptr8, 0, tmp0
+
+			; NEURAL.bas 67: ln = Trim$(ln)
 			dw kw_strtrim, var_ln, var_ln
+
+			; NEURAL.bas 68: If ln <> "" And Left$(ln, 1) <> "'" Then r = Learn(ln)
 			dw kw_strcmpne, var_ln, str0
 			dw kw_ftov, tmp0
 			dw kw_strleft, stmp1, var_ln, lit_1
@@ -128,25 +180,43 @@ if12_1:
 			dw p_learn_c, var_ln
 			dw kw_vtov, var_learn_learn, var_r
 if13_1:
+
+			; NEURAL.bas 69: h = k + 1
 			dw kw_addl, var_k, 1, var_h
+
+			; NEURAL.bas 70: End If
 if9_1:
+
+			; NEURAL.bas 71: Next
 			dw kw_next1v_n, var_k, for6_l, for6_t
 for6_e:
+
+			; NEURAL.bas 72: ElseIf n = FileSystem.TooBig Then             ' (too big for that: a line at a time)
 			dw if5_e_go
 if5_1:
 			dw kw_cpeqvl, var_n, -8
 			dw kw_goto_iffalse_n, if5_2
+
+			; NEURAL.bas 73: h = FileSystem.Open(fl, FileSystem.ForRead)
 			dw fn_filesystem_open, var_fl, lit_1, var_h
+
+			; NEURAL.bas 74: If h >= 0 Then
 			dw kw_scpgevl, var_h, 0
 			dw kw_goto_iffalse_n, if14_1
+
+			; NEURAL.bas 75: Do While FileSystem.Eof(h) = 0
 do15_t:
 			dw fn_filesystem_eof, var_h, var_filesystem_eof_eof
 			dw kw_vtov, var_filesystem_eof_eof, tmp0
 			dw kw_cpeqvl, tmp0, 0
 			dw kw_goto_iffalse_n, do15_e
+
+			; NEURAL.bas 76: ln = Trim$(FileSystem.ReadLine(h))
 			dw fn_filesystem_readline, var_h, var_filesystem_readline_readline
 			dw kw_strcpy, stmp0, var_filesystem_readline_readline
 			dw kw_strtrim, var_ln, stmp0
+
+			; NEURAL.bas 77: If ln <> "" And Left$(ln, 1) <> "'" Then r = Learn(ln)
 			dw kw_strcmpne, var_ln, str0
 			dw kw_ftov, tmp0
 			dw kw_strleft, stmp1, var_ln, lit_1
@@ -157,12 +227,22 @@ do15_t:
 			dw p_learn_c, var_ln
 			dw kw_vtov, var_learn_learn, var_r
 if16_1:
+
+			; NEURAL.bas 78: Loop
 			dw do15_t_go
 do15_e:
+
+			; NEURAL.bas 79: r = FileSystem.Close(h)
 			dw fn_filesystem_close, var_h, var_r
+
+			; NEURAL.bas 80: End If
 if14_1:
+
+			; NEURAL.bas 81: End If
 if5_2:
 if5_e:
+
+			; NEURAL.bas 82: Print "NEURAL "; fl; ": port "; pt; ","; nrc; " records,"; npv; " values (Q saves and ends)"
 			dw kw_printstrvar, str9
 			dw kw_printstrvar, var_fl
 			dw kw_printstrvar, str10
@@ -173,26 +253,48 @@ if5_e:
 			dw kw_printint, var_npv
 			dw kw_printstrvar, str13
 			dw kw_printnl
+
+			; NEURAL.bas 83: Do
 do17_t:
+
+			; NEURAL.bas 84: r = CybSys.PortGet(pt)
 			dw p_cybsys_portget_c, var_pt
 			dw kw_vtov, var_cybsys_portget_portget, var_r
+
+			; NEURAL.bas 85: If r = 0 Then
 			dw kw_cpeqvl, var_r, 0
 			dw kw_goto_iffalse_n, if18_1
+
+			; NEURAL.bas 86: msg = CybSys.PortMessage()
 			dw p_cybsys_portmessage_c
 			dw kw_strcpy, var_msg, var_cybsys_portmessage_portmessage
+
+			; NEURAL.bas 87: rp = Answer(msg)
 			dw p_answer_c, var_msg
 			dw kw_strcpy, var_rp, var_answer_answer
+
+			; NEURAL.bas 88: r = CybSys.PortReply(pt, rp)
 			dw p_cybsys_portreply_c, var_pt, var_rp
 			dw kw_vtov, var_cybsys_portreply_portreply, var_r
+
+			; NEURAL.bas 89: nm = nm + 1
 			dw kw_inc, var_nm
+
+			; NEURAL.bas 90: If rp = "end" Then Exit Do
 			dw kw_strcmpeq, var_rp, str14
 			dw kw_goto_iffalse_n, do17_t
 			dw do17_e_go
 if19_1:
+
+			; NEURAL.bas 91: Else
 			dw do17_t_go
 if18_1:
+
+			; NEURAL.bas 92: ch = Inkey
 			dw kw_inkey, tmp0
 			dw kw_vtov, tmp0, var_ch
+
+			; NEURAL.bas 93: If ch = 81 Or ch = 113 Then Exit Do
 			dw kw_cpeqvl, var_ch, 81
 			dw kw_ftov, tmp0
 			dw kw_cpeqvl, var_ch, 113
@@ -201,21 +303,33 @@ if18_1:
 			dw kw_goto_ifzero_n, tmp0, do17_t
 			dw do17_e_go
 if20_1:
+
+			; NEURAL.bas 94: End If
 if18_e:
+
+			; NEURAL.bas 95: Loop
 			dw do17_t_go
 do17_e:
+
+			; NEURAL.bas 96: If dirty > 0 Then Save
 			dw kw_scpgtvl, var_dirty, 0
 			dw kw_goto_iffalse_n, if21_1
 			dw p_save_c
 if21_1:
+
+			; NEURAL.bas 97: r = CybSys.PortClose(pt)
 			dw p_cybsys_portclose_c, var_pt
 			dw kw_vtov, var_cybsys_portclose_portclose, var_r
+
+			; NEURAL.bas 98: Print "NEURAL "; pt; ":"; nm; " messages"
 			dw kw_printstrvar, str9
 			dw kw_printstrvar, var_pt
 			dw kw_printstrvar, str15
 			dw kw_printint, var_nm
 			dw kw_printstrvar, str16
 			dw kw_printnl
+
+			; NEURAL.bas 99: End
 			dw kw_stop
 
 ; ============================================================
@@ -223,45 +337,85 @@ if21_1:
 ; ============================================================
 
 p_answer:
+
+			; NEURAL.bas 103: Dim c As String Max 1
+
+			; NEURAL.bas 104: c = UCase$(Left$(m, 1))
 			dw kw_strleft, stmp0, var_answer_m, lit_1
 			dw kw_strucase, stmp0, stmp0
 			dw kw_strcpy, var_answer_c, stmp0
+
+			; NEURAL.bas 105: m = Trim$(Mid$(m, 2))
 			dw kw_strmid, stmp0, var_answer_m, lit_2, lit_255
 			dw kw_strtrim, var_answer_m, stmp0
+
+			; NEURAL.bas 106: Answer = "?"
 			dw kw_strcpy, var_answer_answer, str17
+
+			; NEURAL.bas 107: If c = "T" Then
 			dw kw_strcmpeq, var_answer_c, str18
 			dw kw_goto_iffalse_n, if22_1
+
+			; NEURAL.bas 108: If Learn(m) Then
 			dw p_learn_c, var_answer_m
 			dw kw_goto_ifzero_n, var_learn_learn, if23_1
+
+			; NEURAL.bas 109: Answer = "ok" + Str$(nrc)
 			dw kw_strstr, stmp1, var_nrc
 			dw kw_strcpy, var_answer_answer, str19
 			dw kw_strcat, var_answer_answer, stmp1
+
+			; NEURAL.bas 110: dirty = dirty + 1
 			dw kw_inc, var_dirty
+
+			; NEURAL.bas 111: If dirty >= 10 Then Save
 			dw kw_scpgevl, var_dirty, 10
 			dw kw_goto_iffalse_n, if22_e
 			dw p_save_c
 if24_1:
+
+			; NEURAL.bas 112: Else
 			dw if22_e_go
 if23_1:
+
+			; NEURAL.bas 113: Answer = "full"
 			dw kw_strcpy, var_answer_answer, str20
+
+			; NEURAL.bas 114: End If
 if23_e:
+
+			; NEURAL.bas 115: ElseIf c = "Q" Then
 			dw if22_e_go
 if22_1:
 			dw kw_strcmpeq, var_answer_c, str21
 			dw kw_goto_iffalse_n, if22_2
+
+			; NEURAL.bas 116: Answer = Query(m)
 			dw p_query_c, var_answer_m
 			dw kw_strcpy, var_answer_answer, var_query_query
+
+			; NEURAL.bas 117: ElseIf c = "S" Then
 			dw if22_e_go
 if22_2:
 			dw kw_strcmpeq, var_answer_c, str22
 			dw kw_goto_iffalse_n, if22_3
+
+			; NEURAL.bas 118: Save
 			dw p_save_c
+
+			; NEURAL.bas 119: Answer = "ok"
 			dw kw_strcpy, var_answer_answer, str19
+
+			; NEURAL.bas 120: ElseIf c = "E" Then
 			dw if22_e_go
 if22_3:
 			dw kw_strcmpeq, var_answer_c, str23
 			dw kw_goto_iffalse_n, if22_4
+
+			; NEURAL.bas 121: Answer = "end"
 			dw kw_strcpy, var_answer_answer, str14
+
+			; NEURAL.bas 122: End If
 if22_4:
 if22_e:
 			dw p_answer_r
@@ -271,18 +425,34 @@ if22_e:
 ; ============================================================
 
 p_nexttok:
+
+			; NEURAL.bas 127: Dim j As Integer
+
+			; NEURAL.bas 128: ws = Trim$(ws)
 			dw kw_strtrim, var_ws, var_ws
+
+			; NEURAL.bas 129: j = InStr(ws, " ")
 			dw kw_strinstr, lit_1, var_ws, str2, var_nexttok_j
+
+			; NEURAL.bas 130: If j = 0 Then
 			dw kw_cpeqvl, var_nexttok_j, 0
 			dw kw_goto_iffalse_n, if25_1
+
+			; NEURAL.bas 131: NextTok = ws : ws = ""
 			dw kw_strcpy, var_nexttok_nexttok, var_ws
 			dw kw_strcpy, var_ws, str0
+
+			; NEURAL.bas 132: Else
 			dw if25_e_go
 if25_1:
+
+			; NEURAL.bas 133: NextTok = Left$(ws, j - 1) : ws = Mid$(ws, j + 1)
 			dw kw_addl, var_nexttok_j, -1, tmp1
 			dw kw_strleft, var_nexttok_nexttok, var_ws, tmp1
 			dw kw_addl, var_nexttok_j, 1, tmp1
 			dw kw_strmid, var_ws, var_ws, tmp1, lit_255
+
+			; NEURAL.bas 134: End If
 if25_e:
 			dw p_nexttok_r
 
@@ -291,19 +461,31 @@ if25_e:
 ; ============================================================
 
 p_prop:
+
+			; NEURAL.bas 139: Dim i As Integer
+
+			; NEURAL.bas 140: Prop = -1
 			dw kw_ltov, -1, var_prop_prop
+
+			; NEURAL.bas 141: For i = 0 To npn - 1
 			dw kw_ztov, var_prop_i
 			dw kw_addl, var_npn, -1, for26_l
 			dw kw_forupv_n, var_prop_i, for26_l, for26_e
 for26_t:
+
+			; NEURAL.bas 142: If pn(i) = p Then Prop = i : Exit Function
 			dw kw_sget, arr_pn, var_prop_i, stmp1, 16
 			dw kw_strcmpeq, stmp1, var_prop_p
 			dw kw_goto_iffalse_n, if27_1
 			dw kw_vtov, var_prop_i, var_prop_prop
 			dw p_prop_r
 if27_1:
+
+			; NEURAL.bas 143: Next
 			dw kw_next1v_n, var_prop_i, for26_l, for26_t
 for26_e:
+
+			; NEURAL.bas 144: If add = 0 Or npn > MAXPN Then Exit Function
 			dw kw_cpeqvl, var_prop_add, 0
 			dw kw_ftov, tmp1
 			dw kw_scpgtvl, var_npn, 63
@@ -312,6 +494,8 @@ for26_e:
 			dw kw_goto_ifzero_n, tmp1, if28_1
 			dw p_prop_r
 if28_1:
+
+			; NEURAL.bas 145: pn(npn) = p : Prop = npn : npn = npn + 1
 			dw kw_sset, arr_pn, var_npn, var_prop_p, 16
 			dw kw_vtov, var_npn, var_prop_prop
 			dw kw_inc, var_npn
@@ -322,19 +506,31 @@ if28_1:
 ; ============================================================
 
 p_pair:
+
+			; NEURAL.bas 150: Dim i As Integer, j As Integer, p As Integer
+
+			; NEURAL.bas 151: Pair = -1
 			dw kw_ltov, -1, var_pair_pair
+
+			; NEURAL.bas 152: For i = 0 To npv - 1
 			dw kw_ztov, var_pair_i
 			dw kw_addl, var_npv, -1, for29_l
 			dw kw_forupv_n, var_pair_i, for29_l, for29_e
 for29_t:
+
+			; NEURAL.bas 153: If pv(i) = t Then Pair = i : Exit Function
 			dw kw_sget, arr_pv, var_pair_i, stmp1, 33
 			dw kw_strcmpeq, stmp1, var_pair_t
 			dw kw_goto_iffalse_n, if30_1
 			dw kw_vtov, var_pair_i, var_pair_pair
 			dw p_pair_r
 if30_1:
+
+			; NEURAL.bas 154: Next
 			dw kw_next1v_n, var_pair_i, for29_l, for29_t
 for29_e:
+
+			; NEURAL.bas 155: If add = 0 Or npv > MAXPV Then Exit Function
 			dw kw_cpeqvl, var_pair_add, 0
 			dw kw_ftov, tmp1
 			dw kw_scpgtvl, var_npv, 399
@@ -343,26 +539,42 @@ for29_e:
 			dw kw_goto_ifzero_n, tmp1, if31_1
 			dw p_pair_r
 if31_1:
+
+			; NEURAL.bas 156: j = InStr(t, "=")
 			dw kw_strinstr, lit_1, var_pair_t, str24, var_pair_j
+
+			; NEURAL.bas 157: p = Prop(Left$(t, j - 1), 1)
 			dw kw_addl, var_pair_j, -1, tmp2
 			dw kw_strleft, stmp1, var_pair_t, tmp2
 			dw p_prop_c, stmp1, lit_1
 			dw kw_vtov, var_prop_prop, var_pair_p
+
+			; NEURAL.bas 158: If p < 0 Then Exit Function
 			dw kw_scpltvl, var_pair_p, 0
 			dw kw_goto_iffalse_n, if32_1
 			dw p_pair_r
 if32_1:
+
+			; NEURAL.bas 159: pv(npv) = t : pc(npv) = 0 : pp(npv) = p : pn2(npv) = 0
 			dw kw_sset, arr_pv, var_npv, var_pair_t, 33
 			dw kw_asetl, arr_pc, var_npv, 0
 			dw kw_aset8, arr_pp, var_npv, var_pair_p
 			dw kw_aset8, arr_pn2, var_npv, lit_0
+
+			; NEURAL.bas 160: t = Mid$(t, j + 1)
 			dw kw_addl, var_pair_j, 1, tmp2
 			dw kw_strmid, var_pair_t, var_pair_t, tmp2, lit_255
+
+			; NEURAL.bas 161: If IsNum(t) Then                            ' a number: the prop's range wider
 			dw p_isnum_c, var_pair_t
 			dw kw_goto_ifzero_n, var_isnum_isnum, if33_1
+
+			; NEURAL.bas 162: pn2(npv) = 1 : pnv(npv) = Val(t)
 			dw kw_aset8, arr_pn2, var_npv, lit_1
 			dw kw_strval, var_pair_t, tmp2
 			dw kw_aset, arr_pnv, var_npv, tmp2
+
+			; NEURAL.bas 163: If pnn(p) = 0 Then plo(p) = pnv(npv) : phi(p) = pnv(npv) : pnn(p) = 1
 			dw kw_aget8, arr_pnn, var_pair_p, tmp1
 			dw kw_cpeqvl, tmp1, 0
 			dw kw_goto_iffalse_n, if34_1
@@ -372,6 +584,8 @@ if32_1:
 			dw kw_aset, arr_phi, var_pair_p, tmp2
 			dw kw_aset8, arr_pnn, var_pair_p, lit_1
 if34_1:
+
+			; NEURAL.bas 164: If pnv(npv) < plo(p) Then plo(p) = pnv(npv)
 			dw kw_aget, arr_pnv, var_npv, tmp1
 			dw kw_aget, arr_plo, var_pair_p, tmp2
 			dw kw_scpltvv, tmp1, tmp2
@@ -379,6 +593,8 @@ if34_1:
 			dw kw_aget, arr_pnv, var_npv, tmp2
 			dw kw_aset, arr_plo, var_pair_p, tmp2
 if35_1:
+
+			; NEURAL.bas 165: If pnv(npv) > phi(p) Then phi(p) = pnv(npv)
 			dw kw_aget, arr_pnv, var_npv, tmp1
 			dw kw_aget, arr_phi, var_pair_p, tmp2
 			dw kw_scpgtvv, tmp1, tmp2
@@ -386,7 +602,11 @@ if35_1:
 			dw kw_aget, arr_pnv, var_npv, tmp2
 			dw kw_aset, arr_phi, var_pair_p, tmp2
 if36_1:
+
+			; NEURAL.bas 166: End If
 if33_1:
+
+			; NEURAL.bas 167: Pair = npv : npv = npv + 1
 			dw kw_vtov, var_npv, var_pair_pair
 			dw kw_inc, var_npv
 			dw p_pair_r
@@ -396,26 +616,46 @@ if33_1:
 ; ============================================================
 
 p_learn:
+
+			; NEURAL.bas 172: Dim t As String Max 32, n As Integer, na As Integer, i As Integer, j As Integer, r As Integer
+
+			; NEURAL.bas 173: Learn = 0
 			dw kw_ztov, var_learn_learn
+
+			; NEURAL.bas 174: ws = s : n = 1 : na = 0
 			dw kw_strcpy, var_ws, var_learn_s
 			dw kw_ltov, 1, var_learn_n
 			dw kw_ztov, var_learn_na
+
+			; NEURAL.bas 175: Do
 do37_t:
+
+			; NEURAL.bas 176: t = NextTok()
 			dw p_nexttok_c
 			dw kw_strcpy, var_learn_t, var_nexttok_nexttok
+
+			; NEURAL.bas 177: If t = "" Then Exit Do
 			dw kw_strcmpeq, var_learn_t, str0
 			dw kw_goto_iffalse_n, if38_1
 			dw do37_e_go
 if38_1:
+
+			; NEURAL.bas 178: If Left$(t, 1) = "*" Then
 			dw kw_strleft, stmp0, var_learn_t, lit_1
 			dw kw_strcmpeq, stmp0, str25
 			dw kw_goto_iffalse_n, if39_1
+
+			; NEURAL.bas 179: n = Val(Mid$(t, 2))
 			dw kw_strmid, stmp0, var_learn_t, lit_2, lit_255
 			dw kw_strval, stmp0, var_learn_n
+
+			; NEURAL.bas 180: If n < 1 Then n = 1
 			dw kw_scpltvl, var_learn_n, 1
 			dw kw_goto_iffalse_n, do37_t
 			dw kw_ltov, 1, var_learn_n
 if40_1:
+
+			; NEURAL.bas 181: ElseIf InStr(t, "=") > 1 And na < PERREC Then
 			dw do37_t_go
 if39_1:
 			dw kw_strinstr, lit_1, var_learn_t, str24, tmp0
@@ -425,34 +665,56 @@ if39_1:
 			dw kw_ftov, tmp1
 			dw kw_andvv, tmp0, tmp1, tmp0
 			dw kw_goto_ifzero_n, tmp0, do37_t
+
+			; NEURAL.bas 182: j = Pair(t, 1)
 			dw p_pair_c, var_learn_t, lit_1
 			dw kw_vtov, var_pair_pair, var_learn_j
+
+			; NEURAL.bas 183: If j < 0 Then Exit Function
 			dw kw_scpltvl, var_learn_j, 0
 			dw kw_goto_iffalse_n, if41_1
 			dw p_learn_r
 if41_1:
+
+			; NEURAL.bas 184: a(na) = j : na = na + 1
 			dw kw_aset, arr_a, var_learn_na, var_learn_j
 			dw kw_inc, var_learn_na
+
+			; NEURAL.bas 185: End If
 if39_2:
 if39_e:
+
+			; NEURAL.bas 186: Loop
 			dw do37_t_go
 do37_e:
+
+			; NEURAL.bas 187: If na = 0 Then Exit Function
 			dw kw_cpeqvl, var_learn_na, 0
 			dw kw_goto_iffalse_n, if42_1
 			dw p_learn_r
 if42_1:
+
+			; NEURAL.bas 188: For r = 0 To nrc - 1                        ' the same record again?
 			dw kw_ztov, var_learn_r
 			dw kw_addl, var_nrc, -1, for43_l
 			dw kw_forupv_n, var_learn_r, for43_l, for43_e
 for43_t:
+
+			; NEURAL.bas 189: If rk(r) = na Then
 			dw kw_aget8, arr_rk, var_learn_r, tmp0
 			dw kw_cpeqvv, tmp0, var_learn_na
 			dw kw_goto_iffalse_n, if44_1
+
+			; NEURAL.bas 190: j = 0
 			dw kw_ztov, var_learn_j
+
+			; NEURAL.bas 191: For i = 0 To na - 1
 			dw kw_ztov, var_learn_i
 			dw kw_addl, var_learn_na, -1, for45_l
 			dw kw_forupv_n, var_learn_i, for45_l, for45_e
 for45_t:
+
+			; NEURAL.bas 192: If ri(r * PERREC + i) = a(i) Then j = j + 1
 			dw kw_mulvl, var_learn_r, 8, tmp0
 			dw kw_add, tmp0, var_learn_i, tmp0
 			dw kw_aget, arr_ri, tmp0, tmp0
@@ -461,50 +723,84 @@ for45_t:
 			dw kw_goto_iffalse_n, if46_1
 			dw kw_inc, var_learn_j
 if46_1:
+
+			; NEURAL.bas 193: Next
 			dw kw_next1v_n, var_learn_i, for45_l, for45_t
 for45_e:
+
+			; NEURAL.bas 194: If j = na Then Exit For
 			dw kw_cpeqvv, var_learn_j, var_learn_na
 			dw kw_goto_iffalse_n, if47_1
 			dw for43_e_go
 if47_1:
+
+			; NEURAL.bas 195: End If
 if44_1:
+
+			; NEURAL.bas 196: Next
 			dw kw_next1v_n, var_learn_r, for43_l, for43_t
 for43_e:
+
+			; NEURAL.bas 197: If r >= nrc Then
 			dw kw_scpgevv, var_learn_r, var_nrc
 			dw kw_goto_iffalse_n, if48_1
+
+			; NEURAL.bas 198: If nrc > MAXRC Then Exit Function
 			dw kw_scpgtvl, var_nrc, 199
 			dw kw_goto_iffalse_n, if49_1
 			dw p_learn_r
 if49_1:
+
+			; NEURAL.bas 199: r = nrc : nrc = nrc + 1
 			dw kw_vtov, var_nrc, var_learn_r
 			dw kw_inc, var_nrc
+
+			; NEURAL.bas 200: rk(r) = na : rc(r) = 0
 			dw kw_aset8, arr_rk, var_learn_r, var_learn_na
 			dw kw_asetl, arr_rc, var_learn_r, 0
+
+			; NEURAL.bas 201: For i = 0 To na - 1
 			dw kw_ztov, var_learn_i
 			dw kw_addl, var_learn_na, -1, for50_l
 			dw kw_forupv_n, var_learn_i, for50_l, for50_e
 for50_t:
+
+			; NEURAL.bas 202: ri(r * PERREC + i) = a(i)
 			dw kw_mulvl, var_learn_r, 8, tmp0
 			dw kw_add, tmp0, var_learn_i, tmp0
 			dw kw_aget, arr_a, var_learn_i, tmp1
 			dw kw_aset, arr_ri, tmp0, tmp1
+
+			; NEURAL.bas 203: Next
 			dw kw_next1v_n, var_learn_i, for50_l, for50_t
 for50_e:
+
+			; NEURAL.bas 204: End If
 if48_1:
+
+			; NEURAL.bas 205: rc(r) = rc(r) + n
 			dw kw_aget, arr_rc, var_learn_r, tmp1
 			dw kw_add, tmp1, var_learn_n, tmp1
 			dw kw_aset, arr_rc, var_learn_r, tmp1
+
+			; NEURAL.bas 206: For i = 0 To na - 1
 			dw kw_ztov, var_learn_i
 			dw kw_addl, var_learn_na, -1, for51_l
 			dw kw_forupv_n, var_learn_i, for51_l, for51_e
 for51_t:
+
+			; NEURAL.bas 207: pc(a(i)) = pc(a(i)) + n
 			dw kw_aget, arr_a, var_learn_i, tmp0
 			dw kw_aget, arr_a, var_learn_i, tmp1
 			dw kw_aget, arr_pc, tmp1, tmp1
 			dw kw_add, tmp1, var_learn_n, tmp1
 			dw kw_aset, arr_pc, tmp0, tmp1
+
+			; NEURAL.bas 208: Next
 			dw kw_next1v_n, var_learn_i, for51_l, for51_t
 for51_e:
+
+			; NEURAL.bas 209: Learn = 1
 			dw kw_ltov, 1, var_learn_learn
 			dw p_learn_r
 
@@ -513,13 +809,29 @@ for51_e:
 ; ============================================================
 
 p_query:
+
+			; NEURAL.bas 214: Dim t As String Max 32, j As Integer, i As Integer, r As Integer, x As Integer, nask As Integer
+
+			; NEURAL.bas 215: Dim tot As Integer, mt As Integer, w As Integer, w2 As Integer, sc As Integer, d As Integer
+
+			; NEURAL.bas 216: Dim bs As Integer, bw As Integer, bw2 As Integer, br As Integer
+
+			; NEURAL.bas 217: Query = "?"
 			dw kw_strcpy, var_query_query, str17
+
+			; NEURAL.bas 218: ws = s : nq = 0 : nask = 0
 			dw kw_strcpy, var_ws, var_query_s
 			dw kw_ztov, var_nq
 			dw kw_ztov, var_query_nask
+
+			; NEURAL.bas 219: Do
 do52_t:
+
+			; NEURAL.bas 220: t = NextTok()
 			dw p_nexttok_c
 			dw kw_strcpy, var_query_t, var_nexttok_nexttok
+
+			; NEURAL.bas 221: If t = "" Or nq > PERREC Then Exit Do
 			dw kw_strcmpeq, var_query_t, str0
 			dw kw_ftov, tmp0
 			dw kw_scpgtvl, var_nq, 8
@@ -528,13 +840,19 @@ do52_t:
 			dw kw_goto_ifzero_n, tmp0, if53_1
 			dw do52_e_go
 if53_1:
+
+			; NEURAL.bas 222: qa(nq) = 0 : qv(nq) = -1 : qw(nq) = "" : qn(nq) = 0
 			dw kw_aset8, arr_qa, var_nq, lit_0
 			dw kw_asetl, arr_qv, var_nq, -1
 			dw kw_sset, arr_qw, var_nq, str0, 33
 			dw kw_aset8, arr_qn, var_nq, lit_0
+
+			; NEURAL.bas 223: If Right$(t, 1) = "?" Then                ' prop?: asked for
 			dw kw_strright, stmp0, var_query_t, lit_1
 			dw kw_strcmpeq, stmp0, str17
 			dw kw_goto_iffalse_n, if54_1
+
+			; NEURAL.bas 224: qp(nq) = Prop(Left$(t, Len(t) - 1), 0) : qa(nq) = 1 : nask = nask + 1
 			dw kw_strlen, var_query_t, tmp2
 			dw kw_dec, tmp2
 			dw kw_strleft, stmp1, var_query_t, tmp2
@@ -542,27 +860,47 @@ if53_1:
 			dw kw_aset, arr_qp, var_nq, var_prop_prop
 			dw kw_aset8, arr_qa, var_nq, lit_1
 			dw kw_inc, var_query_nask
+
+			; NEURAL.bas 225: nq = nq + 1
 			dw kw_inc, var_nq
+
+			; NEURAL.bas 226: Else
 			dw do52_t_go
 if54_1:
+
+			; NEURAL.bas 227: j = InStr(t, "=")
 			dw kw_strinstr, lit_1, var_query_t, str24, var_query_j
+
+			; NEURAL.bas 228: If j > 1 Then
 			dw kw_scpgtvl, var_query_j, 1
 			dw kw_goto_iffalse_n, do52_t
+
+			; NEURAL.bas 229: qp(nq) = Prop(Left$(t, j - 1), 0)
 			dw kw_addl, var_query_j, -1, tmp2
 			dw kw_strleft, stmp1, var_query_t, tmp2
 			dw p_prop_c, stmp1, lit_0
 			dw kw_aset, arr_qp, var_nq, var_prop_prop
+
+			; NEURAL.bas 230: If Right$(t, 1) = "*" Then
 			dw kw_strright, stmp0, var_query_t, lit_1
 			dw kw_strcmpeq, stmp0, str25
 			dw kw_goto_iffalse_n, if56_1
+
+			; NEURAL.bas 231: qw(nq) = Left$(t, Len(t) - 1)       ' (prop=val: the start the value must have)
 			dw kw_strlen, var_query_t, tmp2
 			dw kw_dec, tmp2
 			dw kw_strleft, stmp1, var_query_t, tmp2
 			dw kw_sset, arr_qw, var_nq, stmp1, 33
+
+			; NEURAL.bas 232: Else
 			dw if56_e_go
 if56_1:
+
+			; NEURAL.bas 233: qv(nq) = Pair(t, 0)
 			dw p_pair_c, var_query_t, lit_0
 			dw kw_aset, arr_qv, var_nq, var_pair_pair
+
+			; NEURAL.bas 234: If IsNum(Mid$(t, j + 1)) Then qn(nq) = 1 : qnv(nq) = Val(Mid$(t, j + 1))
 			dw kw_addl, var_query_j, 1, tmp1
 			dw kw_strmid, stmp0, var_query_t, tmp1, lit_255
 			dw p_isnum_c, stmp0
@@ -573,38 +911,64 @@ if56_1:
 			dw kw_strval, stmp1, tmp1
 			dw kw_aset, arr_qnv, var_nq, tmp1
 if57_1:
+
+			; NEURAL.bas 235: End If
 if56_e:
+
+			; NEURAL.bas 236: nq = nq + 1
 			dw kw_inc, var_nq
+
+			; NEURAL.bas 237: End If
 if55_1:
+
+			; NEURAL.bas 238: End If
 if54_e:
+
+			; NEURAL.bas 239: Loop
 			dw do52_t_go
 do52_e:
+
+			; NEURAL.bas 240: bs = 0 : bw = -1 : bw2 = -1 : br = -1
 			dw kw_ztov, var_query_bs
 			dw kw_ltov, -1, var_query_bw
 			dw kw_ltov, -1, var_query_bw2
 			dw kw_ltov, -1, var_query_br
+
+			; NEURAL.bas 241: For r = 0 To nrc - 1
 			dw kw_ztov, var_query_r
 			dw kw_addl, var_nrc, -1, for58_l
 			dw kw_forupv_n, var_query_r, for58_l, for58_e
 for58_t:
+
+			; NEURAL.bas 242: tot = 0 : mt = 0 : w = 0 : w2 = 0
 			dw kw_ztov, var_query_tot
 			dw kw_ztov, var_query_mt
 			dw kw_ztov, var_query_w
 			dw kw_ztov, var_query_w2
+
+			; NEURAL.bas 243: For i = 0 To rk(r) - 1
 			dw kw_ztov, var_query_i
 			dw kw_aget8, arr_rk, var_query_r, tmp0
 			dw kw_addl, tmp0, -1, for59_l
 			dw kw_forupv_n, var_query_i, for59_l, for59_e
 for59_t:
+
+			; NEURAL.bas 244: x = ri(r * PERREC + i)
 			dw kw_mulvl, var_query_r, 8, tmp0
 			dw kw_add, tmp0, var_query_i, tmp0
 			dw kw_aget, arr_ri, tmp0, var_query_x
+
+			; NEURAL.bas 245: w2 = w2 + pc(x)
 			dw kw_aget, arr_pc, var_query_x, tmp1
 			dw kw_add, var_query_w2, tmp1, var_query_w2
+
+			; NEURAL.bas 246: For j = 0 To nq - 1
 			dw kw_ztov, var_query_j
 			dw kw_addl, var_nq, -1, for60_l
 			dw kw_forupv_n, var_query_j, for60_l, for60_e
 for60_t:
+
+			; NEURAL.bas 247: If qa(j) = 0 And qp(j) = pp(x) Then
 			dw kw_aget8, arr_qa, var_query_j, tmp0
 			dw kw_cpeqvl, tmp0, 0
 			dw kw_ftov, tmp0
@@ -614,27 +978,45 @@ for60_t:
 			dw kw_ftov, tmp1
 			dw kw_andvv, tmp0, tmp1, tmp0
 			dw kw_goto_ifzero_n, tmp0, if61_1
+
+			; NEURAL.bas 248: tot = tot + 1
 			dw kw_inc, var_query_tot
+
+			; NEURAL.bas 249: d = Near(j, x)
 			dw p_near_c, var_query_j, var_query_x
 			dw kw_vtov, var_near_near, var_query_d
+
+			; NEURAL.bas 250: If d > 0 Then mt = mt + d : w = w + pc(x)       ' (score: the props' nearness, out of 100 each)
 			dw kw_scpgtvl, var_query_d, 0
 			dw kw_goto_iffalse_n, if62_1
 			dw kw_add, var_query_mt, var_query_d, var_query_mt
 			dw kw_aget, arr_pc, var_query_x, tmp1
 			dw kw_add, var_query_w, tmp1, var_query_w
 if62_1:
+
+			; NEURAL.bas 251: End If
 if61_1:
+
+			; NEURAL.bas 252: Next
 			dw kw_next1v_n, var_query_j, for60_l, for60_t
 for60_e:
+
+			; NEURAL.bas 253: Next
 			dw kw_next1v_n, var_query_i, for59_l, for59_t
 for59_e:
+
+			; NEURAL.bas 254: If tot > 0 And mt > 0 Then
 			dw kw_scpgtvl, var_query_tot, 0
 			dw kw_ftov, tmp0
 			dw kw_scpgtvl, var_query_mt, 0
 			dw kw_ftov, tmp1
 			dw kw_andvv, tmp0, tmp1, tmp0
 			dw kw_goto_ifzero_n, tmp0, if63_1
+
+			; NEURAL.bas 255: sc = mt \ tot
 			dw kw_divvv, var_query_mt, var_query_tot, var_query_sc
+
+			; NEURAL.bas 256: If sc > bs Or (sc = bs And (w > bw Or (w = bw And w2 > bw2))) Then
 			dw kw_scpgtvv, var_query_sc, var_query_bs
 			dw kw_ftov, tmp0
 			dw kw_cpeqvv, var_query_sc, var_query_bs
@@ -650,36 +1032,62 @@ for59_e:
 			dw kw_andvv, tmp1, tmp2, tmp1
 			dw kw_orvv, tmp0, tmp1, tmp0
 			dw kw_goto_ifzero_n, tmp0, if64_1
+
+			; NEURAL.bas 257: bs = sc : bw = w : bw2 = w2 : br = r
 			dw kw_vtov, var_query_sc, var_query_bs
 			dw kw_vtov, var_query_w, var_query_bw
 			dw kw_vtov, var_query_w2, var_query_bw2
 			dw kw_vtov, var_query_r, var_query_br
+
+			; NEURAL.bas 258: End If
 if64_1:
+
+			; NEURAL.bas 259: End If
 if63_1:
+
+			; NEURAL.bas 260: Next
 			dw kw_next1v_n, var_query_r, for58_l, for58_t
 for58_e:
+
+			; NEURAL.bas 261: If br < 0 Then Exit Function
 			dw kw_scpltvl, var_query_br, 0
 			dw kw_goto_iffalse_n, if65_1
 			dw p_query_r
 if65_1:
+
+			; NEURAL.bas 262: Query = Trim$(Str$(bs))
 			dw kw_strstr, stmp0, var_query_bs
 			dw kw_strtrim, var_query_query, stmp0
+
+			; NEURAL.bas 263: For i = 0 To rk(br) - 1
 			dw kw_ztov, var_query_i
 			dw kw_aget8, arr_rk, var_query_br, tmp0
 			dw kw_addl, tmp0, -1, for66_l
 			dw kw_forupv_n, var_query_i, for66_l, for66_e
 for66_t:
+
+			; NEURAL.bas 264: x = ri(br * PERREC + i)
 			dw kw_mulvl, var_query_br, 8, tmp0
 			dw kw_add, tmp0, var_query_i, tmp0
 			dw kw_aget, arr_ri, tmp0, var_query_x
+
+			; NEURAL.bas 265: k = 1                                     ' (asked for some: those only)
 			dw kw_ltov, 1, var_k
+
+			; NEURAL.bas 266: If nask > 0 Then
 			dw kw_scpgtvl, var_query_nask, 0
 			dw kw_goto_iffalse_n, if67_1
+
+			; NEURAL.bas 267: k = 0
 			dw kw_ztov, var_k
+
+			; NEURAL.bas 268: For j = 0 To nq - 1
 			dw kw_ztov, var_query_j
 			dw kw_addl, var_nq, -1, for68_l
 			dw kw_forupv_n, var_query_j, for68_l, for68_e
 for68_t:
+
+			; NEURAL.bas 269: If qa(j) = 1 And qp(j) = pp(x) Then k = 1
 			dw kw_aget8, arr_qa, var_query_j, tmp0
 			dw kw_cpeqvl, tmp0, 1
 			dw kw_ftov, tmp0
@@ -691,9 +1099,15 @@ for68_t:
 			dw kw_goto_ifzero_n, tmp0, if69_1
 			dw kw_ltov, 1, var_k
 if69_1:
+
+			; NEURAL.bas 270: Next
 			dw kw_next1v_n, var_query_j, for68_l, for68_t
 for68_e:
+
+			; NEURAL.bas 271: End If
 if67_1:
+
+			; NEURAL.bas 272: If k = 1 And Len(Query) + Len(pv(x)) < 127 Then Query = Query + " " + pv(x)
 			dw kw_cpeqvl, var_k, 1
 			dw kw_ftov, tmp0
 			dw kw_strlen, var_query_query, tmp1
@@ -710,6 +1124,8 @@ if67_1:
 			dw kw_strcpy, var_query_query, stmp0
 			dw kw_strcat, var_query_query, stmp1
 if70_1:
+
+			; NEURAL.bas 273: Next
 			dw kw_next1v_n, var_query_i, for66_l, for66_t
 for66_e:
 			dw p_query_r
@@ -719,16 +1135,26 @@ for66_e:
 ; ============================================================
 
 p_near:
+
+			; NEURAL.bas 280: Dim d As Integer, g As Integer
+
+			; NEURAL.bas 281: Near = 0
 			dw kw_ztov, var_near_near
+
+			; NEURAL.bas 282: If qv(j) = x Then Near = 100 : Exit Function
 			dw kw_aget, arr_qv, var_near_j, tmp0
 			dw kw_cpeqvv, tmp0, var_near_x
 			dw kw_goto_iffalse_n, if71_1
 			dw kw_ltov, 100, var_near_near
 			dw p_near_r
 if71_1:
+
+			; NEURAL.bas 283: If qw(j) <> "" Then
 			dw kw_sget, arr_qw, var_near_j, stmp0, 33
 			dw kw_strcmpne, stmp0, str0
 			dw kw_goto_iffalse_n, if72_1
+
+			; NEURAL.bas 284: If Left$(pv(x), Len(qw(j))) = qw(j) Then Near = 100
 			dw kw_sget, arr_pv, var_near_x, stmp0, 33
 			dw kw_sget, arr_qw, var_near_j, stmp1, 33
 			dw kw_strlen, stmp1, tmp1
@@ -738,8 +1164,14 @@ if71_1:
 			dw kw_goto_iffalse_n, if73_1
 			dw kw_ltov, 100, var_near_near
 if73_1:
+
+			; NEURAL.bas 285: Exit Function
 			dw p_near_r
+
+			; NEURAL.bas 286: End If
 if72_1:
+
+			; NEURAL.bas 287: If qn(j) = 0 Or pn2(x) = 0 Then Exit Function
 			dw kw_aget8, arr_qn, var_near_j, tmp0
 			dw kw_cpeqvl, tmp0, 0
 			dw kw_ftov, tmp0
@@ -750,23 +1182,33 @@ if72_1:
 			dw kw_goto_ifzero_n, tmp0, if74_1
 			dw p_near_r
 if74_1:
+
+			; NEURAL.bas 288: g = phi(pp(x)) - plo(pp(x))
 			dw kw_aget8, arr_pp, var_near_x, tmp0
 			dw kw_aget, arr_phi, tmp0, tmp0
 			dw kw_aget8, arr_pp, var_near_x, tmp1
 			dw kw_aget, arr_plo, tmp1, tmp1
 			dw kw_subvv, tmp0, tmp1, var_near_g
+
+			; NEURAL.bas 289: If g < 1 Then g = 1
 			dw kw_scpltvl, var_near_g, 1
 			dw kw_goto_iffalse_n, if75_1
 			dw kw_ltov, 1, var_near_g
 if75_1:
+
+			; NEURAL.bas 290: d = Abs(qnv(j) - pnv(x))
 			dw kw_aget, arr_qnv, var_near_j, tmp0
 			dw kw_aget, arr_pnv, var_near_x, tmp1
 			dw kw_subvv, tmp0, tmp1, tmp0
 			dw kw_absv, tmp0, var_near_d
+
+			; NEURAL.bas 291: If d >= g Then Exit Function
 			dw kw_scpgevv, var_near_d, var_near_g
 			dw kw_goto_iffalse_n, if76_1
 			dw p_near_r
 if76_1:
+
+			; NEURAL.bas 292: If g > 300 Then Near = 100 - d \ (g \ 100) Else Near = 100 - (d * 100) \ g
 			dw kw_scpgtvl, var_near_g, 300
 			dw kw_goto_iffalse_n, if77_1
 			dw kw_divvl, var_near_g, 100, tmp2
@@ -778,6 +1220,8 @@ if77_1:
 			dw kw_divvv, tmp1, var_near_g, tmp1
 			dw kw_sublv, 100, tmp1, var_near_near
 if77_e:
+
+			; NEURAL.bas 293: If Near < 0 Then Near = 0
 			dw kw_scpltvl, var_near_near, 0
 			dw kw_goto_iffalse_n, if78_1
 			dw kw_ztov, var_near_near
@@ -789,7 +1233,13 @@ if78_1:
 ; ============================================================
 
 p_isnum:
+
+			; NEURAL.bas 298: Dim i As Integer, c As String Max 1
+
+			; NEURAL.bas 299: IsNum = 0
 			dw kw_ztov, var_isnum_isnum
+
+			; NEURAL.bas 300: If s = "" Or s = "-" Then Exit Function
 			dw kw_strcmpeq, var_isnum_s, str0
 			dw kw_ftov, tmp1
 			dw kw_strcmpeq, var_isnum_s, str26
@@ -798,12 +1248,18 @@ p_isnum:
 			dw kw_goto_ifzero_n, tmp1, if79_1
 			dw p_isnum_r
 if79_1:
+
+			; NEURAL.bas 301: For i = 1 To Len(s)
 			dw kw_ltov, 1, var_isnum_i
 			dw kw_strlen, var_isnum_s, for80_l
 			dw kw_forupv_n, var_isnum_i, for80_l, for80_e
 for80_t:
+
+			; NEURAL.bas 302: c = Mid$(s, i, 1)
 			dw kw_strmid, stmp1, var_isnum_s, var_isnum_i, lit_1
 			dw kw_strcpy, var_isnum_c, stmp1
+
+			; NEURAL.bas 303: If (c < "0" Or c > "9") And Not (c = "-" And i = 1) Then Exit Function
 			dw kw_strcmplt, var_isnum_c, str27
 			dw kw_ftov, tmp1
 			dw kw_strcmpgt, var_isnum_c, str28
@@ -819,8 +1275,12 @@ for80_t:
 			dw kw_goto_ifzero_n, tmp1, if81_1
 			dw p_isnum_r
 if81_1:
+
+			; NEURAL.bas 304: Next
 			dw kw_next1v_n, var_isnum_i, for80_l, for80_t
 for80_e:
+
+			; NEURAL.bas 305: IsNum = 1
 			dw kw_ltov, 1, var_isnum_isnum
 			dw p_isnum_r
 
@@ -829,56 +1289,94 @@ for80_e:
 ; ============================================================
 
 p_save:
+
+			; NEURAL.bas 311: Dim r As Integer, i As Integer, s As String Max 128
+
+			; NEURAL.bas 312: tf = Left$(fl, InStr(fl, ".")) + "$$$"
 			dw kw_strinstr, lit_1, var_fl, str3, tmp1
 			dw kw_strleft, stmp0, var_fl, tmp1
 			dw kw_strcpy, var_tf, stmp0
 			dw kw_strcat, var_tf, str29
+
+			; NEURAL.bas 313: h2 = FileSystem.Open(tf, FileSystem.ForWrite)
 			dw fn_filesystem_open, var_tf, lit_2, var_h2
+
+			; NEURAL.bas 314: If h2 < 0 Then Exit Sub
 			dw kw_scpltvl, var_h2, 0
 			dw kw_goto_iffalse_n, if82_1
 			dw p_save_r
 if82_1:
+
+			; NEURAL.bas 315: h = FileSystem.Open(fl, FileSystem.ForRead)
 			dw fn_filesystem_open, var_fl, lit_1, var_h
+
+			; NEURAL.bas 316: If h >= 0 Then
 			dw kw_scpgevl, var_h, 0
 			dw kw_goto_iffalse_n, if83_1
+
+			; NEURAL.bas 317: Do While FileSystem.Eof(h) = 0
 do84_t:
 			dw fn_filesystem_eof, var_h, var_filesystem_eof_eof
 			dw kw_vtov, var_filesystem_eof_eof, tmp0
 			dw kw_cpeqvl, tmp0, 0
 			dw kw_goto_iffalse_n, do84_e
+
+			; NEURAL.bas 318: s = FileSystem.ReadLine(h)
 			dw fn_filesystem_readline, var_h, var_filesystem_readline_readline
 			dw kw_strcpy, var_save_s, var_filesystem_readline_readline
+
+			; NEURAL.bas 319: If Left$(Trim$(s), 1) = "'" Then r = FileSystem.WriteLine(h2, s)
 			dw kw_strtrim, stmp0, var_save_s
 			dw kw_strleft, stmp0, stmp0, lit_1
 			dw kw_strcmpeq, stmp0, str8
 			dw kw_goto_iffalse_n, do84_t
 			dw fn_filesystem_writeline, var_h2, var_save_s, var_save_r
 if85_1:
+
+			; NEURAL.bas 320: Loop
 			dw do84_t_go
 do84_e:
+
+			; NEURAL.bas 321: r = FileSystem.Close(h)
 			dw fn_filesystem_close, var_h, var_save_r
+
+			; NEURAL.bas 322: End If
 if83_1:
+
+			; NEURAL.bas 323: For r = 0 To nrc - 1
 			dw kw_ztov, var_save_r
 			dw kw_addl, var_nrc, -1, for86_l
 			dw kw_forupv_n, var_save_r, for86_l, for86_e
 for86_t:
+
+			; NEURAL.bas 324: s = ""
 			dw kw_strcpy, var_save_s, str0
+
+			; NEURAL.bas 325: For i = 0 To rk(r) - 1
 			dw kw_ztov, var_save_i
 			dw kw_aget8, arr_rk, var_save_r, tmp0
 			dw kw_addl, tmp0, -1, for87_l
 			dw kw_forupv_n, var_save_i, for87_l, for87_e
 for87_t:
+
+			; NEURAL.bas 326: If s <> "" Then s = s + " "
 			dw kw_strcmpne, var_save_s, str0
 			dw kw_goto_iffalse_n, if88_1
 			dw kw_strcat, var_save_s, str2
 if88_1:
+
+			; NEURAL.bas 327: s = s + pv(ri(r * PERREC + i))
 			dw kw_mulvl, var_save_r, 8, tmp1
 			dw kw_add, tmp1, var_save_i, tmp1
 			dw kw_aget, arr_ri, tmp1, tmp1
 			dw kw_sget, arr_pv, tmp1, stmp1, 33
 			dw kw_strcat, var_save_s, stmp1
+
+			; NEURAL.bas 328: Next
 			dw kw_next1v_n, var_save_i, for87_l, for87_t
 for87_e:
+
+			; NEURAL.bas 329: If rc(r) > 1 Then s = s + " *" + Trim$(Str$(rc(r)))
 			dw kw_aget, arr_rc, var_save_r, tmp0
 			dw kw_scpgtvl, tmp0, 1
 			dw kw_goto_iffalse_n, if89_1
@@ -890,12 +1388,24 @@ for87_e:
 			dw kw_strcpy, var_save_s, stmp0
 			dw kw_strcat, var_save_s, stmp1
 if89_1:
+
+			; NEURAL.bas 330: i = FileSystem.WriteLine(h2, s)
 			dw fn_filesystem_writeline, var_h2, var_save_s, var_save_i
+
+			; NEURAL.bas 331: Next
 			dw kw_next1v_n, var_save_r, for86_l, for86_t
 for86_e:
+
+			; NEURAL.bas 332: r = FileSystem.Close(h2)
 			dw fn_filesystem_close, var_h2, var_save_r
+
+			; NEURAL.bas 333: r = FileSystem.Delete(fl)
 			dw fn_filesystem_delete, var_fl, var_save_r
+
+			; NEURAL.bas 334: r = FileSystem.Rename(tf, fl)
 			dw fn_filesystem_rename, var_tf, var_fl, var_save_r
+
+			; NEURAL.bas 335: dirty = 0
 			dw kw_ztov, var_dirty
 			dw p_save_r
 
@@ -904,6 +1414,8 @@ for86_e:
 ; ============================================================
 
 p_cybsys_portopen:
+
+			; CybSys.cls 254: PortOpen = Pt(28, nm, 0)
 			dw p_cybsys_pt_c, lit_28, var_cybsys_portopen_nm, lit_0
 			dw kw_vtov, var_cybsys_pt_pt, var_cybsys_portopen_portopen
 			dw p_cybsys_portopen_r
@@ -913,6 +1425,8 @@ p_cybsys_portopen:
 ; ============================================================
 
 p_cybsys_portclose:
+
+			; CybSys.cls 257: PortClose = Pt(29, nm, 0)
 			dw p_cybsys_pt_c, lit_29, var_cybsys_portclose_nm, lit_0
 			dw kw_vtov, var_cybsys_pt_pt, var_cybsys_portclose_portclose
 			dw p_cybsys_portclose_r
@@ -922,8 +1436,12 @@ p_cybsys_portclose:
 ; ============================================================
 
 p_cybsys_portget:
+
+			; CybSys.cls 275: PortGet = Pt(32, nm, 0)
 			dw p_cybsys_pt_c, lit_32, var_cybsys_portget_nm, lit_0
 			dw kw_vtov, var_cybsys_pt_pt, var_cybsys_portget_portget
+
+			; CybSys.cls 276: If PortGet = 0 Then pc = b(13)
 			dw kw_cpeqvl, var_cybsys_portget_portget, 0
 			dw kw_goto_iffalse_n, if103_1
 			dw kw_lptrtov8, arr_cybsys_b+13, var_cybsys_pc
@@ -935,6 +1453,8 @@ if103_1:
 ; ============================================================
 
 p_cybsys_portmessage:
+
+			; CybSys.cls 279: PortMessage = GetMsg()
 			dw p_cybsys_getmsg_c
 			dw kw_strcpy, var_cybsys_portmessage_portmessage, var_cybsys_getmsg_getmsg
 			dw p_cybsys_portmessage_r
@@ -944,7 +1464,11 @@ p_cybsys_portmessage:
 ; ============================================================
 
 p_cybsys_portreply:
+
+			; CybSys.cls 285: PutMsg msg
 			dw p_cybsys_putmsg_c, var_cybsys_portreply_msg
+
+			; CybSys.cls 286: PortReply = Pt(33, nm, pn)
 			dw p_cybsys_pt_c, lit_33, var_cybsys_portreply_nm, var_cybsys_pn
 			dw kw_vtov, var_cybsys_pt_pt, var_cybsys_portreply_portreply
 			dw p_cybsys_portreply_r
@@ -954,10 +1478,20 @@ p_cybsys_portreply:
 ; ============================================================
 
 p_cybsys_pt:
+
+			; CybSys.cls 307: Dim k As Integer, a As Integer
+
+			; CybSys.cls 308: nm = UCase$(nm)
 			dw kw_strucase, var_cybsys_pt_nm, var_cybsys_pt_nm
+
+			; CybSys.cls 309: b(0) = op
 			dw kw_vtolptr8, var_cybsys_pt_op, arr_cybsys_b
+
+			; CybSys.cls 310: For k = 1 To 8
 			dw kw_ltov, 1, var_cybsys_pt_k
 for107_t:
+
+			; CybSys.cls 311: If k <= Len(nm) Then b(k + 1) = Asc(Mid$(nm, k, 1)) Else b(k + 1) = 32
 			dw kw_strlen, var_cybsys_pt_nm, tmp1
 			dw kw_scplevv, var_cybsys_pt_k, tmp1
 			dw kw_goto_iffalse_n, if108_1
@@ -970,18 +1504,30 @@ if108_1:
 			dw kw_addl, var_cybsys_pt_k, 1, tmp0
 			dw kw_aset8, arr_cybsys_b, tmp0, lit_32
 if108_e:
+
+			; CybSys.cls 312: Next
 			dw kw_next1l_n, var_cybsys_pt_k, 8, for107_t
 for107_e:
+
+			; CybSys.cls 313: a = VarPtr(pm)
 			dw kw_vtov, vp_arr_cybsys_pm, var_cybsys_pt_a
+
+			; CybSys.cls 314: b(10) = a And 255 : b(11) = ((a And &HFF00) \ 256) And 255
 			dw kw_andvl, var_cybsys_pt_a, 255, tmp1
 			dw kw_vtolptr8, tmp1, arr_cybsys_b+10
 			dw kw_andvl, var_cybsys_pt_a, -256, tmp1
 			dw kw_divvl, tmp1, 256, tmp1
 			dw kw_andvl, tmp1, 255, tmp1
 			dw kw_vtolptr8, tmp1, arr_cybsys_b+11
+
+			; CybSys.cls 315: b(12) = n
 			dw kw_vtolptr8, var_cybsys_pt_n, arr_cybsys_b+12
+
+			; CybSys.cls 316: Pt = Bdos(131, VarPtr(b))
 			dw p_cybsys_bdos_c, lit_131, vp_arr_cybsys_b
 			dw kw_vtov, var_cybsys_bdos_bdos, var_cybsys_pt_pt
+
+			; CybSys.cls 317: pn = b(12)
 			dw kw_lptrtov8, arr_cybsys_b+12, var_cybsys_pn
 			dw p_cybsys_pt_r
 
@@ -990,19 +1536,31 @@ for107_e:
 ; ============================================================
 
 p_cybsys_putmsg:
+
+			; CybSys.cls 320: Dim k As Integer
+
+			; CybSys.cls 321: pn = Len(msg)
 			dw kw_strlen, var_cybsys_putmsg_msg, var_cybsys_pn
+
+			; CybSys.cls 322: If pn > 128 Then pn = 128
 			dw kw_scpgtvl, var_cybsys_pn, 128
 			dw kw_goto_iffalse_n, if109_1
 			dw kw_ltov, 128, var_cybsys_pn
 if109_1:
+
+			; CybSys.cls 323: For k = 1 To pn
 			dw kw_ltov, 1, var_cybsys_putmsg_k
 			dw kw_vtov, var_cybsys_pn, for110_l
 			dw kw_forupv_n, var_cybsys_putmsg_k, for110_l, for110_e
 for110_t:
+
+			; CybSys.cls 324: pm(k - 1) = Asc(Mid$(msg, k, 1))
 			dw kw_addl, var_cybsys_putmsg_k, -1, tmp0
 			dw kw_strmid, stmp1, var_cybsys_putmsg_msg, var_cybsys_putmsg_k, lit_1
 			dw kw_strasc, stmp1, tmp1
 			dw kw_aset8, arr_cybsys_pm, tmp0, tmp1
+
+			; CybSys.cls 325: Next
 			dw kw_next1v_n, var_cybsys_putmsg_k, for110_l, for110_t
 for110_e:
 			dw p_cybsys_putmsg_r
@@ -1012,14 +1570,24 @@ for110_e:
 ; ============================================================
 
 p_cybsys_getmsg:
+
+			; CybSys.cls 328: Dim k As Integer
+
+			; CybSys.cls 329: GetMsg = ""
 			dw kw_strcpy, var_cybsys_getmsg_getmsg, str0
+
+			; CybSys.cls 330: For k = 0 To pn - 1
 			dw kw_ztov, var_cybsys_getmsg_k
 			dw kw_addl, var_cybsys_pn, -1, for111_l
 			dw kw_forupv_n, var_cybsys_getmsg_k, for111_l, for111_e
 for111_t:
+
+			; CybSys.cls 331: GetMsg = GetMsg + Chr$(pm(k))
 			dw kw_aget8, arr_cybsys_pm, var_cybsys_getmsg_k, tmp1
 			dw kw_strchr, stmp1, tmp1
 			dw kw_strcat, var_cybsys_getmsg_getmsg, stmp1
+
+			; CybSys.cls 332: Next
 			dw kw_next1v_n, var_cybsys_getmsg_k, for111_l, for111_t
 for111_e:
 			dw p_cybsys_getmsg_r
@@ -1029,28 +1597,48 @@ for111_e:
 ; ============================================================
 
 p_cybsys_tail:
+
+			; CybSys.cls 340: Dim k As Integer, n As Integer, m As Integer, c As Integer
+
+			; CybSys.cls 341: Tail = Trim$(System.CommandLine())
 			dw fn_system_commandline, var_system_commandline_commandline
 			dw kw_strcpy, stmp0, var_system_commandline_commandline
 			dw kw_strtrim, stmp0, stmp0
 			dw kw_strcpy, var_cybsys_tail_tail, stmp0
+
+			; CybSys.cls 342: m = Len(Tail)
 			dw kw_strlen, var_cybsys_tail_tail, var_cybsys_tail_m
+
+			; CybSys.cls 343: n = Peek(&HF68F)
 			dw kw_lptrtov8, -2417, var_cybsys_tail_n
+
+			; CybSys.cls 344: If n > 70 Then n = 70
 			dw kw_scpgtvl, var_cybsys_tail_n, 70
 			dw kw_goto_iffalse_n, if112_1
 			dw kw_ltov, 70, var_cybsys_tail_n
 if112_1:
+
+			; CybSys.cls 345: Do While n > 0                                 ' (the line's end: spaces after it left out)
 do113_t:
 			dw kw_scpgtvl, var_cybsys_tail_n, 0
 			dw kw_goto_iffalse_n, do113_e
+
+			; CybSys.cls 346: If Peek(&HF68F + n) <> 32 Then Exit Do
 			dw kw_addl, var_cybsys_tail_n, -2417, tmp0
 			dw kw_vptrtov8, tmp0, tmp0
 			dw kw_cpnevl, tmp0, 32
 			dw kw_goto_iffalse_n, if114_1
 			dw do113_e_go
 if114_1:
+
+			; CybSys.cls 347: n = n - 1
 			dw kw_dec, var_cybsys_tail_n
+
+			; CybSys.cls 348: Loop
 			dw do113_t_go
 do113_e:
+
+			; CybSys.cls 349: If n < m Or m = 0 Then Exit Function
 			dw kw_scpltvv, var_cybsys_tail_n, var_cybsys_tail_m
 			dw kw_ftov, tmp0
 			dw kw_cpeqvl, var_cybsys_tail_m, 0
@@ -1059,14 +1647,20 @@ do113_e:
 			dw kw_goto_ifzero_n, tmp0, if115_1
 			dw p_cybsys_tail_r
 if115_1:
+
+			; CybSys.cls 350: For k = 1 To m                                 ' its last m characters: the tail, in capitals?
 			dw kw_ltov, 1, var_cybsys_tail_k
 			dw kw_vtov, var_cybsys_tail_m, for116_l
 			dw kw_forupv_n, var_cybsys_tail_k, for116_l, for116_e
 for116_t:
+
+			; CybSys.cls 351: c = Peek(&HF68F + n - m + k)
 			dw kw_addl, var_cybsys_tail_n, -2417, tmp0
 			dw kw_subvv, tmp0, var_cybsys_tail_m, tmp0
 			dw kw_add, tmp0, var_cybsys_tail_k, tmp0
 			dw kw_vptrtov8, tmp0, var_cybsys_tail_c
+
+			; CybSys.cls 352: If c >= 97 And c <= 122 Then c = c - 32
 			dw kw_scpgevl, var_cybsys_tail_c, 97
 			dw kw_ftov, tmp0
 			dw kw_scplevl, var_cybsys_tail_c, 122
@@ -1075,25 +1669,37 @@ for116_t:
 			dw kw_goto_ifzero_n, tmp0, if117_1
 			dw kw_addl, var_cybsys_tail_c, -32, var_cybsys_tail_c
 if117_1:
+
+			; CybSys.cls 353: If c <> Asc(Mid$(Tail, k, 1)) Then Exit Function
 			dw kw_strmid, stmp1, var_cybsys_tail_tail, var_cybsys_tail_k, lit_1
 			dw kw_strasc, stmp1, tmp1
 			dw kw_cpnevv, var_cybsys_tail_c, tmp1
 			dw kw_goto_iffalse_n, if118_1
 			dw p_cybsys_tail_r
 if118_1:
+
+			; CybSys.cls 354: Next
 			dw kw_next1v_n, var_cybsys_tail_k, for116_l, for116_t
 for116_e:
+
+			; CybSys.cls 355: Tail = ""
 			dw kw_strcpy, var_cybsys_tail_tail, str0
+
+			; CybSys.cls 356: For k = 1 To m
 			dw kw_ltov, 1, var_cybsys_tail_k
 			dw kw_vtov, var_cybsys_tail_m, for119_l
 			dw kw_forupv_n, var_cybsys_tail_k, for119_l, for119_e
 for119_t:
+
+			; CybSys.cls 357: Tail = Tail + Chr$(Peek(&HF68F + n - m + k))
 			dw kw_addl, var_cybsys_tail_n, -2417, tmp1
 			dw kw_subvv, tmp1, var_cybsys_tail_m, tmp1
 			dw kw_add, tmp1, var_cybsys_tail_k, tmp1
 			dw kw_vptrtov8, tmp1, tmp1
 			dw kw_strchr, stmp1, tmp1
 			dw kw_strcat, var_cybsys_tail_tail, stmp1
+
+			; CybSys.cls 358: Next
 			dw kw_next1v_n, var_cybsys_tail_k, for119_l, for119_t
 for119_e:
 			dw p_cybsys_tail_r
@@ -1103,7 +1709,9 @@ for119_e:
 ; ============================================================
 
 p_cybsys_bdos:
-			dw asm_1_351_n
+
+			; CybSys.cls 363: #asm
+			dw asm_1_363_n
 			dw p_cybsys_bdos_r
 
 ; ============================================================
@@ -1208,7 +1816,6 @@ p_prop_si0_e:
 			ld (var_prop_add), de
 			ld hl, 0
 			ld (var_prop_prop), hl
-			ld hl, 0
 			ld (var_prop_i), hl
 			ld (p_prop_rs), sp
 			ld sp, p_prop
@@ -1238,11 +1845,8 @@ p_pair_si0_e:
 			ld (var_pair_add), de
 			ld hl, 0
 			ld (var_pair_pair), hl
-			ld hl, 0
 			ld (var_pair_i), hl
-			ld hl, 0
 			ld (var_pair_j), hl
-			ld hl, 0
 			ld (var_pair_p), hl
 			ld (p_pair_rs), sp
 			ld sp, p_pair
@@ -1269,15 +1873,10 @@ p_learn_si0_e:
 			ld (var_learn_learn), hl
 			xor a
 			ld (var_learn_t), a
-			ld hl, 0
 			ld (var_learn_n), hl
-			ld hl, 0
 			ld (var_learn_na), hl
-			ld hl, 0
 			ld (var_learn_i), hl
-			ld hl, 0
 			ld (var_learn_j), hl
-			ld hl, 0
 			ld (var_learn_r), hl
 			ld (p_learn_rs), sp
 			ld sp, p_learn
@@ -1306,33 +1905,19 @@ p_query_si0_e:
 			ld (var_query_t), a
 			ld hl, 0
 			ld (var_query_j), hl
-			ld hl, 0
 			ld (var_query_i), hl
-			ld hl, 0
 			ld (var_query_r), hl
-			ld hl, 0
 			ld (var_query_x), hl
-			ld hl, 0
 			ld (var_query_nask), hl
-			ld hl, 0
 			ld (var_query_tot), hl
-			ld hl, 0
 			ld (var_query_mt), hl
-			ld hl, 0
 			ld (var_query_w), hl
-			ld hl, 0
 			ld (var_query_w2), hl
-			ld hl, 0
 			ld (var_query_sc), hl
-			ld hl, 0
 			ld (var_query_d), hl
-			ld hl, 0
 			ld (var_query_bs), hl
-			ld hl, 0
 			ld (var_query_bw), hl
-			ld hl, 0
 			ld (var_query_bw2), hl
-			ld hl, 0
 			ld (var_query_br), hl
 			ld (p_query_rs), sp
 			ld sp, p_query
@@ -1342,20 +1927,15 @@ p_query_r:		; end of query
 			jp ntc_xn
 p_near_c:		; call near (normal)
 			pop hl			; j
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_near_j), de
+			ld de, var_near_j		; (the block of 2 parameters)
+			ldi
+			ldi
 			pop hl			; x
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_near_x), de
+			ldi
+			ldi
 			ld hl, 0
 			ld (var_near_near), hl
-			ld hl, 0
 			ld (var_near_d), hl
-			ld hl, 0
 			ld (var_near_g), hl
 			ld (p_near_rs), sp
 			ld sp, p_near
@@ -1380,7 +1960,6 @@ p_isnum_si0:
 p_isnum_si0_e:
 			ld hl, 0
 			ld (var_isnum_isnum), hl
-			ld hl, 0
 			ld (var_isnum_i), hl
 			xor a
 			ld (var_isnum_c), a
@@ -1393,7 +1972,6 @@ p_isnum_r:		; end of isnum
 p_save_c:		; call save (normal)
 			ld hl, 0
 			ld (var_save_r), hl
-			ld hl, 0
 			ld (var_save_i), hl
 			xor a
 			ld (var_save_s), a
@@ -1545,9 +2123,7 @@ p_cybsys_pt_si1_e:
 			ld (var_cybsys_pt_n), de
 			ld hl, 0
 			ld (var_cybsys_pt_pt), hl
-			ld hl, 0
 			ld (var_cybsys_pt_k), hl
-			ld hl, 0
 			ld (var_cybsys_pt_a), hl
 			ld (p_cybsys_pt_rs), sp
 			ld sp, p_cybsys_pt
@@ -1594,11 +2170,8 @@ p_cybsys_tail_c:		; call tail (normal)
 			ld (var_cybsys_tail_tail), a
 			ld hl, 0
 			ld (var_cybsys_tail_k), hl
-			ld hl, 0
 			ld (var_cybsys_tail_n), hl
-			ld hl, 0
 			ld (var_cybsys_tail_m), hl
-			ld hl, 0
 			ld (var_cybsys_tail_c), hl
 			ld (p_cybsys_tail_rs), sp
 			ld sp, p_cybsys_tail
@@ -1608,15 +2181,12 @@ p_cybsys_tail_r:		; end of tail
 			jp ntc_xn
 p_cybsys_bdos_c:		; call bdos (normal)
 			pop hl			; f
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_cybsys_bdos_f), de
+			ld de, var_cybsys_bdos_f		; (the block of 2 parameters)
+			ldi
+			ldi
 			pop hl			; d
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_cybsys_bdos_d), de
+			ldi
+			ldi
 			ld hl, 0
 			ld (var_cybsys_bdos_bdos), hl
 			ld (p_cybsys_bdos_rs), sp
@@ -1630,127 +2200,127 @@ p_cybsys_bdos_r:		; end of bdos
 ; Inline assembly (#asm ... #endasm)
 ; ============================================================
 
-asm_1_351_n:		; #asm, CybSys.cls line 351 (normal)
-            ld (var_cybsys_hsp), sp
-            ld sp, (ntc_csp)
-            ld a, (var_cybsys_bdos_f)
-            ld c, a
-            ld de, (var_cybsys_bdos_d)
-            ei                      ; (CP/M's BDOS: interrupts on)
-            call 5
-            di                      ; (off before SP is the threaded code again: it comes back with them on)
-            ld l, a
-            ld h, 0
-            ld (var_cybsys_bdos_bdos), hl
-            ld sp, (var_cybsys_hsp)
+asm_1_363_n:		; #asm, CybSys.cls line 363 (normal)
+            ld (var_cybsys_hsp), sp		; CybSys.cls 364
+            ld sp, (ntc_csp)		; CybSys.cls 365
+            ld a, (var_cybsys_bdos_f)		; CybSys.cls 366
+            ld c, a		; CybSys.cls 367
+            ld de, (var_cybsys_bdos_d)		; CybSys.cls 368
+            ei                      ; (CP/M's BDOS: interrupts on) [369]
+            call 5		; CybSys.cls 370
+            di                      ; (off before SP is the threaded code again: it comes back with them on) [371]
+            ld l, a		; CybSys.cls 372
+            ld h, 0		; CybSys.cls 373
+            ld (var_cybsys_bdos_bdos), hl		; CybSys.cls 374
+            ld sp, (var_cybsys_hsp)		; CybSys.cls 375
 			ret			; end of #asm
 
 fn_system_commandline:		; function commandline (asm keyword), System.cls line 68
-            pop hl
-            jp ntc_cmdget
+            pop hl		; System.cls 69
+            jp ntc_cmdget		; System.cls 70
 			ret			; end of #asm
 
 fn_filesystem_load:		; function load (asm keyword), FileSystem.cls line 81
-            pop hl
-            ld (fs_a1), hl
-            pop hl
-            ld e, (hl)
-            inc hl
-            ld d, (hl)
-            ld (fs_a2), de
-            pop hl
-            ld e, (hl)
-            inc hl
-            ld d, (hl)
-            ld (fs_a3), de
-            pop hl
-            ld (fs_res), hl
-            ld hl, fs_load
-            jp fs_go
+            pop hl		; FileSystem.cls 82
+            ld (fs_a1), hl		; FileSystem.cls 83
+            pop hl		; FileSystem.cls 84
+            ld e, (hl)		; FileSystem.cls 85
+            inc hl		; FileSystem.cls 86
+            ld d, (hl)		; FileSystem.cls 87
+            ld (fs_a2), de		; FileSystem.cls 88
+            pop hl		; FileSystem.cls 89
+            ld e, (hl)		; FileSystem.cls 90
+            inc hl		; FileSystem.cls 91
+            ld d, (hl)		; FileSystem.cls 92
+            ld (fs_a3), de		; FileSystem.cls 93
+            pop hl		; FileSystem.cls 94
+            ld (fs_res), hl		; FileSystem.cls 95
+            ld hl, fs_load		; FileSystem.cls 96
+            jp fs_go		; FileSystem.cls 97
 			ret			; end of #asm
 
 fn_filesystem_delete:		; function delete (asm keyword), FileSystem.cls line 124
-            pop hl
-            ld (fs_a1), hl
-            pop hl
-            ld (fs_res), hl
-            ld hl, fs_delete
-            jp fs_go
+            pop hl		; FileSystem.cls 125
+            ld (fs_a1), hl		; FileSystem.cls 126
+            pop hl		; FileSystem.cls 127
+            ld (fs_res), hl		; FileSystem.cls 128
+            ld hl, fs_delete		; FileSystem.cls 129
+            jp fs_go		; FileSystem.cls 130
 			ret			; end of #asm
 
 fn_filesystem_rename:		; function rename (asm keyword), FileSystem.cls line 147
-            pop hl
-            ld (fs_a1), hl
-            pop hl
-            ld (fs_a2), hl
-            pop hl
-            ld (fs_res), hl
-            ld hl, fs_rename
-            jp fs_go
+            pop hl		; FileSystem.cls 148
+            ld (fs_a1), hl		; FileSystem.cls 149
+            pop hl		; FileSystem.cls 150
+            ld (fs_a2), hl		; FileSystem.cls 151
+            pop hl		; FileSystem.cls 152
+            ld (fs_res), hl		; FileSystem.cls 153
+            ld hl, fs_rename		; FileSystem.cls 154
+            jp fs_go		; FileSystem.cls 155
 			ret			; end of #asm
 
 fn_filesystem_open:		; function open (asm keyword), FileSystem.cls line 175
-            pop hl
-            ld (fs_a1), hl
-            pop hl
-            ld e, (hl)
-            inc hl
-            ld d, (hl)
-            ld (fs_a2), de
-            pop hl
-            ld (fs_res), hl
-            ld hl, fs_open
-            jp fs_go
+            pop hl		; FileSystem.cls 176
+            ld (fs_a1), hl		; FileSystem.cls 177
+            pop hl		; FileSystem.cls 178
+            ld e, (hl)		; FileSystem.cls 179
+            inc hl		; FileSystem.cls 180
+            ld d, (hl)		; FileSystem.cls 181
+            ld (fs_a2), de		; FileSystem.cls 182
+            pop hl		; FileSystem.cls 183
+            ld (fs_res), hl		; FileSystem.cls 184
+            ld hl, fs_open		; FileSystem.cls 185
+            jp fs_go		; FileSystem.cls 186
 			ret			; end of #asm
 
 fn_filesystem_close:		; function close (asm keyword), FileSystem.cls line 191
-            pop hl
-            ld e, (hl)
-            inc hl
-            ld d, (hl)
-            ld (fs_a1), de
-            pop hl
-            ld (fs_res), hl
-            ld hl, fs_closeh
-            jp fs_go
+            pop hl		; FileSystem.cls 192
+            ld e, (hl)		; FileSystem.cls 193
+            inc hl		; FileSystem.cls 194
+            ld d, (hl)		; FileSystem.cls 195
+            ld (fs_a1), de		; FileSystem.cls 196
+            pop hl		; FileSystem.cls 197
+            ld (fs_res), hl		; FileSystem.cls 198
+            ld hl, fs_closeh		; FileSystem.cls 199
+            jp fs_go		; FileSystem.cls 200
 			ret			; end of #asm
 
 fn_filesystem_eof:		; function eof (asm keyword), FileSystem.cls line 307
-            pop hl
-            ld e, (hl)
-            inc hl
-            ld d, (hl)
-            ld (fs_a1), de
-            pop hl
-            ld (fs_res), hl
-            ld hl, fs_eof
-            jp fs_go
+            pop hl		; FileSystem.cls 308
+            ld e, (hl)		; FileSystem.cls 309
+            inc hl		; FileSystem.cls 310
+            ld d, (hl)		; FileSystem.cls 311
+            ld (fs_a1), de		; FileSystem.cls 312
+            pop hl		; FileSystem.cls 313
+            ld (fs_res), hl		; FileSystem.cls 314
+            ld hl, fs_eof		; FileSystem.cls 315
+            jp fs_go		; FileSystem.cls 316
 			ret			; end of #asm
 
 fn_filesystem_readline:		; function readline (asm keyword), FileSystem.cls line 322
-            pop hl
-            ld e, (hl)
-            inc hl
-            ld d, (hl)
-            ld (fs_a1), de
-            pop hl
-            ld (fs_res), hl
-            ld hl, fs_readln
-            jp fs_go0
+            pop hl		; FileSystem.cls 323
+            ld e, (hl)		; FileSystem.cls 324
+            inc hl		; FileSystem.cls 325
+            ld d, (hl)		; FileSystem.cls 326
+            ld (fs_a1), de		; FileSystem.cls 327
+            pop hl		; FileSystem.cls 328
+            ld (fs_res), hl		; FileSystem.cls 329
+            ld hl, fs_readln		; FileSystem.cls 330
+            jp fs_go0		; FileSystem.cls 331
 			ret			; end of #asm
 
 fn_filesystem_writeline:		; function writeline (asm keyword), FileSystem.cls line 337
-            pop hl
-            ld e, (hl)
-            inc hl
-            ld d, (hl)
-            ld (fs_a1), de
-            pop hl
-            ld (fs_a2), hl
-            pop hl
-            ld (fs_res), hl
-            ld hl, fs_writeln
-            jp fs_go
+            pop hl		; FileSystem.cls 338
+            ld e, (hl)		; FileSystem.cls 339
+            inc hl		; FileSystem.cls 340
+            ld d, (hl)		; FileSystem.cls 341
+            ld (fs_a1), de		; FileSystem.cls 342
+            pop hl		; FileSystem.cls 343
+            ld (fs_a2), hl		; FileSystem.cls 344
+            pop hl		; FileSystem.cls 345
+            ld (fs_res), hl		; FileSystem.cls 346
+            ld hl, fs_writeln		; FileSystem.cls 347
+            jp fs_go		; FileSystem.cls 348
 			ret			; end of #asm
 
 
@@ -1807,17 +2377,17 @@ var_nexttok_j:			dw 0
 			db 128			; capacity
 var_ws:			ds 129
 p_prop_rs:			dw 0
+var_prop_add:			dw 0
 			db 128			; capacity
 var_prop_p:			ds 129
-var_prop_add:			dw 0
 var_prop_prop:			dw 0
 var_prop_i:			dw 0
 var_npn:			dw 0
 for26_l:			dw 0
 p_pair_rs:			dw 0
+var_pair_add:			dw 0
 			db 128			; capacity
 var_pair_t:			ds 129
-var_pair_add:			dw 0
 var_pair_pair:			dw 0
 var_pair_i:			dw 0
 var_pair_j:			dw 0
@@ -1866,8 +2436,8 @@ var_near_near:			dw 0
 for66_l:			dw 0
 for68_l:			dw 0
 p_near_rs:			dw 0
-var_near_j:			dw 0
-var_near_x:			dw 0
+var_near_j:			dw 0, 0		; parameters, one block
+var_near_x		equ var_near_j + 2
 var_near_d:			dw 0
 var_near_g:			dw 0
 p_isnum_rs:			dw 0
@@ -1909,9 +2479,9 @@ var_cybsys_portreply_msg:			ds 129
 var_cybsys_pn:			dw 0
 p_cybsys_pt_rs:			dw 0
 var_cybsys_pt_op:			dw 0
+var_cybsys_pt_n:			dw 0
 			db 128			; capacity
 var_cybsys_pt_nm:			ds 129
-var_cybsys_pt_n:			dw 0
 var_cybsys_pt_k:			dw 0
 var_cybsys_pt_a:			dw 0
 var_cybsys_bdos_bdos:			dw 0
@@ -1933,8 +2503,8 @@ var_system_commandline_commandline:			ds 129
 for116_l:			dw 0
 for119_l:			dw 0
 p_cybsys_bdos_rs:			dw 0
-var_cybsys_bdos_f:			dw 0
-var_cybsys_bdos_d:			dw 0
+var_cybsys_bdos_f:			dw 0, 0		; parameters, one block
+var_cybsys_bdos_d		equ var_cybsys_bdos_f + 2
 var_cybsys_hsp:			dw 0
 tmp0:			dw 0
 tmp1:			dw 0
@@ -2092,9 +2662,11 @@ ntc_stop_back:
 ntc_xn:
 			ld (ntc_ip), sp
 			ld sp, (ntc_csp)
+	IF NTC_INTS					; (;@ints 0: a platform that never lets interrupts in - the Next's dot commands)
 			ei
 			nop					; an interrupt can be taken here
 			di
+	ENDIF
 			ld sp, (ntc_ip)
 			ret
 
@@ -5097,6 +5669,7 @@ ntc_mt1:
 
 
 ntc_end:				; the end of the program (and of its file)
+			DISPLAY "NTC memory: program ", /H, ntc_start, "-", /H, ntc_end - 1, " arrays ", /H, ntc_bss, "-", /H, ntc_free - 1, " stack ntc_cpmstack down (the platform's)"
 ; arrays: after the program, not in its file - kw_bssinit checks they fit and clears them
 ntc_bssfrom	equ ntc_end + 256		; (after the real stack: ntc_cpmstack)
 ntc_bss		equ ntc_bssfrom

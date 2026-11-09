@@ -12,7 +12,11 @@ NTC_MEMBANKS	equ 64		; Option Memory: the most 64K banks the Memory class looks 
 NTC_ROMENABLE	equ 0		; Option RomEnable (cpcfw, cpcmin): the start code starts the ROMs
 NTC_ROMLIB	equ 0		; 1 = the library is the keyword ROM (Library: ROM; ntcRomAsm builds it)
 NTC_WINHOLE	equ 0		; 1 = the program is built round an Option Reserve range over the window #4000-#7FFF
+NTC_WINPAGED	equ 0		; 1 = page 0 code may sit under the window (Option Memory Paged, not Reserved): the Memory class never hands out page 1 (main RAM's own #4000-#7FFF) when the code reaches past #4000
 NTC_BUFSIZE	equ 2048		; the library's buffer (ntc_buf: FileSystem, Memory.Copy): Option Buffer
+NTC_ISLN	equ 1		; interrupt classes (Option Class Interrupt): the slots ntc_isl has (8 bytes each)
+NTC_INTS	equ 1		; 0 = the platform never lets interrupts in (;@ints 0: ntc_xn's safe point has no ei)
+NTC_PLATRSV	equ 0		; 1 = the platform's fixed areas (;@reserved) are Reserved in the memory map: the build goes round them (the old top-of-RAM asserts are off)
 NTC_CPMGFX	equ 1		; 1 = CP/M: Graphics draws on an Amstrad CPC's screen (2.2: #C000, Plus: block 1 from common memory)
 
 ntc_start:
@@ -31,37 +35,59 @@ ntc_start:
 
 main_thread:
 			dw kw_bssinit, ntc_bss, ntc_bss_size		; the arrays: do they fit, clear them
+
+			; LSTTEST.bas 12: a = Trim$(System.CommandLine())
 			dw fn_system_commandline, var_system_commandline_commandline
 			dw kw_strcpy, stmp0, var_system_commandline_commandline
 			dw kw_strtrim, var_a, stmp0
+
+			; LSTTEST.bas 13: n = 4000
 			dw kw_ltov, 4000, var_n
+
+			; LSTTEST.bas 14: If a <> "" Then n = Val(a)
 			dw kw_strcmpne, var_a, str0
 			dw kw_goto_iffalse_n, if1_1
 			dw kw_strval, var_a, var_n
 if1_1:
+
+			; LSTTEST.bas 15: If n < 8 Then n = 8
 			dw kw_scpltvl, var_n, 8
 			dw kw_goto_iffalse_n, if2_1
 			dw kw_ltov, 8, var_n
 if2_1:
+
+			; LSTTEST.bas 17: h = COSList.Create(6)
 			dw p_coslist_create_c, lit_6
 			dw kw_l_mov, var_coslist_create_create, var_h
+
+			; LSTTEST.bas 18: If h = 0 Then Print "LST no list (no room?)" : End
 			dw kw_l_cpeq, var_h, llit_0
 			dw kw_goto_iffalse_n, if3_1
 			dw kw_printstrvar, str1
 			dw kw_printnl
 			dw kw_stop
 if3_1:
+
+			; LSTTEST.bas 19: Print "list "; Hex4Lo(h)
 			dw p_hex4lo_c, var_h
 			dw kw_printstrvar, str2
 			dw kw_printstrvar, var_hex4lo_hex4lo
 			dw kw_printnl
+
+			; LSTTEST.bas 22: want = 0
 			dw kw_l_mov, llit_0, var_want
+
+			; LSTTEST.bas 23: For i = 1 To n
 			dw kw_ltov, 1, var_i
 			dw kw_vtov, var_n, for4_l
 			dw kw_forupv_n, var_i, for4_l, for4_e
 for4_t:
+
+			; LSTTEST.bas 24: node = COSList.Append(h)
 			dw p_coslist_append_c, var_h
 			dw kw_l_mov, var_coslist_append_append, var_node
+
+			; LSTTEST.bas 25: If node = 0 Then Print "LST no room at "; i; " of "; n : Exit For
 			dw kw_l_cpeq, var_node, llit_0
 			dw kw_goto_iffalse_n, if5_1
 			dw kw_printstrvar, str3
@@ -71,20 +97,36 @@ for4_t:
 			dw kw_printnl
 			dw for4_e_go
 if5_1:
+
+			; LSTTEST.bas 26: COSList.SetWord node, 0, i And &HFFFF
 			dw p_coslist_setword_c, var_node, lit_0, var_i
+
+			; LSTTEST.bas 27: COSList.SetWord node, 2, (i * 3) And &HFFFF
 			dw kw_mulvl, var_i, 3, tmp2
 			dw p_coslist_setword_c, var_node, lit_2, tmp2
+
+			; LSTTEST.bas 28: COSList.SetByte node, 4, i And 255
 			dw kw_andvl, var_i, 255, tmp2
 			dw p_coslist_setbyte_c, var_node, lit_4, tmp2
+
+			; LSTTEST.bas 29: want = want + (i And 255)
 			dw kw_andvl, var_i, 255, tmp1
 			dw kw_l_itol, tmp1, ltmp1
 			dw kw_l_add, var_want, ltmp1, var_want
+
+			; LSTTEST.bas 30: Next
 			dw kw_next1v_n, var_i, for4_l, for4_t
 for4_e:
+
+			; LSTTEST.bas 31: n = i - 1
 			dw kw_addl, var_i, -1, var_n
+
+			; LSTTEST.bas 32: Print "appended "; n
 			dw kw_printstrvar, str5
 			dw kw_printint, var_n
 			dw kw_printnl
+
+			; LSTTEST.bas 33: If COSList.Count(h) <> n Then Print "FAIL count "; COSList.Count(h) : bad = bad + 1
 			dw p_coslist_count_c, var_h
 			dw kw_vtov, var_coslist_count_count, tmp0
 			dw kw_cpnevv, tmp0, var_n
@@ -95,22 +137,38 @@ for4_e:
 			dw kw_printnl
 			dw kw_inc, var_bad
 if6_1:
+
+			; LSTTEST.bas 36: got = 0 : c = 0
 			dw kw_l_mov, llit_0, var_got
 			dw kw_ztov, var_c
+
+			; LSTTEST.bas 37: node = COSList.First(h)
 			dw p_coslist_first_c, var_h
 			dw kw_l_mov, var_coslist_first_first, var_node
+
+			; LSTTEST.bas 38: Do While node <> 0
 do7_t:
 			dw kw_l_cpne, var_node, llit_0
 			dw kw_goto_iffalse_n, do7_e
+
+			; LSTTEST.bas 39: got = got + COSList.GetByte(node, 4)
 			dw p_coslist_getbyte_c, var_node, lit_4
 			dw kw_vtov, var_coslist_getbyte_getbyte, tmp1
 			dw kw_l_itol, tmp1, ltmp1
 			dw kw_l_add, var_got, ltmp1, var_got
+
+			; LSTTEST.bas 40: c = c + 1
 			dw kw_inc, var_c
+
+			; LSTTEST.bas 41: node = COSList.NextOf(node)
 			dw p_coslist_nextof_c, var_node
 			dw kw_l_mov, var_coslist_nextof_nextof, var_node
+
+			; LSTTEST.bas 42: Loop
 			dw do7_t_go
 do7_e:
+
+			; LSTTEST.bas 43: If c <> n Then Print "FAIL walked "; c : bad = bad + 1
 			dw kw_cpnevv, var_c, var_n
 			dw kw_goto_iffalse_n, if8_1
 			dw kw_printstrvar, str7
@@ -118,6 +176,8 @@ do7_e:
 			dw kw_printnl
 			dw kw_inc, var_bad
 if8_1:
+
+			; LSTTEST.bas 44: If got <> want Then Print "FAIL sum "; : PrintL got : Print " want " : PrintL want : bad = bad + 1
 			dw kw_l_cpne, var_got, var_want
 			dw kw_goto_iffalse_n, if9_1
 			dw kw_printstrvar, str8
@@ -127,21 +187,35 @@ if8_1:
 			dw p_printl_c, var_want
 			dw kw_inc, var_bad
 if9_1:
+
+			; LSTTEST.bas 45: Print "sum ok ("; c; " nodes)"
 			dw kw_printstrvar, str10
 			dw kw_printint, var_c
 			dw kw_printstrvar, str11
 			dw kw_printnl
+
+			; LSTTEST.bas 49: k = n \ 2
 			dw kw_divvl, var_n, 2, var_k
+
+			; LSTTEST.bas 50: node = COSList.First(h)
 			dw p_coslist_first_c, var_h
 			dw kw_l_mov, var_coslist_first_first, var_node
+
+			; LSTTEST.bas 51: For i = 1 To k - 1
 			dw kw_ltov, 1, var_i
 			dw kw_addl, var_k, -1, for10_l
 			dw kw_forupv_n, var_i, for10_l, for10_e
 for10_t:
+
+			; LSTTEST.bas 52: node = COSList.NextOf(node)
 			dw p_coslist_nextof_c, var_node
 			dw kw_l_mov, var_coslist_nextof_nextof, var_node
+
+			; LSTTEST.bas 53: Next
 			dw kw_next1v_n, var_i, for10_l, for10_t
 for10_e:
+
+			; LSTTEST.bas 54: If COSList.GetWord(node, 0) <> k Then Print "FAIL nodek w0 "; COSList.GetWord(node, 0) : bad = bad + 1
 			dw p_coslist_getword_c, var_node, lit_0
 			dw kw_vtov, var_coslist_getword_getword, tmp0
 			dw kw_cpnevv, tmp0, var_k
@@ -152,6 +226,8 @@ for10_e:
 			dw kw_printnl
 			dw kw_inc, var_bad
 if11_1:
+
+			; LSTTEST.bas 55: If COSList.GetWord(node, 2) <> k * 3 Then Print "FAIL nodek w2 "; COSList.GetWord(node, 2) : bad = bad + 1
 			dw p_coslist_getword_c, var_node, lit_2
 			dw kw_vtov, var_coslist_getword_getword, tmp0
 			dw kw_mulvl, var_k, 3, tmp1
@@ -163,13 +239,21 @@ if11_1:
 			dw kw_printnl
 			dw kw_inc, var_bad
 if12_1:
+
+			; LSTTEST.bas 58: node = COSList.Search(h, 0, k)
 			dw p_coslist_search_c, var_h, lit_0, var_k
 			dw kw_l_mov, var_coslist_search_search, var_node
+
+			; LSTTEST.bas 59: If node = 0 Then
 			dw kw_l_cpeq, var_node, llit_0
 			dw kw_goto_iffalse_n, if13_1
+
+			; LSTTEST.bas 60: Print "FAIL search" : bad = bad + 1
 			dw kw_printstrvar, str14
 			dw kw_printnl
 			dw kw_inc, var_bad
+
+			; LSTTEST.bas 61: ElseIf COSList.GetWord(node, 2) <> k * 3 Then
 			dw if13_e_go
 if13_1:
 			dw p_coslist_getword_c, var_node, lit_2
@@ -177,21 +261,35 @@ if13_1:
 			dw kw_mulvl, var_k, 3, tmp1
 			dw kw_cpnevv, tmp0, tmp1
 			dw kw_goto_iffalse_n, if13_2
+
+			; LSTTEST.bas 62: Print "FAIL search w2 "; COSList.GetWord(node, 2) : bad = bad + 1
 			dw p_coslist_getword_c, var_node, lit_2
 			dw kw_printstrvar, str15
 			dw kw_printint, var_coslist_getword_getword
 			dw kw_printnl
 			dw kw_inc, var_bad
+
+			; LSTTEST.bas 63: End If
 if13_2:
 if13_e:
+
+			; LSTTEST.bas 66: For i = 1 To 10
 			dw kw_ltov, 1, var_i
 for14_t:
+
+			; LSTTEST.bas 67: node = COSList.First(h)
 			dw p_coslist_first_c, var_h
 			dw kw_l_mov, var_coslist_first_first, var_node
+
+			; LSTTEST.bas 68: c = COSList.Delete(h, node)
 			dw p_coslist_delete_c, var_h, var_node
 			dw kw_vtov, var_coslist_delete_delete, var_c
+
+			; LSTTEST.bas 69: Next
 			dw kw_next1l_n, var_i, 10, for14_t
 for14_e:
+
+			; LSTTEST.bas 70: If COSList.Count(h) <> n - 10 Then Print "FAIL count after delete "; COSList.Count(h) : bad = bad + 1
 			dw p_coslist_count_c, var_h
 			dw kw_vtov, var_coslist_count_count, tmp0
 			dw kw_addl, var_n, -10, tmp1
@@ -203,8 +301,12 @@ for14_e:
 			dw kw_printnl
 			dw kw_inc, var_bad
 if15_1:
+
+			; LSTTEST.bas 71: node = COSList.First(h)
 			dw p_coslist_first_c, var_h
 			dw kw_l_mov, var_coslist_first_first, var_node
+
+			; LSTTEST.bas 72: If COSList.GetWord(node, 0) <> 11 Then Print "FAIL first after delete "; COSList.GetWord(node, 0) : bad = bad + 1
 			dw p_coslist_getword_c, var_node, lit_0
 			dw kw_vtov, var_coslist_getword_getword, tmp0
 			dw kw_cpnevl, tmp0, 11
@@ -215,43 +317,75 @@ if15_1:
 			dw kw_printnl
 			dw kw_inc, var_bad
 if16_1:
+
+			; LSTTEST.bas 73: Print "deleted 10, count "; COSList.Count(h)
 			dw p_coslist_count_c, var_h
 			dw kw_printstrvar, str18
 			dw kw_printint, var_coslist_count_count
 			dw kw_printnl
+
+			; LSTTEST.bas 77: h2 = COSList.Create(2)
 			dw p_coslist_create_c, lit_2
 			dw kw_l_mov, var_coslist_create_create, var_h2
+
+			; LSTTEST.bas 78: For i = 1 To 20
 			dw kw_ltov, 1, var_i
 for17_t:
+
+			; LSTTEST.bas 79: node = COSList.Append(h2)
 			dw p_coslist_append_c, var_h2
 			dw kw_l_mov, var_coslist_append_append, var_node
+
+			; LSTTEST.bas 80: COSList.SetWord node, 0, (21 - i) * 5
 			dw kw_sublv, 21, var_i, tmp2
 			dw kw_mulvl, tmp2, 5, tmp2
 			dw p_coslist_setword_c, var_node, lit_0, tmp2
+
+			; LSTTEST.bas 81: Next
 			dw kw_next1l_n, var_i, 20, for17_t
 for17_e:
+
+			; LSTTEST.bas 82: c = COSList.Sort(h2, 0)
 			dw p_coslist_sort_c, var_h2, lit_0
 			dw kw_vtov, var_coslist_sort_sort, var_c
+
+			; LSTTEST.bas 83: node = COSList.First(h2)
 			dw p_coslist_first_c, var_h2
 			dw kw_l_mov, var_coslist_first_first, var_node
+
+			; LSTTEST.bas 84: v = COSList.GetWord(node, 0)
 			dw p_coslist_getword_c, var_node, lit_0
 			dw kw_vtov, var_coslist_getword_getword, var_v
+
+			; LSTTEST.bas 85: c = 0
 			dw kw_ztov, var_c
+
+			; LSTTEST.bas 86: Do While node <> 0
 do18_t:
 			dw kw_l_cpne, var_node, llit_0
 			dw kw_goto_iffalse_n, do18_e
+
+			; LSTTEST.bas 87: If COSList.GetWord(node, 0) < v Then c = 1
 			dw p_coslist_getword_c, var_node, lit_0
 			dw kw_vtov, var_coslist_getword_getword, tmp0
 			dw kw_scpltvv, tmp0, var_v
 			dw kw_goto_iffalse_n, if19_1
 			dw kw_ltov, 1, var_c
 if19_1:
+
+			; LSTTEST.bas 88: v = COSList.GetWord(node, 0)
 			dw p_coslist_getword_c, var_node, lit_0
 			dw kw_vtov, var_coslist_getword_getword, var_v
+
+			; LSTTEST.bas 89: node = COSList.NextOf(node)
 			dw p_coslist_nextof_c, var_node
 			dw kw_l_mov, var_coslist_nextof_nextof, var_node
+
+			; LSTTEST.bas 90: Loop
 			dw do18_t_go
 do18_e:
+
+			; LSTTEST.bas 91: If c <> 0 Then Print "FAIL sort not ascending" : bad = bad + 1 Else Print "sort ok"
 			dw kw_cpnevl, var_c, 0
 			dw kw_goto_iffalse_n, if20_1
 			dw kw_printstrvar, str19
@@ -262,10 +396,16 @@ if20_1:
 			dw kw_printstrvar, str20
 			dw kw_printnl
 if20_e:
+
+			; LSTTEST.bas 92: c = COSList.Destroy(h2)
 			dw p_coslist_destroy_c, var_h2
 			dw kw_vtov, var_coslist_destroy_destroy, var_c
+
+			; LSTTEST.bas 94: c = COSList.Destroy(h)
 			dw p_coslist_destroy_c, var_h
 			dw kw_vtov, var_coslist_destroy_destroy, var_c
+
+			; LSTTEST.bas 95: If bad = 0 Then Print "LST ok" Else Print "LST bad "; bad
 			dw kw_cpeqvl, var_bad, 0
 			dw kw_goto_iffalse_n, if21_1
 			dw kw_printstrvar, str21
@@ -276,6 +416,8 @@ if21_1:
 			dw kw_printint, var_bad
 			dw kw_printnl
 if21_e:
+
+			; LSTTEST.bas 96: End
 			dw kw_stop
 
 ; ============================================================
@@ -283,21 +425,37 @@ if21_e:
 ; ============================================================
 
 p_hex4lo:
+
+			; LSTTEST.bas 100: Dim s As String Max 4, i As Integer, d As Integer, v As Long
+
+			; LSTTEST.bas 101: v = x And &HFFFF
 			dw kw_l_and, var_hex4lo_x, llit_65535, var_hex4lo_v
+
+			; LSTTEST.bas 102: s = ""
 			dw kw_strcpy, var_hex4lo_s, str0
+
+			; LSTTEST.bas 103: For i = 0 To 3
 			dw kw_ztov, var_hex4lo_i
 for22_t:
+
+			; LSTTEST.bas 104: d = (v \ (16 ^ (3 - i))) And 15
 			dw kw_sublv, 3, var_hex4lo_i, tmp2
 			dw kw_pow, lit_16, tmp2, tmp1
 			dw kw_l_itol, tmp1, ltmp1
 			dw kw_l_div, var_hex4lo_v, ltmp1, ltmp0
 			dw kw_l_and, ltmp0, llit_15, ltmp0
 			dw kw_l_ltoi, ltmp0, var_hex4lo_d
+
+			; LSTTEST.bas 105: s = s + Mid$("0123456789ABCDEF", d + 1, 1)
 			dw kw_addl, var_hex4lo_d, 1, tmp2
 			dw kw_strmid, stmp1, str23, tmp2, lit_1
 			dw kw_strcat, var_hex4lo_s, stmp1
+
+			; LSTTEST.bas 106: Next
 			dw kw_next1l_n, var_hex4lo_i, 3, for22_t
 for22_e:
+
+			; LSTTEST.bas 107: Hex4Lo = s
 			dw kw_strcpy, var_hex4lo_hex4lo, var_hex4lo_s
 			dw p_hex4lo_r
 
@@ -306,6 +464,8 @@ for22_e:
 ; ============================================================
 
 p_printl:
+
+			; LSTTEST.bas 111: Print x;
 			dw kw_l_print, var_printl_x
 			dw p_printl_r
 
@@ -314,6 +474,8 @@ p_printl:
 ; ============================================================
 
 p_coslist_w:
+
+			; COSList.cls 27: b(i) = v And 255 : b(i + 1) = ((v And &HFF00) \ 256) And 255
 			dw kw_andvl, var_coslist_w_v, 255, tmp2
 			dw kw_aset8, arr_coslist_b, var_coslist_w_i, tmp2
 			dw kw_addl, var_coslist_w_i, 1, tmp1
@@ -329,6 +491,8 @@ p_coslist_w:
 ; ============================================================
 
 p_coslist_r:
+
+			; COSList.cls 31: R = b(i) + b(i + 1) * 256
 			dw kw_aget8, arr_coslist_b, var_coslist_r_i, tmp1
 			dw kw_addl, var_coslist_r_i, 1, tmp2
 			dw kw_aget8, arr_coslist_b, tmp2, tmp2
@@ -341,10 +505,16 @@ p_coslist_r:
 ; ============================================================
 
 p_coslist_op:
+
+			; COSList.cls 35: b(0) = o : b(1) = 0
 			dw kw_vtolptr8, var_coslist_op_o, arr_coslist_b
 			dw kw_ltolptr8, 0, arr_coslist_b+1
+
+			; COSList.cls 36: m_st = Bdos(131, VarPtr(b))
 			dw p_coslist_bdos_c, lit_131, vp_arr_coslist_b
 			dw kw_vtov, var_coslist_bdos_bdos, var_coslist_m_st
+
+			; COSList.cls 37: Op = m_st
 			dw kw_vtov, var_coslist_m_st, var_coslist_op_op
 			dw p_coslist_op_r
 
@@ -353,6 +523,8 @@ p_coslist_op:
 ; ============================================================
 
 p_coslist_lh:
+
+			; COSList.cls 46: LH = (node \ 65536) And &HFFFF
 			dw kw_l_div, var_coslist_lh_node, llit_65536, ltmp2
 			dw kw_l_and, ltmp2, llit_65535, ltmp2
 			dw kw_l_ltoi, ltmp2, var_coslist_lh_lh
@@ -363,6 +535,8 @@ p_coslist_lh:
 ; ============================================================
 
 p_coslist_ln:
+
+			; COSList.cls 50: LN = node And &HFFFF
 			dw kw_l_and, var_coslist_ln_node, llit_65535, ltmp2
 			dw kw_l_ltoi, ltmp2, var_coslist_ln_ln
 			dw p_coslist_ln_r
@@ -372,6 +546,8 @@ p_coslist_ln:
 ; ============================================================
 
 p_coslist_handle:
+
+			; COSList.cls 54: If n = 0 Then Handle = 0 Else Handle = CLng(h And &HFFFF) * 65536 + (n And &HFFFF)
 			dw kw_cpeqvl, var_coslist_handle_n, 0
 			dw kw_goto_iffalse_n, if23_1
 			dw kw_l_mov, llit_0, var_coslist_handle_handle
@@ -389,7 +565,11 @@ if23_e:
 ; ============================================================
 
 p_coslist_create:
+
+			; COSList.cls 58: W 2, size
 			dw p_coslist_w_c, lit_2, var_coslist_create_size
+
+			; COSList.cls 59: If Op(48) <> 0 Then Create = 0 Else Create = R(2)
 			dw p_coslist_op_c, lit_48
 			dw kw_vtov, var_coslist_op_op, tmp0
 			dw kw_cpnevl, tmp0, 0
@@ -407,9 +587,13 @@ if24_e:
 ; ============================================================
 
 p_coslist_destroy:
+
+			; COSList.cls 63: W 2, LN(h)
 			dw p_coslist_ln_c, var_coslist_destroy_h
 			dw kw_vtov, var_coslist_ln_ln, tmp1
 			dw p_coslist_w_c, lit_2, tmp1
+
+			; COSList.cls 64: Destroy = Op(49)
 			dw p_coslist_op_c, lit_49
 			dw kw_vtov, var_coslist_op_op, var_coslist_destroy_destroy
 			dw p_coslist_destroy_r
@@ -419,9 +603,13 @@ p_coslist_destroy:
 ; ============================================================
 
 p_coslist_append:
+
+			; COSList.cls 68: W 2, LN(h)
 			dw p_coslist_ln_c, var_coslist_append_h
 			dw kw_vtov, var_coslist_ln_ln, tmp1
 			dw p_coslist_w_c, lit_2, tmp1
+
+			; COSList.cls 69: If Op(50) <> 0 Then Append = 0 Else Append = Handle(LN(h), R(4))
 			dw p_coslist_op_c, lit_50
 			dw kw_vtov, var_coslist_op_op, tmp0
 			dw kw_cpnevl, tmp0, 0
@@ -443,12 +631,16 @@ if25_e:
 ; ============================================================
 
 p_coslist_delete:
+
+			; COSList.cls 83: W 2, LN(h) : W 4, LN(node)
 			dw p_coslist_ln_c, var_coslist_delete_h
 			dw kw_vtov, var_coslist_ln_ln, tmp1
 			dw p_coslist_w_c, lit_2, tmp1
 			dw p_coslist_ln_c, var_coslist_delete_node
 			dw kw_vtov, var_coslist_ln_ln, tmp1
 			dw p_coslist_w_c, lit_4, tmp1
+
+			; COSList.cls 84: Delete = Op(53)
 			dw p_coslist_op_c, lit_53
 			dw kw_vtov, var_coslist_op_op, var_coslist_delete_delete
 			dw p_coslist_delete_r
@@ -458,9 +650,13 @@ p_coslist_delete:
 ; ============================================================
 
 p_coslist_first:
+
+			; COSList.cls 88: W 2, LN(h)
 			dw p_coslist_ln_c, var_coslist_first_h
 			dw kw_vtov, var_coslist_ln_ln, tmp1
 			dw p_coslist_w_c, lit_2, tmp1
+
+			; COSList.cls 89: If Op(54) <> 0 Then First = 0 Else First = Handle(LN(h), R(4))
 			dw p_coslist_op_c, lit_54
 			dw kw_vtov, var_coslist_op_op, tmp0
 			dw kw_cpnevl, tmp0, 0
@@ -482,12 +678,16 @@ if28_e:
 ; ============================================================
 
 p_coslist_nextof:
+
+			; COSList.cls 98: W 2, LH(node) : W 4, LN(node)
 			dw p_coslist_lh_c, var_coslist_nextof_node
 			dw kw_vtov, var_coslist_lh_lh, tmp1
 			dw p_coslist_w_c, lit_2, tmp1
 			dw p_coslist_ln_c, var_coslist_nextof_node
 			dw kw_vtov, var_coslist_ln_ln, tmp1
 			dw p_coslist_w_c, lit_4, tmp1
+
+			; COSList.cls 99: If Op(56) <> 0 Then NextOf = 0 Else NextOf = Handle(LH(node), R(4))
 			dw p_coslist_op_c, lit_56
 			dw kw_vtov, var_coslist_op_op, tmp0
 			dw kw_cpnevl, tmp0, 0
@@ -509,9 +709,13 @@ if30_e:
 ; ============================================================
 
 p_coslist_count:
+
+			; COSList.cls 108: W 2, LN(h)
 			dw p_coslist_ln_c, var_coslist_count_h
 			dw kw_vtov, var_coslist_ln_ln, tmp1
 			dw p_coslist_w_c, lit_2, tmp1
+
+			; COSList.cls 109: If Op(58) <> 0 Then Count = 0 Else Count = R(4)
 			dw p_coslist_op_c, lit_58
 			dw kw_vtov, var_coslist_op_op, tmp0
 			dw kw_cpnevl, tmp0, 0
@@ -529,6 +733,8 @@ if32_e:
 ; ============================================================
 
 p_coslist_read:
+
+			; COSList.cls 114: W 2, LH(node) : W 4, LN(node) : W 6, o : W 8, n : W 10, addr
 			dw p_coslist_lh_c, var_coslist_read_node
 			dw kw_vtov, var_coslist_lh_lh, tmp2
 			dw p_coslist_w_c, lit_2, tmp2
@@ -538,6 +744,8 @@ p_coslist_read:
 			dw p_coslist_w_c, lit_6, var_coslist_read_o
 			dw p_coslist_w_c, lit_8, var_coslist_read_n
 			dw p_coslist_w_c, lit_10, var_coslist_read_addr
+
+			; COSList.cls 115: m_st = Op(59)
 			dw p_coslist_op_c, lit_59
 			dw kw_vtov, var_coslist_op_op, var_coslist_m_st
 			dw p_coslist_read_r
@@ -547,6 +755,8 @@ p_coslist_read:
 ; ============================================================
 
 p_coslist_write:
+
+			; COSList.cls 119: W 2, LH(node) : W 4, LN(node) : W 6, o : W 8, n : W 10, addr
 			dw p_coslist_lh_c, var_coslist_write_node
 			dw kw_vtov, var_coslist_lh_lh, tmp1
 			dw p_coslist_w_c, lit_2, tmp1
@@ -556,6 +766,8 @@ p_coslist_write:
 			dw p_coslist_w_c, lit_6, var_coslist_write_o
 			dw p_coslist_w_c, lit_8, var_coslist_write_n
 			dw p_coslist_w_c, lit_10, var_coslist_write_addr
+
+			; COSList.cls 120: m_st = Op(60)
 			dw p_coslist_op_c, lit_60
 			dw kw_vtov, var_coslist_op_op, var_coslist_m_st
 			dw p_coslist_write_r
@@ -565,7 +777,13 @@ p_coslist_write:
 ; ============================================================
 
 p_coslist_getword:
+
+			; COSList.cls 124: Dim v As Integer
+
+			; COSList.cls 125: Read node, offset, 2, VarPtr(v)
 			dw p_coslist_read_c, var_coslist_getword_node, var_coslist_getword_offset, lit_2, vp_var_coslist_getword_v
+
+			; COSList.cls 126: If m_st <> 0 Then GetWord = 0 Else GetWord = v
 			dw kw_cpnevl, var_coslist_m_st, 0
 			dw kw_goto_iffalse_n, if33_1
 			dw kw_ztov, var_coslist_getword_getword
@@ -580,8 +798,16 @@ if33_e:
 ; ============================================================
 
 p_coslist_getbyte:
+
+			; COSList.cls 130: Dim v As Integer
+
+			; COSList.cls 131: v = 0
 			dw kw_ztov, var_coslist_getbyte_v
+
+			; COSList.cls 132: Read node, offset, 1, VarPtr(v)
 			dw p_coslist_read_c, var_coslist_getbyte_node, var_coslist_getbyte_offset, lit_1, vp_var_coslist_getbyte_v
+
+			; COSList.cls 133: If m_st <> 0 Then GetByte = 0 Else GetByte = v And 255
 			dw kw_cpnevl, var_coslist_m_st, 0
 			dw kw_goto_iffalse_n, if34_1
 			dw kw_ztov, var_coslist_getbyte_getbyte
@@ -596,7 +822,13 @@ if34_e:
 ; ============================================================
 
 p_coslist_setword:
+
+			; COSList.cls 137: Dim v As Integer
+
+			; COSList.cls 138: v = value
 			dw kw_vtov, var_coslist_setword_value, var_coslist_setword_v
+
+			; COSList.cls 139: Write node, offset, 2, VarPtr(v)
 			dw p_coslist_write_c, var_coslist_setword_node, var_coslist_setword_offset, lit_2, vp_var_coslist_setword_v
 			dw p_coslist_setword_r
 
@@ -605,7 +837,13 @@ p_coslist_setword:
 ; ============================================================
 
 p_coslist_setbyte:
+
+			; COSList.cls 143: Dim v As Integer
+
+			; COSList.cls 144: v = value And 255
 			dw kw_andvl, var_coslist_setbyte_value, 255, var_coslist_setbyte_v
+
+			; COSList.cls 145: Write node, offset, 1, VarPtr(v)
 			dw p_coslist_write_c, var_coslist_setbyte_node, var_coslist_setbyte_offset, lit_1, vp_var_coslist_setbyte_v
 			dw p_coslist_setbyte_r
 
@@ -614,11 +852,15 @@ p_coslist_setbyte:
 ; ============================================================
 
 p_coslist_search:
+
+			; COSList.cls 153: W 2, LN(h) : W 6, offset : W 8, value
 			dw p_coslist_ln_c, var_coslist_search_h
 			dw kw_vtov, var_coslist_ln_ln, tmp1
 			dw p_coslist_w_c, lit_2, tmp1
 			dw p_coslist_w_c, lit_6, var_coslist_search_offset
 			dw p_coslist_w_c, lit_8, var_coslist_search_value
+
+			; COSList.cls 154: If Op(61) <> 0 Then Search = 0 Else Search = Handle(LN(h), R(4))
 			dw p_coslist_op_c, lit_61
 			dw kw_vtov, var_coslist_op_op, tmp0
 			dw kw_cpnevl, tmp0, 0
@@ -640,10 +882,14 @@ if35_e:
 ; ============================================================
 
 p_coslist_sort:
+
+			; COSList.cls 158: W 2, LN(h) : W 6, offset
 			dw p_coslist_ln_c, var_coslist_sort_h
 			dw kw_vtov, var_coslist_ln_ln, tmp1
 			dw p_coslist_w_c, lit_2, tmp1
 			dw p_coslist_w_c, lit_6, var_coslist_sort_offset
+
+			; COSList.cls 159: Sort = Op(62)
 			dw p_coslist_op_c, lit_62
 			dw kw_vtov, var_coslist_op_op, var_coslist_sort_sort
 			dw p_coslist_sort_r
@@ -653,6 +899,8 @@ p_coslist_sort:
 ; ============================================================
 
 p_coslist_bdos:
+
+			; COSList.cls 170: #asm
 			dw asm_1_170_n
 			dw p_coslist_bdos_r
 
@@ -707,9 +955,7 @@ p_hex4lo_c:		; call hex4lo (normal)
 			ld (var_hex4lo_s), a
 			ld hl, 0
 			ld (var_hex4lo_i), hl
-			ld hl, 0
 			ld (var_hex4lo_d), hl
-			ld hl, 0
 			ld (var_hex4lo_v), hl
 			ld (var_hex4lo_v+2), hl
 			ld (p_hex4lo_rs), sp
@@ -731,15 +977,12 @@ p_printl_r:		; end of printl
 			jp ntc_xn
 p_coslist_w_c:		; call w (normal)
 			pop hl			; i
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_coslist_w_i), de
+			ld de, var_coslist_w_i		; (the block of 2 parameters)
+			ldi
+			ldi
 			pop hl			; v
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_coslist_w_v), de
+			ldi
+			ldi
 			ld (p_coslist_w_rs), sp
 			ld sp, p_coslist_w
 			jp ntc_xn
@@ -802,15 +1045,12 @@ p_coslist_ln_r:		; end of ln
 			jp ntc_xn
 p_coslist_handle_c:		; call handle (normal)
 			pop hl			; h
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_coslist_handle_h), de
+			ld de, var_coslist_handle_h		; (the block of 2 parameters)
+			ldi
+			ldi
 			pop hl			; n
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_coslist_handle_n), de
+			ldi
+			ldi
 			ld hl, 0
 			ld (var_coslist_handle_handle), hl
 			ld (var_coslist_handle_handle+2), hl
@@ -926,20 +1166,15 @@ p_coslist_read_c:		; call read (normal)
 			ld bc, 4
 			ldir
 			pop hl			; o
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_coslist_read_o), de
+			ld de, var_coslist_read_o		; (the block of 3 parameters)
+			ldi
+			ldi
 			pop hl			; n
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_coslist_read_n), de
+			ldi
+			ldi
 			pop hl			; addr
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_coslist_read_addr), de
+			ldi
+			ldi
 			ld (p_coslist_read_rs), sp
 			ld sp, p_coslist_read
 			jp ntc_xn
@@ -952,20 +1187,15 @@ p_coslist_write_c:		; call write (normal)
 			ld bc, 4
 			ldir
 			pop hl			; o
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_coslist_write_o), de
+			ld de, var_coslist_write_o		; (the block of 3 parameters)
+			ldi
+			ldi
 			pop hl			; n
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_coslist_write_n), de
+			ldi
+			ldi
 			pop hl			; addr
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_coslist_write_addr), de
+			ldi
+			ldi
 			ld (p_coslist_write_rs), sp
 			ld sp, p_coslist_write
 			jp ntc_xn
@@ -984,7 +1214,6 @@ p_coslist_getword_c:		; call getword (normal)
 			ld (var_coslist_getword_offset), de
 			ld hl, 0
 			ld (var_coslist_getword_getword), hl
-			ld hl, 0
 			ld (var_coslist_getword_v), hl
 			ld (p_coslist_getword_rs), sp
 			ld sp, p_coslist_getword
@@ -1004,7 +1233,6 @@ p_coslist_getbyte_c:		; call getbyte (normal)
 			ld (var_coslist_getbyte_offset), de
 			ld hl, 0
 			ld (var_coslist_getbyte_getbyte), hl
-			ld hl, 0
 			ld (var_coslist_getbyte_v), hl
 			ld (p_coslist_getbyte_rs), sp
 			ld sp, p_coslist_getbyte
@@ -1018,15 +1246,12 @@ p_coslist_setword_c:		; call setword (normal)
 			ld bc, 4
 			ldir
 			pop hl			; offset
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_coslist_setword_offset), de
+			ld de, var_coslist_setword_offset		; (the block of 2 parameters)
+			ldi
+			ldi
 			pop hl			; value
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_coslist_setword_value), de
+			ldi
+			ldi
 			ld hl, 0
 			ld (var_coslist_setword_v), hl
 			ld (p_coslist_setword_rs), sp
@@ -1041,15 +1266,12 @@ p_coslist_setbyte_c:		; call setbyte (normal)
 			ld bc, 4
 			ldir
 			pop hl			; offset
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_coslist_setbyte_offset), de
+			ld de, var_coslist_setbyte_offset		; (the block of 2 parameters)
+			ldi
+			ldi
 			pop hl			; value
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_coslist_setbyte_value), de
+			ldi
+			ldi
 			ld hl, 0
 			ld (var_coslist_setbyte_v), hl
 			ld (p_coslist_setbyte_rs), sp
@@ -1064,15 +1286,12 @@ p_coslist_search_c:		; call search (normal)
 			ld bc, 4
 			ldir
 			pop hl			; offset
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_coslist_search_offset), de
+			ld de, var_coslist_search_offset		; (the block of 2 parameters)
+			ldi
+			ldi
 			pop hl			; value
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_coslist_search_value), de
+			ldi
+			ldi
 			ld hl, 0
 			ld (var_coslist_search_search), hl
 			ld (var_coslist_search_search+2), hl
@@ -1102,15 +1321,12 @@ p_coslist_sort_r:		; end of sort
 			jp ntc_xn
 p_coslist_bdos_c:		; call bdos (normal)
 			pop hl			; fn
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_coslist_bdos_fn), de
+			ld de, var_coslist_bdos_fn		; (the block of 2 parameters)
+			ldi
+			ldi
 			pop hl			; dd
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_coslist_bdos_dd), de
+			ldi
+			ldi
 			ld hl, 0
 			ld (var_coslist_bdos_bdos), hl
 			ld (p_coslist_bdos_rs), sp
@@ -1125,23 +1341,23 @@ p_coslist_bdos_r:		; end of bdos
 ; ============================================================
 
 asm_1_170_n:		; #asm, COSList.cls line 170 (normal)
-            ld (var_coslist_hsp), sp
-            ld sp, (ntc_csp)
-            ld a, (var_coslist_bdos_fn)
-            ld c, a
-            ld de, (var_coslist_bdos_dd)
-            ei
-            call 5
-            di
-            ld l, a
-            ld h, 0
-            ld (var_coslist_bdos_bdos), hl
-            ld sp, (var_coslist_hsp)
+            ld (var_coslist_hsp), sp		; COSList.cls 171
+            ld sp, (ntc_csp)		; COSList.cls 172
+            ld a, (var_coslist_bdos_fn)		; COSList.cls 173
+            ld c, a		; COSList.cls 174
+            ld de, (var_coslist_bdos_dd)		; COSList.cls 175
+            ei		; COSList.cls 176
+            call 5		; COSList.cls 177
+            di		; COSList.cls 178
+            ld l, a		; COSList.cls 179
+            ld h, 0		; COSList.cls 180
+            ld (var_coslist_bdos_bdos), hl		; COSList.cls 181
+            ld sp, (var_coslist_hsp)		; COSList.cls 182
 			ret			; end of #asm
 
 fn_system_commandline:		; function commandline (asm keyword), System.cls line 68
-            pop hl
-            jp ntc_cmdget
+            pop hl		; System.cls 69
+            jp ntc_cmdget		; System.cls 70
 			ret			; end of #asm
 
 
@@ -1189,8 +1405,8 @@ var_hex4lo_v:			dw 0, 0
 p_printl_rs:			dw 0
 var_printl_x:			dw 0, 0
 p_coslist_w_rs:			dw 0
-var_coslist_w_i:			dw 0
-var_coslist_w_v:			dw 0
+var_coslist_w_i:			dw 0, 0		; parameters, one block
+var_coslist_w_v		equ var_coslist_w_i + 2
 p_coslist_r_rs:			dw 0
 var_coslist_r_i:			dw 0
 var_coslist_r_r:			dw 0
@@ -1206,8 +1422,8 @@ p_coslist_ln_rs:			dw 0
 var_coslist_ln_node:			dw 0, 0
 var_coslist_ln_ln:			dw 0
 p_coslist_handle_rs:			dw 0
-var_coslist_handle_h:			dw 0
-var_coslist_handle_n:			dw 0
+var_coslist_handle_h:			dw 0, 0		; parameters, one block
+var_coslist_handle_n		equ var_coslist_handle_h + 2
 var_coslist_handle_handle:			dw 0, 0
 p_coslist_create_rs:			dw 0
 var_coslist_create_size:			dw 0
@@ -1225,43 +1441,43 @@ var_coslist_nextof_node:			dw 0, 0
 p_coslist_count_rs:			dw 0
 var_coslist_count_h:			dw 0, 0
 p_coslist_read_rs:			dw 0
+var_coslist_read_o:			dw 0, 0, 0		; parameters, one block
+var_coslist_read_n		equ var_coslist_read_o + 2
+var_coslist_read_addr		equ var_coslist_read_o + 4
 var_coslist_read_node:			dw 0, 0
-var_coslist_read_o:			dw 0
-var_coslist_read_n:			dw 0
-var_coslist_read_addr:			dw 0
 p_coslist_write_rs:			dw 0
+var_coslist_write_o:			dw 0, 0, 0		; parameters, one block
+var_coslist_write_n		equ var_coslist_write_o + 2
+var_coslist_write_addr		equ var_coslist_write_o + 4
 var_coslist_write_node:			dw 0, 0
-var_coslist_write_o:			dw 0
-var_coslist_write_n:			dw 0
-var_coslist_write_addr:			dw 0
 p_coslist_getword_rs:			dw 0
-var_coslist_getword_node:			dw 0, 0
 var_coslist_getword_offset:			dw 0
+var_coslist_getword_node:			dw 0, 0
 var_coslist_getword_v:			dw 0
 p_coslist_getbyte_rs:			dw 0
-var_coslist_getbyte_node:			dw 0, 0
 var_coslist_getbyte_offset:			dw 0
+var_coslist_getbyte_node:			dw 0, 0
 var_coslist_getbyte_v:			dw 0
 p_coslist_setword_rs:			dw 0
+var_coslist_setword_offset:			dw 0, 0		; parameters, one block
+var_coslist_setword_value		equ var_coslist_setword_offset + 2
 var_coslist_setword_node:			dw 0, 0
-var_coslist_setword_offset:			dw 0
-var_coslist_setword_value:			dw 0
 var_coslist_setword_v:			dw 0
 p_coslist_setbyte_rs:			dw 0
+var_coslist_setbyte_offset:			dw 0, 0		; parameters, one block
+var_coslist_setbyte_value		equ var_coslist_setbyte_offset + 2
 var_coslist_setbyte_node:			dw 0, 0
-var_coslist_setbyte_offset:			dw 0
-var_coslist_setbyte_value:			dw 0
 var_coslist_setbyte_v:			dw 0
 p_coslist_search_rs:			dw 0
+var_coslist_search_offset:			dw 0, 0		; parameters, one block
+var_coslist_search_value		equ var_coslist_search_offset + 2
 var_coslist_search_h:			dw 0, 0
-var_coslist_search_offset:			dw 0
-var_coslist_search_value:			dw 0
 p_coslist_sort_rs:			dw 0
-var_coslist_sort_h:			dw 0, 0
 var_coslist_sort_offset:			dw 0
+var_coslist_sort_h:			dw 0, 0
 p_coslist_bdos_rs:			dw 0
-var_coslist_bdos_fn:			dw 0
-var_coslist_bdos_dd:			dw 0
+var_coslist_bdos_fn:			dw 0, 0		; parameters, one block
+var_coslist_bdos_dd		equ var_coslist_bdos_fn + 2
 var_coslist_hsp:			dw 0
 tmp0:			dw 0
 tmp1:			dw 0
@@ -1404,9 +1620,11 @@ ntc_stop_back:
 ntc_xn:
 			ld (ntc_ip), sp
 			ld sp, (ntc_csp)
+	IF NTC_INTS					; (;@ints 0: a platform that never lets interrupts in - the Next's dot commands)
 			ei
 			nop					; an interrupt can be taken here
 			di
+	ENDIF
 			ld sp, (ntc_ip)
 			ret
 
@@ -3174,6 +3392,7 @@ ntc_mt1:
 
 
 ntc_end:				; the end of the program (and of its file)
+			DISPLAY "NTC memory: program ", /H, ntc_start, "-", /H, ntc_end - 1, " arrays ", /H, ntc_bss, "-", /H, ntc_free - 1, " stack ntc_cpmstack down (the platform's)"
 ; arrays: after the program, not in its file - kw_bssinit checks they fit and clears them
 ntc_bssfrom	equ ntc_end + 256		; (after the real stack: ntc_cpmstack)
 ntc_bss		equ ntc_bssfrom

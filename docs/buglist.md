@@ -36,6 +36,13 @@ the wrong ones marked NOT A BUG with why, work that isn't a fault moved to cybor
   MEMINFO gives Memory.PagesCut() (NTC's new call), the kernel puts it in op 7's answer (word 60 of
   CybSys's block; the C0 build's own op 7 too). Getting those pages back needs room for the
   tables under HIMEM - asked (ANALYSIS.LOG's questions).
+  FIXED 2026-11-09 (20261109-1): on a real 6128 with UniDOS and an IDE node (1984, WinAPE) 20261108-3
+  booted to "CyborgOS needs 320K (a 256K expansion) or more": the ROMs' RAM starts at #A309, the
+  hypervisor's arrays ended at #A2DD - 28 bytes for the tables, 2 banks. Cured in the compiler:
+  NTC 20261109-1's Option CompactCalls (one line in cyborgosc2/Main.bas) takes 752 bytes out of
+  the hypervisor's main RAM, ntc_free #9FED: 780 bytes of table room under #A2F9 - all 64 banks
+  of a 4MB CPC map (checked in the harness with NTC_ROMTOP=0xA308: 576K and 4160K). The
+  regression now boots that way too (cosregress.js 'unidos'; "CyborgOS needs" on any screen fails).
 - REPORTED 2026-10-30 The CPC loses keys held less than ~40 ms while another slot is busy (the
   firmware's scan doesn't run in a busy slot's slice). Julian: seems to work; left as seen.
   (2026-11-01: not reproduced; left open on Julian's word.)

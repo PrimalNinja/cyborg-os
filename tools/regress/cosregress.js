@@ -25,6 +25,12 @@ function ratsMask(s)
 	return s.replace(/food\d+  energy\d+  fun\d+ */g, 'food#  energy#  fun# ').replace(/^\|(?:[ r]{58})\|/mg, function(l) { return l.replace(/r/g, ' '); }).replace(/^(\d+): [a-z]+ \d+$/mg, '$1: # #');
 }
 function noCursor(s) { return s.replace(/^(\d+>) ?[_?]?[ \t]*$/mg, '$1'); }
+// VER: the build number changes every build - the digits are masked, the shape is checked
+function verMask(s) { return s.replace(/CyborgOS \d{8}\.\d{3} \(/g, 'CyborgOS YYYYMMDD.NNN ('); }
+// keyman: the encoded length varies (Zc's random prefix / suffix: Rnd, seeded by the time the boot took - a build
+// of another size changes it): the E reply's hex length and the ROUNDTRIP byte count are masked
+function keymanMask(s) { return s.replace(/E -> ok [0-9A-F]{4}/, 'E -> ok HHHH').replace(/ROUNDTRIP ok enc \d+ bytes/, 'ROUNDTRIP ok enc N bytes'); }
+function maskOf(name) { return (name === 'rats') ? ratsMask : ((name === 'ver') ? verMask : ((name === 'keyman') ? keymanMask : String)); }
 var fs = require('fs'), path = require('path'), vm = require('vm'), cp = require('child_process'), os = require('os');
 
 var COS = path.join(__dirname, '..', '..');
@@ -51,11 +57,13 @@ var TESTS = [
 	['ask', 'ask rat x'], ['rats', 'run 2 model ratmodel;run 3 rat;rats 3'], ['probe', 'probe help'],
 	['watch', 'watch'], ['zhelp', 'z:help mem'],
 	['romram', 'dir', false, { NTC_ROMTOP: '0xA3FF', NTC_UNIDOS: 'A,IDE' }],
+	['unidos', 'mem', false, { NTC_ROMTOP: '0xA308', NTC_UNIDOS: 'A,IDE' }],   // UniDOS with an IDE node takes RAM from #A309 (a real 6128): the page tables must still fit under it (20261108-3 booted to "needs 320K")
 	['net_on', 'net;net get {U}/echo?a=1;net m4;net;ipconfig', true],
 	['net_get', 'net m4;netstat;net set MyNet,secret;net get {U}/echo?a=1&b=two', true],
 	['net_test', 'net m4;net get {U}/moved;net test {U}/big?n=3000 3', true],
 	['net_fail', 'net m4;net get 127.0.0.1:1/x;net get nosuchhost.invalid/x;net off;net;ipconfig', true],
 	['net_cut', 'net m4;net test {U}/big?n=20000 1;net test {U}/big?n=3000 1', true],   // (2026-11-01: an answer longer than 16K says it's cut, one shorter doesn't)
+	['ver', 'ver;help ver'],                                                 // (2026-11-09: VER - the build number from page zero #0051; its digits masked in the compare)
 	['usage', 'kill;fg'],                                                   // (2026-11-01: no slot - the usage)
 	['helpnet', 'help ipconfig;help netstat'],
 	['grep', 'grep run cyborgos.bas /n;grep "^1" cyborgos.bas /c;grep zzqq cyborgos.bas;grep'],    // (2026-11-02: GREP - a word, ^, /C, none, the usage)
@@ -144,7 +152,7 @@ var objWeb = require('./cosweb.js').start(function(intPort_a)
 		Object.assign(objEnv, t[3] || {});
 		if (t[0] === 'romram') { objEnv.COSBOOT_PEEK = [CYB.ntc_fwblk, CYB.ntc_fwtop].map(function(v) { return v.toString(16); }).join(','); }
 		var strMs = (t[4] && t[4].ms) ? String(t[4].ms) : '60000';   // (a test that needs longer: { ms: n } as t[4])
-		var blnHelp = /help|usage/.test(t[0]);
+		var blnHelp = /help|usage|^ver$/.test(t[0]);
 		if (blnHelp) { helpOnA(strDir, true); }
 		var p = cp.spawn('python3', [path.join(__dirname, 'cosboot.py'), strDir, (t[4] && t[4].ram) ? String(t[4].ram) : RAM, strMs, t[1].replace(/\{U\}/g, U)], { env: objEnv });
 		var strOut = '', strErr = '';
@@ -162,6 +170,7 @@ var objWeb = require('./cosweb.js').start(function(intPort_a)
 
 			fs.writeFileSync(path.join(strDir, t[0] + '.txt'), strScr);
 			if (intCode) { strWhy = 'exit ' + intCode + ': ' + strErr.split('\n').slice(-3).join(' | '); }
+			else if (/CyborgOS needs \d+K/.test(strScr)) { strWhy = 'did not boot: ' + strScr.match(/CyborgOS needs[^\n]*/)[0]; }
 			else if ((t[0] === 'romram') && !/PEEK \w+ A3F0\n[^]*PEEK \w+ A3F0/.test(strOut)) { strWhy = 'with the ROMs\' RAM from #A400, CyborgOS\'s ntc_fwblk / ntc_fwtop are not #A3F0 (under it): ' + (strOut.match(/PEEK .*/g) || []).join(', '); }
 			else if (REQUESTS[t[0]] && arrReqs.slice(n0).indexOf(REQUESTS[t[0]]) < 0) { strWhy = 'the server was not asked for ' + REQUESTS[t[0]] + ' (asked: ' + arrReqs.slice(n0).join(', ') + ')'; }
 			else if (t[0] === 'romram') { }		// (checked by its PEEKs, not a screen)
@@ -169,7 +178,7 @@ var objWeb = require('./cosweb.js').start(function(intPort_a)
 			else if (objArg.ref && FLAT) { if (fs.existsSync(strFF)) { fs.unlinkSync(strFF); } }
 			else if (objArg.ref) { fs.writeFileSync(strF, strScr); }
 			else if (!fs.existsSync(strF)) { strWhy = 'no reference (--ref)'; }
-			else if ((t[0] === 'rats' ? ratsMask : String)(noCursor(tidy(fs.readFileSync(strF, 'latin1')))) !== (t[0] === 'rats' ? ratsMask : String)(noCursor(strScr))) { strWhy = 'the screen differs: diff ' + strF + ' ' + path.join(strDir, t[0] + '.txt'); }
+			else if (maskOf(t[0])(noCursor(tidy(fs.readFileSync(strF, 'latin1')))) !== maskOf(t[0])(noCursor(strScr))) { strWhy = 'the screen differs: diff ' + strF + ' ' + path.join(strDir, t[0] + '.txt'); }
 			if (strWhy) { intFail++; console.log('FAIL ' + t[0] + ' - ' + strWhy); } else { intOk++; console.log('ok   ' + t[0]); }
 			next(i + 1);
 		});

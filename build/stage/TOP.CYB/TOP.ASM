@@ -12,7 +12,11 @@ NTC_MEMBANKS	equ 64		; Option Memory: the most 64K banks the Memory class looks 
 NTC_ROMENABLE	equ 0		; Option RomEnable (cpcfw, cpcmin): the start code starts the ROMs
 NTC_ROMLIB	equ 0		; 1 = the library is the keyword ROM (Library: ROM; ntcRomAsm builds it)
 NTC_WINHOLE	equ 0		; 1 = the program is built round an Option Reserve range over the window #4000-#7FFF
+NTC_WINPAGED	equ 0		; 1 = page 0 code may sit under the window (Option Memory Paged, not Reserved): the Memory class never hands out page 1 (main RAM's own #4000-#7FFF) when the code reaches past #4000
 NTC_BUFSIZE	equ 2048		; the library's buffer (ntc_buf: FileSystem, Memory.Copy): Option Buffer
+NTC_ISLN	equ 1		; interrupt classes (Option Class Interrupt): the slots ntc_isl has (8 bytes each)
+NTC_INTS	equ 1		; 0 = the platform never lets interrupts in (;@ints 0: ntc_xn's safe point has no ei)
+NTC_PLATRSV	equ 0		; 1 = the platform's fixed areas (;@reserved) are Reserved in the memory map: the build goes round them (the old top-of-RAM asserts are off)
 NTC_CPMGFX	equ 1		; 1 = CP/M: Graphics draws on an Amstrad CPC's screen (2.2: #C000, Plus: block 1 from common memory)
 
 ntc_start:
@@ -31,6 +35,8 @@ ntc_start:
 
 main_thread:
 			dw kw_bssinit, ntc_bss, ntc_bss_size		; the arrays: do they fit, clear them
+
+			; TOP.bas 7: If UCase$(Trim$(System.CommandLine())) = "FULL" Then CybSys.SetWord 2, 1
 			dw fn_system_commandline, var_system_commandline_commandline
 			dw kw_strcpy, stmp0, var_system_commandline_commandline
 			dw kw_strtrim, stmp0, stmp0
@@ -39,6 +45,8 @@ main_thread:
 			dw kw_goto_iffalse_n, if1_1
 			dw p_cybsys_setword_c, lit_2, lit_1
 if1_1:
+
+			; TOP.bas 8: r = CybSys.Ask(6, 0)
 			dw p_cybsys_ask_c, lit_6, lit_0
 			dw kw_vtov, var_cybsys_ask_ask, var_r
 			dw kw_stop
@@ -48,8 +56,12 @@ if1_1:
 ; ============================================================
 
 p_cybsys_ask:
+
+			; CybSys.cls 19: b(0) = op : b(1) = v
 			dw kw_vtolptr8, var_cybsys_ask_op, arr_cybsys_b
 			dw kw_vtolptr8, var_cybsys_ask_v, arr_cybsys_b+1
+
+			; CybSys.cls 20: Ask = Bdos(131, VarPtr(b))
 			dw p_cybsys_bdos_c, lit_131, vp_arr_cybsys_b
 			dw kw_vtov, var_cybsys_bdos_bdos, var_cybsys_ask_ask
 			dw p_cybsys_ask_r
@@ -59,6 +71,8 @@ p_cybsys_ask:
 ; ============================================================
 
 p_cybsys_setword:
+
+			; CybSys.cls 197: b(i) = v And 255 : b(i + 1) = ((v And &HFF00) \ 256) And 255   ' (And first: #8000 on, negative)
 			dw kw_andvl, var_cybsys_setword_v, 255, tmp1
 			dw kw_aset8, arr_cybsys_b, var_cybsys_setword_i, tmp1
 			dw kw_addl, var_cybsys_setword_i, 1, tmp0
@@ -73,7 +87,9 @@ p_cybsys_setword:
 ; ============================================================
 
 p_cybsys_bdos:
-			dw asm_1_351_n
+
+			; CybSys.cls 363: #asm
+			dw asm_1_363_n
 			dw p_cybsys_bdos_r
 
 ; ============================================================
@@ -88,15 +104,12 @@ p_cybsys_bdos:
 
 p_cybsys_ask_c:		; call ask (normal)
 			pop hl			; op
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_cybsys_ask_op), de
+			ld de, var_cybsys_ask_op		; (the block of 2 parameters)
+			ldi
+			ldi
 			pop hl			; v
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_cybsys_ask_v), de
+			ldi
+			ldi
 			ld hl, 0
 			ld (var_cybsys_ask_ask), hl
 			ld (p_cybsys_ask_rs), sp
@@ -107,15 +120,12 @@ p_cybsys_ask_r:		; end of ask
 			jp ntc_xn
 p_cybsys_setword_c:		; call setword (normal)
 			pop hl			; i
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_cybsys_setword_i), de
+			ld de, var_cybsys_setword_i		; (the block of 2 parameters)
+			ldi
+			ldi
 			pop hl			; v
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_cybsys_setword_v), de
+			ldi
+			ldi
 			ld (p_cybsys_setword_rs), sp
 			ld sp, p_cybsys_setword
 			jp ntc_xn
@@ -124,15 +134,12 @@ p_cybsys_setword_r:		; end of setword
 			jp ntc_xn
 p_cybsys_bdos_c:		; call bdos (normal)
 			pop hl			; f
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_cybsys_bdos_f), de
+			ld de, var_cybsys_bdos_f		; (the block of 2 parameters)
+			ldi
+			ldi
 			pop hl			; d
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_cybsys_bdos_d), de
+			ldi
+			ldi
 			ld hl, 0
 			ld (var_cybsys_bdos_bdos), hl
 			ld (p_cybsys_bdos_rs), sp
@@ -146,24 +153,24 @@ p_cybsys_bdos_r:		; end of bdos
 ; Inline assembly (#asm ... #endasm)
 ; ============================================================
 
-asm_1_351_n:		; #asm, CybSys.cls line 351 (normal)
-            ld (var_cybsys_hsp), sp
-            ld sp, (ntc_csp)
-            ld a, (var_cybsys_bdos_f)
-            ld c, a
-            ld de, (var_cybsys_bdos_d)
-            ei                      ; (CP/M's BDOS: interrupts on)
-            call 5
-            di                      ; (off before SP is the threaded code again: it comes back with them on)
-            ld l, a
-            ld h, 0
-            ld (var_cybsys_bdos_bdos), hl
-            ld sp, (var_cybsys_hsp)
+asm_1_363_n:		; #asm, CybSys.cls line 363 (normal)
+            ld (var_cybsys_hsp), sp		; CybSys.cls 364
+            ld sp, (ntc_csp)		; CybSys.cls 365
+            ld a, (var_cybsys_bdos_f)		; CybSys.cls 366
+            ld c, a		; CybSys.cls 367
+            ld de, (var_cybsys_bdos_d)		; CybSys.cls 368
+            ei                      ; (CP/M's BDOS: interrupts on) [369]
+            call 5		; CybSys.cls 370
+            di                      ; (off before SP is the threaded code again: it comes back with them on) [371]
+            ld l, a		; CybSys.cls 372
+            ld h, 0		; CybSys.cls 373
+            ld (var_cybsys_bdos_bdos), hl		; CybSys.cls 374
+            ld sp, (var_cybsys_hsp)		; CybSys.cls 375
 			ret			; end of #asm
 
 fn_system_commandline:		; function commandline (asm keyword), System.cls line 68
-            pop hl
-            jp ntc_cmdget
+            pop hl		; System.cls 69
+            jp ntc_cmdget		; System.cls 70
 			ret			; end of #asm
 
 
@@ -176,15 +183,15 @@ var_system_commandline_commandline:			ds 61
 var_r:			dw 0
 var_cybsys_ask_ask:			dw 0
 p_cybsys_ask_rs:			dw 0
-var_cybsys_ask_op:			dw 0
-var_cybsys_ask_v:			dw 0
+var_cybsys_ask_op:			dw 0, 0		; parameters, one block
+var_cybsys_ask_v		equ var_cybsys_ask_op + 2
 var_cybsys_bdos_bdos:			dw 0
 p_cybsys_setword_rs:			dw 0
-var_cybsys_setword_i:			dw 0
-var_cybsys_setword_v:			dw 0
+var_cybsys_setword_i:			dw 0, 0		; parameters, one block
+var_cybsys_setword_v		equ var_cybsys_setword_i + 2
 p_cybsys_bdos_rs:			dw 0
-var_cybsys_bdos_f:			dw 0
-var_cybsys_bdos_d:			dw 0
+var_cybsys_bdos_f:			dw 0, 0		; parameters, one block
+var_cybsys_bdos_d		equ var_cybsys_bdos_f + 2
 var_cybsys_hsp:			dw 0
 tmp0:			dw 0
 tmp1:			dw 0
@@ -280,9 +287,11 @@ ntc_stop_back:
 ntc_xn:
 			ld (ntc_ip), sp
 			ld sp, (ntc_csp)
+	IF NTC_INTS					; (;@ints 0: a platform that never lets interrupts in - the Next's dot commands)
 			ei
 			nop					; an interrupt can be taken here
 			di
+	ENDIF
 			ld sp, (ntc_ip)
 			ret
 
@@ -821,6 +830,7 @@ ntc_mt1:
 
 
 ntc_end:				; the end of the program (and of its file)
+			DISPLAY "NTC memory: program ", /H, ntc_start, "-", /H, ntc_end - 1, " arrays ", /H, ntc_bss, "-", /H, ntc_free - 1, " stack ntc_cpmstack down (the platform's)"
 ; arrays: after the program, not in its file - kw_bssinit checks they fit and clears them
 ntc_bssfrom	equ ntc_end + 256		; (after the real stack: ntc_cpmstack)
 ntc_bss		equ ntc_bssfrom

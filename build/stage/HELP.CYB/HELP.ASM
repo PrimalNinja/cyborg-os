@@ -12,7 +12,11 @@ NTC_MEMBANKS	equ 64		; Option Memory: the most 64K banks the Memory class looks 
 NTC_ROMENABLE	equ 0		; Option RomEnable (cpcfw, cpcmin): the start code starts the ROMs
 NTC_ROMLIB	equ 0		; 1 = the library is the keyword ROM (Library: ROM; ntcRomAsm builds it)
 NTC_WINHOLE	equ 0		; 1 = the program is built round an Option Reserve range over the window #4000-#7FFF
+NTC_WINPAGED	equ 0		; 1 = page 0 code may sit under the window (Option Memory Paged, not Reserved): the Memory class never hands out page 1 (main RAM's own #4000-#7FFF) when the code reaches past #4000
 NTC_BUFSIZE	equ 2048		; the library's buffer (ntc_buf: FileSystem, Memory.Copy): Option Buffer
+NTC_ISLN	equ 1		; interrupt classes (Option Class Interrupt): the slots ntc_isl has (8 bytes each)
+NTC_INTS	equ 1		; 0 = the platform never lets interrupts in (;@ints 0: ntc_xn's safe point has no ei)
+NTC_PLATRSV	equ 0		; 1 = the platform's fixed areas (;@reserved) are Reserved in the memory map: the build goes round them (the old top-of-RAM asserts are off)
 NTC_CPMGFX	equ 1		; 1 = CP/M: Graphics draws on an Amstrad CPC's screen (2.2: #C000, Plus: block 1 from common memory)
 
 ntc_start:
@@ -31,15 +35,21 @@ ntc_start:
 
 main_thread:
 			dw kw_bssinit, ntc_bss, ntc_bss_size		; the arrays: do they fit, clear them
+
+			; HELP.bas 17: a = UCase$(Trim$(System.CommandLine()))
 			dw fn_system_commandline, var_system_commandline_commandline
 			dw kw_strcpy, stmp0, var_system_commandline_commandline
 			dw kw_strtrim, stmp0, stmp0
 			dw kw_strucase, stmp0, stmp0
 			dw kw_strcpy, var_a, stmp0
+
+			; HELP.bas 18: If a = "" Then a = "HELP"
 			dw kw_strcmpeq, var_a, str0
 			dw kw_goto_iffalse_n, if1_1
 			dw kw_strcpy, var_a, str1
 if1_1:
+
+			; HELP.bas 19: If InStr(a, " ") > 0 Then a = Left$(a, InStr(a, " ") - 1)
 			dw kw_strinstr, lit_1, var_a, str2, tmp0
 			dw kw_scpgtvl, tmp0, 0
 			dw kw_goto_iffalse_n, if2_1
@@ -48,17 +58,27 @@ if1_1:
 			dw kw_strleft, stmp0, var_a, tmp1
 			dw kw_strcpy, var_a, stmp0
 if2_1:
+
+			; HELP.bas 20: If InStr(a, ".") = 0 Then a = a + ".HLP"
 			dw kw_strinstr, lit_1, var_a, str3, tmp0
 			dw kw_cpeqvl, tmp0, 0
 			dw kw_goto_iffalse_n, if3_1
 			dw kw_strcat, var_a, str4
 if3_1:
+
+			; HELP.bas 21: ax = ""                                         ' the language's page: .HRU / .HES for .HLP
 			dw kw_strcpy, var_ax, str0
+
+			; HELP.bas 22: If Right$(a, 4) = ".HLP" Then
 			dw kw_strright, stmp0, var_a, lit_4
 			dw kw_strcmpeq, stmp0, str4
 			dw kw_goto_iffalse_n, if4_1
+
+			; HELP.bas 23: i = CybSys.Lang()
 			dw p_cybsys_lang_c
 			dw kw_vtov, var_cybsys_lang_lang, var_i
+
+			; HELP.bas 24: If i = 1 Then ax = Left$(a, Len(a) - 4) + ".HRU"
 			dw kw_cpeqvl, var_i, 1
 			dw kw_goto_iffalse_n, if5_1
 			dw kw_strlen, var_a, tmp1
@@ -67,6 +87,8 @@ if3_1:
 			dw kw_strcpy, var_ax, stmp0
 			dw kw_strcat, var_ax, str5
 if5_1:
+
+			; HELP.bas 25: If i = 2 Then ax = Left$(a, Len(a) - 4) + ".HES"
 			dw kw_cpeqvl, var_i, 2
 			dw kw_goto_iffalse_n, if6_1
 			dw kw_strlen, var_a, tmp1
@@ -75,27 +97,45 @@ if5_1:
 			dw kw_strcpy, var_ax, stmp0
 			dw kw_strcat, var_ax, str6
 if6_1:
+
+			; HELP.bas 26: End If
 if4_1:
+
+			; HELP.bas 27: If InStr(a, ":") > 0 Then Show "" : Show2
 			dw kw_strinstr, lit_1, var_a, str7, tmp0
 			dw kw_scpgtvl, tmp0, 0
 			dw kw_goto_iffalse_n, if7_1
 			dw p_show_c, str0
 			dw p_show2_c
 if7_1:
+
+			; HELP.bas 28: Show ""
 			dw p_show_c, str0
+
+			; HELP.bas 29: b(0) = &HC0
 			dw kw_ltolptr8, 192, arr_b
+
+			; HELP.bas 30: If Bdos(30, VarPtr(b)) = 0 Then                  ' folders: this drive's HELP/, A:HELP/, B:HELP/ (the
 			dw p_bdos_c, lit_30, vp_arr_b
 			dw kw_vtov, var_bdos_bdos, tmp0
 			dw kw_cpeqvl, tmp0, 0
 			dw kw_goto_iffalse_n, if8_1
+
+			; HELP.bas 31: v = FreeLetter()                               ' CPC's installer: A is the CYBORGOS folder), the
 			dw p_freeletter_c
 			dw kw_strcpy, var_v, var_freeletter_freeletter
+
+			; HELP.bas 32: If v <> "" Then                                ' Next's C:CYBORGOS/HELP/
 			dw kw_strcmpne, var_v, str0
 			dw kw_goto_iffalse_n, if9_1
+
+			; HELP.bas 33: pt = CybVol.PathOf(FileSystem.CurrentVolume())   ' (the drive's path when it is a folder - the
 			dw fn_filesystem_currentvolume, var_filesystem_currentvolume_currentvolume
 			dw kw_strcpy, stmp0, var_filesystem_currentvolume_currentvolume
 			dw p_cybvol_pathof_c, stmp0
 			dw kw_strcpy, var_pt, var_cybvol_pathof_pathof
+
+			; HELP.bas 34: If pt = "" Then pt = FileSystem.CurrentVolume() + ":"   ' Next's D: is C:CYBORGOS/ - else the letter)
 			dw kw_strcmpeq, var_pt, str0
 			dw kw_goto_iffalse_n, if10_1
 			dw fn_filesystem_currentvolume, var_filesystem_currentvolume_currentvolume
@@ -103,27 +143,41 @@ if7_1:
 			dw kw_strcpy, var_pt, stmp0
 			dw kw_strcat, var_pt, str7
 if10_1:
+
+			; HELP.bas 35: b(0) = 20 : b(1) = 5                         ' the machine: 0 the CPC, 1 the Next
 			dw kw_ltolptr8, 20, arr_b
 			dw kw_ltolptr8, 5, arr_b+1
+
+			; HELP.bas 36: nx = (Bdos(131, VarPtr(b)) = 1)
 			dw p_bdos_c, lit_131, vp_arr_b
 			dw kw_vtov, var_bdos_bdos, tmp0
 			dw kw_cpeqvl, tmp0, 1
 			dw kw_ftov, var_nx
+
+			; HELP.bas 37: For i = 0 To 3
 			dw kw_ztov, var_i
 for11_t:
+
+			; HELP.bas 38: If i = 0 Then s = pt + "HELP/"
 			dw kw_cpeqvl, var_i, 0
 			dw kw_goto_iffalse_n, if12_1
 			dw kw_strcpy, var_s, var_pt
 			dw kw_strcat, var_s, str8
 if12_1:
+
+			; HELP.bas 39: If i = 1 Then s = "A:HELP/"
 			dw kw_cpeqvl, var_i, 1
 			dw kw_goto_iffalse_n, if13_1
 			dw kw_strcpy, var_s, str9
 if13_1:
+
+			; HELP.bas 40: If i = 2 Then s = ""                       ' (not B:HELP/ - B: is often a floppy drive under UniDOS
 			dw kw_cpeqvl, var_i, 2
 			dw kw_goto_iffalse_n, if14_1
 			dw kw_strcpy, var_s, str0
 if14_1:
+
+			; HELP.bas 43: If i = 3 Then s = "" : If nx Then s = "C:CYBORGOS/HELP/"   ' (the Next's: on the CPC, C: is no folder)
 			dw kw_cpeqvl, var_i, 3
 			dw kw_goto_iffalse_n, if15_1
 			dw kw_strcpy, var_s, str0
@@ -131,23 +185,35 @@ if14_1:
 			dw kw_strcpy, var_s, str10
 if16_1:
 if15_1:
+
+			; HELP.bas 44: If s <> "" Then
 			dw kw_strcmpne, var_s, str0
 			dw kw_goto_iffalse_n, if17_1
+
+			; HELP.bas 45: b(0) = &HC2 : b(1) = Asc(v) : b(2) = Len(s)
 			dw kw_ltolptr8, 194, arr_b
 			dw kw_strasc, var_v, tmp1
 			dw kw_vtolptr8, tmp1, arr_b+1
 			dw kw_strlen, var_s, tmp1
 			dw kw_vtolptr8, tmp1, arr_b+2
+
+			; HELP.bas 46: For j = 1 To Len(s)
 			dw kw_ltov, 1, var_j
 			dw kw_strlen, var_s, for18_l
 			dw kw_forupv_n, var_j, for18_l, for18_e
 for18_t:
+
+			; HELP.bas 47: b(j + 2) = Asc(Mid$(s, j, 1))
 			dw kw_addl, var_j, 2, tmp0
 			dw kw_strmid, stmp1, var_s, var_j, lit_1
 			dw kw_strasc, stmp1, tmp1
 			dw kw_aset8, arr_b, tmp0, tmp1
+
+			; HELP.bas 48: Next
 			dw kw_next1v_n, var_j, for18_l, for18_t
 for18_e:
+
+			; HELP.bas 49: If Bdos(30, VarPtr(b)) = 0 Then Show v + ":"
 			dw p_bdos_c, lit_30, vp_arr_b
 			dw kw_vtov, var_bdos_bdos, tmp0
 			dw kw_cpeqvl, tmp0, 0
@@ -156,14 +222,30 @@ for18_e:
 			dw kw_strcat, stmp0, str7
 			dw p_show_c, stmp0
 if19_1:
+
+			; HELP.bas 50: End If
 if17_1:
+
+			; HELP.bas 51: Next
 			dw kw_next1l_n, var_i, 3, for11_t
 for11_e:
+
+			; HELP.bas 52: NoPath
 			dw p_nopath_c
+
+			; HELP.bas 53: End If
 if9_1:
+
+			; HELP.bas 54: End If
 if8_1:
+
+			; HELP.bas 55: Show "A:"
 			dw p_show_c, str11
+
+			; HELP.bas 56: Show "Z:"
 			dw p_show_c, str12
+
+			; HELP.bas 57: Show2
 			dw p_show2_c
 			dw kw_stop
 
@@ -172,35 +254,55 @@ if8_1:
 ; ============================================================
 
 p_show:
+
+			; HELP.bas 61: h = -1
 			dw kw_ltov, -1, var_h
+
+			; HELP.bas 62: If ax <> "" Then h = FileSystem.Open(d + ax, FileSystem.ForRead)   ' (the language's first)
 			dw kw_strcmpne, var_ax, str0
 			dw kw_goto_iffalse_n, if20_1
 			dw kw_strcpy, stmp0, var_show_d
 			dw kw_strcat, stmp0, var_ax
 			dw fn_filesystem_open, stmp0, lit_1, var_h
 if20_1:
+
+			; HELP.bas 63: If h < 0 Then h = FileSystem.Open(d + a, FileSystem.ForRead)
 			dw kw_scpltvl, var_h, 0
 			dw kw_goto_iffalse_n, if21_1
 			dw kw_strcpy, stmp0, var_show_d
 			dw kw_strcat, stmp0, var_a
 			dw fn_filesystem_open, stmp0, lit_1, var_h
 if21_1:
+
+			; HELP.bas 64: If h < 0 Then Exit Sub
 			dw kw_scpltvl, var_h, 0
 			dw kw_goto_iffalse_n, if22_1
 			dw p_show_r
 if22_1:
+
+			; HELP.bas 65: Do While Not FileSystem.Eof(h)
 do23_t:
 			dw fn_filesystem_eof, var_h, var_filesystem_eof_eof
 			dw kw_vtov, var_filesystem_eof_eof, tmp0
 			dw kw_notv, tmp0, tmp0
 			dw kw_goto_ifzero_n, tmp0, do23_e
+
+			; HELP.bas 66: ln = FileSystem.ReadLine(h) : Wrap ln
 			dw fn_filesystem_readline, var_h, var_filesystem_readline_readline
 			dw kw_strcpy, var_ln, var_filesystem_readline_readline
 			dw p_wrap_c, var_ln
+
+			; HELP.bas 67: Loop
 			dw do23_t_go
 do23_e:
+
+			; HELP.bas 68: r = FileSystem.Close(h)
 			dw fn_filesystem_close, var_h, var_r
+
+			; HELP.bas 69: NoPath
 			dw p_nopath_c
+
+			; HELP.bas 70: End
 			dw kw_stop
 
 ; ============================================================
@@ -208,10 +310,14 @@ do23_e:
 ; ============================================================
 
 p_show2:
+
+			; HELP.bas 74: Print "No help for "; a; " (HELP: the commands)"
 			dw kw_printstrvar, str13
 			dw kw_printstrvar, var_a
 			dw kw_printstrvar, str14
 			dw kw_printnl
+
+			; HELP.bas 75: End
 			dw kw_stop
 
 ; ============================================================
@@ -219,11 +325,19 @@ p_show2:
 ; ============================================================
 
 p_wrap:
+
+			; HELP.bas 81: Dim k As Integer, ind As Integer
+
+			; HELP.bas 82: If cw = 0 Then
 			dw kw_cpeqvl, var_cw, 0
 			dw kw_goto_iffalse_n, if24_1
+
+			; HELP.bas 83: pb(0) = &H1A : cw = Bdos(49, VarPtr(pb))      ' (CP/M 3's #1A: the width - 1)
 			dw kw_ltolptr8, 26, arr_pb
 			dw p_bdos_c, lit_49, vp_arr_pb
 			dw kw_vtov, var_bdos_bdos, var_cw
+
+			; HELP.bas 84: If cw < 12 Or cw > 200 Then cw = 79
 			dw kw_scpltvl, var_cw, 12
 			dw kw_ftov, tmp0
 			dw kw_scpgtvl, var_cw, 200
@@ -232,74 +346,124 @@ p_wrap:
 			dw kw_goto_ifzero_n, tmp0, if25_1
 			dw kw_ltov, 79, var_cw
 if25_1:
+
+			; HELP.bas 85: End If
 if24_1:
+
+			; HELP.bas 86: ind = 0
 			dw kw_ztov, var_wrap_ind
+
+			; HELP.bas 87: Do While ind < Len(t)
 do26_t:
 			dw kw_strlen, var_wrap_t, tmp1
 			dw kw_scpltvv, var_wrap_ind, tmp1
 			dw kw_goto_iffalse_n, do26_e
+
+			; HELP.bas 88: If Mid$(t, ind + 1, 1) <> " " Then Exit Do
 			dw kw_addl, var_wrap_ind, 1, tmp1
 			dw kw_strmid, stmp0, var_wrap_t, tmp1, lit_1
 			dw kw_strcmpne, stmp0, str2
 			dw kw_goto_iffalse_n, if27_1
 			dw do26_e_go
 if27_1:
+
+			; HELP.bas 89: ind = ind + 1
 			dw kw_inc, var_wrap_ind
+
+			; HELP.bas 90: Loop
 			dw do26_t_go
 do26_e:
+
+			; HELP.bas 91: If ind > cw \ 2 Then ind = 0
 			dw kw_divvl, var_cw, 2, tmp1
 			dw kw_scpgtvv, var_wrap_ind, tmp1
 			dw kw_goto_iffalse_n, if28_1
 			dw kw_ztov, var_wrap_ind
 if28_1:
+
+			; HELP.bas 92: Do While Len(t) > cw
 do29_t:
 			dw kw_strlen, var_wrap_t, tmp0
 			dw kw_scpgtvv, tmp0, var_cw
 			dw kw_goto_iffalse_n, do29_e
+
+			; HELP.bas 93: k = cw + 1
 			dw kw_addl, var_cw, 1, var_wrap_k
+
+			; HELP.bas 94: Do While k > ind + 1
 do30_t:
 			dw kw_addl, var_wrap_ind, 1, tmp1
 			dw kw_scpgtvv, var_wrap_k, tmp1
 			dw kw_goto_iffalse_n, do30_e
+
+			; HELP.bas 95: If Mid$(t, k, 1) = " " Then Exit Do
 			dw kw_strmid, stmp0, var_wrap_t, var_wrap_k, lit_1
 			dw kw_strcmpeq, stmp0, str2
 			dw kw_goto_iffalse_n, if31_1
 			dw do30_e_go
 if31_1:
+
+			; HELP.bas 96: k = k - 1
 			dw kw_dec, var_wrap_k
+
+			; HELP.bas 97: Loop
 			dw do30_t_go
 do30_e:
+
+			; HELP.bas 98: If k <= ind + 1 Then
 			dw kw_addl, var_wrap_ind, 1, tmp1
 			dw kw_scplevv, var_wrap_k, tmp1
 			dw kw_goto_iffalse_n, if32_1
+
+			; HELP.bas 99: Out1 Left$(t, cw) : t = Mid$(t, cw + 1)
 			dw kw_strleft, stmp0, var_wrap_t, var_cw
 			dw p_out1_c, stmp0
 			dw kw_addl, var_cw, 1, tmp1
 			dw kw_strmid, var_wrap_t, var_wrap_t, tmp1, lit_255
+
+			; HELP.bas 100: Else
 			dw if32_e_go
 if32_1:
+
+			; HELP.bas 101: Out1 Left$(t, k - 1) : t = Mid$(t, k + 1)
 			dw kw_addl, var_wrap_k, -1, tmp1
 			dw kw_strleft, stmp0, var_wrap_t, tmp1
 			dw p_out1_c, stmp0
 			dw kw_addl, var_wrap_k, 1, tmp1
 			dw kw_strmid, var_wrap_t, var_wrap_t, tmp1, lit_255
+
+			; HELP.bas 102: End If
 if32_e:
+
+			; HELP.bas 103: Do While Left$(t, 1) = " "
 do33_t:
 			dw kw_strleft, stmp0, var_wrap_t, lit_1
 			dw kw_strcmpeq, stmp0, str2
 			dw kw_goto_iffalse_n, do33_e
+
+			; HELP.bas 104: t = Mid$(t, 2)
 			dw kw_strmid, var_wrap_t, var_wrap_t, lit_2, lit_255
+
+			; HELP.bas 105: Loop
 			dw do33_t_go
 do33_e:
+
+			; HELP.bas 106: If t = "" Then Exit Sub
 			dw kw_strcmpeq, var_wrap_t, str0
 			dw kw_goto_iffalse_n, if34_1
 			dw p_wrap_r
 if34_1:
+
+			; HELP.bas 107: t = Space$(ind) + t
 			dw kw_strspace, stmp0, var_wrap_ind
 			dw kw_strcat, stmp0, var_wrap_t
 			dw kw_strcpy, var_wrap_t, stmp0
+
+			; HELP.bas 108: Loop
 			dw do29_t_go
 do29_e:
+
+			; HELP.bas 109: Out1 t
 			dw p_out1_c, var_wrap_t
 			dw p_wrap_r
 
@@ -308,11 +472,19 @@ do29_e:
 ; ============================================================
 
 p_out1:
+
+			; HELP.bas 115: Dim k As Integer
+
+			; HELP.bas 116: If pr = 0 Then
 			dw kw_cpeqvl, var_pr, 0
 			dw kw_goto_iffalse_n, if35_1
+
+			; HELP.bas 117: pb(0) = &H1C : pr = Bdos(49, VarPtr(pb))     ' (CP/M 3's #1C: the page length)
 			dw kw_ltolptr8, 28, arr_pb
 			dw p_bdos_c, lit_49, vp_arr_pb
 			dw kw_vtov, var_bdos_bdos, var_pr
+
+			; HELP.bas 118: If pr < 4 Or pr > 100 Then pr = 24
 			dw kw_scpltvl, var_pr, 4
 			dw kw_ftov, tmp0
 			dw kw_scpgtvl, var_pr, 100
@@ -321,23 +493,39 @@ p_out1:
 			dw kw_goto_ifzero_n, tmp0, if36_1
 			dw kw_ltov, 24, var_pr
 if36_1:
+
+			; HELP.bas 119: End If
 if35_1:
+
+			; HELP.bas 120: If nl >= pr - 1 Then
 			dw kw_addl, var_pr, -1, tmp1
 			dw kw_scpgevv, var_nl, tmp1
 			dw kw_goto_iffalse_n, if37_1
+
+			; HELP.bas 121: Print "-- more (space, Enter, Q) --";
 			dw kw_printstrvar, str15
+
+			; HELP.bas 122: Do
 do38_t:
+
+			; HELP.bas 123: k = Bdos(6, &HFF)
 			dw p_bdos_c, lit_6, lit_255
 			dw kw_vtov, var_bdos_bdos, var_out1_k
+
+			; HELP.bas 124: Loop While k = 0
 			dw kw_cpeqvl, var_out1_k, 0
 			dw kw_goto_iftrue_n, do38_t
 do38_e:
+
+			; HELP.bas 125: Print String$(28, 8); Space$(28); String$(28, 8);   ' (the prompt rubbed out: BS, spaces, BS)
 			dw kw_strstring, stmp0, lit_28, lit_8
 			dw kw_printstrvar, stmp0
 			dw kw_strspace, stmp0, lit_28
 			dw kw_printstrvar, stmp0
 			dw kw_strstring, stmp0, lit_28, lit_8
 			dw kw_printstrvar, stmp0
+
+			; HELP.bas 126: If k = 81 Or k = 113 Or k = 27 Or k = 3 Then End
 			dw kw_cpeqvl, var_out1_k, 81
 			dw kw_ftov, tmp0
 			dw kw_cpeqvl, var_out1_k, 113
@@ -352,6 +540,8 @@ do38_e:
 			dw kw_goto_ifzero_n, tmp0, if39_1
 			dw kw_stop
 if39_1:
+
+			; HELP.bas 127: If k = 13 Then nl = pr - 2 Else nl = 0
 			dw kw_cpeqvl, var_out1_k, 13
 			dw kw_goto_iffalse_n, if40_1
 			dw kw_addl, var_pr, -2, var_nl
@@ -359,9 +549,15 @@ if39_1:
 if40_1:
 			dw kw_ztov, var_nl
 if40_e:
+
+			; HELP.bas 128: End If
 if37_1:
+
+			; HELP.bas 129: Print t
 			dw kw_printstrvar, var_out1_t
 			dw kw_printnl
+
+			; HELP.bas 130: nl = nl + 1
 			dw kw_inc, var_nl
 			dw p_out1_r
 
@@ -370,16 +566,24 @@ if37_1:
 ; ============================================================
 
 p_nopath:
+
+			; HELP.bas 135: If v = "" Then Exit Sub
 			dw kw_strcmpeq, var_v, str0
 			dw kw_goto_iffalse_n, if41_1
 			dw p_nopath_r
 if41_1:
+
+			; HELP.bas 136: b(0) = &HC2 : b(1) = Asc(v) : b(2) = 0
 			dw kw_ltolptr8, 194, arr_b
 			dw kw_strasc, var_v, tmp1
 			dw kw_vtolptr8, tmp1, arr_b+1
 			dw kw_ltolptr8, 0, arr_b+2
+
+			; HELP.bas 137: r = Bdos(30, VarPtr(b))
 			dw p_bdos_c, lit_30, vp_arr_b
 			dw kw_vtov, var_bdos_bdos, var_r
+
+			; HELP.bas 138: v = ""
 			dw kw_strcpy, var_v, str0
 			dw p_nopath_r
 
@@ -388,27 +592,49 @@ if41_1:
 ; ============================================================
 
 p_freeletter:
+
+			; HELP.bas 143: Dim c As Integer, n As Integer, rd As String Max 16
+
+			; HELP.bas 144: rd = ""
 			dw kw_strcpy, var_freeletter_rd, str0
+
+			; HELP.bas 145: For n = 0 To 7                                   ' the RAM discs (RAMDISC's list: "F: ...")
 			dw kw_ztov, var_freeletter_n
 for42_t:
+
+			; HELP.bas 146: q(0) = 3 : q(1) = n
 			dw kw_ltolptr8, 3, arr_q
 			dw kw_vtolptr8, var_freeletter_n, arr_q+1
+
+			; HELP.bas 147: If Bdos(130, VarPtr(q)) <> 0 Then Exit For
 			dw p_bdos_c, lit_130, vp_arr_q
 			dw kw_vtov, var_bdos_bdos, tmp0
 			dw kw_cpnevl, tmp0, 0
 			dw kw_goto_iffalse_n, if43_1
 			dw for42_e_go
 if43_1:
+
+			; HELP.bas 148: rd = rd + Chr$(q(3))
 			dw kw_lptrtov8, arr_q+3, tmp1
 			dw kw_strchr, stmp1, tmp1
 			dw kw_strcat, var_freeletter_rd, stmp1
+
+			; HELP.bas 149: Next
 			dw kw_next1l_n, var_freeletter_n, 7, for42_t
 for42_e:
+
+			; HELP.bas 150: FreeLetter = ""
 			dw kw_strcpy, var_freeletter_freeletter, str0
+
+			; HELP.bas 151: For c = 80 To 67 Step -1
 			dw kw_ltov, 80, var_freeletter_c
 for44_t:
+
+			; HELP.bas 152: b(0) = &HC1 : b(1) = c
 			dw kw_ltolptr8, 193, arr_b
 			dw kw_vtolptr8, var_freeletter_c, arr_b+1
+
+			; HELP.bas 153: If Bdos(30, VarPtr(b)) = 0 And b(2) = 0 And InStr(rd, Chr$(c)) = 0 Then FreeLetter = Chr$(c) : Exit Function
 			dw p_bdos_c, lit_30, vp_arr_b
 			dw kw_vtov, var_bdos_bdos, tmp0
 			dw kw_cpeqvl, tmp0, 0
@@ -426,6 +652,8 @@ for44_t:
 			dw kw_strchr, var_freeletter_freeletter, var_freeletter_c
 			dw p_freeletter_r
 if45_1:
+
+			; HELP.bas 154: Next
 			dw kw_nextdnl_n, var_freeletter_c, -1, 67, for44_t
 for44_e:
 			dw p_freeletter_r
@@ -435,6 +663,8 @@ for44_e:
 ; ============================================================
 
 p_bdos:
+
+			; HELP.bas 159: #asm
 			dw asm_0_159_n
 			dw p_bdos_r
 
@@ -443,17 +673,29 @@ p_bdos:
 ; ============================================================
 
 p_cybvol_isram:
+
+			; CybVol.cls 67: Dim j As Integer
+
+			; CybVol.cls 68: IsRam = False
 			dw kw_ztov, var_cybvol_isram_isram
+
+			; CybVol.cls 69: For j = 0 To 7
 			dw kw_ztov, var_cybvol_isram_j
 for58_t:
+
+			; CybVol.cls 70: q(0) = 3 : q(1) = j
 			dw kw_ltolptr8, 3, arr_cybvol_q
 			dw kw_vtolptr8, var_cybvol_isram_j, arr_cybvol_q+1
+
+			; CybVol.cls 71: If Bdos(130, VarPtr(q)) <> 0 Then Exit Function
 			dw p_cybvol_bdos_c, lit_130, vp_arr_cybvol_q
 			dw kw_vtov, var_cybvol_bdos_bdos, tmp2
 			dw kw_cpnevl, tmp2, 0
 			dw kw_goto_iffalse_n, if59_1
 			dw p_cybvol_isram_r
 if59_1:
+
+			; CybVol.cls 72: If q(3) = Asc(d) Then IsRam = True : Exit Function
 			dw kw_lptrtov8, arr_cybvol_q+3, tmp2
 			dw kw_strasc, var_cybvol_isram_d, tmp3
 			dw kw_cpeqvv, tmp2, tmp3
@@ -461,6 +703,8 @@ if59_1:
 			dw kw_ltov, -1, var_cybvol_isram_isram
 			dw p_cybvol_isram_r
 if60_1:
+
+			; CybVol.cls 73: Next
 			dw kw_next1l_n, var_cybvol_isram_j, 7, for58_t
 for58_e:
 			dw p_cybvol_isram_r
@@ -470,31 +714,51 @@ for58_e:
 ; ============================================================
 
 p_cybvol_pathof:
+
+			; CybVol.cls 78: Dim j As Integer, t As String Max 32
+
+			; CybVol.cls 79: PathOf = ""
 			dw kw_strcpy, var_cybvol_pathof_pathof, str0
+
+			; CybVol.cls 80: b(0) = &HC1 : b(1) = Asc(d)
 			dw kw_ltolptr8, 193, arr_cybvol_b
 			dw kw_strasc, var_cybvol_pathof_d, tmp3
 			dw kw_vtolptr8, tmp3, arr_cybvol_b+1
+
+			; CybVol.cls 81: If IsRam(d) Then Exit Function
 			dw p_cybvol_isram_c, var_cybvol_pathof_d
 			dw kw_goto_ifzero_n, var_cybvol_isram_isram, if61_1
 			dw p_cybvol_pathof_r
 if61_1:
+
+			; CybVol.cls 82: If Bdos(30, VarPtr(b)) <> 0 Then Exit Function
 			dw p_cybvol_bdos_c, lit_30, vp_arr_cybvol_b
 			dw kw_vtov, var_cybvol_bdos_bdos, tmp2
 			dw kw_cpnevl, tmp2, 0
 			dw kw_goto_iffalse_n, if62_1
 			dw p_cybvol_pathof_r
 if62_1:
+
+			; CybVol.cls 83: t = ""
 			dw kw_strcpy, var_cybvol_pathof_t, str0
+
+			; CybVol.cls 84: For j = 1 To b(2)
 			dw kw_ltov, 1, var_cybvol_pathof_j
 			dw kw_lptrtov8, arr_cybvol_b+2, for63_l
 			dw kw_forupv_n, var_cybvol_pathof_j, for63_l, for63_e
 for63_t:
+
+			; CybVol.cls 85: t = t + Chr$(b(j + 2))
 			dw kw_addl, var_cybvol_pathof_j, 2, tmp3
 			dw kw_aget8, arr_cybvol_b, tmp3, tmp3
 			dw kw_strchr, stmp3, tmp3
 			dw kw_strcat, var_cybvol_pathof_t, stmp3
+
+			; CybVol.cls 86: Next
 			dw kw_next1v_n, var_cybvol_pathof_j, for63_l, for63_t
 for63_e:
+
+			; CybVol.cls 87: PathOf = t
 			dw kw_strcpy, var_cybvol_pathof_pathof, var_cybvol_pathof_t
 			dw p_cybvol_pathof_r
 
@@ -503,6 +767,8 @@ for63_e:
 ; ============================================================
 
 p_cybvol_bdos:
+
+			; CybVol.cls 161: #asm
 			dw asm_1_161_n
 			dw p_cybvol_bdos_r
 
@@ -511,8 +777,12 @@ p_cybvol_bdos:
 ; ============================================================
 
 p_cybsys_ask:
+
+			; CybSys.cls 19: b(0) = op : b(1) = v
 			dw kw_vtolptr8, var_cybsys_ask_op, arr_cybsys_b
 			dw kw_vtolptr8, var_cybsys_ask_v, arr_cybsys_b+1
+
+			; CybSys.cls 20: Ask = Bdos(131, VarPtr(b))
 			dw p_cybsys_bdos_c, lit_131, vp_arr_cybsys_b
 			dw kw_vtov, var_cybsys_bdos_bdos, var_cybsys_ask_ask
 			dw p_cybsys_ask_r
@@ -522,8 +792,12 @@ p_cybsys_ask:
 ; ============================================================
 
 p_cybsys_lang:
+
+			; CybSys.cls 120: b(2) = 9 : b(3) = 255
 			dw kw_ltolptr8, 9, arr_cybsys_b+2
 			dw kw_ltolptr8, 255, arr_cybsys_b+3
+
+			; CybSys.cls 121: Lang = Ask(5, 1)
 			dw p_cybsys_ask_c, lit_5, lit_1
 			dw kw_vtov, var_cybsys_ask_ask, var_cybsys_lang_lang
 			dw p_cybsys_lang_r
@@ -533,7 +807,9 @@ p_cybsys_lang:
 ; ============================================================
 
 p_cybsys_bdos:
-			dw asm_2_351_n
+
+			; CybSys.cls 363: #asm
+			dw asm_2_363_n
 			dw p_cybsys_bdos_r
 
 ; ============================================================
@@ -611,7 +887,6 @@ p_wrap_si0:
 p_wrap_si0_e:
 			ld hl, 0
 			ld (var_wrap_k), hl
-			ld hl, 0
 			ld (var_wrap_ind), hl
 			ld (p_wrap_rs), sp
 			ld sp, p_wrap
@@ -654,7 +929,6 @@ p_freeletter_c:		; call freeletter (normal)
 			ld (var_freeletter_freeletter), a
 			ld hl, 0
 			ld (var_freeletter_c), hl
-			ld hl, 0
 			ld (var_freeletter_n), hl
 			xor a
 			ld (var_freeletter_rd), a
@@ -666,15 +940,12 @@ p_freeletter_r:		; end of freeletter
 			jp ntc_xn
 p_bdos_c:		; call bdos (normal)
 			pop hl			; fn
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_bdos_fn), de
+			ld de, var_bdos_fn		; (the block of 2 parameters)
+			ldi
+			ldi
 			pop hl			; dd
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_bdos_dd), de
+			ldi
+			ldi
 			ld hl, 0
 			ld (var_bdos_bdos), hl
 			ld (p_bdos_rs), sp
@@ -700,7 +971,6 @@ p_cybvol_isram_si0:
 p_cybvol_isram_si0_e:
 			ld hl, 0
 			ld (var_cybvol_isram_isram), hl
-			ld hl, 0
 			ld (var_cybvol_isram_j), hl
 			ld (p_cybvol_isram_rs), sp
 			ld sp, p_cybvol_isram
@@ -737,15 +1007,12 @@ p_cybvol_pathof_r:		; end of pathof
 			jp ntc_xn
 p_cybvol_bdos_c:		; call bdos (normal)
 			pop hl			; fn
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_cybvol_bdos_fn), de
+			ld de, var_cybvol_bdos_fn		; (the block of 2 parameters)
+			ldi
+			ldi
 			pop hl			; dd
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_cybvol_bdos_dd), de
+			ldi
+			ldi
 			ld hl, 0
 			ld (var_cybvol_bdos_bdos), hl
 			ld (p_cybvol_bdos_rs), sp
@@ -756,15 +1023,12 @@ p_cybvol_bdos_r:		; end of bdos
 			jp ntc_xn
 p_cybsys_ask_c:		; call ask (normal)
 			pop hl			; op
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_cybsys_ask_op), de
+			ld de, var_cybsys_ask_op		; (the block of 2 parameters)
+			ldi
+			ldi
 			pop hl			; v
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_cybsys_ask_v), de
+			ldi
+			ldi
 			ld hl, 0
 			ld (var_cybsys_ask_ask), hl
 			ld (p_cybsys_ask_rs), sp
@@ -784,15 +1048,12 @@ p_cybsys_lang_r:		; end of lang
 			jp ntc_xn
 p_cybsys_bdos_c:		; call bdos (normal)
 			pop hl			; f
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_cybsys_bdos_f), de
+			ld de, var_cybsys_bdos_f		; (the block of 2 parameters)
+			ldi
+			ldi
 			pop hl			; d
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_cybsys_bdos_d), de
+			ldi
+			ldi
 			ld hl, 0
 			ld (var_cybsys_bdos_bdos), hl
 			ld (p_cybsys_bdos_rs), sp
@@ -807,110 +1068,110 @@ p_cybsys_bdos_r:		; end of bdos
 ; ============================================================
 
 asm_0_159_n:		; #asm, HELP.bas line 159 (normal)
-            ld (var_hsp), sp
-            ld sp, (ntc_csp)
-            ld a, (var_bdos_fn)
-            ld c, a
-            ld de, (var_bdos_dd)
-            ei                      ; (CP/M's BDOS: interrupts on)
-            call 5
-            di                      ; (off before SP is the threaded code again: it comes back with them on)
-            ld l, a
-            ld h, 0
-            ld (var_bdos_bdos), hl
-            ld sp, (var_hsp)
+            ld (var_hsp), sp		; HELP.bas 160
+            ld sp, (ntc_csp)		; HELP.bas 161
+            ld a, (var_bdos_fn)		; HELP.bas 162
+            ld c, a		; HELP.bas 163
+            ld de, (var_bdos_dd)		; HELP.bas 164
+            ei                      ; (CP/M's BDOS: interrupts on) [165]
+            call 5		; HELP.bas 166
+            di                      ; (off before SP is the threaded code again: it comes back with them on) [167]
+            ld l, a		; HELP.bas 168
+            ld h, 0		; HELP.bas 169
+            ld (var_bdos_bdos), hl		; HELP.bas 170
+            ld sp, (var_hsp)		; HELP.bas 171
 			ret			; end of #asm
 
 asm_1_161_n:		; #asm, CybVol.cls line 161 (normal)
-            ld (var_cybvol_hsp), sp
-            ld sp, (ntc_csp)
-            ld a, (var_cybvol_bdos_fn)
-            ld c, a
-            ld de, (var_cybvol_bdos_dd)
-            ei                      ; (CP/M's BDOS: interrupts on)
-            call 5
-            di                      ; (off before SP is the threaded code again: it comes back with them on)
-            ld l, a
-            ld h, 0
-            ld (var_cybvol_bdos_bdos), hl
-            ld sp, (var_cybvol_hsp)
+            ld (var_cybvol_hsp), sp		; CybVol.cls 162
+            ld sp, (ntc_csp)		; CybVol.cls 163
+            ld a, (var_cybvol_bdos_fn)		; CybVol.cls 164
+            ld c, a		; CybVol.cls 165
+            ld de, (var_cybvol_bdos_dd)		; CybVol.cls 166
+            ei                      ; (CP/M's BDOS: interrupts on) [167]
+            call 5		; CybVol.cls 168
+            di                      ; (off before SP is the threaded code again: it comes back with them on) [169]
+            ld l, a		; CybVol.cls 170
+            ld h, 0		; CybVol.cls 171
+            ld (var_cybvol_bdos_bdos), hl		; CybVol.cls 172
+            ld sp, (var_cybvol_hsp)		; CybVol.cls 173
 			ret			; end of #asm
 
-asm_2_351_n:		; #asm, CybSys.cls line 351 (normal)
-            ld (var_cybsys_hsp), sp
-            ld sp, (ntc_csp)
-            ld a, (var_cybsys_bdos_f)
-            ld c, a
-            ld de, (var_cybsys_bdos_d)
-            ei                      ; (CP/M's BDOS: interrupts on)
-            call 5
-            di                      ; (off before SP is the threaded code again: it comes back with them on)
-            ld l, a
-            ld h, 0
-            ld (var_cybsys_bdos_bdos), hl
-            ld sp, (var_cybsys_hsp)
+asm_2_363_n:		; #asm, CybSys.cls line 363 (normal)
+            ld (var_cybsys_hsp), sp		; CybSys.cls 364
+            ld sp, (ntc_csp)		; CybSys.cls 365
+            ld a, (var_cybsys_bdos_f)		; CybSys.cls 366
+            ld c, a		; CybSys.cls 367
+            ld de, (var_cybsys_bdos_d)		; CybSys.cls 368
+            ei                      ; (CP/M's BDOS: interrupts on) [369]
+            call 5		; CybSys.cls 370
+            di                      ; (off before SP is the threaded code again: it comes back with them on) [371]
+            ld l, a		; CybSys.cls 372
+            ld h, 0		; CybSys.cls 373
+            ld (var_cybsys_bdos_bdos), hl		; CybSys.cls 374
+            ld sp, (var_cybsys_hsp)		; CybSys.cls 375
 			ret			; end of #asm
 
 fn_system_commandline:		; function commandline (asm keyword), System.cls line 68
-            pop hl
-            jp ntc_cmdget
+            pop hl		; System.cls 69
+            jp ntc_cmdget		; System.cls 70
 			ret			; end of #asm
 
 fn_filesystem_open:		; function open (asm keyword), FileSystem.cls line 175
-            pop hl
-            ld (fs_a1), hl
-            pop hl
-            ld e, (hl)
-            inc hl
-            ld d, (hl)
-            ld (fs_a2), de
-            pop hl
-            ld (fs_res), hl
-            ld hl, fs_open
-            jp fs_go
+            pop hl		; FileSystem.cls 176
+            ld (fs_a1), hl		; FileSystem.cls 177
+            pop hl		; FileSystem.cls 178
+            ld e, (hl)		; FileSystem.cls 179
+            inc hl		; FileSystem.cls 180
+            ld d, (hl)		; FileSystem.cls 181
+            ld (fs_a2), de		; FileSystem.cls 182
+            pop hl		; FileSystem.cls 183
+            ld (fs_res), hl		; FileSystem.cls 184
+            ld hl, fs_open		; FileSystem.cls 185
+            jp fs_go		; FileSystem.cls 186
 			ret			; end of #asm
 
 fn_filesystem_close:		; function close (asm keyword), FileSystem.cls line 191
-            pop hl
-            ld e, (hl)
-            inc hl
-            ld d, (hl)
-            ld (fs_a1), de
-            pop hl
-            ld (fs_res), hl
-            ld hl, fs_closeh
-            jp fs_go
+            pop hl		; FileSystem.cls 192
+            ld e, (hl)		; FileSystem.cls 193
+            inc hl		; FileSystem.cls 194
+            ld d, (hl)		; FileSystem.cls 195
+            ld (fs_a1), de		; FileSystem.cls 196
+            pop hl		; FileSystem.cls 197
+            ld (fs_res), hl		; FileSystem.cls 198
+            ld hl, fs_closeh		; FileSystem.cls 199
+            jp fs_go		; FileSystem.cls 200
 			ret			; end of #asm
 
 fn_filesystem_eof:		; function eof (asm keyword), FileSystem.cls line 307
-            pop hl
-            ld e, (hl)
-            inc hl
-            ld d, (hl)
-            ld (fs_a1), de
-            pop hl
-            ld (fs_res), hl
-            ld hl, fs_eof
-            jp fs_go
+            pop hl		; FileSystem.cls 308
+            ld e, (hl)		; FileSystem.cls 309
+            inc hl		; FileSystem.cls 310
+            ld d, (hl)		; FileSystem.cls 311
+            ld (fs_a1), de		; FileSystem.cls 312
+            pop hl		; FileSystem.cls 313
+            ld (fs_res), hl		; FileSystem.cls 314
+            ld hl, fs_eof		; FileSystem.cls 315
+            jp fs_go		; FileSystem.cls 316
 			ret			; end of #asm
 
 fn_filesystem_readline:		; function readline (asm keyword), FileSystem.cls line 322
-            pop hl
-            ld e, (hl)
-            inc hl
-            ld d, (hl)
-            ld (fs_a1), de
-            pop hl
-            ld (fs_res), hl
-            ld hl, fs_readln
-            jp fs_go0
+            pop hl		; FileSystem.cls 323
+            ld e, (hl)		; FileSystem.cls 324
+            inc hl		; FileSystem.cls 325
+            ld d, (hl)		; FileSystem.cls 326
+            ld (fs_a1), de		; FileSystem.cls 327
+            pop hl		; FileSystem.cls 328
+            ld (fs_res), hl		; FileSystem.cls 329
+            ld hl, fs_readln		; FileSystem.cls 330
+            jp fs_go0		; FileSystem.cls 331
 			ret			; end of #asm
 
 fn_filesystem_currentvolume:		; function currentvolume (asm keyword), FileSystem.cls line 399
-            pop hl
-            ld (fs_res), hl
-            ld hl, fs_curvol
-            jp fs_go0
+            pop hl		; FileSystem.cls 400
+            ld (fs_res), hl		; FileSystem.cls 401
+            ld hl, fs_curvol		; FileSystem.cls 402
+            jp fs_go0		; FileSystem.cls 403
 			ret			; end of #asm
 
 
@@ -972,8 +1233,8 @@ var_freeletter_n:			dw 0
 			db 16			; capacity
 var_freeletter_rd:			ds 17
 p_bdos_rs:			dw 0
-var_bdos_fn:			dw 0
-var_bdos_dd:			dw 0
+var_bdos_fn:			dw 0, 0		; parameters, one block
+var_bdos_dd		equ var_bdos_fn + 2
 var_hsp:			dw 0
 p_cybvol_isram_rs:			dw 0
 			db 255			; capacity
@@ -989,18 +1250,18 @@ var_cybvol_pathof_j:			dw 0
 var_cybvol_pathof_t:			ds 33
 for63_l:			dw 0
 p_cybvol_bdos_rs:			dw 0
-var_cybvol_bdos_fn:			dw 0
-var_cybvol_bdos_dd:			dw 0
+var_cybvol_bdos_fn:			dw 0, 0		; parameters, one block
+var_cybvol_bdos_dd		equ var_cybvol_bdos_fn + 2
 var_cybvol_hsp:			dw 0
 p_cybsys_ask_rs:			dw 0
-var_cybsys_ask_op:			dw 0
-var_cybsys_ask_v:			dw 0
+var_cybsys_ask_op:			dw 0, 0		; parameters, one block
+var_cybsys_ask_v		equ var_cybsys_ask_op + 2
 var_cybsys_ask_ask:			dw 0
 var_cybsys_bdos_bdos:			dw 0
 p_cybsys_lang_rs:			dw 0
 p_cybsys_bdos_rs:			dw 0
-var_cybsys_bdos_f:			dw 0
-var_cybsys_bdos_d:			dw 0
+var_cybsys_bdos_f:			dw 0, 0		; parameters, one block
+var_cybsys_bdos_d		equ var_cybsys_bdos_f + 2
 var_cybsys_hsp:			dw 0
 tmp0:			dw 0
 tmp1:			dw 0
@@ -1150,9 +1411,11 @@ ntc_stop_back:
 ntc_xn:
 			ld (ntc_ip), sp
 			ld sp, (ntc_csp)
+	IF NTC_INTS					; (;@ints 0: a platform that never lets interrupts in - the Next's dot commands)
 			ei
 			nop					; an interrupt can be taken here
 			di
+	ENDIF
 			ld sp, (ntc_ip)
 			ret
 
@@ -3615,6 +3878,7 @@ ntc_mt1:
 
 
 ntc_end:				; the end of the program (and of its file)
+			DISPLAY "NTC memory: program ", /H, ntc_start, "-", /H, ntc_end - 1, " arrays ", /H, ntc_bss, "-", /H, ntc_free - 1, " stack ntc_cpmstack down (the platform's)"
 ; arrays: after the program, not in its file - kw_bssinit checks they fit and clears them
 ntc_bssfrom	equ ntc_end + 256		; (after the real stack: ntc_cpmstack)
 ntc_bss		equ ntc_bssfrom

@@ -12,7 +12,11 @@ NTC_MEMBANKS	equ 64		; Option Memory: the most 64K banks the Memory class looks 
 NTC_ROMENABLE	equ 0		; Option RomEnable (cpcfw, cpcmin): the start code starts the ROMs
 NTC_ROMLIB	equ 0		; 1 = the library is the keyword ROM (Library: ROM; ntcRomAsm builds it)
 NTC_WINHOLE	equ 0		; 1 = the program is built round an Option Reserve range over the window #4000-#7FFF
+NTC_WINPAGED	equ 0		; 1 = page 0 code may sit under the window (Option Memory Paged, not Reserved): the Memory class never hands out page 1 (main RAM's own #4000-#7FFF) when the code reaches past #4000
 NTC_BUFSIZE	equ 2048		; the library's buffer (ntc_buf: FileSystem, Memory.Copy): Option Buffer
+NTC_ISLN	equ 1		; interrupt classes (Option Class Interrupt): the slots ntc_isl has (8 bytes each)
+NTC_INTS	equ 1		; 0 = the platform never lets interrupts in (;@ints 0: ntc_xn's safe point has no ei)
+NTC_PLATRSV	equ 0		; 1 = the platform's fixed areas (;@reserved) are Reserved in the memory map: the build goes round them (the old top-of-RAM asserts are off)
 NTC_CPMGFX	equ 1		; 1 = CP/M: Graphics draws on an Amstrad CPC's screen (2.2: #C000, Plus: block 1 from common memory)
 
 ntc_start:
@@ -31,7 +35,11 @@ ntc_start:
 
 main_thread:
 			dw kw_bssinit, ntc_bss, ntc_bss_size		; the arrays: do they fit, clear them
+
+			; TASKMAN.bas 40: Main
 			dw p_main_c
+
+			; TASKMAN.bas 41: End
 			dw kw_stop
 
 ; ============================================================
@@ -39,26 +47,46 @@ main_thread:
 ; ============================================================
 
 p_main:
+
+			; TASKMAN.bas 44: Dim intI As Integer, intS As Integer
+
+			; TASKMAN.bas 45: g_intHost = CybSys.Host()
 			dw p_cybsys_host_c
 			dw kw_vtov, var_cybsys_host_host, var_g_inthost
+
+			; TASKMAN.bas 46: g_intMe = MySlot()
 			dw p_myslot_c
 			dw kw_vtov, var_myslot_myslot, var_g_intme
+
+			; TASKMAN.bas 47: g_strArgs = Trim$(CybSys.Tail())
 			dw p_cybsys_tail_c
 			dw kw_strcpy, stmp0, var_cybsys_tail_tail
 			dw kw_strtrim, stmp0, stmp0
 			dw kw_strcpy, var_g_strargs, stmp0
+
+			; TASKMAN.bas 48: g_intRemote = 0
 			dw kw_ztov, var_g_intremote
+
+			; TASKMAN.bas 49: If UCase$(WordOf(g_strArgs, 0)) = "VDU" Then
 			dw p_wordof_c, var_g_strargs, lit_0
 			dw kw_strcpy, stmp0, var_wordof_wordof
 			dw kw_strucase, stmp0, stmp0
 			dw kw_strcmpeq, stmp0, str0
 			dw kw_goto_iffalse_n, if1_1
+
+			; TASKMAN.bas 50: g_strId = WordOf(g_strArgs, 1)
 			dw p_wordof_c, var_g_strargs, lit_1
 			dw kw_strcpy, var_g_strid, var_wordof_wordof
+
+			; TASKMAN.bas 51: g_strKey = WordOf(g_strArgs, 2)
 			dw p_wordof_c, var_g_strargs, lit_2
 			dw kw_strcpy, var_g_strkey, var_wordof_wordof
+
+			; TASKMAN.bas 52: g_strSrv = Server()
 			dw p_server_c
 			dw kw_strcpy, var_g_strsrv, var_server_server
+
+			; TASKMAN.bas 53: If g_strSrv = "" Or g_strId = "" Or g_strKey = "" Then
 			dw kw_strcmpeq, var_g_strsrv, str1
 			dw kw_ftov, tmp0
 			dw kw_strcmpeq, var_g_strid, str1
@@ -68,60 +96,122 @@ p_main:
 			dw kw_ftov, tmp1
 			dw kw_orvv, tmp0, tmp1, tmp0
 			dw kw_goto_ifzero_n, tmp0, if2_1
+
+			; TASKMAN.bas 54: Print "TASKMAN VDU id key - the server from RVDU.CFG (RVDU SERVER url first)"
 			dw kw_printstrvar, str2
 			dw kw_printnl
+
+			; TASKMAN.bas 55: g_intQuit = 1
 			dw kw_ltov, 1, var_g_intquit
+
+			; TASKMAN.bas 56: Else
 			dw if2_e_go
 if2_1:
+
+			; TASKMAN.bas 57: g_intRemote = 1
 			dw kw_ltov, 1, var_g_intremote
+
+			; TASKMAN.bas 58: End If
 if2_e:
+
+			; TASKMAN.bas 59: End If
 if1_1:
+
+			; TASKMAN.bas 60: If g_intQuit = 0 Then
 			dw kw_cpeqvl, var_g_intquit, 0
 			dw kw_goto_iffalse_n, if3_1
+
+			; TASKMAN.bas 61: Screen 1
 			dw p_screen_c, lit_1
+
+			; TASKMAN.bas 62: For intI = 1 To 25
 			dw kw_ltov, 1, var_main_inti
 for4_t:
+
+			; TASKMAN.bas 63: g_arrStrLoc(intI) = "?" : g_arrStrRem(intI) = "?"
 			dw kw_sset, arr_g_arrstrloc, var_main_inti, str3, 81
 			dw kw_sset, arr_g_arrstrrem, var_main_inti, str3, 81
+
+			; TASKMAN.bas 64: Next
 			dw kw_next1l_n, var_main_inti, 25, for4_t
 for4_e:
+
+			; TASKMAN.bas 65: g_intSel = 1 : g_intTop = 1
 			dw kw_ltov, 1, var_g_intsel
 			dw kw_ltov, 1, var_g_inttop
+
+			; TASKMAN.bas 66: If g_intRemote Then RemoteStart
 			dw kw_goto_ifzero_n, var_g_intremote, if5_1
 			dw p_remotestart_c
 if5_1:
+
+			; TASKMAN.bas 67: g_intT0 = CybSys.Clock() - 400
 			dw p_cybsys_clock_c
 			dw kw_vtov, var_cybsys_clock_clock, tmp0
 			dw kw_addl, tmp0, -400, var_g_intt0
+
+			; TASKMAN.bas 68: Do
 do6_t:
+
+			; TASKMAN.bas 69: If Elapsed(g_intT0) >= 300 Then
 			dw p_elapsed_c, var_g_intt0
 			dw kw_vtov, var_elapsed_elapsed, tmp0
 			dw kw_scpgevl, tmp0, 300
 			dw kw_goto_iffalse_n, if7_1
+
+			; TASKMAN.bas 70: g_intT0 = CybSys.Clock()
 			dw p_cybsys_clock_c
 			dw kw_vtov, var_cybsys_clock_clock, var_g_intt0
+
+			; TASKMAN.bas 71: Gather
 			dw p_gather_c
+
+			; TASKMAN.bas 72: Draw
 			dw p_draw_c
+
+			; TASKMAN.bas 73: If g_intRemote Then RemoteEvents
 			dw kw_goto_ifzero_n, var_g_intremote, if8_1
 			dw p_remoteevents_c
 if8_1:
+
+			; TASKMAN.bas 74: End If
 if7_1:
+
+			; TASKMAN.bas 75: g_intKey = Inkey
 			dw kw_inkey, tmp0
 			dw kw_vtov, tmp0, var_g_intkey
+
+			; TASKMAN.bas 76: If g_intKey <> 0 Then
 			dw kw_cpnevl, var_g_intkey, 0
 			dw kw_goto_iffalse_n, if9_1
+
+			; TASKMAN.bas 77: DoKey g_intKey
 			dw p_dokey_c, var_g_intkey
+
+			; TASKMAN.bas 78: g_intT0 = CybSys.Clock() - 400
 			dw p_cybsys_clock_c
 			dw kw_vtov, var_cybsys_clock_clock, tmp0
 			dw kw_addl, tmp0, -400, var_g_intt0
+
+			; TASKMAN.bas 79: Else
 			dw if9_e_go
 if9_1:
+
+			; TASKMAN.bas 80: g_intR = CybSys.Nap(g_intMe, 20)          ' (a short sleep - a key ends it: the keys looked at again)
 			dw p_cybsys_nap_c, var_g_intme, lit_20
 			dw kw_vtov, var_cybsys_nap_nap, var_g_intr
+
+			; TASKMAN.bas 81: End If
 if9_e:
+
+			; TASKMAN.bas 82: Loop Until g_intQuit
 			dw kw_goto_ifzero_n, var_g_intquit, do6_t
 do6_e:
+
+			; TASKMAN.bas 83: If g_intRemote Then
 			dw kw_goto_ifzero_n, var_g_intremote, if10_1
+
+			; TASKMAN.bas 84: g_intR = Send("z:l1,25:t" + Chr$(34) + Pad(" TASKMAN has ended.", 79) + Chr$(34))
 			dw kw_strcpy, stmp0, str4
 			dw kw_strcat, stmp0, str5
 			dw p_pad_c, str6, lit_79
@@ -130,10 +220,18 @@ do6_e:
 			dw kw_strcat, stmp0, str5
 			dw p_send_c, stmp0
 			dw kw_vtov, var_send_send, var_g_intr
+
+			; TASKMAN.bas 85: End If
 if10_1:
+
+			; TASKMAN.bas 86: Screen 0
 			dw p_screen_c, lit_0
+
+			; TASKMAN.bas 87: Print "TASKMAN ended"
 			dw kw_printstrvar, str7
 			dw kw_printnl
+
+			; TASKMAN.bas 88: End If
 if3_1:
 			dw p_main_r
 
@@ -142,38 +240,74 @@ if3_1:
 ; ============================================================
 
 p_gather:
+
+			; TASKMAN.bas 95: Dim intS As Integer, intGo As Integer
+
+			; TASKMAN.bas 96: g_lngTurns = 0
 			dw kw_l_mov, llit_0, var_g_lngturns
+
+			; TASKMAN.bas 97: g_intNs = 0
 			dw kw_ztov, var_g_intns
+
+			; TASKMAN.bas 98: intS = 1
 			dw kw_ltov, 1, var_gather_ints
+
+			; TASKMAN.bas 99: intGo = 1
 			dw kw_ltov, 1, var_gather_intgo
+
+			; TASKMAN.bas 100: Do While intGo
 do11_t:
 			dw kw_goto_ifzero_n, var_gather_intgo, do11_e
+
+			; TASKMAN.bas 101: If intS > 20 Then
 			dw kw_scpgtvl, var_gather_ints, 20
 			dw kw_goto_iffalse_n, if12_1
+
+			; TASKMAN.bas 102: intGo = 0
 			dw kw_ztov, var_gather_intgo
+
+			; TASKMAN.bas 103: ElseIf CybSys.Ask(0, intS) = 255 Then
 			dw do11_t_go
 if12_1:
 			dw p_cybsys_ask_c, lit_0, var_gather_ints
 			dw kw_vtov, var_cybsys_ask_ask, tmp0
 			dw kw_cpeqvl, tmp0, 255
 			dw kw_goto_iffalse_n, if12_2
+
+			; TASKMAN.bas 104: intGo = 0
 			dw kw_ztov, var_gather_intgo
+
+			; TASKMAN.bas 105: Else
 			dw do11_t_go
 if12_2:
+
+			; TASKMAN.bas 106: g_intNs = intS
 			dw kw_vtov, var_gather_ints, var_g_intns
+
+			; TASKMAN.bas 107: g_arrIntSt(intS) = CybSys.ByteAt(2)
 			dw p_cybsys_byteat_c, lit_2
 			dw kw_aset, arr_g_arrintst, var_gather_ints, var_cybsys_byteat_byteat
+
+			; TASKMAN.bas 108: g_arrIntFr(intS) = CybSys.ByteAt(3)
 			dw p_cybsys_byteat_c, lit_3
 			dw kw_aset, arr_g_arrintfr, var_gather_ints, var_cybsys_byteat_byteat
+
+			; TASKMAN.bas 109: g_arrStrNm(intS) = CybSys.TextAt(4)
 			dw p_cybsys_textat_c, lit_4
 			dw kw_sset, arr_g_arrstrnm, var_gather_ints, var_cybsys_textat_textat, 13
+
+			; TASKMAN.bas 110: g_arrLngT(intS) = 0 : g_arrLngB(intS) = 0 : g_arrLngC(intS) = 0
 			dw kw_l_aset, arr_g_arrlngt, var_gather_ints, llit_0
 			dw kw_l_aset, arr_g_arrlngb, var_gather_ints, llit_0
 			dw kw_l_aset, arr_g_arrlngc, var_gather_ints, llit_0
+
+			; TASKMAN.bas 111: If CybSys.Stats(intS, VarPtr(g_arrByW)) = 0 Then
 			dw p_cybsys_stats_c, var_gather_ints, vp_arr_g_arrbyw
 			dw kw_vtov, var_cybsys_stats_stats, tmp0
 			dw kw_cpeqvl, tmp0, 0
 			dw kw_goto_iffalse_n, if13_1
+
+			; TASKMAN.bas 112: g_arrLngT(intS) = CLng(g_arrByW(0)) + CLng(g_arrByW(1)) * 256&
 			dw kw_lptrtov8, arr_g_arrbyw, tmp1
 			dw kw_l_itol, tmp1, ltmp1
 			dw kw_lptrtov8, arr_g_arrbyw+1, tmp2
@@ -181,6 +315,8 @@ if12_2:
 			dw kw_l_mul, ltmp2, llit_256, ltmp2
 			dw kw_l_add, ltmp1, ltmp2, ltmp1
 			dw kw_l_aset, arr_g_arrlngt, var_gather_ints, ltmp1
+
+			; TASKMAN.bas 113: g_arrLngB(intS) = CLng(g_arrByW(2)) + CLng(g_arrByW(3)) * 256&
 			dw kw_lptrtov8, arr_g_arrbyw+2, tmp1
 			dw kw_l_itol, tmp1, ltmp1
 			dw kw_lptrtov8, arr_g_arrbyw+3, tmp2
@@ -188,6 +324,8 @@ if12_2:
 			dw kw_l_mul, ltmp2, llit_256, ltmp2
 			dw kw_l_add, ltmp1, ltmp2, ltmp1
 			dw kw_l_aset, arr_g_arrlngb, var_gather_ints, ltmp1
+
+			; TASKMAN.bas 114: g_arrLngC(intS) = CLng(g_arrByW(4)) + CLng(g_arrByW(5)) * 256&
 			dw kw_lptrtov8, arr_g_arrbyw+4, tmp1
 			dw kw_l_itol, tmp1, ltmp1
 			dw kw_lptrtov8, arr_g_arrbyw+5, tmp2
@@ -195,27 +333,49 @@ if12_2:
 			dw kw_l_mul, ltmp2, llit_256, ltmp2
 			dw kw_l_add, ltmp1, ltmp2, ltmp1
 			dw kw_l_aset, arr_g_arrlngc, var_gather_ints, ltmp1
+
+			; TASKMAN.bas 115: End If
 if13_1:
+
+			; TASKMAN.bas 116: g_lngTurns = g_lngTurns + g_arrLngT(intS)
 			dw kw_l_aget, arr_g_arrlngt, var_gather_ints, ltmp1
 			dw kw_l_add, var_g_lngturns, ltmp1, var_g_lngturns
+
+			; TASKMAN.bas 117: intS = intS + 1
 			dw kw_inc, var_gather_ints
+
+			; TASKMAN.bas 118: End If
 if12_e:
+
+			; TASKMAN.bas 119: Loop
 			dw do11_t_go
 do11_e:
+
+			; TASKMAN.bas 120: If g_intSel > g_intNs Then g_intSel = g_intNs
 			dw kw_scpgtvv, var_g_intsel, var_g_intns
 			dw kw_goto_iffalse_n, if14_1
 			dw kw_vtov, var_g_intns, var_g_intsel
 if14_1:
+
+			; TASKMAN.bas 121: If g_intSel < 1 Then g_intSel = 1
 			dw kw_scpltvl, var_g_intsel, 1
 			dw kw_goto_iffalse_n, if15_1
 			dw kw_ltov, 1, var_g_intsel
 if15_1:
+
+			; TASKMAN.bas 122: g_intR = CybSys.Ask(7, 0)
 			dw p_cybsys_ask_c, lit_7, lit_0
 			dw kw_vtov, var_cybsys_ask_ask, var_g_intr
+
+			; TASKMAN.bas 123: g_strLn = CybSys.TextAt(8)                     ' "Total memory: n KB   Free memory: n KB"
 			dw p_cybsys_textat_c, lit_8
 			dw kw_strcpy, var_g_strln, var_cybsys_textat_textat
+
+			; TASKMAN.bas 124: g_intMemTot = ValAfter(g_strLn, "Total memory:")
 			dw p_valafter_c, var_g_strln, str8
 			dw kw_vtov, var_valafter_valafter, var_g_intmemtot
+
+			; TASKMAN.bas 125: g_intMemFree = ValAfter(g_strLn, "Free memory:")
 			dw p_valafter_c, var_g_strln, str9
 			dw kw_vtov, var_valafter_valafter, var_g_intmemfree
 			dw p_gather_r
@@ -225,16 +385,22 @@ if15_1:
 ; ============================================================
 
 p_dokey:
+
+			; TASKMAN.bas 130: If intK_a = 240 Or intK_a = 11 Then
 			dw kw_cpeqvl, var_dokey_intk_a, 240
 			dw kw_ftov, tmp0
 			dw kw_cpeqvl, var_dokey_intk_a, 11
 			dw kw_ftov, tmp1
 			dw kw_orvv, tmp0, tmp1, tmp0
 			dw kw_goto_ifzero_n, tmp0, if16_1
+
+			; TASKMAN.bas 131: If g_intSel > 1 Then g_intSel = g_intSel - 1
 			dw kw_scpgtvl, var_g_intsel, 1
 			dw kw_goto_iffalse_n, if16_e
 			dw kw_dec, var_g_intsel
 if17_1:
+
+			; TASKMAN.bas 132: ElseIf intK_a = 241 Or intK_a = 10 Then
 			dw if16_e_go
 if16_1:
 			dw kw_cpeqvl, var_dokey_intk_a, 241
@@ -243,10 +409,14 @@ if16_1:
 			dw kw_ftov, tmp1
 			dw kw_orvv, tmp0, tmp1, tmp0
 			dw kw_goto_ifzero_n, tmp0, if16_2
+
+			; TASKMAN.bas 133: If g_intSel < g_intNs Then g_intSel = g_intSel + 1
 			dw kw_scpltvv, var_g_intsel, var_g_intns
 			dw kw_goto_iffalse_n, if16_e
 			dw kw_inc, var_g_intsel
 if18_1:
+
+			; TASKMAN.bas 134: ElseIf intK_a = 75 Or intK_a = 107 Then          ' K: kill (not this slot)
 			dw if16_e_go
 if16_2:
 			dw kw_cpeqvl, var_dokey_intk_a, 75
@@ -255,11 +425,15 @@ if16_2:
 			dw kw_ftov, tmp1
 			dw kw_orvv, tmp0, tmp1, tmp0
 			dw kw_goto_ifzero_n, tmp0, if16_3
+
+			; TASKMAN.bas 135: If g_intSel <> g_intMe Then g_intR = CybSys.Ask(1, g_intSel)
 			dw kw_cpnevv, var_g_intsel, var_g_intme
 			dw kw_goto_iffalse_n, if16_e
 			dw p_cybsys_ask_c, lit_1, var_g_intsel
 			dw kw_vtov, var_cybsys_ask_ask, var_g_intr
 if19_1:
+
+			; TASKMAN.bas 136: ElseIf intK_a = 80 Or intK_a = 112 Then          ' P: pause / go on
 			dw if16_e_go
 if16_3:
 			dw kw_cpeqvl, var_dokey_intk_a, 80
@@ -268,8 +442,12 @@ if16_3:
 			dw kw_ftov, tmp1
 			dw kw_orvv, tmp0, tmp1, tmp0
 			dw kw_goto_ifzero_n, tmp0, if16_4
+
+			; TASKMAN.bas 137: If g_intSel <> g_intMe Then
 			dw kw_cpnevv, var_g_intsel, var_g_intme
 			dw kw_goto_iffalse_n, if16_e
+
+			; TASKMAN.bas 138: If g_arrIntSt(g_intSel) = 3 Then g_intR = CybSys.Pause(g_intSel, 0) Else g_intR = CybSys.Pause(g_intSel, 1)
 			dw kw_aget, arr_g_arrintst, var_g_intsel, tmp0
 			dw kw_cpeqvl, tmp0, 3
 			dw kw_goto_iffalse_n, if21_1
@@ -280,7 +458,11 @@ if21_1:
 			dw p_cybsys_pause_c, var_g_intsel, lit_1
 			dw kw_vtov, var_cybsys_pause_pause, var_g_intr
 if21_e:
+
+			; TASKMAN.bas 139: End If
 if20_1:
+
+			; TASKMAN.bas 140: ElseIf intK_a = 70 Or intK_a = 102 Then          ' F: to the front
 			dw if16_e_go
 if16_4:
 			dw kw_cpeqvl, var_dokey_intk_a, 70
@@ -289,11 +471,15 @@ if16_4:
 			dw kw_ftov, tmp1
 			dw kw_orvv, tmp0, tmp1, tmp0
 			dw kw_goto_ifzero_n, tmp0, if16_5
+
+			; TASKMAN.bas 141: If g_intSel <> g_intMe Then g_intR = CybSys.Ask(3, g_intSel)
 			dw kw_cpnevv, var_g_intsel, var_g_intme
 			dw kw_goto_iffalse_n, if16_e
 			dw p_cybsys_ask_c, lit_3, var_g_intsel
 			dw kw_vtov, var_cybsys_ask_ask, var_g_intr
 if22_1:
+
+			; TASKMAN.bas 142: ElseIf intK_a = 82 Or intK_a = 114 Then          ' R: reset (not this slot)
 			dw if16_e_go
 if16_5:
 			dw kw_cpeqvl, var_dokey_intk_a, 82
@@ -302,11 +488,15 @@ if16_5:
 			dw kw_ftov, tmp1
 			dw kw_orvv, tmp0, tmp1, tmp0
 			dw kw_goto_ifzero_n, tmp0, if16_6
+
+			; TASKMAN.bas 143: If g_intSel <> g_intMe Then g_intR = CybSys.Ask(2, g_intSel)
 			dw kw_cpnevv, var_g_intsel, var_g_intme
 			dw kw_goto_iffalse_n, if16_e
 			dw p_cybsys_ask_c, lit_2, var_g_intsel
 			dw kw_vtov, var_cybsys_ask_ask, var_g_intr
 if23_1:
+
+			; TASKMAN.bas 144: ElseIf intK_a = 81 Or intK_a = 113 Or intK_a = 27 Then
 			dw if16_e_go
 if16_6:
 			dw kw_cpeqvl, var_dokey_intk_a, 81
@@ -318,7 +508,11 @@ if16_6:
 			dw kw_ftov, tmp1
 			dw kw_orvv, tmp0, tmp1, tmp0
 			dw kw_goto_ifzero_n, tmp0, if16_7
+
+			; TASKMAN.bas 145: g_intQuit = 1
 			dw kw_ltov, 1, var_g_intquit
+
+			; TASKMAN.bas 146: ElseIf intK_a >= 49 And intK_a <= 57 Then          ' 1-9: that slot picked
 			dw if16_e_go
 if16_7:
 			dw kw_scpgevl, var_dokey_intk_a, 49
@@ -327,19 +521,27 @@ if16_7:
 			dw kw_ftov, tmp1
 			dw kw_andvv, tmp0, tmp1, tmp0
 			dw kw_goto_ifzero_n, tmp0, if16_8
+
+			; TASKMAN.bas 147: If intK_a - 48 <= g_intNs Then g_intSel = intK_a - 48
 			dw kw_addl, var_dokey_intk_a, -48, tmp0
 			dw kw_scplevv, tmp0, var_g_intns
 			dw kw_goto_iffalse_n, if16_e
 			dw kw_addl, var_dokey_intk_a, -48, var_g_intsel
 if24_1:
+
+			; TASKMAN.bas 148: ElseIf intK_a = 48 Then                            ' 0: slot 10
 			dw if16_e_go
 if16_8:
 			dw kw_cpeqvl, var_dokey_intk_a, 48
 			dw kw_goto_iffalse_n, if16_9
+
+			; TASKMAN.bas 149: If g_intNs >= 10 Then g_intSel = 10
 			dw kw_scpgevl, var_g_intns, 10
 			dw kw_goto_iffalse_n, if25_1
 			dw kw_ltov, 10, var_g_intsel
 if25_1:
+
+			; TASKMAN.bas 150: End If
 if16_9:
 if16_e:
 			dw p_dokey_r
@@ -349,18 +551,34 @@ if16_e:
 ; ============================================================
 
 p_draw:
+
+			; TASKMAN.bas 156: Dim intI As Integer, intS As Integer, intRow As Integer, strT As String Max 80
+
+			; TASKMAN.bas 157: g_intBody = 0
 			dw kw_ztov, var_g_intbody
+
+			; TASKMAN.bas 158: For intI = 1 To 25
 			dw kw_ltov, 1, var_draw_inti
 for26_t:
+
+			; TASKMAN.bas 159: g_arrIntBarL(intI) = 0 : g_arrIntBarR(intI) = 0
 			dw kw_asetl, arr_g_arrintbarl, var_draw_inti, 0
 			dw kw_asetl, arr_g_arrintbarr, var_draw_inti, 0
+
+			; TASKMAN.bas 160: Next
 			dw kw_next1l_n, var_draw_inti, 25, for26_t
 for26_e:
+
+			; TASKMAN.bas 161: g_intVis = g_intRows - 6                        ' (3 rows above the slots, 3 below)
 			dw kw_addl, var_g_introws, -6, var_g_intvis
+
+			; TASKMAN.bas 162: If g_intSel < g_intTop Then g_intTop = g_intSel
 			dw kw_scpltvv, var_g_intsel, var_g_inttop
 			dw kw_goto_iffalse_n, if27_1
 			dw kw_vtov, var_g_intsel, var_g_inttop
 if27_1:
+
+			; TASKMAN.bas 163: If g_intSel > g_intTop + g_intVis - 1 Then g_intTop = g_intSel - g_intVis + 1
 			dw kw_add, var_g_inttop, var_g_intvis, tmp1
 			dw kw_dec, tmp1
 			dw kw_scpgtvv, var_g_intsel, tmp1
@@ -368,10 +586,14 @@ if27_1:
 			dw kw_subvv, var_g_intsel, var_g_intvis, tmp0
 			dw kw_addl, tmp0, 1, var_g_inttop
 if28_1:
+
+			; TASKMAN.bas 164: If g_intTop < 1 Then g_intTop = 1
 			dw kw_scpltvl, var_g_inttop, 1
 			dw kw_goto_iffalse_n, if29_1
 			dw kw_ltov, 1, var_g_inttop
 if29_1:
+
+			; TASKMAN.bas 165: Put 1, " CyborgOS Task Manager" + Space$(28) + Right$(Space$(30) + HostName() + "   " + CStr(g_intNs) + " slots ", 30)
 			dw kw_strspace, stmp2, lit_28
 			dw kw_strcpy, stmp1, str10
 			dw kw_strcat, stmp1, stmp2
@@ -386,11 +608,15 @@ if29_1:
 			dw kw_strright, stmp2, stmp2, lit_30
 			dw kw_strcat, stmp1, stmp2
 			dw p_put_c, lit_1, stmp1
+
+			; TASKMAN.bas 166: Put 2, " " + Rep("=", 78)
 			dw p_rep_c, str14, lit_78
 			dw kw_strcpy, stmp2, var_rep_rep
 			dw kw_strcpy, stmp1, str13
 			dw kw_strcat, stmp1, stmp2
 			dw p_put_c, lit_2, stmp1
+
+			; TASKMAN.bas 167: Put 3, "SLOT STATE" + Space$(9) + "PROGRAM" + Space$(7) + "CPU%  LOAD" + Space$(15) + "TURNS/S BDOS/S CHARS/S"
 			dw kw_strspace, stmp2, lit_9
 			dw kw_strcpy, stmp1, str15
 			dw kw_strcat, stmp1, stmp2
@@ -402,18 +628,32 @@ if29_1:
 			dw kw_strcat, stmp1, stmp2
 			dw kw_strcat, stmp1, str18
 			dw p_put_c, lit_3, stmp1
+
+			; TASKMAN.bas 168: For intI = 0 To g_intVis - 1
 			dw kw_ztov, var_draw_inti
 			dw kw_addl, var_g_intvis, -1, for30_l
 			dw kw_forupv_n, var_draw_inti, for30_l, for30_e
 for30_t:
+
+			; TASKMAN.bas 169: intRow = 4 + intI
 			dw kw_addl, var_draw_inti, 4, var_draw_introw
+
+			; TASKMAN.bas 170: intS = g_intTop + intI
 			dw kw_add, var_g_inttop, var_draw_inti, var_draw_ints
+
+			; TASKMAN.bas 171: If intS <= g_intNs Then
 			dw kw_scplevv, var_draw_ints, var_g_intns
 			dw kw_goto_iffalse_n, if31_1
+
+			; TASKMAN.bas 172: Put intRow, SlotRow(intS)
 			dw p_slotrow_c, var_draw_ints
 			dw kw_strcpy, stmp1, var_slotrow_slotrow
 			dw p_put_c, var_draw_introw, stmp1
+
+			; TASKMAN.bas 173: g_arrIntBarL(intRow) = 40
 			dw kw_asetl, arr_g_arrintbarl, var_draw_introw, 40
+
+			; TASKMAN.bas 174: g_arrIntBarR(intRow) = 40 + Cells(Pct(g_arrLngT(intS)), BARW)
 			dw kw_l_aget, arr_g_arrlngt, var_draw_ints, ltmp2
 			dw p_pct_c, ltmp2
 			dw kw_vtov, var_pct_pct, tmp2
@@ -421,12 +661,22 @@ for30_t:
 			dw kw_vtov, var_cells_cells, tmp2
 			dw kw_addl, tmp2, 40, tmp1
 			dw kw_aset, arr_g_arrintbarr, var_draw_introw, tmp1
+
+			; TASKMAN.bas 175: Else
 			dw if31_e_go
 if31_1:
+
+			; TASKMAN.bas 176: Put intRow, ""
 			dw p_put_c, var_draw_introw, str1
+
+			; TASKMAN.bas 177: End If
 if31_e:
+
+			; TASKMAN.bas 178: Next
 			dw kw_next1v_n, var_draw_inti, for30_l, for30_t
 for30_e:
+
+			; TASKMAN.bas 179: If g_intTop + g_intVis - 1 < g_intNs Then strT = " " + Rep("-", 70) + " more v " Else strT = " " + Rep("-", 78)
 			dw kw_add, var_g_inttop, var_g_intvis, tmp0
 			dw kw_dec, tmp0
 			dw kw_scpltvv, tmp0, var_g_intns
@@ -444,14 +694,22 @@ if32_1:
 			dw kw_strcpy, var_draw_strt, str13
 			dw kw_strcat, var_draw_strt, stmp1
 if32_e:
+
+			; TASKMAN.bas 180: Put g_intRows - 2, strT
 			dw kw_addl, var_g_introws, -2, tmp0
 			dw p_put_c, tmp0, var_draw_strt
+
+			; TASKMAN.bas 181: Put g_intRows - 1, MemRow()
 			dw kw_addl, var_g_introws, -1, tmp0
 			dw p_memrow_c
 			dw kw_strcpy, stmp1, var_memrow_memrow
 			dw p_put_c, tmp0, stmp1
+
+			; TASKMAN.bas 182: g_arrIntBarL(g_intRows - 1) = 10
 			dw kw_addl, var_g_introws, -1, tmp0
 			dw kw_asetl, arr_g_arrintbarl, tmp0, 10
+
+			; TASKMAN.bas 183: g_arrIntBarR(g_intRows - 1) = 10 + Cells(MemPct(), MEMW)
 			dw kw_addl, var_g_introws, -1, tmp0
 			dw p_mempct_c
 			dw kw_vtov, var_mempct_mempct, tmp2
@@ -459,14 +717,22 @@ if32_e:
 			dw kw_vtov, var_cells_cells, tmp2
 			dw kw_addl, tmp2, 10, tmp1
 			dw kw_aset, arr_g_arrintbarr, tmp0, tmp1
+
+			; TASKMAN.bas 184: strT = " Up/Down/1-9 pick   K kill   P pause/go   F front   R reset   Q quit"
 			dw kw_strcpy, var_draw_strt, str21
+
+			; TASKMAN.bas 185: If g_intRemote Then strT = strT + "   VDU " + g_strId
 			dw kw_goto_ifzero_n, var_g_intremote, if33_1
 			dw kw_strcpy, stmp0, var_draw_strt
 			dw kw_strcat, stmp0, str22
 			dw kw_strcpy, var_draw_strt, stmp0
 			dw kw_strcat, var_draw_strt, var_g_strid
 if33_1:
+
+			; TASKMAN.bas 186: Put g_intRows, strT
 			dw p_put_c, var_g_introws, var_draw_strt
+
+			; TASKMAN.bas 187: If g_intRemote Then RemoteFlush
 			dw kw_goto_ifzero_n, var_g_intremote, if34_1
 			dw p_remoteflush_c
 if34_1:
@@ -477,33 +743,63 @@ if34_1:
 ; ============================================================
 
 p_put:
+
+			; TASKMAN.bas 192: Dim strP As String Max 80
+
+			; TASKMAN.bas 193: strP = Pad(strT_a, g_intCols)
 			dw p_pad_c, var_put_strt_a, var_g_intcols
 			dw kw_strcpy, var_put_strp, var_pad_pad
+
+			; TASKMAN.bas 194: If intR_a <= g_intRows Then
 			dw kw_scplevv, var_put_intr_a, var_g_introws
 			dw kw_goto_iffalse_n, if35_1
+
+			; TASKMAN.bas 195: If strP <> g_arrStrLoc(intR_a) Then
 			dw kw_sget, arr_g_arrstrloc, var_put_intr_a, stmp1, 81
 			dw kw_strcmpne, var_put_strp, stmp1
 			dw kw_goto_iffalse_n, if36_1
+
+			; TASKMAN.bas 196: g_arrStrLoc(intR_a) = strP
 			dw kw_sset, arr_g_arrstrloc, var_put_intr_a, var_put_strp, 81
+
+			; TASKMAN.bas 197: If intR_a = g_intRows Then strP = Left$(strP, g_intCols - 1)   ' (the last cell: no scroll)
 			dw kw_cpeqvv, var_put_intr_a, var_g_introws
 			dw kw_goto_iffalse_n, if37_1
 			dw kw_addl, var_g_intcols, -1, tmp1
 			dw kw_strleft, stmp0, var_put_strp, tmp1
 			dw kw_strcpy, var_put_strp, stmp0
 if37_1:
+
+			; TASKMAN.bas 198: Locate 1, intR_a : Print strP;
 			dw kw_ltov, 1, tmp0
 			dw kw_locatevv, tmp0, var_put_intr_a
 			dw kw_printstrvar, var_put_strp
+
+			; TASKMAN.bas 199: End If
 if36_1:
+
+			; TASKMAN.bas 200: End If
 if35_1:
+
+			; TASKMAN.bas 201: If g_intRemote Then
 			dw kw_goto_ifzero_n, var_g_intremote, if38_1
+
+			; TASKMAN.bas 202: strP = Pad(strT_a, 80)
 			dw p_pad_c, var_put_strt_a, lit_80
 			dw kw_strcpy, var_put_strp, var_pad_pad
+
+			; TASKMAN.bas 203: If strP <> g_arrStrRem(intR_a) Then
 			dw kw_sget, arr_g_arrstrrem, var_put_intr_a, stmp1, 81
 			dw kw_strcmpne, var_put_strp, stmp1
 			dw kw_goto_iffalse_n, if39_1
+
+			; TASKMAN.bas 204: RemoteRow intR_a, strP
 			dw p_remoterow_c, var_put_intr_a, var_put_strp
+
+			; TASKMAN.bas 205: End If
 if39_1:
+
+			; TASKMAN.bas 206: End If
 if38_1:
 			dw p_put_r
 
@@ -512,31 +808,57 @@ if38_1:
 ; ============================================================
 
 p_slotrow:
+
+			; TASKMAN.bas 211: Dim strR As String Max 80, strSt As String Max 13, intP As Integer, intN As Integer
+
+			; TASKMAN.bas 212: If g_arrIntSt(intS_a) = 0 Then
 			dw kw_aget, arr_g_arrintst, var_slotrow_ints_a, tmp1
 			dw kw_cpeqvl, tmp1, 0
 			dw kw_goto_iffalse_n, if40_1
+
+			; TASKMAN.bas 213: strSt = "-"
 			dw kw_strcpy, var_slotrow_strst, str19
+
+			; TASKMAN.bas 214: ElseIf g_arrIntSt(intS_a) = 1 Then
 			dw if40_e_go
 if40_1:
 			dw kw_aget, arr_g_arrintst, var_slotrow_ints_a, tmp1
 			dw kw_cpeqvl, tmp1, 1
 			dw kw_goto_iffalse_n, if40_2
+
+			; TASKMAN.bas 215: strSt = "command line"
 			dw kw_strcpy, var_slotrow_strst, str23
+
+			; TASKMAN.bas 216: ElseIf g_arrIntSt(intS_a) = 3 Then
 			dw if40_e_go
 if40_2:
 			dw kw_aget, arr_g_arrintst, var_slotrow_ints_a, tmp1
 			dw kw_cpeqvl, tmp1, 3
 			dw kw_goto_iffalse_n, if40_3
+
+			; TASKMAN.bas 217: strSt = "paused"
 			dw kw_strcpy, var_slotrow_strst, str24
+
+			; TASKMAN.bas 218: Else
 			dw if40_e_go
 if40_3:
+
+			; TASKMAN.bas 219: strSt = "running"
 			dw kw_strcpy, var_slotrow_strst, str25
+
+			; TASKMAN.bas 220: End If
 if40_e:
+
+			; TASKMAN.bas 221: intP = Pct(g_arrLngT(intS_a))
 			dw kw_l_aget, arr_g_arrlngt, var_slotrow_ints_a, ltmp1
 			dw p_pct_c, ltmp1
 			dw kw_vtov, var_pct_pct, var_slotrow_intp
+
+			; TASKMAN.bas 222: intN = Cells(intP, BARW)
 			dw p_cells_c, var_slotrow_intp, lit_16
 			dw kw_vtov, var_cells_cells, var_slotrow_intn
+
+			; TASKMAN.bas 223: If intS_a = g_intSel Then strR = ">" Else strR = " "
 			dw kw_cpeqvv, var_slotrow_ints_a, var_g_intsel
 			dw kw_goto_iffalse_n, if41_1
 			dw kw_strcpy, var_slotrow_strr, str26
@@ -544,6 +866,8 @@ if40_e:
 if41_1:
 			dw kw_strcpy, var_slotrow_strr, str13
 if41_e:
+
+			; TASKMAN.bas 224: strR = strR + Right$("  " + CStr(intS_a), 2) + IIf(g_arrIntFr(intS_a), "*", " ") + " "
 			dw kw_strcstr, stmp3, var_slotrow_ints_a
 			dw kw_strcpy, stmp2, str27
 			dw kw_strcat, stmp2, stmp3
@@ -563,6 +887,8 @@ ch42_e:
 			dw kw_strcat, stmp1, stmp2
 			dw kw_strcpy, var_slotrow_strr, stmp1
 			dw kw_strcat, var_slotrow_strr, str13
+
+			; TASKMAN.bas 225: strR = strR + Pad(strSt, 13) + " " + Pad(g_arrStrNm(intS_a), 13) + " "
 			dw p_pad_c, var_slotrow_strst, lit_13
 			dw kw_strcpy, stmp2, var_pad_pad
 			dw kw_strcpy, stmp1, var_slotrow_strr
@@ -574,6 +900,8 @@ ch42_e:
 			dw kw_strcat, stmp1, stmp2
 			dw kw_strcpy, var_slotrow_strr, stmp1
 			dw kw_strcat, var_slotrow_strr, str13
+
+			; TASKMAN.bas 226: strR = strR + Right$("   " + CStr(intP), 3) + "%  [" + Rep("#", intN) + Rep(".", BARW - intN) + "] "
 			dw kw_strcstr, stmp3, var_slotrow_intp
 			dw kw_strcpy, stmp2, str11
 			dw kw_strcat, stmp2, stmp3
@@ -590,6 +918,8 @@ ch42_e:
 			dw kw_strcat, stmp1, stmp2
 			dw kw_strcpy, var_slotrow_strr, stmp1
 			dw kw_strcat, var_slotrow_strr, str32
+
+			; TASKMAN.bas 227: strR = strR + Right$(Space$(7) + CStr(g_arrLngT(intS_a)), 7) + " " + Right$(Space$(6) + CStr(g_arrLngB(intS_a)), 6)
 			dw kw_strspace, stmp2, lit_7
 			dw kw_l_aget, arr_g_arrlngt, var_slotrow_ints_a, ltmp3
 			dw kw_l_cstr, stmp3, ltmp3
@@ -605,6 +935,8 @@ ch42_e:
 			dw kw_strright, stmp2, stmp2, lit_6
 			dw kw_strcpy, var_slotrow_strr, stmp1
 			dw kw_strcat, var_slotrow_strr, stmp2
+
+			; TASKMAN.bas 228: strR = strR + " " + Right$(Space$(7) + CStr(g_arrLngC(intS_a)), 7)
 			dw kw_strcpy, stmp1, var_slotrow_strr
 			dw kw_strcat, stmp1, str13
 			dw kw_strspace, stmp2, lit_7
@@ -614,12 +946,16 @@ ch42_e:
 			dw kw_strright, stmp2, stmp2, lit_7
 			dw kw_strcpy, var_slotrow_strr, stmp1
 			dw kw_strcat, var_slotrow_strr, stmp2
+
+			; TASKMAN.bas 229: If intS_a = g_intSel Then strR = Left$(strR, 79) + "<"
 			dw kw_cpeqvv, var_slotrow_ints_a, var_g_intsel
 			dw kw_goto_iffalse_n, if43_1
 			dw kw_strleft, stmp1, var_slotrow_strr, lit_79
 			dw kw_strcpy, var_slotrow_strr, stmp1
 			dw kw_strcat, var_slotrow_strr, str33
 if43_1:
+
+			; TASKMAN.bas 230: SlotRow = strR
 			dw kw_strcpy, var_slotrow_slotrow, var_slotrow_strr
 			dw p_slotrow_r
 
@@ -628,27 +964,43 @@ if43_1:
 ; ============================================================
 
 p_memrow:
+
+			; TASKMAN.bas 234: Dim intN As Integer, intUsed As Integer, intRun As Integer, intPau As Integer, intS As Integer
+
+			; TASKMAN.bas 235: intN = Cells(MemPct(), MEMW)
 			dw p_mempct_c
 			dw kw_vtov, var_mempct_mempct, tmp1
 			dw p_cells_c, tmp1, lit_30
 			dw kw_vtov, var_cells_cells, var_memrow_intn
+
+			; TASKMAN.bas 236: intUsed = g_intMemTot - g_intMemFree
 			dw kw_subvv, var_g_intmemtot, var_g_intmemfree, var_memrow_intused
+
+			; TASKMAN.bas 237: For intS = 1 To g_intNs
 			dw kw_ltov, 1, var_memrow_ints
 			dw kw_vtov, var_g_intns, for44_l
 			dw kw_forupv_n, var_memrow_ints, for44_l, for44_e
 for44_t:
+
+			; TASKMAN.bas 238: If g_arrIntSt(intS) = 2 Then intRun = intRun + 1
 			dw kw_aget, arr_g_arrintst, var_memrow_ints, tmp1
 			dw kw_cpeqvl, tmp1, 2
 			dw kw_goto_iffalse_n, if45_1
 			dw kw_inc, var_memrow_intrun
 if45_1:
+
+			; TASKMAN.bas 239: If g_arrIntSt(intS) = 3 Then intPau = intPau + 1
 			dw kw_aget, arr_g_arrintst, var_memrow_ints, tmp1
 			dw kw_cpeqvl, tmp1, 3
 			dw kw_goto_iffalse_n, if46_1
 			dw kw_inc, var_memrow_intpau
 if46_1:
+
+			; TASKMAN.bas 240: Next
 			dw kw_next1v_n, var_memrow_ints, for44_l, for44_t
 for44_e:
+
+			; TASKMAN.bas 241: MemRow = " MEMORY  [" + Rep("#", intN) + Rep(".", MEMW - intN) + "] " + CStr(intUsed) + " of " + CStr(g_intMemTot) + " KB   running " + CStr(intRun) + "  paused " + CStr(intPau)
 			dw p_rep_c, str30, var_memrow_intn
 			dw kw_strcpy, stmp2, var_rep_rep
 			dw kw_strcpy, stmp1, str34
@@ -677,7 +1029,13 @@ for44_e:
 ; ============================================================
 
 p_pct:
+
+			; TASKMAN.bas 246: Dim lngP As Long
+
+			; TASKMAN.bas 247: lngP = 0
 			dw kw_l_mov, llit_0, var_pct_lngp
+
+			; TASKMAN.bas 248: If g_lngTurns > 0 And lngT_a > 0 Then lngP = (lngT_a * 100&) \ g_lngTurns
 			dw kw_l_cpgt, var_g_lngturns, llit_0
 			dw kw_ftov, tmp2
 			dw kw_l_cpgt, var_pct_lngt_a, llit_0
@@ -687,10 +1045,14 @@ p_pct:
 			dw kw_l_mul, var_pct_lngt_a, llit_100, ltmp2
 			dw kw_l_div, ltmp2, var_g_lngturns, var_pct_lngp
 if47_1:
+
+			; TASKMAN.bas 249: If lngP > 100 Then lngP = 100
 			dw kw_l_cpgt, var_pct_lngp, llit_100
 			dw kw_goto_iffalse_n, if48_1
 			dw kw_l_mov, llit_100, var_pct_lngp
 if48_1:
+
+			; TASKMAN.bas 250: Pct = CInt(lngP)
 			dw kw_l_ltoi, var_pct_lngp, tmp2
 			dw kw_vtov, tmp2, var_pct_pct
 			dw p_pct_r
@@ -700,7 +1062,13 @@ if48_1:
 ; ============================================================
 
 p_mempct:
+
+			; TASKMAN.bas 254: Dim lngP As Long
+
+			; TASKMAN.bas 255: lngP = 0
 			dw kw_l_mov, llit_0, var_mempct_lngp
+
+			; TASKMAN.bas 256: If g_intMemTot > 0 Then lngP = (CLng(g_intMemTot - g_intMemFree) * 100) \ g_intMemTot
 			dw kw_scpgtvl, var_g_intmemtot, 0
 			dw kw_goto_iffalse_n, if49_1
 			dw kw_subvv, var_g_intmemtot, var_g_intmemfree, tmp2
@@ -709,6 +1077,8 @@ p_mempct:
 			dw kw_l_itol, var_g_intmemtot, ltmp3
 			dw kw_l_div, ltmp2, ltmp3, var_mempct_lngp
 if49_1:
+
+			; TASKMAN.bas 257: MemPct = CInt(lngP)
 			dw kw_l_ltoi, var_mempct_lngp, tmp2
 			dw kw_vtov, tmp2, var_mempct_mempct
 			dw p_mempct_r
@@ -718,9 +1088,15 @@ if49_1:
 ; ============================================================
 
 p_cells:
+
+			; TASKMAN.bas 262: Dim intN As Integer
+
+			; TASKMAN.bas 263: intN = (intP_a * intW_a + 50) \ 100
 			dw kw_mulvv, var_cells_intp_a, var_cells_intw_a, tmp2
 			dw kw_addl, tmp2, 50, tmp2
 			dw kw_divvl, tmp2, 100, var_cells_intn
+
+			; TASKMAN.bas 264: If intN = 0 And intP_a > 0 Then intN = 1
 			dw kw_cpeqvl, var_cells_intn, 0
 			dw kw_ftov, tmp2
 			dw kw_scpgtvl, var_cells_intp_a, 0
@@ -729,10 +1105,14 @@ p_cells:
 			dw kw_goto_ifzero_n, tmp2, if50_1
 			dw kw_ltov, 1, var_cells_intn
 if50_1:
+
+			; TASKMAN.bas 265: If intN > intW_a Then intN = intW_a
 			dw kw_scpgtvv, var_cells_intn, var_cells_intw_a
 			dw kw_goto_iffalse_n, if51_1
 			dw kw_vtov, var_cells_intw_a, var_cells_intn
 if51_1:
+
+			; TASKMAN.bas 266: Cells = intN
 			dw kw_vtov, var_cells_intn, var_cells_cells
 			dw p_cells_r
 
@@ -741,16 +1121,28 @@ if51_1:
 ; ============================================================
 
 p_screen:
+
+			; TASKMAN.bas 272: If intOn_a Then
 			dw kw_goto_ifzero_n, var_screen_inton_a, if52_1
+
+			; TASKMAN.bas 273: g_intOldMode = CybSys.Ask(9, 255)
 			dw p_cybsys_ask_c, lit_9, lit_255
 			dw kw_vtov, var_cybsys_ask_ask, var_g_intoldmode
+
+			; TASKMAN.bas 274: Poke &HF6E5, 1 : Poke &HF6E6, 19 : Poke &HF6E7, 1   ' (paper black 0, pen bright green 18, border black)
 			dw kw_ltolptr8, 1, -2331
 			dw kw_ltolptr8, 19, -2330
 			dw kw_ltolptr8, 1, -2329
+
+			; TASKMAN.bas 275: g_intR = CybSys.Ask(9, 2)                            ' MODE 2: 80 x 25 - the colours set with it
 			dw p_cybsys_ask_c, lit_9, lit_2
 			dw kw_vtov, var_cybsys_ask_ask, var_g_intr
+
+			; TASKMAN.bas 276: g_intCols = Peek(&HF687) : g_intRows = Peek(&HF688)
 			dw kw_lptrtov8, -2425, var_g_intcols
 			dw kw_lptrtov8, -2424, var_g_introws
+
+			; TASKMAN.bas 277: If g_intCols < 40 Or g_intCols > 80 Then g_intCols = 80
 			dw kw_scpltvl, var_g_intcols, 40
 			dw kw_ftov, tmp0
 			dw kw_scpgtvl, var_g_intcols, 80
@@ -759,6 +1151,8 @@ p_screen:
 			dw kw_goto_ifzero_n, tmp0, if53_1
 			dw kw_ltov, 80, var_g_intcols
 if53_1:
+
+			; TASKMAN.bas 278: If g_intRows < 10 Or g_intRows > 25 Then g_intRows = 25
 			dw kw_scpltvl, var_g_introws, 10
 			dw kw_ftov, tmp0
 			dw kw_scpgtvl, var_g_introws, 25
@@ -767,14 +1161,24 @@ if53_1:
 			dw kw_goto_ifzero_n, tmp0, if54_1
 			dw kw_ltov, 25, var_g_introws
 if54_1:
+
+			; TASKMAN.bas 279: Cls
 			dw kw_cls
+
+			; TASKMAN.bas 280: Else
 			dw if52_e_go
 if52_1:
+
+			; TASKMAN.bas 281: Poke &HF6E5, 0 : Poke &HF6E6, 0 : Poke &HF6E7, 0    ' the console's own colours again
 			dw kw_ltolptr8, 0, -2331
 			dw kw_ltolptr8, 0, -2330
 			dw kw_ltolptr8, 0, -2329
+
+			; TASKMAN.bas 282: g_intR = CybSys.Ask(9, g_intOldMode)
 			dw p_cybsys_ask_c, lit_9, var_g_intoldmode
 			dw kw_vtov, var_cybsys_ask_ask, var_g_intr
+
+			; TASKMAN.bas 283: End If
 if52_e:
 			dw p_screen_r
 
@@ -783,7 +1187,13 @@ if52_e:
 ; ============================================================
 
 p_remotestart:
+
+			; TASKMAN.bas 289: Dim intS As Integer
+
+			; TASKMAN.bas 290: g_lngGot = -1
 			dw kw_l_mov, llit_m1, var_g_lnggot
+
+			; TASKMAN.bas 291: g_intR = Send("-" + Chr$(34) + "vdu1" + Chr$(34) + "," + Chr$(34) + "CyborgOS Task Manager" + Chr$(34) + ":m2:i0,0:i1,18:b0:f1:a0")
 			dw kw_strcpy, stmp0, str19
 			dw kw_strcat, stmp0, str5
 			dw kw_strcat, stmp0, str38
@@ -795,6 +1205,8 @@ p_remotestart:
 			dw kw_strcat, stmp0, str41
 			dw p_send_c, stmp0
 			dw kw_vtov, var_send_send, var_g_intr
+
+			; TASKMAN.bas 292: g_intZoned = 0
 			dw kw_ztov, var_g_intzoned
 			dw p_remotestart_r
 
@@ -803,12 +1215,20 @@ p_remotestart:
 ; ============================================================
 
 p_remoterow:
+
+			; TASKMAN.bas 297: Dim strL As String Max 255, intY As Integer, intX As Integer, intW As Integer
+
+			; TASKMAN.bas 298: g_arrStrRem(intR_a) = strT_a
 			dw kw_sset, arr_g_arrstrrem, var_remoterow_intr_a, var_remoterow_strt_a, 81
+
+			; TASKMAN.bas 299: strL = "l1," + CStr(intR_a) + ":"
 			dw kw_strcstr, stmp1, var_remoterow_intr_a
 			dw kw_strcpy, stmp0, str42
 			dw kw_strcat, stmp0, stmp1
 			dw kw_strcpy, var_remoterow_strl, stmp0
 			dw kw_strcat, var_remoterow_strl, str43
+
+			; TASKMAN.bas 300: If intR_a = 4 + g_intSel - g_intTop And intR_a <= 3 + g_intVis Then strL = strL + "a1:f0:" Else strL = strL + "a0:f1:"
 			dw kw_addl, var_g_intsel, 4, tmp1
 			dw kw_subvv, tmp1, var_g_inttop, tmp1
 			dw kw_cpeqvv, var_remoterow_intr_a, tmp1
@@ -823,6 +1243,8 @@ p_remoterow:
 if55_1:
 			dw kw_strcat, var_remoterow_strl, str45
 if55_e:
+
+			; TASKMAN.bas 301: strL = strL + "t" + Chr$(34) + Esc(strT_a) + Chr$(34) + ":a0:f1"
 			dw kw_strcpy, stmp0, var_remoterow_strl
 			dw kw_strcat, stmp0, str46
 			dw kw_strcat, stmp0, str5
@@ -832,19 +1254,29 @@ if55_e:
 			dw kw_strcat, stmp0, str5
 			dw kw_strcpy, var_remoterow_strl, stmp0
 			dw kw_strcat, var_remoterow_strl, str47
+
+			; TASKMAN.bas 302: If g_arrIntBarR(intR_a) > g_arrIntBarL(intR_a) Then          ' (the # cells drawn solid)
 			dw kw_aget, arr_g_arrintbarr, var_remoterow_intr_a, tmp0
 			dw kw_aget, arr_g_arrintbarl, var_remoterow_intr_a, tmp1
 			dw kw_scpgtvv, tmp0, tmp1
 			dw kw_goto_iffalse_n, if56_1
+
+			; TASKMAN.bas 303: intX = g_arrIntBarL(intR_a) * 8
 			dw kw_aget, arr_g_arrintbarl, var_remoterow_intr_a, tmp0
 			dw kw_mulvl, tmp0, 8, var_remoterow_intx
+
+			; TASKMAN.bas 304: intW = (g_arrIntBarR(intR_a) - g_arrIntBarL(intR_a)) * 8
 			dw kw_aget, arr_g_arrintbarr, var_remoterow_intr_a, tmp0
 			dw kw_aget, arr_g_arrintbarl, var_remoterow_intr_a, tmp1
 			dw kw_subvv, tmp0, tmp1, tmp0
 			dw kw_mulvl, tmp0, 8, var_remoterow_intw
+
+			; TASKMAN.bas 305: intY = 400 - intR_a * 16 + 3
 			dw kw_mulvl, var_remoterow_intr_a, 16, tmp1
 			dw kw_sublv, 400, tmp1, tmp0
 			dw kw_addl, tmp0, 3, var_remoterow_inty
+
+			; TASKMAN.bas 306: If intR_a = 4 + g_intSel - g_intTop And intR_a <= 3 + g_intVis Then strL = strL + ":g0" Else strL = strL + ":g1"
 			dw kw_addl, var_g_intsel, 4, tmp1
 			dw kw_subvv, tmp1, var_g_inttop, tmp1
 			dw kw_cpeqvv, var_remoterow_intr_a, tmp1
@@ -859,6 +1291,8 @@ if55_e:
 if57_1:
 			dw kw_strcat, var_remoterow_strl, str49
 if57_e:
+
+			; TASKMAN.bas 307: strL = strL + ":u" + CStr(intX) + "," + CStr(intY) + "," + CStr(intW) + ",10"
 			dw kw_strcpy, stmp0, var_remoterow_strl
 			dw kw_strcat, stmp0, str50
 			dw kw_strcstr, stmp1, var_remoterow_intx
@@ -871,7 +1305,11 @@ if57_e:
 			dw kw_strcat, stmp0, stmp1
 			dw kw_strcpy, var_remoterow_strl, stmp0
 			dw kw_strcat, var_remoterow_strl, str51
+
+			; TASKMAN.bas 308: End If
 if56_1:
+
+			; TASKMAN.bas 309: Queue strL
 			dw p_queue_c, var_remoterow_strl
 			dw p_remoterow_r
 
@@ -880,18 +1318,32 @@ if56_1:
 ; ============================================================
 
 p_remoteflush:
+
+			; TASKMAN.bas 314: Dim intI As Integer, intS As Integer, intY As Integer, strZ As String Max 255
+
+			; TASKMAN.bas 315: If g_intZoned <> g_intTop * 100 + g_intNs Then          ' (the touch zones: again when the list scrolls)
 			dw kw_mulvl, var_g_inttop, 100, tmp1
 			dw kw_add, tmp1, var_g_intns, tmp1
 			dw kw_cpnevv, var_g_intzoned, tmp1
 			dw kw_goto_iffalse_n, if58_1
+
+			; TASKMAN.bas 316: Queue "z"
 			dw p_queue_c, str52
+
+			; TASKMAN.bas 317: For intI = 0 To g_intVis - 1
 			dw kw_ztov, var_remoteflush_inti
 			dw kw_addl, var_g_intvis, -1, for59_l
 			dw kw_forupv_n, var_remoteflush_inti, for59_l, for59_e
 for59_t:
+
+			; TASKMAN.bas 318: intS = g_intTop + intI
 			dw kw_add, var_g_inttop, var_remoteflush_inti, var_remoteflush_ints
+
+			; TASKMAN.bas 319: If intS <= g_intNs Then
 			dw kw_scplevv, var_remoteflush_ints, var_g_intns
 			dw kw_goto_iffalse_n, if60_1
+
+			; TASKMAN.bas 320: Queue "z" + Chr$(34) + "s" + CStr(intS) + Chr$(34) + ",0," + CStr(400 - (4 + intI) * 16) + ",640,16"
 			dw kw_strcpy, stmp0, str52
 			dw kw_strcat, stmp0, str5
 			dw kw_strcat, stmp0, str53
@@ -906,11 +1358,19 @@ for59_t:
 			dw kw_strcat, stmp0, stmp1
 			dw kw_strcat, stmp0, str55
 			dw p_queue_c, stmp0
+
+			; TASKMAN.bas 321: End If
 if60_1:
+
+			; TASKMAN.bas 322: Next
 			dw kw_next1v_n, var_remoteflush_inti, for59_l, for59_t
 for59_e:
+
+			; TASKMAN.bas 323: intY = 400 - g_intRows * 16
 			dw kw_mulvl, var_g_introws, 16, tmp1
 			dw kw_sublv, 400, tmp1, var_remoteflush_inty
+
+			; TASKMAN.bas 324: strZ = "z" + Chr$(34) + "k" + Chr$(34) + ",160," + CStr(intY) + ",48,16:z" + Chr$(34) + "p" + Chr$(34) + ",232," + CStr(intY) + ",80,16:"
 			dw kw_strcpy, stmp0, str52
 			dw kw_strcat, stmp0, str5
 			dw kw_strcat, stmp0, str56
@@ -927,6 +1387,8 @@ for59_e:
 			dw kw_strcat, stmp0, stmp1
 			dw kw_strcpy, var_remoteflush_strz, stmp0
 			dw kw_strcat, var_remoteflush_strz, str61
+
+			; TASKMAN.bas 325: strZ = strZ + "z" + Chr$(34) + "f" + Chr$(34) + ",336," + CStr(intY) + ",56,16:z" + Chr$(34) + "r" + Chr$(34) + ",416," + CStr(intY) + ",56,16:"
 			dw kw_strcpy, stmp0, var_remoteflush_strz
 			dw kw_strcat, stmp0, str52
 			dw kw_strcat, stmp0, str5
@@ -945,6 +1407,8 @@ for59_e:
 			dw kw_strcat, stmp0, stmp1
 			dw kw_strcpy, var_remoteflush_strz, stmp0
 			dw kw_strcat, var_remoteflush_strz, str67
+
+			; TASKMAN.bas 326: strZ = strZ + "z" + Chr$(34) + "q" + Chr$(34) + ",496," + CStr(intY) + ",48,16"
 			dw kw_strcpy, stmp0, var_remoteflush_strz
 			dw kw_strcat, stmp0, str52
 			dw kw_strcat, stmp0, str5
@@ -955,15 +1419,29 @@ for59_e:
 			dw kw_strcat, stmp0, stmp1
 			dw kw_strcpy, var_remoteflush_strz, stmp0
 			dw kw_strcat, var_remoteflush_strz, str70
+
+			; TASKMAN.bas 327: Queue strZ
 			dw p_queue_c, var_remoteflush_strz
+
+			; TASKMAN.bas 328: g_intZoned = g_intTop * 100 + g_intNs
 			dw kw_mulvl, var_g_inttop, 100, tmp0
 			dw kw_add, tmp0, var_g_intns, var_g_intzoned
+
+			; TASKMAN.bas 329: End If
 if58_1:
+
+			; TASKMAN.bas 330: If g_intBody > 0 Then
 			dw kw_scpgtvl, var_g_intbody, 0
 			dw kw_goto_iffalse_n, if61_1
+
+			; TASKMAN.bas 331: g_lngEv = Post()
 			dw p_post_c
 			dw kw_l_mov, var_post_post, var_g_lngev
+
+			; TASKMAN.bas 332: g_intBody = 0
 			dw kw_ztov, var_g_intbody
+
+			; TASKMAN.bas 333: End If
 if61_1:
 			dw p_remoteflush_r
 
@@ -972,12 +1450,20 @@ if61_1:
 ; ============================================================
 
 p_remoteevents:
+
+			; TASKMAN.bas 338: Dim strE As String Max 255, strH As String Max 80, strN As String Max 16
+
+			; TASKMAN.bas 339: If g_lngGot < 0 Then g_lngGot = g_lngEv                  ' (the events from before: not ours)
 			dw kw_l_cplt, var_g_lnggot, llit_0
 			dw kw_goto_iffalse_n, if62_1
 			dw kw_l_mov, var_g_lngev, var_g_lnggot
 if62_1:
+
+			; TASKMAN.bas 340: If g_lngEv > g_lngGot Then
 			dw kw_l_cpgt, var_g_lngev, var_g_lnggot
 			dw kw_goto_iffalse_n, if63_1
+
+			; TASKMAN.bas 341: If Ask("a=events&s=" + g_strId + "&k=" + g_strKey + "&n=" + CStr(g_lngGot)) Then
 			dw kw_strcpy, stmp0, str71
 			dw kw_strcat, stmp0, var_g_strid
 			dw kw_strcat, stmp0, str72
@@ -987,69 +1473,119 @@ if62_1:
 			dw kw_strcat, stmp0, stmp1
 			dw p_ask_c, stmp0
 			dw kw_goto_ifzero_n, var_ask_ask, if64_1
+
+			; TASKMAN.bas 342: strH = LineAt()
 			dw p_lineat_c
 			dw kw_strcpy, var_remoteevents_strh, var_lineat_lineat
+
+			; TASKMAN.bas 343: Do While g_intLp < g_intAns
 do65_t:
 			dw kw_scpltvv, var_g_intlp, var_g_intans
 			dw kw_goto_iffalse_n, do65_e
+
+			; TASKMAN.bas 344: strE = LineAt()
 			dw p_lineat_c
 			dw kw_strcpy, var_remoteevents_stre, var_lineat_lineat
+
+			; TASKMAN.bas 345: If WordOf(strE, 0) = "TOUCH" Then
 			dw p_wordof_c, var_remoteevents_stre, lit_0
 			dw kw_strcpy, stmp0, var_wordof_wordof
 			dw kw_strcmpeq, stmp0, str74
 			dw kw_goto_iffalse_n, if66_1
+
+			; TASKMAN.bas 346: strN = WordOf(strE, 1)
 			dw p_wordof_c, var_remoteevents_stre, lit_1
 			dw kw_strcpy, var_remoteevents_strn, var_wordof_wordof
+
+			; TASKMAN.bas 347: If Left$(strN, 1) = "s" Then
 			dw kw_strleft, stmp0, var_remoteevents_strn, lit_1
 			dw kw_strcmpeq, stmp0, str53
 			dw kw_goto_iffalse_n, if67_1
+
+			; TASKMAN.bas 348: g_intSel = Val(Mid$(strN, 2))
 			dw kw_strmid, stmp0, var_remoteevents_strn, lit_2, lit_255
 			dw kw_strval, stmp0, var_g_intsel
+
+			; TASKMAN.bas 349: ElseIf strN = "k" Then
 			dw do65_t_go
 if67_1:
 			dw kw_strcmpeq, var_remoteevents_strn, str56
 			dw kw_goto_iffalse_n, if67_2
+
+			; TASKMAN.bas 350: DoKey 75
 			dw p_dokey_c, lit_75
+
+			; TASKMAN.bas 351: ElseIf strN = "p" Then
 			dw do65_t_go
 if67_2:
 			dw kw_strcmpeq, var_remoteevents_strn, str59
 			dw kw_goto_iffalse_n, if67_3
+
+			; TASKMAN.bas 352: DoKey 80
 			dw p_dokey_c, lit_80
+
+			; TASKMAN.bas 353: ElseIf strN = "f" Then
 			dw do65_t_go
 if67_3:
 			dw kw_strcmpeq, var_remoteevents_strn, str62
 			dw kw_goto_iffalse_n, if67_4
+
+			; TASKMAN.bas 354: DoKey 70
 			dw p_dokey_c, lit_70
+
+			; TASKMAN.bas 355: ElseIf strN = "r" Then
 			dw do65_t_go
 if67_4:
 			dw kw_strcmpeq, var_remoteevents_strn, str65
 			dw kw_goto_iffalse_n, if67_5
+
+			; TASKMAN.bas 356: DoKey 82
 			dw p_dokey_c, lit_82
+
+			; TASKMAN.bas 357: ElseIf strN = "q" Then
 			dw do65_t_go
 if67_5:
 			dw kw_strcmpeq, var_remoteevents_strn, str68
 			dw kw_goto_iffalse_n, do65_t
+
+			; TASKMAN.bas 358: DoKey 81
 			dw p_dokey_c, lit_81
+
+			; TASKMAN.bas 359: End If
 if67_6:
 if67_e:
+
+			; TASKMAN.bas 360: ElseIf WordOf(strE, 0) = "KEY" Then
 			dw do65_t_go
 if66_1:
 			dw p_wordof_c, var_remoteevents_stre, lit_0
 			dw kw_strcpy, stmp0, var_wordof_wordof
 			dw kw_strcmpeq, stmp0, str75
 			dw kw_goto_iffalse_n, do65_t
+
+			; TASKMAN.bas 361: DoKey Val(WordOf(strE, 1))
 			dw p_wordof_c, var_remoteevents_stre, lit_1
 			dw kw_strcpy, stmp0, var_wordof_wordof
 			dw kw_strval, stmp0, tmp0
 			dw p_dokey_c, tmp0
+
+			; TASKMAN.bas 362: End If
 if66_2:
 if66_e:
+
+			; TASKMAN.bas 363: Loop
 			dw do65_t_go
 do65_e:
+
+			; TASKMAN.bas 364: g_lngGot = Val(WordOf(strH, 2))
 			dw p_wordof_c, var_remoteevents_strh, lit_2
 			dw kw_strcpy, stmp0, var_wordof_wordof
 			dw kw_l_val, stmp0, var_g_lnggot
+
+			; TASKMAN.bas 365: End If
 if64_1:
+
+			; TASKMAN.bas 366: End If
 if63_1:
 			dw p_remoteevents_r
 
@@ -1058,35 +1594,67 @@ if63_1:
 ; ============================================================
 
 p_queue:
+
+			; TASKMAN.bas 371: Dim intI As Integer
+
+			; TASKMAN.bas 372: If g_intBody + Len(strL_a) + 4 > BODYMAX Then
 			dw kw_strlen, var_queue_strl_a, tmp1
 			dw kw_add, var_g_intbody, tmp1, tmp0
 			dw kw_addl, tmp0, 4, tmp0
 			dw kw_scpgtvl, tmp0, 3000
 			dw kw_goto_iffalse_n, if68_1
+
+			; TASKMAN.bas 373: g_lngEv = Post()
 			dw p_post_c
 			dw kw_l_mov, var_post_post, var_g_lngev
+
+			; TASKMAN.bas 374: g_intBody = 0
 			dw kw_ztov, var_g_intbody
+
+			; TASKMAN.bas 375: End If
 if68_1:
+
+			; TASKMAN.bas 376: If g_intBody = 0 Then
 			dw kw_cpeqvl, var_g_intbody, 0
 			dw kw_goto_iffalse_n, if69_1
+
+			; TASKMAN.bas 377: Poke BODY, 99 : Poke BODY + 1, 61                       ' "c="
 			dw kw_ltolptr8, 99, -26624
 			dw kw_ltolptr8, 61, -26623
+
+			; TASKMAN.bas 378: g_intBody = 2
 			dw kw_ltov, 2, var_g_intbody
+
+			; TASKMAN.bas 379: Else
 			dw if69_e_go
 if69_1:
+
+			; TASKMAN.bas 380: Poke BODY + g_intBody, 10
 			dw kw_addl, var_g_intbody, -26624, tmp0
 			dw kw_ltovptr8, 10, tmp0
+
+			; TASKMAN.bas 381: g_intBody = g_intBody + 1
 			dw kw_inc, var_g_intbody
+
+			; TASKMAN.bas 382: End If
 if69_e:
+
+			; TASKMAN.bas 383: For intI = 1 To Len(strL_a)
 			dw kw_ltov, 1, var_queue_inti
 			dw kw_strlen, var_queue_strl_a, for70_l
 			dw kw_forupv_n, var_queue_inti, for70_l, for70_e
 for70_t:
+
+			; TASKMAN.bas 384: Poke BODY + g_intBody, Asc(Mid$(strL_a, intI, 1))
 			dw kw_addl, var_g_intbody, -26624, tmp0
 			dw kw_strmid, stmp1, var_queue_strl_a, var_queue_inti, lit_1
 			dw kw_strasc, stmp1, tmp1
 			dw kw_vtovptr8, tmp1, tmp0
+
+			; TASKMAN.bas 385: g_intBody = g_intBody + 1
 			dw kw_inc, var_g_intbody
+
+			; TASKMAN.bas 386: Next
 			dw kw_next1v_n, var_queue_inti, for70_l, for70_t
 for70_e:
 			dw p_queue_r
@@ -1096,7 +1664,13 @@ for70_e:
 ; ============================================================
 
 p_post:
+
+			; TASKMAN.bas 391: Dim lngE As Long, strH As String Max 80
+
+			; TASKMAN.bas 392: lngE = g_lngEv
 			dw kw_l_mov, var_g_lngev, var_post_lnge
+
+			; TASKMAN.bas 393: g_intAns = Http.Post(g_strSrv + "?a=put&s=" + g_strId + "&k=" + g_strKey, BODY, g_intBody, BUF, BMAX)
 			dw kw_strcpy, stmp0, var_g_strsrv
 			dw kw_strcat, stmp0, str76
 			dw kw_strcat, stmp0, var_g_strid
@@ -1104,7 +1678,11 @@ p_post:
 			dw kw_strcat, stmp0, var_g_strkey
 			dw p_http_post_c, stmp0, lit_m26624, var_g_intbody, lit_m28672, lit_2048
 			dw kw_vtov, var_http_post_post, var_g_intans
+
+			; TASKMAN.bas 394: g_intLp = 0
 			dw kw_ztov, var_g_intlp
+
+			; TASKMAN.bas 395: If g_intAns > 0 And Http.Code() = 200 Then
 			dw kw_scpgtvl, var_g_intans, 0
 			dw kw_ftov, tmp0
 			dw p_http_code_c
@@ -1113,8 +1691,12 @@ p_post:
 			dw kw_ftov, tmp1
 			dw kw_andvv, tmp0, tmp1, tmp0
 			dw kw_goto_ifzero_n, tmp0, if71_1
+
+			; TASKMAN.bas 396: strH = LineAt()
 			dw p_lineat_c
 			dw kw_strcpy, var_post_strh, var_lineat_lineat
+
+			; TASKMAN.bas 397: If Left$(strH, 2) = "ok" Then lngE = Val(WordOf(strH, 2))
 			dw kw_strleft, stmp0, var_post_strh, lit_2
 			dw kw_strcmpeq, stmp0, str77
 			dw kw_goto_iffalse_n, if72_1
@@ -1122,7 +1704,11 @@ p_post:
 			dw kw_strcpy, stmp0, var_wordof_wordof
 			dw kw_l_val, stmp0, var_post_lnge
 if72_1:
+
+			; TASKMAN.bas 398: End If
 if71_1:
+
+			; TASKMAN.bas 399: Post = lngE
 			dw kw_l_mov, var_post_lnge, var_post_post
 			dw p_post_r
 
@@ -1131,11 +1717,21 @@ if71_1:
 ; ============================================================
 
 p_send:
+
+			; TASKMAN.bas 404: g_intBody = 0
 			dw kw_ztov, var_g_intbody
+
+			; TASKMAN.bas 405: Queue strL_a
 			dw p_queue_c, var_send_strl_a
+
+			; TASKMAN.bas 406: g_lngEv = Post()
 			dw p_post_c
 			dw kw_l_mov, var_post_post, var_g_lngev
+
+			; TASKMAN.bas 407: g_intBody = 0
 			dw kw_ztov, var_g_intbody
+
+			; TASKMAN.bas 408: Send = 0
 			dw kw_ztov, var_send_send
 			dw p_send_r
 
@@ -1144,13 +1740,23 @@ p_send:
 ; ============================================================
 
 p_ask:
+
+			; TASKMAN.bas 413: Dim intOk As Integer
+
+			; TASKMAN.bas 414: intOk = 0
 			dw kw_ztov, var_ask_intok
+
+			; TASKMAN.bas 415: g_intLp = 0
 			dw kw_ztov, var_g_intlp
+
+			; TASKMAN.bas 416: g_intAns = Http.Get(g_strSrv + "?" + strQ_a, BUF, BMAX)
 			dw kw_strcpy, stmp0, var_g_strsrv
 			dw kw_strcat, stmp0, str3
 			dw kw_strcat, stmp0, var_ask_strq_a
 			dw p_http_get_c, stmp0, lit_m28672, lit_2048
 			dw kw_vtov, var_http_get_get, var_g_intans
+
+			; TASKMAN.bas 417: If g_intAns > 1 And Http.Code() = 200 Then
 			dw kw_scpgtvl, var_g_intans, 1
 			dw kw_ftov, tmp0
 			dw p_http_code_c
@@ -1159,6 +1765,8 @@ p_ask:
 			dw kw_ftov, tmp1
 			dw kw_andvv, tmp0, tmp1, tmp0
 			dw kw_goto_ifzero_n, tmp0, if73_1
+
+			; TASKMAN.bas 418: If Peek(BUF) = 111 And Peek(BUF + 1) = 107 Then intOk = -1
 			dw kw_lptrtov8, -28672, tmp0
 			dw kw_cpeqvl, tmp0, 111
 			dw kw_ftov, tmp0
@@ -1169,7 +1777,11 @@ p_ask:
 			dw kw_goto_ifzero_n, tmp0, if74_1
 			dw kw_ltov, -1, var_ask_intok
 if74_1:
+
+			; TASKMAN.bas 419: End If
 if73_1:
+
+			; TASKMAN.bas 420: Ask = intOk
 			dw kw_vtov, var_ask_intok, var_ask_ask
 			dw p_ask_r
 
@@ -1178,21 +1790,45 @@ if73_1:
 ; ============================================================
 
 p_lineat:
+
+			; TASKMAN.bas 425: Dim strT As String Max 255, intC As Integer, intGo As Integer
+
+			; TASKMAN.bas 426: strT = ""
 			dw kw_strcpy, var_lineat_strt, str1
+
+			; TASKMAN.bas 427: intGo = 1
 			dw kw_ltov, 1, var_lineat_intgo
+
+			; TASKMAN.bas 428: Do While intGo
 do75_t:
 			dw kw_goto_ifzero_n, var_lineat_intgo, do75_e
+
+			; TASKMAN.bas 429: If g_intLp >= g_intAns Then
 			dw kw_scpgevv, var_g_intlp, var_g_intans
 			dw kw_goto_iffalse_n, if76_1
+
+			; TASKMAN.bas 430: intGo = 0
 			dw kw_ztov, var_lineat_intgo
+
+			; TASKMAN.bas 431: Else
 			dw do75_t_go
 if76_1:
+
+			; TASKMAN.bas 432: intC = Peek(BUF + g_intLp)
 			dw kw_addl, var_g_intlp, -28672, tmp0
 			dw kw_vptrtov8, tmp0, var_lineat_intc
+
+			; TASKMAN.bas 433: g_intLp = g_intLp + 1
 			dw kw_inc, var_g_intlp
+
+			; TASKMAN.bas 434: If intC = 10 Then
 			dw kw_cpeqvl, var_lineat_intc, 10
 			dw kw_goto_iffalse_n, if77_1
+
+			; TASKMAN.bas 435: intGo = 0
 			dw kw_ztov, var_lineat_intgo
+
+			; TASKMAN.bas 436: ElseIf intC <> 13 And Len(strT) < 255 Then
 			dw do75_t_go
 if77_1:
 			dw kw_cpnevl, var_lineat_intc, 13
@@ -1202,13 +1838,23 @@ if77_1:
 			dw kw_ftov, tmp1
 			dw kw_andvv, tmp0, tmp1, tmp0
 			dw kw_goto_ifzero_n, tmp0, do75_t
+
+			; TASKMAN.bas 437: strT = strT + Chr$(intC)
 			dw kw_strchr, stmp1, var_lineat_intc
 			dw kw_strcat, var_lineat_strt, stmp1
+
+			; TASKMAN.bas 438: End If
 if77_2:
 if77_e:
+
+			; TASKMAN.bas 439: End If
 if76_e:
+
+			; TASKMAN.bas 440: Loop
 			dw do75_t_go
 do75_e:
+
+			; TASKMAN.bas 441: LineAt = strT
 			dw kw_strcpy, var_lineat_lineat, var_lineat_strt
 			dw p_lineat_r
 
@@ -1217,16 +1863,30 @@ do75_e:
 ; ============================================================
 
 p_server:
+
+			; TASKMAN.bas 446: Dim intN As Integer, intI As Integer, strS As String Max 120, intC As Integer
+
+			; TASKMAN.bas 447: strS = ""
 			dw kw_strcpy, var_server_strs, str1
+
+			; TASKMAN.bas 448: intN = FileSystem.Load("RVDU.CFG", BUF, 200)
 			dw fn_filesystem_load, str78, lit_m28672, lit_200, var_server_intn
+
+			; TASKMAN.bas 449: If intN > 0 Then
 			dw kw_scpgtvl, var_server_intn, 0
 			dw kw_goto_iffalse_n, if78_1
+
+			; TASKMAN.bas 450: For intI = 0 To intN - 1
 			dw kw_ztov, var_server_inti
 			dw kw_addl, var_server_intn, -1, for79_l
 			dw kw_forupv_n, var_server_inti, for79_l, for79_e
 for79_t:
+
+			; TASKMAN.bas 451: intC = Peek(BUF + intI)
 			dw kw_addl, var_server_inti, -28672, tmp0
 			dw kw_vptrtov8, tmp0, var_server_intc
+
+			; TASKMAN.bas 452: If intC = 13 Or intC = 10 Then intI = intN Else strS = strS + Chr$(intC)
 			dw kw_cpeqvl, var_server_intc, 13
 			dw kw_ftov, tmp0
 			dw kw_cpeqvl, var_server_intc, 10
@@ -1239,9 +1899,15 @@ if80_1:
 			dw kw_strchr, stmp1, var_server_intc
 			dw kw_strcat, var_server_strs, stmp1
 if80_e:
+
+			; TASKMAN.bas 453: Next
 			dw kw_next1v_n, var_server_inti, for79_l, for79_t
 for79_e:
+
+			; TASKMAN.bas 454: End If
 if78_1:
+
+			; TASKMAN.bas 455: Server = Trim$(strS)
 			dw kw_strtrim, stmp0, var_server_strs
 			dw kw_strcpy, var_server_server, stmp0
 			dw p_server_r
@@ -1251,8 +1917,16 @@ if78_1:
 ; ============================================================
 
 p_myslot:
+
+			; TASKMAN.bas 462: Dim intI As Integer, intN As Integer
+
+			; TASKMAN.bas 463: intN = 0
 			dw kw_ztov, var_myslot_intn
+
+			; TASKMAN.bas 464: intI = &HF68B
 			dw kw_ltov, -2421, var_myslot_inti
+
+			; TASKMAN.bas 465: Do While Peek(intI) >= 48 And Peek(intI) <= 57
 do81_t:
 			dw kw_vptrtov8, var_myslot_inti, tmp0
 			dw kw_scpgevl, tmp0, 48
@@ -1262,13 +1936,21 @@ do81_t:
 			dw kw_ftov, tmp1
 			dw kw_andvv, tmp0, tmp1, tmp0
 			dw kw_goto_ifzero_n, tmp0, do81_e
+
+			; TASKMAN.bas 466: intN = intN * 10 + Peek(intI) - 48
 			dw kw_mulvl, var_myslot_intn, 10, tmp0
 			dw kw_vptrtov8, var_myslot_inti, tmp1
 			dw kw_add, tmp0, tmp1, tmp0
 			dw kw_addl, tmp0, -48, var_myslot_intn
+
+			; TASKMAN.bas 467: intI = intI + 1
 			dw kw_inc, var_myslot_inti
+
+			; TASKMAN.bas 468: Loop
 			dw do81_t_go
 do81_e:
+
+			; TASKMAN.bas 469: MySlot = intN
 			dw kw_vtov, var_myslot_intn, var_myslot_myslot
 			dw p_myslot_r
 
@@ -1277,23 +1959,37 @@ do81_e:
 ; ============================================================
 
 p_hostname:
+
+			; TASKMAN.bas 473: Dim strH As String Max 12
+
+			; TASKMAN.bas 474: strH = "CyborgOS"
 			dw kw_strcpy, var_hostname_strh, str79
+
+			; TASKMAN.bas 475: If g_intHost = 0 Then strH = "Amstrad CPC"
 			dw kw_cpeqvl, var_g_inthost, 0
 			dw kw_goto_iffalse_n, if82_1
 			dw kw_strcpy, var_hostname_strh, str80
 if82_1:
+
+			; TASKMAN.bas 476: If g_intHost = 1 Then strH = "ZX Next"
 			dw kw_cpeqvl, var_g_inthost, 1
 			dw kw_goto_iffalse_n, if83_1
 			dw kw_strcpy, var_hostname_strh, str81
 if83_1:
+
+			; TASKMAN.bas 477: If g_intHost = 3 Then strH = "MSX"
 			dw kw_cpeqvl, var_g_inthost, 3
 			dw kw_goto_iffalse_n, if84_1
 			dw kw_strcpy, var_hostname_strh, str82
 if84_1:
+
+			; TASKMAN.bas 478: If g_intHost = 4 Then strH = "vCPC"
 			dw kw_cpeqvl, var_g_inthost, 4
 			dw kw_goto_iffalse_n, if85_1
 			dw kw_strcpy, var_hostname_strh, str83
 if85_1:
+
+			; TASKMAN.bas 479: HostName = strH
 			dw kw_strcpy, var_hostname_hostname, var_hostname_strh
 			dw p_hostname_r
 
@@ -1302,19 +1998,29 @@ if85_1:
 ; ============================================================
 
 p_elapsed:
+
+			; TASKMAN.bas 484: Dim lngD As Long
+
+			; TASKMAN.bas 485: lngD = CLng(CybSys.Clock()) - CLng(intT_a)
 			dw p_cybsys_clock_c
 			dw kw_vtov, var_cybsys_clock_clock, tmp0
 			dw kw_l_itol, tmp0, ltmp0
 			dw kw_l_itol, var_elapsed_intt_a, ltmp1
 			dw kw_l_sub, ltmp0, ltmp1, var_elapsed_lngd
+
+			; TASKMAN.bas 486: If lngD < 0 Then lngD = lngD + 65536
 			dw kw_l_cplt, var_elapsed_lngd, llit_0
 			dw kw_goto_iffalse_n, if86_1
 			dw kw_l_add, var_elapsed_lngd, llit_65536, var_elapsed_lngd
 if86_1:
+
+			; TASKMAN.bas 487: If lngD > 30000 Then lngD = 30000
 			dw kw_l_cpgt, var_elapsed_lngd, llit_30000
 			dw kw_goto_iffalse_n, if87_1
 			dw kw_l_mov, llit_30000, var_elapsed_lngd
 if87_1:
+
+			; TASKMAN.bas 488: Elapsed = CInt(lngD)
 			dw kw_l_ltoi, var_elapsed_lngd, tmp0
 			dw kw_vtov, tmp0, var_elapsed_elapsed
 			dw p_elapsed_r
@@ -1324,6 +2030,8 @@ if87_1:
 ; ============================================================
 
 p_pad:
+
+			; TASKMAN.bas 492: Pad = Left$(strT_a + Space$(80), intW_a)
 			dw kw_strspace, stmp3, lit_80
 			dw kw_strcpy, stmp2, var_pad_strt_a
 			dw kw_strcat, stmp2, stmp3
@@ -1336,14 +2044,26 @@ p_pad:
 ; ============================================================
 
 p_rep:
+
+			; TASKMAN.bas 496: Dim strR As String Max 80, intI As Integer
+
+			; TASKMAN.bas 497: strR = ""
 			dw kw_strcpy, var_rep_strr, str1
+
+			; TASKMAN.bas 498: For intI = 1 To intN_a
 			dw kw_ltov, 1, var_rep_inti
 			dw kw_vtov, var_rep_intn_a, for88_l
 			dw kw_forupv_n, var_rep_inti, for88_l, for88_e
 for88_t:
+
+			; TASKMAN.bas 499: strR = strR + strC_a
 			dw kw_strcat, var_rep_strr, var_rep_strc_a
+
+			; TASKMAN.bas 500: Next
 			dw kw_next1v_n, var_rep_inti, for88_l, for88_t
 for88_e:
+
+			; TASKMAN.bas 501: Rep = strR
 			dw kw_strcpy, var_rep_rep, var_rep_strr
 			dw p_rep_r
 
@@ -1352,8 +2072,16 @@ for88_e:
 ; ============================================================
 
 p_valafter:
+
+			; TASKMAN.bas 506: Dim intP As Integer, intV As Integer
+
+			; TASKMAN.bas 507: intV = 0
 			dw kw_ztov, var_valafter_intv
+
+			; TASKMAN.bas 508: intP = InStr(strL_a, strK_a)
 			dw kw_strinstr, lit_1, var_valafter_strl_a, var_valafter_strk_a, var_valafter_intp
+
+			; TASKMAN.bas 509: If intP > 0 Then intV = Val(Mid$(strL_a, intP + Len(strK_a)))
 			dw kw_scpgtvl, var_valafter_intp, 0
 			dw kw_goto_iffalse_n, if89_1
 			dw kw_strlen, var_valafter_strk_a, tmp2
@@ -1361,6 +2089,8 @@ p_valafter:
 			dw kw_strmid, stmp0, var_valafter_strl_a, tmp1, lit_255
 			dw kw_strval, stmp0, var_valafter_intv
 if89_1:
+
+			; TASKMAN.bas 510: ValAfter = intV
 			dw kw_vtov, var_valafter_intv, var_valafter_valafter
 			dw p_valafter_r
 
@@ -1369,32 +2099,56 @@ if89_1:
 ; ============================================================
 
 p_wordof:
+
+			; TASKMAN.bas 515: Dim intI As Integer, intW As Integer, strW As String Max 72, strC As String Max 1, intIn As Integer
+
+			; TASKMAN.bas 516: strW = "" : intW = -1 : intIn = 0
 			dw kw_strcpy, var_wordof_strw, str1
 			dw kw_ltov, -1, var_wordof_intw
 			dw kw_ztov, var_wordof_intin
+
+			; TASKMAN.bas 517: For intI = 1 To Len(strL_a)
 			dw kw_ltov, 1, var_wordof_inti
 			dw kw_strlen, var_wordof_strl_a, for90_l
 			dw kw_forupv_n, var_wordof_inti, for90_l, for90_e
 for90_t:
+
+			; TASKMAN.bas 518: strC = Mid$(strL_a, intI, 1)
 			dw kw_strmid, stmp0, var_wordof_strl_a, var_wordof_inti, lit_1
 			dw kw_strcpy, var_wordof_strc, stmp0
+
+			; TASKMAN.bas 519: If strC = " " Then
 			dw kw_strcmpeq, var_wordof_strc, str13
 			dw kw_goto_iffalse_n, if91_1
+
+			; TASKMAN.bas 520: intIn = 0
 			dw kw_ztov, var_wordof_intin
+
+			; TASKMAN.bas 521: Else
 			dw if91_e_go
 if91_1:
+
+			; TASKMAN.bas 522: If intIn = 0 Then intW = intW + 1 : intIn = 1
 			dw kw_cpeqvl, var_wordof_intin, 0
 			dw kw_goto_iffalse_n, if92_1
 			dw kw_inc, var_wordof_intw
 			dw kw_ltov, 1, var_wordof_intin
 if92_1:
+
+			; TASKMAN.bas 523: If intW = intN_a Then strW = strW + strC
 			dw kw_cpeqvv, var_wordof_intw, var_wordof_intn_a
 			dw kw_goto_iffalse_n, if93_1
 			dw kw_strcat, var_wordof_strw, var_wordof_strc
 if93_1:
+
+			; TASKMAN.bas 524: End If
 if91_e:
+
+			; TASKMAN.bas 525: Next
 			dw kw_next1v_n, var_wordof_inti, for90_l, for90_t
 for90_e:
+
+			; TASKMAN.bas 526: WordOf = strW
 			dw kw_strcpy, var_wordof_wordof, var_wordof_strw
 			dw p_wordof_r
 
@@ -1403,13 +2157,23 @@ for90_e:
 ; ============================================================
 
 p_esc:
+
+			; TASKMAN.bas 531: Dim strR As String Max 160, strC As String Max 1, intI As Integer
+
+			; TASKMAN.bas 532: strR = ""
 			dw kw_strcpy, var_esc_strr, str1
+
+			; TASKMAN.bas 533: For intI = 1 To Len(strT_a)
 			dw kw_ltov, 1, var_esc_inti
 			dw kw_strlen, var_esc_strt_a, for94_l
 			dw kw_forupv_n, var_esc_inti, for94_l, for94_e
 for94_t:
+
+			; TASKMAN.bas 534: strC = Mid$(strT_a, intI, 1)
 			dw kw_strmid, stmp1, var_esc_strt_a, var_esc_inti, lit_1
 			dw kw_strcpy, var_esc_strc, stmp1
+
+			; TASKMAN.bas 535: If strC = Chr$(34) Or strC = "\" Then strR = strR + "\"
 			dw kw_strcmpeq, var_esc_strc, str5
 			dw kw_ftov, tmp1
 			dw kw_strcmpeq, var_esc_strc, str84
@@ -1418,9 +2182,15 @@ for94_t:
 			dw kw_goto_ifzero_n, tmp1, if95_1
 			dw kw_strcat, var_esc_strr, str84
 if95_1:
+
+			; TASKMAN.bas 536: strR = strR + strC
 			dw kw_strcat, var_esc_strr, var_esc_strc
+
+			; TASKMAN.bas 537: Next
 			dw kw_next1v_n, var_esc_inti, for94_l, for94_t
 for94_e:
+
+			; TASKMAN.bas 538: Esc = strR
 			dw kw_strcpy, var_esc_esc, var_esc_strr
 			dw p_esc_r
 
@@ -1429,8 +2199,12 @@ for94_e:
 ; ============================================================
 
 p_http_present:
+
+			; Http.cls 41: b(0) = 20 : b(1) = 0
 			dw kw_ltolptr8, 20, arr_http_b
 			dw kw_ltolptr8, 0, arr_http_b+1
+
+			; Http.cls 42: Present = (Bdos(131, VarPtr(b)) <> 255)
 			dw p_http_bdos_c, lit_131, vp_arr_http_b
 			dw kw_vtov, var_http_bdos_bdos, tmp0
 			dw kw_cpnevl, tmp0, 255
@@ -1442,10 +2216,14 @@ p_http_present:
 ; ============================================================
 
 p_http_time:
+
+			; Http.cls 46: b(0) = 20 : b(1) = 3 : b(6) = 0 : b(7) = 0
 			dw kw_ltolptr8, 20, arr_http_b
 			dw kw_ltolptr8, 3, arr_http_b+1
 			dw kw_ltolptr8, 0, arr_http_b+6
 			dw kw_ltolptr8, 0, arr_http_b+7
+
+			; Http.cls 47: If Bdos(131, VarPtr(b)) <> 0 Then Time = 0 : Exit Function
 			dw p_http_bdos_c, lit_131, vp_arr_http_b
 			dw kw_vtov, var_http_bdos_bdos, tmp0
 			dw kw_cpnevl, tmp0, 0
@@ -1453,6 +2231,8 @@ p_http_time:
 			dw kw_ztov, var_http_time_time
 			dw p_http_time_r
 if96_1:
+
+			; Http.cls 48: Time = b(6) + b(7) * 256
 			dw kw_lptrtov8, arr_http_b+6, tmp0
 			dw kw_lptrtov8, arr_http_b+7, tmp1
 			dw kw_mulvl, tmp1, 256, tmp1
@@ -1464,6 +2244,8 @@ if96_1:
 ; ============================================================
 
 p_http_code:
+
+			; Http.cls 52: Code = cd
 			dw kw_vtov, var_http_cd, var_http_code_code
 			dw p_http_code_r
 
@@ -1472,15 +2254,27 @@ p_http_code:
 ; ============================================================
 
 p_http_get:
+
+			; Http.cls 64: Dim n As Integer, k As Integer
+
+			; Http.cls 65: cd = 0 : msg = "" : nxt = "" : ct = False
 			dw kw_ztov, var_http_cd
 			dw kw_strcpy, var_http_msg, str1
 			dw kw_strcpy, var_http_nxt, str1
 			dw kw_ztov, var_http_ct
+
+			; Http.cls 66: fin = u
 			dw kw_strcpy, var_http_fin, var_http_get_u
+
+			; Http.cls 71: For k = 0 To 3
 			dw kw_ztov, var_http_get_k
 for97_t:
+
+			; Http.cls 72: n = Get1(buf, mx)
 			dw p_http_get1_c, var_http_get_buf, var_http_get_mx
 			dw kw_vtov, var_http_get1_get1, var_http_get_n
+
+			; Http.cls 73: If n < 0 Or cd < 300 Or cd > 308 Or nxt = "" Then Exit For
 			dw kw_scpltvl, var_http_get_n, 0
 			dw kw_ftov, tmp0
 			dw kw_scpltvl, var_http_cd, 300
@@ -1495,9 +2289,15 @@ for97_t:
 			dw kw_goto_ifzero_n, tmp0, if98_1
 			dw for97_e_go
 if98_1:
+
+			; Http.cls 74: fin = nxt                                      ' (a redirect: Get1 left its address in nxt)
 			dw kw_strcpy, var_http_fin, var_http_nxt
+
+			; Http.cls 75: Next
 			dw kw_next1l_n, var_http_get_k, 3, for97_t
 for97_e:
+
+			; Http.cls 76: Get = n
 			dw kw_vtov, var_http_get_n, var_http_get_get
 			dw p_http_get_r
 
@@ -1506,12 +2306,20 @@ for97_e:
 ; ============================================================
 
 p_http_post:
+
+			; Http.cls 192: Finish
 			dw p_http_finish_c
+
+			; Http.cls 193: cd = 0 : msg = "" : nxt = "" : ct = False
 			dw kw_ztov, var_http_cd
 			dw kw_strcpy, var_http_msg, str1
 			dw kw_strcpy, var_http_nxt, str1
 			dw kw_ztov, var_http_ct
+
+			; Http.cls 194: fin = u
 			dw kw_strcpy, var_http_fin, var_http_post_u
+
+			; Http.cls 195: Post = Rest(Req(1, body, nb, buf, mx), buf, mx)
 			dw p_http_req_c, lit_1, var_http_post_body, var_http_post_nb, var_http_post_buf, var_http_post_mx
 			dw kw_vtov, var_http_req_req, tmp0
 			dw p_http_rest_c, tmp0, var_http_post_buf, var_http_post_mx
@@ -1523,16 +2331,24 @@ p_http_post:
 ; ============================================================
 
 p_http_more:
+
+			; Http.cls 200: If ob = 0 Then mx = 0
 			dw kw_cpeqvl, var_http_ob, 0
 			dw kw_goto_iffalse_n, if99_1
 			dw kw_ztov, var_http_more_mx
 if99_1:
+
+			; Http.cls 201: If mx > 2048 Then mx = 2048
 			dw kw_scpgtvl, var_http_more_mx, 2048
 			dw kw_goto_iffalse_n, if100_1
 			dw kw_ltov, 2048, var_http_more_mx
 if100_1:
+
+			; Http.cls 202: If cl >= 0 Then
 			dw kw_l_cpge, var_http_cl, llit_0
 			dw kw_goto_iffalse_n, if101_1
+
+			; Http.cls 203: If cl - gt < mx Then mx = cl - gt
 			dw kw_l_sub, var_http_cl, var_http_gt, ltmp0
 			dw kw_l_itol, var_http_more_mx, ltmp1
 			dw kw_l_cplt, ltmp0, ltmp1
@@ -1540,13 +2356,21 @@ if100_1:
 			dw kw_l_sub, var_http_cl, var_http_gt, ltmp0
 			dw kw_l_ltoi, ltmp0, var_http_more_mx
 if102_1:
+
+			; Http.cls 204: End If
 if101_1:
+
+			; Http.cls 205: More = 0
 			dw kw_ztov, var_http_more_more
+
+			; Http.cls 206: If mx > 0 Then More = Chunk(buf, mx)
 			dw kw_scpgtvl, var_http_more_mx, 0
 			dw kw_goto_iffalse_n, if103_1
 			dw p_http_chunk_c, var_http_more_buf, var_http_more_mx
 			dw kw_vtov, var_http_chunk_chunk, var_http_more_more
 if103_1:
+
+			; Http.cls 207: If More > 0 Then gt = gt + More Else Finish
 			dw kw_scpgtvl, var_http_more_more, 0
 			dw kw_goto_iffalse_n, if104_1
 			dw kw_l_itol, var_http_more_more, ltmp1
@@ -1562,14 +2386,26 @@ if104_e:
 ; ============================================================
 
 p_http_chunk:
+
+			; Http.cls 213: Dim r As Integer, t0 As Integer
+
+			; Http.cls 214: Chunk = -1 : t0 = 0
 			dw kw_ltov, -1, var_http_chunk_chunk
 			dw kw_ztov, var_http_chunk_t0
+
+			; Http.cls 215: Do
 do105_t:
+
+			; Http.cls 216: b(0) = 26 : b(1) = sk
 			dw kw_ltolptr8, 26, arr_http_b
 			dw kw_vtolptr8, var_http_sk, arr_http_b+1
+
+			; Http.cls 217: Wd 2, buf : Wd 4, k : Wd 6, 0
 			dw p_http_wd_c, lit_2, var_http_chunk_buf
 			dw p_http_wd_c, lit_4, var_http_chunk_k
 			dw p_http_wd_c, lit_6, lit_0
+
+			; Http.cls 218: If Bdos(131, VarPtr(b)) <> 0 Then msg = "Can't read" : Exit Function
 			dw p_http_bdos_c, lit_131, vp_arr_http_b
 			dw kw_vtov, var_http_bdos_bdos, tmp0
 			dw kw_cpnevl, tmp0, 0
@@ -1577,17 +2413,25 @@ do105_t:
 			dw kw_strcpy, var_http_msg, str85
 			dw p_http_chunk_r
 if106_1:
+
+			; Http.cls 219: r = b(6) + b(7) * 256
 			dw kw_lptrtov8, arr_http_b+6, tmp0
 			dw kw_lptrtov8, arr_http_b+7, tmp1
 			dw kw_mulvl, tmp1, 256, tmp1
 			dw kw_add, tmp0, tmp1, var_http_chunk_r
+
+			; Http.cls 220: If r > 0 Then Chunk = r : Exit Function
 			dw kw_scpgtvl, var_http_chunk_r, 0
 			dw kw_goto_iffalse_n, if107_1
 			dw kw_vtov, var_http_chunk_r, var_http_chunk_chunk
 			dw p_http_chunk_r
 if107_1:
+
+			; Http.cls 221: r = State()
 			dw p_http_state_c
 			dw kw_vtov, var_http_state_state, var_http_chunk_r
+
+			; Http.cls 222: If (r = 3 Or r > 5) And e(2) = 0 And e(3) = 0 Then Chunk = 0 : Exit Function
 			dw kw_cpeqvl, var_http_chunk_r, 3
 			dw kw_ftov, tmp0
 			dw kw_scpgtvl, var_http_chunk_r, 5
@@ -1605,10 +2449,16 @@ if107_1:
 			dw kw_ztov, var_http_chunk_chunk
 			dw p_http_chunk_r
 if108_1:
+
+			; Http.cls 223: If t0 = 0 Then
 			dw kw_cpeqvl, var_http_chunk_t0, 0
 			dw kw_goto_iffalse_n, if109_1
+
+			; Http.cls 224: t0 = Time()
 			dw p_http_time_c
 			dw kw_vtov, var_http_time_time, var_http_chunk_t0
+
+			; Http.cls 225: ElseIf Time() - t0 > 3000 Then
 			dw do105_t_go
 if109_1:
 			dw p_http_time_c
@@ -1616,10 +2466,16 @@ if109_1:
 			dw kw_subvv, tmp0, var_http_chunk_t0, tmp0
 			dw kw_scpgtvl, tmp0, 3000
 			dw kw_goto_iffalse_n, do105_t
+
+			; Http.cls 226: msg = "No answer (10 seconds)" : Exit Function
 			dw kw_strcpy, var_http_msg, str86
 			dw p_http_chunk_r
+
+			; Http.cls 227: End If
 if109_2:
 if109_e:
+
+			; Http.cls 228: Loop
 			dw do105_t_go
 do105_e:
 			dw p_http_chunk_r
@@ -1629,27 +2485,47 @@ do105_e:
 ; ============================================================
 
 p_http_rest:
+
+			; Http.cls 234: Dim k As Integer
+
+			; Http.cls 235: k = 0
 			dw kw_ztov, var_http_rest_k
+
+			; Http.cls 236: If n >= 0 Then
 			dw kw_scpgevl, var_http_rest_n, 0
 			dw kw_goto_iffalse_n, if110_1
+
+			; Http.cls 237: Do While n < mx
 do111_t:
 			dw kw_scpltvv, var_http_rest_n, var_http_rest_mx
 			dw kw_goto_iffalse_n, do111_e
+
+			; Http.cls 238: k = More(buf + n, mx - n)
 			dw kw_add, var_http_rest_buf, var_http_rest_n, tmp0
 			dw kw_subvv, var_http_rest_mx, var_http_rest_n, tmp1
 			dw p_http_more_c, tmp0, tmp1
 			dw kw_vtov, var_http_more_more, var_http_rest_k
+
+			; Http.cls 239: If k <= 0 Then Exit Do
 			dw kw_scplevl, var_http_rest_k, 0
 			dw kw_goto_iffalse_n, if112_1
 			dw do111_e_go
 if112_1:
+
+			; Http.cls 240: n = n + k
 			dw kw_add, var_http_rest_n, var_http_rest_k, var_http_rest_n
+
+			; Http.cls 241: Loop
 			dw do111_t_go
 do111_e:
+
+			; Http.cls 242: If k < 0 Then n = -1
 			dw kw_scpltvl, var_http_rest_k, 0
 			dw kw_goto_iffalse_n, if113_1
 			dw kw_ltov, -1, var_http_rest_n
 if113_1:
+
+			; Http.cls 243: If n >= mx And ob Then ct = (cl < 0 Or gt < cl)   ' (full, the socket open: more, unless the length says not)
 			dw kw_scpgevv, var_http_rest_n, var_http_rest_mx
 			dw kw_ftov, tmp0
 			dw kw_andvv, tmp0, var_http_ob, tmp0
@@ -1660,8 +2536,14 @@ if113_1:
 			dw kw_ftov, tmp1
 			dw kw_orvv, tmp0, tmp1, var_http_ct
 if114_1:
+
+			; Http.cls 244: End If
 if110_1:
+
+			; Http.cls 245: Finish
 			dw p_http_finish_c
+
+			; Http.cls 246: Rest = n
 			dw kw_vtov, var_http_rest_n, var_http_rest_rest
 			dw p_http_rest_r
 
@@ -1670,6 +2552,8 @@ if110_1:
 ; ============================================================
 
 p_http_finish:
+
+			; Http.cls 251: If ob Then Shut
 			dw kw_goto_ifzero_n, var_http_ob, if115_1
 			dw p_http_shut_c
 if115_1:
@@ -1680,6 +2564,8 @@ if115_1:
 ; ============================================================
 
 p_http_get1:
+
+			; Http.cls 257: Get1 = Rest(Req(0, 0, 0, buf, mx), buf, mx)
 			dw p_http_req_c, lit_0, lit_0, lit_0, var_http_get1_buf, var_http_get1_mx
 			dw kw_vtov, var_http_req_req, tmp0
 			dw p_http_rest_c, tmp0, var_http_get1_buf, var_http_get1_mx
@@ -1691,10 +2577,18 @@ p_http_get1:
 ; ============================================================
 
 p_http_req:
+
+			; Http.cls 263: Dim h As String Max 64, pj As Integer, pn As Integer, j As Integer, pt As Integer, n As Integer
+
+			; Http.cls 264: Dim t0 As Integer, he As Integer, c As Integer, k As Integer, r As Integer
+
+			; Http.cls 265: Req = -1 : cd = 0 : cl = -1 : gt = 0
 			dw kw_ltov, -1, var_http_req_req
 			dw kw_ztov, var_http_cd
 			dw kw_l_mov, llit_m1, var_http_cl
 			dw kw_l_mov, llit_0, var_http_gt
+
+			; Http.cls 266: If UCase$(Left$(fin, 7)) <> "HTTP://" Then msg = "Not an http address" : Exit Function
 			dw kw_strleft, stmp0, var_http_fin, lit_7
 			dw kw_strucase, stmp0, stmp0
 			dw kw_strcmpne, stmp0, str87
@@ -1702,13 +2596,21 @@ p_http_req:
 			dw kw_strcpy, var_http_msg, str88
 			dw p_http_req_r
 if116_1:
+
+			; Http.cls 267: j = 8
 			dw kw_ltov, 8, var_http_req_j
+
+			; Http.cls 268: Do While j <= Len(fin)                           ' the host: up to the first / ? or #
 do117_t:
 			dw kw_strlen, var_http_fin, tmp1
 			dw kw_scplevv, var_http_req_j, tmp1
 			dw kw_goto_iffalse_n, do117_e
+
+			; Http.cls 269: c = Asc(Mid$(fin, j, 1))
 			dw kw_strmid, stmp0, var_http_fin, var_http_req_j, lit_1
 			dw kw_strasc, stmp0, var_http_req_c
+
+			; Http.cls 270: If c = 47 Or c = 63 Or c = 35 Then Exit Do
 			dw kw_cpeqvl, var_http_req_c, 47
 			dw kw_ftov, tmp0
 			dw kw_cpeqvl, var_http_req_c, 63
@@ -1720,29 +2622,51 @@ do117_t:
 			dw kw_goto_ifzero_n, tmp0, if118_1
 			dw do117_e_go
 if118_1:
+
+			; Http.cls 271: j = j + 1
 			dw kw_inc, var_http_req_j
+
+			; Http.cls 272: Loop
 			dw do117_t_go
 do117_e:
+
+			; Http.cls 273: h = Mid$(fin, 8, j - 8)
 			dw kw_addl, var_http_req_j, -8, tmp2
 			dw kw_strmid, stmp0, var_http_fin, lit_8, tmp2
 			dw kw_strcpy, var_http_req_h, stmp0
+
+			; Http.cls 274: pj = j : pn = 0                                  ' the path: from there to the # (if any)
 			dw kw_vtov, var_http_req_j, var_http_req_pj
 			dw kw_ztov, var_http_req_pn
+
+			; Http.cls 275: Do While j <= Len(fin)
 do119_t:
 			dw kw_strlen, var_http_fin, tmp1
 			dw kw_scplevv, var_http_req_j, tmp1
 			dw kw_goto_iffalse_n, do119_e
+
+			; Http.cls 276: If Mid$(fin, j, 1) = "#" Then Exit Do
 			dw kw_strmid, stmp0, var_http_fin, var_http_req_j, lit_1
 			dw kw_strcmpeq, stmp0, str30
 			dw kw_goto_iffalse_n, if120_1
 			dw do119_e_go
 if120_1:
+
+			; Http.cls 277: j = j + 1 : pn = pn + 1
 			dw kw_inc, var_http_req_j
 			dw kw_inc, var_http_req_pn
+
+			; Http.cls 278: Loop
 			dw do119_t_go
 do119_e:
+
+			; Http.cls 279: pt = 80
 			dw kw_ltov, 80, var_http_req_pt
+
+			; Http.cls 280: j = InStr(h, ":")
 			dw kw_strinstr, lit_1, var_http_req_h, str43, var_http_req_j
+
+			; Http.cls 281: If j > 0 Then pt = Val(Mid$(h, j + 1)) : h = Left$(h, j - 1)
 			dw kw_scpgtvl, var_http_req_j, 0
 			dw kw_goto_iffalse_n, if121_1
 			dw kw_addl, var_http_req_j, 1, tmp1
@@ -1752,13 +2676,19 @@ do119_e:
 			dw kw_strleft, stmp0, var_http_req_h, tmp1
 			dw kw_strcpy, var_http_req_h, stmp0
 if121_1:
+
+			; Http.cls 282: If h = "" Then msg = "No host" : Exit Function
 			dw kw_strcmpeq, var_http_req_h, str1
 			dw kw_goto_iffalse_n, if122_1
 			dw kw_strcpy, var_http_msg, str89
 			dw p_http_req_r
 if122_1:
+
+			; Http.cls 283: org = "http://" + h
 			dw kw_strcpy, var_http_org, str90
 			dw kw_strcat, var_http_org, var_http_req_h
+
+			; Http.cls 284: If pt <> 80 Then org = org + ":" + Trim$(Str$(CLng(pt) And 65535))
 			dw kw_cpnevl, var_http_req_pt, 80
 			dw kw_goto_iffalse_n, if123_1
 			dw kw_strcpy, stmp0, var_http_org
@@ -1770,6 +2700,8 @@ if122_1:
 			dw kw_strcpy, var_http_org, stmp0
 			dw kw_strcat, var_http_org, stmp1
 if123_1:
+
+			; Http.cls 285: If Not Present() Then msg = "No network (NET first)" : Exit Function
 			dw p_http_present_c
 			dw kw_vtov, var_http_present_present, tmp0
 			dw kw_notv, tmp0, tmp0
@@ -1777,31 +2709,53 @@ if123_1:
 			dw kw_strcpy, var_http_msg, str91
 			dw p_http_req_r
 if124_1:
+
+			; Http.cls 286: If Not Lookup(h) Then Exit Function
 			dw p_http_lookup_c, var_http_req_h
 			dw kw_vtov, var_http_lookup_lookup, tmp0
 			dw kw_notv, tmp0, tmp0
 			dw kw_goto_ifzero_n, tmp0, if125_1
 			dw p_http_req_r
 if125_1:
+
+			; Http.cls 287: b(0) = 23                                        ' a socket, connected (each call here is a far
 			dw kw_ltolptr8, 23, arr_http_b
+
+			; Http.cls 288: sk = Bdos(131, VarPtr(b))                        ' call into CyborgOS: as few as can be)
 			dw p_http_bdos_c, lit_131, vp_arr_http_b
 			dw kw_vtov, var_http_bdos_bdos, var_http_sk
+
+			; Http.cls 289: If sk = 255 Then msg = "No socket free" : Exit Function
 			dw kw_cpeqvl, var_http_sk, 255
 			dw kw_goto_iffalse_n, if126_1
 			dw kw_strcpy, var_http_msg, str92
 			dw p_http_req_r
 if126_1:
+
+			; Http.cls 290: ob = 1
 			dw kw_ltov, 1, var_http_ob
+
+			; Http.cls 291: b(0) = 24 : b(1) = sk
 			dw kw_ltolptr8, 24, arr_http_b
 			dw kw_vtolptr8, var_http_sk, arr_http_b+1
+
+			; Http.cls 292: For j = 0 To 3
 			dw kw_ztov, var_http_req_j
 for127_t:
+
+			; Http.cls 293: b(2 + j) = ip(j)
 			dw kw_addl, var_http_req_j, 2, tmp0
 			dw kw_aget8, arr_http_ip, var_http_req_j, tmp1
 			dw kw_aset8, arr_http_b, tmp0, tmp1
+
+			; Http.cls 294: Next
 			dw kw_next1l_n, var_http_req_j, 3, for127_t
 for127_e:
+
+			; Http.cls 295: Wd 6, pt
 			dw p_http_wd_c, lit_6, var_http_req_pt
+
+			; Http.cls 296: If Bdos(131, VarPtr(b)) <> 0 Then msg = "Can't connect" : Finish : Exit Function
 			dw p_http_bdos_c, lit_131, vp_arr_http_b
 			dw kw_vtov, var_http_bdos_bdos, tmp0
 			dw kw_cpnevl, tmp0, 0
@@ -1810,15 +2764,25 @@ for127_e:
 			dw p_http_finish_c
 			dw p_http_req_r
 if128_1:
+
+			; Http.cls 297: t0 = Time()
 			dw p_http_time_c
 			dw kw_vtov, var_http_time_time, var_http_req_t0
+
+			; Http.cls 298: Do
 do129_t:
+
+			; Http.cls 299: r = State()
 			dw p_http_state_c
 			dw kw_vtov, var_http_state_state, var_http_req_r
+
+			; Http.cls 300: If r <> 1 Then Exit Do
 			dw kw_cpnevl, var_http_req_r, 1
 			dw kw_goto_iffalse_n, if130_1
 			dw do129_e_go
 if130_1:
+
+			; Http.cls 301: If Time() - t0 > 3000 Then Exit Do             ' (10 seconds)
 			dw p_http_time_c
 			dw kw_vtov, var_http_time_time, tmp0
 			dw kw_subvv, tmp0, var_http_req_t0, tmp0
@@ -1826,8 +2790,12 @@ if130_1:
 			dw kw_goto_iffalse_n, do129_t
 			dw do129_e_go
 if131_1:
+
+			; Http.cls 302: Loop
 			dw do129_t_go
 do129_e:
+
+			; Http.cls 303: If r <> 0 Then msg = "Can't connect to " + h + ":" + Trim$(Str$(CLng(pt) And 65535)) : Finish : Exit Function
 			dw kw_cpnevl, var_http_req_r, 0
 			dw kw_goto_iffalse_n, if132_1
 			dw kw_strcpy, stmp0, str94
@@ -1842,15 +2810,23 @@ do129_e:
 			dw p_http_finish_c
 			dw p_http_req_r
 if132_1:
+
+			; Http.cls 304: n = 0                                            ' the request, in buf: its method, its path ("/"
 			dw kw_ztov, var_http_req_n
+
+			; Http.cls 305: If pm Then rq = "POST " Else rq = "GET "         ' when it has none), the rest - sent in one go
 			dw kw_goto_ifzero_n, var_http_req_pm, if133_1
 			dw kw_strcpy, var_http_rq, str95
 			dw if133_e_go
 if133_1:
 			dw kw_strcpy, var_http_rq, str96
 if133_e:
+
+			; Http.cls 306: n = Add(buf, n, rq)
 			dw p_http_add_c, var_http_req_buf, var_http_req_n, var_http_rq
 			dw kw_vtov, var_http_add_add, var_http_req_n
+
+			; Http.cls 307: If pn = 0 Or Mid$(fin, pj, 1) <> "/" Then Poke buf + n, 47 : n = n + 1
 			dw kw_cpeqvl, var_http_req_pn, 0
 			dw kw_ftov, tmp0
 			dw kw_strmid, stmp1, var_http_fin, var_http_req_pj, lit_1
@@ -1862,11 +2838,15 @@ if133_e:
 			dw kw_ltovptr8, 47, tmp0
 			dw kw_inc, var_http_req_n
 if134_1:
+
+			; Http.cls 308: Move VarPtr(fin) + pj - 1, buf + n, pn : n = n + pn
 			dw kw_add, vp_var_http_fin, var_http_req_pj, tmp0
 			dw kw_dec, tmp0
 			dw kw_add, var_http_req_buf, var_http_req_n, tmp1
 			dw p_http_move_c, tmp0, tmp1, var_http_req_pn
 			dw kw_add, var_http_req_n, var_http_req_pn, var_http_req_n
+
+			; Http.cls 309: rq = " HTTP/1.0" + Chr$(13) + Chr$(10) + "Host: " + Mid$(org, 8) + Chr$(13) + Chr$(10)
 			dw kw_strcpy, stmp0, str98
 			dw kw_strcat, stmp0, str99
 			dw kw_strcat, stmp0, str100
@@ -1876,8 +2856,12 @@ if134_1:
 			dw kw_strcat, stmp0, str99
 			dw kw_strcpy, var_http_rq, stmp0
 			dw kw_strcat, var_http_rq, str100
+
+			; Http.cls 310: n = Add(buf, n, rq)
 			dw p_http_add_c, var_http_req_buf, var_http_req_n, var_http_rq
 			dw kw_vtov, var_http_add_add, var_http_req_n
+
+			; Http.cls 311: rq = "User-Agent: CyborgOS" + Chr$(13) + Chr$(10) + "Connection: close" + Chr$(13) + Chr$(10)
 			dw kw_strcpy, stmp0, str102
 			dw kw_strcat, stmp0, str99
 			dw kw_strcat, stmp0, str100
@@ -1885,20 +2869,32 @@ if134_1:
 			dw kw_strcat, stmp0, str99
 			dw kw_strcpy, var_http_rq, stmp0
 			dw kw_strcat, var_http_rq, str100
+
+			; Http.cls 312: n = Add(buf, n, rq)
 			dw p_http_add_c, var_http_req_buf, var_http_req_n, var_http_rq
 			dw kw_vtov, var_http_add_add, var_http_req_n
+
+			; Http.cls 313: If pm Then
 			dw kw_goto_ifzero_n, var_http_req_pm, if135_1
+
+			; Http.cls 314: If ctp = "" Then ctp = "application/x-www-form-urlencoded"
 			dw kw_strcmpeq, var_http_ctp, str1
 			dw kw_goto_iffalse_n, if136_1
 			dw kw_strcpy, var_http_ctp, str104
 if136_1:
+
+			; Http.cls 315: rq = "Content-Type: " + ctp + Chr$(13) + Chr$(10)
 			dw kw_strcpy, stmp0, str105
 			dw kw_strcat, stmp0, var_http_ctp
 			dw kw_strcat, stmp0, str99
 			dw kw_strcpy, var_http_rq, stmp0
 			dw kw_strcat, var_http_rq, str100
+
+			; Http.cls 316: n = Add(buf, n, rq)
 			dw p_http_add_c, var_http_req_buf, var_http_req_n, var_http_rq
 			dw kw_vtov, var_http_add_add, var_http_req_n
+
+			; Http.cls 317: rq = "Content-Length: " + Trim$(Str$(nb)) + Chr$(13) + Chr$(10)
 			dw kw_strstr, stmp1, var_http_req_nb
 			dw kw_strtrim, stmp1, stmp1
 			dw kw_strcpy, stmp0, str106
@@ -1906,67 +2902,111 @@ if136_1:
 			dw kw_strcat, stmp0, str99
 			dw kw_strcpy, var_http_rq, stmp0
 			dw kw_strcat, var_http_rq, str100
+
+			; Http.cls 318: n = Add(buf, n, rq)
 			dw p_http_add_c, var_http_req_buf, var_http_req_n, var_http_rq
 			dw kw_vtov, var_http_add_add, var_http_req_n
+
+			; Http.cls 319: End If
 if135_1:
+
+			; Http.cls 320: rq = Chr$(13) + Chr$(10)
 			dw kw_strcpy, var_http_rq, str99
 			dw kw_strcat, var_http_rq, str100
+
+			; Http.cls 321: n = Add(buf, n, rq)
 			dw p_http_add_c, var_http_req_buf, var_http_req_n, var_http_rq
 			dw kw_vtov, var_http_add_add, var_http_req_n
+
+			; Http.cls 322: SendA buf, n
 			dw p_http_senda_c, var_http_req_buf, var_http_req_n
+
+			; Http.cls 323: If pm And nb > 0 Then SendA body, nb
 			dw kw_scpgtvl, var_http_req_nb, 0
 			dw kw_ftov, tmp1
 			dw kw_andvv, var_http_req_pm, tmp1, tmp0
 			dw kw_goto_ifzero_n, tmp0, if137_1
 			dw p_http_senda_c, var_http_req_body, var_http_req_nb
 if137_1:
+
+			; Http.cls 324: If msg <> "" Then Finish : Exit Function
 			dw kw_strcmpne, var_http_msg, str1
 			dw kw_goto_iffalse_n, if138_1
 			dw p_http_finish_c
 			dw p_http_req_r
 if138_1:
+
+			; Http.cls 325: n = 0                                            ' the answer: up to the end of its headers
 			dw kw_ztov, var_http_req_n
+
+			; Http.cls 326: Do
 do139_t:
+
+			; Http.cls 327: k = mx - n
 			dw kw_subvv, var_http_req_mx, var_http_req_n, var_http_req_k
+
+			; Http.cls 328: If k > 2048 Then k = 2048
 			dw kw_scpgtvl, var_http_req_k, 2048
 			dw kw_goto_iffalse_n, if140_1
 			dw kw_ltov, 2048, var_http_req_k
 if140_1:
+
+			; Http.cls 329: If k <= 0 Then msg = "The headers don't fit" : Finish : Exit Function
 			dw kw_scplevl, var_http_req_k, 0
 			dw kw_goto_iffalse_n, if141_1
 			dw kw_strcpy, var_http_msg, str107
 			dw p_http_finish_c
 			dw p_http_req_r
 if141_1:
+
+			; Http.cls 330: k = Chunk(buf + n, k)
 			dw kw_add, var_http_req_buf, var_http_req_n, tmp0
 			dw p_http_chunk_c, tmp0, var_http_req_k
 			dw kw_vtov, var_http_chunk_chunk, var_http_req_k
+
+			; Http.cls 331: If k = 0 Then msg = "Not an HTTP answer"
 			dw kw_cpeqvl, var_http_req_k, 0
 			dw kw_goto_iffalse_n, if142_1
 			dw kw_strcpy, var_http_msg, str108
 if142_1:
+
+			; Http.cls 332: If k <= 0 Then Finish : Exit Function
 			dw kw_scplevl, var_http_req_k, 0
 			dw kw_goto_iffalse_n, if143_1
 			dw p_http_finish_c
 			dw p_http_req_r
 if143_1:
+
+			; Http.cls 333: n = n + k
 			dw kw_add, var_http_req_n, var_http_req_k, var_http_req_n
+
+			; Http.cls 334: he = Heads(buf, n)
 			dw p_http_heads_c, var_http_req_buf, var_http_req_n
 			dw kw_vtov, var_http_heads_heads, var_http_req_he
+
+			; Http.cls 335: If he >= 0 Then Exit Do
 			dw kw_scpgevl, var_http_req_he, 0
 			dw kw_goto_iffalse_n, do139_t
 			dw do139_e_go
 if144_1:
+
+			; Http.cls 336: Loop
 			dw do139_t_go
 do139_e:
+
+			; Http.cls 337: gt = n - he
 			dw kw_subvv, var_http_req_n, var_http_req_he, tmp0
 			dw kw_l_itol, tmp0, var_http_gt
+
+			; Http.cls 338: If gt > 0 Then Move buf + he, buf, gt
 			dw kw_l_cpgt, var_http_gt, llit_0
 			dw kw_goto_iffalse_n, if145_1
 			dw kw_add, var_http_req_buf, var_http_req_he, tmp0
 			dw kw_l_ltoi, var_http_gt, tmp2
 			dw p_http_move_c, tmp0, var_http_req_buf, tmp2
 if145_1:
+
+			; Http.cls 339: Req = gt
 			dw kw_l_ltoi, var_http_gt, var_http_req_req
 			dw p_http_req_r
 
@@ -1975,9 +3015,13 @@ if145_1:
 ; ============================================================
 
 p_http_add:
+
+			; Http.cls 344: Move VarPtr(t), buf + n, Len(t)
 			dw kw_add, var_http_add_buf, var_http_add_n, tmp1
 			dw kw_strlen, var_http_add_t, tmp2
 			dw p_http_move_c, vp_var_http_add_t, tmp1, tmp2
+
+			; Http.cls 345: Add = n + Len(t)
 			dw kw_strlen, var_http_add_t, tmp1
 			dw kw_add, var_http_add_n, tmp1, var_http_add_add
 			dw p_http_add_r
@@ -1987,29 +3031,49 @@ p_http_add:
 ; ============================================================
 
 p_http_lookup:
+
+			; Http.cls 351: Dim j As Integer, k As Integer, v As Integer, c As Integer, t0 As Integer, r As Integer
+
+			; Http.cls 352: Lookup = -1
 			dw kw_ltov, -1, var_http_lookup_lookup
+
+			; Http.cls 353: k = 0 : v = 0 : r = -1                           ' 1.2.3.4
 			dw kw_ztov, var_http_lookup_k
 			dw kw_ztov, var_http_lookup_v
 			dw kw_ltov, -1, var_http_lookup_r
+
+			; Http.cls 354: For j = 1 To Len(h)
 			dw kw_ltov, 1, var_http_lookup_j
 			dw kw_strlen, var_http_lookup_h, for146_l
 			dw kw_forupv_n, var_http_lookup_j, for146_l, for146_e
 for146_t:
+
+			; Http.cls 355: c = Asc(Mid$(h, j, 1))
 			dw kw_strmid, stmp0, var_http_lookup_h, var_http_lookup_j, lit_1
 			dw kw_strasc, stmp0, var_http_lookup_c
+
+			; Http.cls 356: If c = 46 Then
 			dw kw_cpeqvl, var_http_lookup_c, 46
 			dw kw_goto_iffalse_n, if147_1
+
+			; Http.cls 357: If k > 2 Then r = 0
 			dw kw_scpgtvl, var_http_lookup_k, 2
 			dw kw_goto_iffalse_n, if148_1
 			dw kw_ztov, var_http_lookup_r
 if148_1:
+
+			; Http.cls 358: If k <= 3 Then ip(k) = v And 255
 			dw kw_scplevl, var_http_lookup_k, 3
 			dw kw_goto_iffalse_n, if149_1
 			dw kw_andvl, var_http_lookup_v, 255, tmp1
 			dw kw_aset8, arr_http_ip, var_http_lookup_k, tmp1
 if149_1:
+
+			; Http.cls 359: k = k + 1 : v = 0
 			dw kw_inc, var_http_lookup_k
 			dw kw_ztov, var_http_lookup_v
+
+			; Http.cls 360: ElseIf c >= 48 And c <= 57 Then
 			dw if147_e_go
 if147_1:
 			dw kw_scpgevl, var_http_lookup_c, 48
@@ -2018,16 +3082,28 @@ if147_1:
 			dw kw_ftov, tmp1
 			dw kw_andvv, tmp0, tmp1, tmp0
 			dw kw_goto_ifzero_n, tmp0, if147_2
+
+			; Http.cls 361: v = v * 10 + c - 48
 			dw kw_mulvl, var_http_lookup_v, 10, tmp0
 			dw kw_add, tmp0, var_http_lookup_c, tmp0
 			dw kw_addl, tmp0, -48, var_http_lookup_v
+
+			; Http.cls 362: Else
 			dw if147_e_go
 if147_2:
+
+			; Http.cls 363: r = 0 : Exit For
 			dw kw_ztov, var_http_lookup_r
 			dw for146_e_go
+
+			; Http.cls 364: End If
 if147_e:
+
+			; Http.cls 365: Next
 			dw kw_next1v_n, var_http_lookup_j, for146_l, for146_t
 for146_e:
+
+			; Http.cls 366: If r And k = 3 Then ip(3) = v And 255 : Exit Function
 			dw kw_cpeqvl, var_http_lookup_k, 3
 			dw kw_ftov, tmp1
 			dw kw_andvv, var_http_lookup_r, tmp1, tmp0
@@ -2036,47 +3112,83 @@ for146_e:
 			dw kw_vtolptr8, tmp1, arr_http_ip+3
 			dw p_http_lookup_r
 if150_1:
+
+			; Http.cls 367: If h = ch Then
 			dw kw_strcmpeq, var_http_lookup_h, var_http_ch
 			dw kw_goto_iffalse_n, if151_1
+
+			; Http.cls 368: For j = 0 To 3
 			dw kw_ztov, var_http_lookup_j
 for152_t:
+
+			; Http.cls 369: ip(j) = cip(j)
 			dw kw_aget8, arr_http_cip, var_http_lookup_j, tmp1
 			dw kw_aset8, arr_http_ip, var_http_lookup_j, tmp1
+
+			; Http.cls 370: Next
 			dw kw_next1l_n, var_http_lookup_j, 3, for152_t
 for152_e:
+
+			; Http.cls 371: Exit Function
 			dw p_http_lookup_r
+
+			; Http.cls 372: End If
 if151_1:
+
+			; Http.cls 373: b(0) = 21 : Wd 2, VarPtr(h) : b(4) = Len(h)
 			dw kw_ltolptr8, 21, arr_http_b
 			dw p_http_wd_c, lit_2, vp_var_http_lookup_h
 			dw kw_strlen, var_http_lookup_h, tmp1
 			dw kw_vtolptr8, tmp1, arr_http_b+4
+
+			; Http.cls 374: If Bdos(131, VarPtr(b)) <> 1 Then
 			dw p_http_bdos_c, lit_131, vp_arr_http_b
 			dw kw_vtov, var_http_bdos_bdos, tmp0
 			dw kw_cpnevl, tmp0, 1
 			dw kw_goto_iffalse_n, if153_1
+
+			; Http.cls 375: msg = "Can't look up " + h
 			dw kw_strcpy, var_http_msg, str109
 			dw kw_strcat, var_http_msg, var_http_lookup_h
+
+			; Http.cls 376: If Not Present() Then msg = "The network is off (NET M4 on the CPC, NET ESP on the Next)"
 			dw p_http_present_c
 			dw kw_vtov, var_http_present_present, tmp0
 			dw kw_notv, tmp0, tmp0
 			dw kw_goto_ifzero_n, tmp0, if154_1
 			dw kw_strcpy, var_http_msg, str110
 if154_1:
+
+			; Http.cls 377: Lookup = 0 : Exit Function
 			dw kw_ztov, var_http_lookup_lookup
 			dw p_http_lookup_r
+
+			; Http.cls 378: End If
 if153_1:
+
+			; Http.cls 379: t0 = Time()
 			dw p_http_time_c
 			dw kw_vtov, var_http_time_time, var_http_lookup_t0
+
+			; Http.cls 380: Do
 do155_t:
+
+			; Http.cls 381: b(0) = 22 : b(1) = 255 : Wd 2, VarPtr(e)
 			dw kw_ltolptr8, 22, arr_http_b
 			dw kw_ltolptr8, 255, arr_http_b+1
 			dw p_http_wd_c, lit_2, vp_arr_http_e
+
+			; Http.cls 382: r = Bdos(131, VarPtr(b))
 			dw p_http_bdos_c, lit_131, vp_arr_http_b
 			dw kw_vtov, var_http_bdos_bdos, var_http_lookup_r
+
+			; Http.cls 383: If r <> 5 Then Exit Do
 			dw kw_cpnevl, var_http_lookup_r, 5
 			dw kw_goto_iffalse_n, if156_1
 			dw do155_e_go
 if156_1:
+
+			; Http.cls 384: If Time() - t0 > 3000 Then Exit Do
 			dw p_http_time_c
 			dw kw_vtov, var_http_time_time, tmp0
 			dw kw_subvv, tmp0, var_http_lookup_t0, tmp0
@@ -2084,8 +3196,12 @@ if156_1:
 			dw kw_goto_iffalse_n, do155_t
 			dw do155_e_go
 if157_1:
+
+			; Http.cls 385: Loop
 			dw do155_t_go
 do155_e:
+
+			; Http.cls 386: If r <> 0 Then msg = "No such host: " + h : Lookup = 0 : Exit Function
 			dw kw_cpnevl, var_http_lookup_r, 0
 			dw kw_goto_iffalse_n, if158_1
 			dw kw_strcpy, var_http_msg, str111
@@ -2093,15 +3209,23 @@ do155_e:
 			dw kw_ztov, var_http_lookup_lookup
 			dw p_http_lookup_r
 if158_1:
+
+			; Http.cls 387: For j = 0 To 3
 			dw kw_ztov, var_http_lookup_j
 for159_t:
+
+			; Http.cls 388: ip(j) = e(4 + j) : cip(j) = ip(j)
 			dw kw_addl, var_http_lookup_j, 4, tmp1
 			dw kw_aget8, arr_http_e, tmp1, tmp1
 			dw kw_aset8, arr_http_ip, var_http_lookup_j, tmp1
 			dw kw_aget8, arr_http_ip, var_http_lookup_j, tmp1
 			dw kw_aset8, arr_http_cip, var_http_lookup_j, tmp1
+
+			; Http.cls 389: Next
 			dw kw_next1l_n, var_http_lookup_j, 3, for159_t
 for159_e:
+
+			; Http.cls 390: ch = h
 			dw kw_strcpy, var_http_ch, var_http_lookup_h
 			dw p_http_lookup_r
 
@@ -2110,9 +3234,13 @@ for159_e:
 ; ============================================================
 
 p_http_state:
+
+			; Http.cls 395: b(0) = 22 : b(1) = sk : Wd 2, VarPtr(e)
 			dw kw_ltolptr8, 22, arr_http_b
 			dw kw_vtolptr8, var_http_sk, arr_http_b+1
 			dw p_http_wd_c, lit_2, vp_arr_http_e
+
+			; Http.cls 396: State = Bdos(131, VarPtr(b))
 			dw p_http_bdos_c, lit_131, vp_arr_http_b
 			dw kw_vtov, var_http_bdos_bdos, var_http_state_state
 			dw p_http_state_r
@@ -2122,28 +3250,46 @@ p_http_state:
 ; ============================================================
 
 p_http_senda:
+
+			; Http.cls 402: Dim k As Integer, t0 As Integer, f As Integer
+
+			; Http.cls 403: If msg <> "" Then Exit Sub
 			dw kw_strcmpne, var_http_msg, str1
 			dw kw_goto_iffalse_n, if160_1
 			dw p_http_senda_r
 if160_1:
+
+			; Http.cls 404: f = -1
 			dw kw_ltov, -1, var_http_senda_f
+
+			; Http.cls 405: Do While n > 0
 do161_t:
 			dw kw_scpgtvl, var_http_senda_n, 0
 			dw kw_goto_iffalse_n, do161_e
+
+			; Http.cls 406: k = n : If k > 240 Then k = 240
 			dw kw_vtov, var_http_senda_n, var_http_senda_k
 			dw kw_scpgtvl, var_http_senda_k, 240
 			dw kw_goto_iffalse_n, if162_1
 			dw kw_ltov, 240, var_http_senda_k
 if162_1:
+
+			; Http.cls 407: If Not f Then
 			dw kw_notv, var_http_senda_f, tmp0
 			dw kw_goto_ifzero_n, tmp0, if163_1
+
+			; Http.cls 408: t0 = Time()
 			dw p_http_time_c
 			dw kw_vtov, var_http_time_time, var_http_senda_t0
+
+			; Http.cls 409: Do While State() = 2                         ' (the one before still going)
 do164_t:
 			dw p_http_state_c
 			dw kw_vtov, var_http_state_state, tmp0
 			dw kw_cpeqvl, tmp0, 2
 			dw kw_goto_iffalse_n, do164_e
+
+			; Http.cls 410: If Time() - t0 > 3000 Then msg = "Can't send" : Exit Sub
 			dw p_http_time_c
 			dw kw_vtov, var_http_time_time, tmp0
 			dw kw_subvv, tmp0, var_http_senda_t0, tmp0
@@ -2152,14 +3298,26 @@ do164_t:
 			dw kw_strcpy, var_http_msg, str112
 			dw p_http_senda_r
 if165_1:
+
+			; Http.cls 411: Loop
 			dw do164_t_go
 do164_e:
+
+			; Http.cls 412: End If
 if163_1:
+
+			; Http.cls 413: f = 0
 			dw kw_ztov, var_http_senda_f
+
+			; Http.cls 414: b(0) = 25 : b(1) = sk
 			dw kw_ltolptr8, 25, arr_http_b
 			dw kw_vtolptr8, var_http_sk, arr_http_b+1
+
+			; Http.cls 415: Wd 2, a : Wd 4, k
 			dw p_http_wd_c, lit_2, var_http_senda_a
 			dw p_http_wd_c, lit_4, var_http_senda_k
+
+			; Http.cls 416: If Bdos(131, VarPtr(b)) <> 0 Then msg = "Can't send" : Exit Sub
 			dw p_http_bdos_c, lit_131, vp_arr_http_b
 			dw kw_vtov, var_http_bdos_bdos, tmp0
 			dw kw_cpnevl, tmp0, 0
@@ -2167,8 +3325,12 @@ if163_1:
 			dw kw_strcpy, var_http_msg, str112
 			dw p_http_senda_r
 if166_1:
+
+			; Http.cls 417: a = a + k : n = n - k
 			dw kw_add, var_http_senda_a, var_http_senda_k, var_http_senda_a
 			dw kw_subvv, var_http_senda_n, var_http_senda_k, var_http_senda_n
+
+			; Http.cls 418: Loop
 			dw do161_t_go
 do161_e:
 			dw p_http_senda_r
@@ -2178,10 +3340,18 @@ do161_e:
 ; ============================================================
 
 p_http_shut:
+
+			; Http.cls 422: Dim r As Integer
+
+			; Http.cls 423: b(0) = 27 : b(1) = sk
 			dw kw_ltolptr8, 27, arr_http_b
 			dw kw_vtolptr8, var_http_sk, arr_http_b+1
+
+			; Http.cls 424: r = Bdos(131, VarPtr(b))
 			dw p_http_bdos_c, lit_131, vp_arr_http_b
 			dw kw_vtov, var_http_bdos_bdos, var_http_shut_r
+
+			; Http.cls 427: ob = 0
 			dw kw_ztov, var_http_ob
 			dw p_http_shut_r
 
@@ -2190,12 +3360,20 @@ p_http_shut:
 ; ============================================================
 
 p_http_heads:
+
+			; Http.cls 435: Dim c As Integer, a As Integer
+
+			; Http.cls 436: Heads = Scan(buf, n)
 			dw p_http_scan_c, var_http_heads_buf, var_http_heads_n
 			dw kw_vtov, var_http_scan_scan, var_http_heads_heads
+
+			; Http.cls 437: If Heads < 0 Then Exit Function
 			dw kw_scpltvl, var_http_heads_heads, 0
 			dw kw_goto_iffalse_n, if167_1
 			dw p_http_heads_r
 if167_1:
+
+			; Http.cls 438: cd = (Peek(buf + 9) - 48) * 100 + (Peek(buf + 10) - 48) * 10 + Peek(buf + 11) - 48
 			dw kw_addl, var_http_heads_buf, 9, tmp0
 			dw kw_vptrtov8, tmp0, tmp0
 			dw kw_addl, tmp0, -48, tmp0
@@ -2209,14 +3387,26 @@ if167_1:
 			dw kw_vptrtov8, tmp1, tmp1
 			dw kw_add, tmp0, tmp1, tmp0
 			dw kw_addl, tmp0, -48, var_http_cd
+
+			; Http.cls 439: cl = -1 : nxt = ""
 			dw kw_l_mov, llit_m1, var_http_cl
 			dw kw_strcpy, var_http_nxt, str1
+
+			; Http.cls 440: If ca <> 0 Then
 			dw kw_cpnevl, var_http_ca, 0
 			dw kw_goto_iffalse_n, if168_1
+
+			; Http.cls 441: cl = 0 : a = ca
 			dw kw_l_mov, llit_0, var_http_cl
 			dw kw_vtov, var_http_ca, var_http_heads_a
+
+			; Http.cls 442: Do
 do169_t:
+
+			; Http.cls 443: c = Peek(a)
 			dw kw_vptrtov8, var_http_heads_a, var_http_heads_c
+
+			; Http.cls 444: If c < 48 Or c > 57 Then Exit Do
 			dw kw_scpltvl, var_http_heads_c, 48
 			dw kw_ftov, tmp0
 			dw kw_scpgtvl, var_http_heads_c, 57
@@ -2225,19 +3415,35 @@ do169_t:
 			dw kw_goto_ifzero_n, tmp0, if170_1
 			dw do169_e_go
 if170_1:
+
+			; Http.cls 445: cl = cl * 10 + c - 48 : a = a + 1
 			dw kw_l_mul, var_http_cl, llit_10, ltmp0
 			dw kw_l_itol, var_http_heads_c, ltmp1
 			dw kw_l_add, ltmp0, ltmp1, ltmp0
 			dw kw_l_sub, ltmp0, llit_48, var_http_cl
 			dw kw_inc, var_http_heads_a
+
+			; Http.cls 446: Loop
 			dw do169_t_go
 do169_e:
+
+			; Http.cls 447: End If
 if168_1:
+
+			; Http.cls 448: If la <> 0 Then
 			dw kw_cpnevl, var_http_la, 0
 			dw kw_goto_iffalse_n, if171_1
+
+			; Http.cls 449: a = la
 			dw kw_vtov, var_http_la, var_http_heads_a
+
+			; Http.cls 450: Do
 do172_t:
+
+			; Http.cls 451: c = Peek(a)
 			dw kw_vptrtov8, var_http_heads_a, var_http_heads_c
+
+			; Http.cls 452: If c < 33 Or Len(nxt) >= 255 Then Exit Do
 			dw kw_scpltvl, var_http_heads_c, 33
 			dw kw_ftov, tmp0
 			dw kw_strlen, var_http_nxt, tmp1
@@ -2247,11 +3453,17 @@ do172_t:
 			dw kw_goto_ifzero_n, tmp0, if173_1
 			dw do172_e_go
 if173_1:
+
+			; Http.cls 453: nxt = nxt + Chr$(c) : a = a + 1
 			dw kw_strchr, stmp1, var_http_heads_c
 			dw kw_strcat, var_http_nxt, stmp1
 			dw kw_inc, var_http_heads_a
+
+			; Http.cls 454: Loop
 			dw do172_t_go
 do172_e:
+
+			; Http.cls 455: If Left$(nxt, 1) = "/" Then nxt = org + nxt     ' (a redirect to /path: this host's)
 			dw kw_strleft, stmp0, var_http_nxt, lit_1
 			dw kw_strcmpeq, stmp0, str97
 			dw kw_goto_iffalse_n, if174_1
@@ -2259,6 +3471,8 @@ do172_e:
 			dw kw_strcat, stmp0, var_http_nxt
 			dw kw_strcpy, var_http_nxt, stmp0
 if174_1:
+
+			; Http.cls 456: End If
 if171_1:
 			dw p_http_heads_r
 
@@ -2267,6 +3481,8 @@ if171_1:
 ; ============================================================
 
 p_http_scan:
+
+			; Http.cls 462: #asm
 			dw asm_1_462_n
 			dw p_http_scan_r
 
@@ -2275,6 +3491,8 @@ p_http_scan:
 ; ============================================================
 
 p_http_move:
+
+			; Http.cls 556: #asm
 			dw asm_1_556_n
 			dw p_http_move_r
 
@@ -2283,6 +3501,8 @@ p_http_move:
 ; ============================================================
 
 p_http_wd:
+
+			; Http.cls 570: b(i) = v And 255 : b(i + 1) = ((v And &HFF00) \ 256) And 255
 			dw kw_andvl, var_http_wd_v, 255, tmp1
 			dw kw_aset8, arr_http_b, var_http_wd_i, tmp1
 			dw kw_addl, var_http_wd_i, 1, tmp0
@@ -2297,6 +3517,8 @@ p_http_wd:
 ; ============================================================
 
 p_http_bdos:
+
+			; Http.cls 575: #asm
 			dw asm_1_575_n
 			dw p_http_bdos_r
 
@@ -2305,8 +3527,12 @@ p_http_bdos:
 ; ============================================================
 
 p_cybsys_ask:
+
+			; CybSys.cls 19: b(0) = op : b(1) = v
 			dw kw_vtolptr8, var_cybsys_ask_op, arr_cybsys_b
 			dw kw_vtolptr8, var_cybsys_ask_v, arr_cybsys_b+1
+
+			; CybSys.cls 20: Ask = Bdos(131, VarPtr(b))
 			dw p_cybsys_bdos_c, lit_131, vp_arr_cybsys_b
 			dw kw_vtov, var_cybsys_bdos_bdos, var_cybsys_ask_ask
 			dw p_cybsys_ask_r
@@ -2316,10 +3542,16 @@ p_cybsys_ask:
 ; ============================================================
 
 p_cybsys_pause:
+
+			; CybSys.cls 27: b(2) = 0
 			dw kw_ltolptr8, 0, arr_cybsys_b+2
+
+			; CybSys.cls 28: If p Then b(2) = 1
 			dw kw_goto_ifzero_n, var_cybsys_pause_p, if175_1
 			dw kw_ltolptr8, 1, arr_cybsys_b+2
 if175_1:
+
+			; CybSys.cls 29: Pause = Ask(5, s)
 			dw p_cybsys_ask_c, lit_5, var_cybsys_pause_s
 			dw kw_vtov, var_cybsys_ask_ask, var_cybsys_pause_pause
 			dw p_cybsys_pause_r
@@ -2329,10 +3561,16 @@ if175_1:
 ; ============================================================
 
 p_cybsys_clock:
+
+			; CybSys.cls 91: b(6) = 0 : b(7) = 0
 			dw kw_ltolptr8, 0, arr_cybsys_b+6
 			dw kw_ltolptr8, 0, arr_cybsys_b+7
+
+			; CybSys.cls 92: Clock = Ask(20, 3)
 			dw p_cybsys_ask_c, lit_20, lit_3
 			dw kw_vtov, var_cybsys_ask_ask, var_cybsys_clock_clock
+
+			; CybSys.cls 93: Clock = b(6) + b(7) * 256
 			dw kw_lptrtov8, arr_cybsys_b+6, tmp0
 			dw kw_lptrtov8, arr_cybsys_b+7, tmp1
 			dw kw_mulvl, tmp1, 256, tmp1
@@ -2344,8 +3582,12 @@ p_cybsys_clock:
 ; ============================================================
 
 p_cybsys_nap:
+
+			; CybSys.cls 101: b(2) = 8 : b(3) = n
 			dw kw_ltolptr8, 8, arr_cybsys_b+2
 			dw kw_vtolptr8, var_cybsys_nap_n, arr_cybsys_b+3
+
+			; CybSys.cls 102: Nap = Ask(5, s)
 			dw p_cybsys_ask_c, lit_5, var_cybsys_nap_s
 			dw kw_vtov, var_cybsys_ask_ask, var_cybsys_nap_nap
 			dw p_cybsys_nap_r
@@ -2355,8 +3597,12 @@ p_cybsys_nap:
 ; ============================================================
 
 p_cybsys_stats:
+
+			; CybSys.cls 139: b(2) = 7 : SetWord 4, p
 			dw kw_ltolptr8, 7, arr_cybsys_b+2
 			dw p_cybsys_setword_c, lit_4, var_cybsys_stats_p
+
+			; CybSys.cls 140: Stats = Ask(5, s)
 			dw p_cybsys_ask_c, lit_5, var_cybsys_stats_s
 			dw kw_vtov, var_cybsys_ask_ask, var_cybsys_stats_stats
 			dw p_cybsys_stats_r
@@ -2366,6 +3612,8 @@ p_cybsys_stats:
 ; ============================================================
 
 p_cybsys_host:
+
+			; CybSys.cls 144: Host = Ask(20, 5)
 			dw p_cybsys_ask_c, lit_20, lit_5
 			dw kw_vtov, var_cybsys_ask_ask, var_cybsys_host_host
 			dw p_cybsys_host_r
@@ -2375,6 +3623,8 @@ p_cybsys_host:
 ; ============================================================
 
 p_cybsys_byteat:
+
+			; CybSys.cls 191: ByteAt = b(i)
 			dw kw_aget8, arr_cybsys_b, var_cybsys_byteat_i, var_cybsys_byteat_byteat
 			dw p_cybsys_byteat_r
 
@@ -2383,6 +3633,8 @@ p_cybsys_byteat:
 ; ============================================================
 
 p_cybsys_setword:
+
+			; CybSys.cls 197: b(i) = v And 255 : b(i + 1) = ((v And &HFF00) \ 256) And 255   ' (And first: #8000 on, negative)
 			dw kw_andvl, var_cybsys_setword_v, 255, tmp1
 			dw kw_aset8, arr_cybsys_b, var_cybsys_setword_i, tmp1
 			dw kw_addl, var_cybsys_setword_i, 1, tmp0
@@ -2397,23 +3649,39 @@ p_cybsys_setword:
 ; ============================================================
 
 p_cybsys_textat:
+
+			; CybSys.cls 200: Dim k As Integer, n As Integer, s As String Max 60
+
+			; CybSys.cls 201: s = ""
 			dw kw_strcpy, var_cybsys_textat_s, str1
+
+			; CybSys.cls 202: n = b(i)
 			dw kw_aget8, arr_cybsys_b, var_cybsys_textat_i, var_cybsys_textat_n
+
+			; CybSys.cls 203: If n > 63 - i Then n = 63 - i                  ' (the block is 64 bytes: a length past its end not believed)
 			dw kw_sublv, 63, var_cybsys_textat_i, tmp2
 			dw kw_scpgtvv, var_cybsys_textat_n, tmp2
 			dw kw_goto_iffalse_n, if180_1
 			dw kw_sublv, 63, var_cybsys_textat_i, var_cybsys_textat_n
 if180_1:
+
+			; CybSys.cls 204: For k = 1 To n
 			dw kw_ltov, 1, var_cybsys_textat_k
 			dw kw_vtov, var_cybsys_textat_n, for181_l
 			dw kw_forupv_n, var_cybsys_textat_k, for181_l, for181_e
 for181_t:
+
+			; CybSys.cls 205: s = s + Chr$(b(i + k))
 			dw kw_add, var_cybsys_textat_i, var_cybsys_textat_k, tmp2
 			dw kw_aget8, arr_cybsys_b, tmp2, tmp2
 			dw kw_strchr, stmp2, tmp2
 			dw kw_strcat, var_cybsys_textat_s, stmp2
+
+			; CybSys.cls 206: Next
 			dw kw_next1v_n, var_cybsys_textat_k, for181_l, for181_t
 for181_e:
+
+			; CybSys.cls 207: TextAt = s
 			dw kw_strcpy, var_cybsys_textat_textat, var_cybsys_textat_s
 			dw p_cybsys_textat_r
 
@@ -2422,28 +3690,48 @@ for181_e:
 ; ============================================================
 
 p_cybsys_tail:
+
+			; CybSys.cls 340: Dim k As Integer, n As Integer, m As Integer, c As Integer
+
+			; CybSys.cls 341: Tail = Trim$(System.CommandLine())
 			dw fn_system_commandline, var_system_commandline_commandline
 			dw kw_strcpy, stmp0, var_system_commandline_commandline
 			dw kw_strtrim, stmp0, stmp0
 			dw kw_strcpy, var_cybsys_tail_tail, stmp0
+
+			; CybSys.cls 342: m = Len(Tail)
 			dw kw_strlen, var_cybsys_tail_tail, var_cybsys_tail_m
+
+			; CybSys.cls 343: n = Peek(&HF68F)
 			dw kw_lptrtov8, -2417, var_cybsys_tail_n
+
+			; CybSys.cls 344: If n > 70 Then n = 70
 			dw kw_scpgtvl, var_cybsys_tail_n, 70
 			dw kw_goto_iffalse_n, if197_1
 			dw kw_ltov, 70, var_cybsys_tail_n
 if197_1:
+
+			; CybSys.cls 345: Do While n > 0                                 ' (the line's end: spaces after it left out)
 do198_t:
 			dw kw_scpgtvl, var_cybsys_tail_n, 0
 			dw kw_goto_iffalse_n, do198_e
+
+			; CybSys.cls 346: If Peek(&HF68F + n) <> 32 Then Exit Do
 			dw kw_addl, var_cybsys_tail_n, -2417, tmp0
 			dw kw_vptrtov8, tmp0, tmp0
 			dw kw_cpnevl, tmp0, 32
 			dw kw_goto_iffalse_n, if199_1
 			dw do198_e_go
 if199_1:
+
+			; CybSys.cls 347: n = n - 1
 			dw kw_dec, var_cybsys_tail_n
+
+			; CybSys.cls 348: Loop
 			dw do198_t_go
 do198_e:
+
+			; CybSys.cls 349: If n < m Or m = 0 Then Exit Function
 			dw kw_scpltvv, var_cybsys_tail_n, var_cybsys_tail_m
 			dw kw_ftov, tmp0
 			dw kw_cpeqvl, var_cybsys_tail_m, 0
@@ -2452,14 +3740,20 @@ do198_e:
 			dw kw_goto_ifzero_n, tmp0, if200_1
 			dw p_cybsys_tail_r
 if200_1:
+
+			; CybSys.cls 350: For k = 1 To m                                 ' its last m characters: the tail, in capitals?
 			dw kw_ltov, 1, var_cybsys_tail_k
 			dw kw_vtov, var_cybsys_tail_m, for201_l
 			dw kw_forupv_n, var_cybsys_tail_k, for201_l, for201_e
 for201_t:
+
+			; CybSys.cls 351: c = Peek(&HF68F + n - m + k)
 			dw kw_addl, var_cybsys_tail_n, -2417, tmp0
 			dw kw_subvv, tmp0, var_cybsys_tail_m, tmp0
 			dw kw_add, tmp0, var_cybsys_tail_k, tmp0
 			dw kw_vptrtov8, tmp0, var_cybsys_tail_c
+
+			; CybSys.cls 352: If c >= 97 And c <= 122 Then c = c - 32
 			dw kw_scpgevl, var_cybsys_tail_c, 97
 			dw kw_ftov, tmp0
 			dw kw_scplevl, var_cybsys_tail_c, 122
@@ -2468,25 +3762,37 @@ for201_t:
 			dw kw_goto_ifzero_n, tmp0, if202_1
 			dw kw_addl, var_cybsys_tail_c, -32, var_cybsys_tail_c
 if202_1:
+
+			; CybSys.cls 353: If c <> Asc(Mid$(Tail, k, 1)) Then Exit Function
 			dw kw_strmid, stmp1, var_cybsys_tail_tail, var_cybsys_tail_k, lit_1
 			dw kw_strasc, stmp1, tmp1
 			dw kw_cpnevv, var_cybsys_tail_c, tmp1
 			dw kw_goto_iffalse_n, if203_1
 			dw p_cybsys_tail_r
 if203_1:
+
+			; CybSys.cls 354: Next
 			dw kw_next1v_n, var_cybsys_tail_k, for201_l, for201_t
 for201_e:
+
+			; CybSys.cls 355: Tail = ""
 			dw kw_strcpy, var_cybsys_tail_tail, str1
+
+			; CybSys.cls 356: For k = 1 To m
 			dw kw_ltov, 1, var_cybsys_tail_k
 			dw kw_vtov, var_cybsys_tail_m, for204_l
 			dw kw_forupv_n, var_cybsys_tail_k, for204_l, for204_e
 for204_t:
+
+			; CybSys.cls 357: Tail = Tail + Chr$(Peek(&HF68F + n - m + k))
 			dw kw_addl, var_cybsys_tail_n, -2417, tmp1
 			dw kw_subvv, tmp1, var_cybsys_tail_m, tmp1
 			dw kw_add, tmp1, var_cybsys_tail_k, tmp1
 			dw kw_vptrtov8, tmp1, tmp1
 			dw kw_strchr, stmp1, tmp1
 			dw kw_strcat, var_cybsys_tail_tail, stmp1
+
+			; CybSys.cls 358: Next
 			dw kw_next1v_n, var_cybsys_tail_k, for204_l, for204_t
 for204_e:
 			dw p_cybsys_tail_r
@@ -2496,7 +3802,9 @@ for204_e:
 ; ============================================================
 
 p_cybsys_bdos:
-			dw asm_2_351_n
+
+			; CybSys.cls 363: #asm
+			dw asm_2_363_n
 			dw p_cybsys_bdos_r
 
 ; ============================================================
@@ -2600,7 +3908,6 @@ do198_t_go:			ld sp, do198_t
 p_main_c:		; call main (normal)
 			ld hl, 0
 			ld (var_main_inti), hl
-			ld hl, 0
 			ld (var_main_ints), hl
 			ld (p_main_rs), sp
 			ld sp, p_main
@@ -2611,7 +3918,6 @@ p_main_r:		; end of main
 p_gather_c:		; call gather (normal)
 			ld hl, 0
 			ld (var_gather_ints), hl
-			ld hl, 0
 			ld (var_gather_intgo), hl
 			ld (p_gather_rs), sp
 			ld sp, p_gather
@@ -2634,9 +3940,7 @@ p_dokey_r:		; end of dokey
 p_draw_c:		; call draw (normal)
 			ld hl, 0
 			ld (var_draw_inti), hl
-			ld hl, 0
 			ld (var_draw_ints), hl
-			ld hl, 0
 			ld (var_draw_introw), hl
 			xor a
 			ld (var_draw_strt), a
@@ -2688,7 +3992,6 @@ p_slotrow_c:		; call slotrow (normal)
 			ld (var_slotrow_strst), a
 			ld hl, 0
 			ld (var_slotrow_intp), hl
-			ld hl, 0
 			ld (var_slotrow_intn), hl
 			ld (p_slotrow_rs), sp
 			ld sp, p_slotrow
@@ -2701,13 +4004,9 @@ p_memrow_c:		; call memrow (normal)
 			ld (var_memrow_memrow), a
 			ld hl, 0
 			ld (var_memrow_intn), hl
-			ld hl, 0
 			ld (var_memrow_intused), hl
-			ld hl, 0
 			ld (var_memrow_intrun), hl
-			ld hl, 0
 			ld (var_memrow_intpau), hl
-			ld hl, 0
 			ld (var_memrow_ints), hl
 			ld (p_memrow_rs), sp
 			ld sp, p_memrow
@@ -2722,7 +4021,6 @@ p_pct_c:		; call pct (normal)
 			ldir
 			ld hl, 0
 			ld (var_pct_pct), hl
-			ld hl, 0
 			ld (var_pct_lngp), hl
 			ld (var_pct_lngp+2), hl
 			ld (p_pct_rs), sp
@@ -2734,7 +4032,6 @@ p_pct_r:		; end of pct
 p_mempct_c:		; call mempct (normal)
 			ld hl, 0
 			ld (var_mempct_mempct), hl
-			ld hl, 0
 			ld (var_mempct_lngp), hl
 			ld (var_mempct_lngp+2), hl
 			ld (p_mempct_rs), sp
@@ -2745,18 +4042,14 @@ p_mempct_r:		; end of mempct
 			jp ntc_xn
 p_cells_c:		; call cells (normal)
 			pop hl			; intp_a
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_cells_intp_a), de
+			ld de, var_cells_intp_a		; (the block of 2 parameters)
+			ldi
+			ldi
 			pop hl			; intw_a
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_cells_intw_a), de
+			ldi
+			ldi
 			ld hl, 0
 			ld (var_cells_cells), hl
-			ld hl, 0
 			ld (var_cells_intn), hl
 			ld (p_cells_rs), sp
 			ld sp, p_cells
@@ -2809,9 +4102,7 @@ p_remoterow_si1_e:
 			ld (var_remoterow_strl), a
 			ld hl, 0
 			ld (var_remoterow_inty), hl
-			ld hl, 0
 			ld (var_remoterow_intx), hl
-			ld hl, 0
 			ld (var_remoterow_intw), hl
 			ld (p_remoterow_rs), sp
 			ld sp, p_remoterow
@@ -2822,9 +4113,7 @@ p_remoterow_r:		; end of remoterow
 p_remoteflush_c:		; call remoteflush (normal)
 			ld hl, 0
 			ld (var_remoteflush_inti), hl
-			ld hl, 0
 			ld (var_remoteflush_ints), hl
-			ld hl, 0
 			ld (var_remoteflush_inty), hl
 			xor a
 			ld (var_remoteflush_strz), a
@@ -2874,7 +4163,6 @@ p_post_c:		; call post (normal)
 			ld hl, 0
 			ld (var_post_post), hl
 			ld (var_post_post+2), hl
-			ld hl, 0
 			ld (var_post_lnge), hl
 			ld (var_post_lnge+2), hl
 			xor a
@@ -2925,7 +4213,6 @@ p_ask_si0:
 p_ask_si0_e:
 			ld hl, 0
 			ld (var_ask_ask), hl
-			ld hl, 0
 			ld (var_ask_intok), hl
 			ld (p_ask_rs), sp
 			ld sp, p_ask
@@ -2940,7 +4227,6 @@ p_lineat_c:		; call lineat (normal)
 			ld (var_lineat_strt), a
 			ld hl, 0
 			ld (var_lineat_intc), hl
-			ld hl, 0
 			ld (var_lineat_intgo), hl
 			ld (p_lineat_rs), sp
 			ld sp, p_lineat
@@ -2953,11 +4239,9 @@ p_server_c:		; call server (normal)
 			ld (var_server_server), a
 			ld hl, 0
 			ld (var_server_intn), hl
-			ld hl, 0
 			ld (var_server_inti), hl
 			xor a
 			ld (var_server_strs), a
-			ld hl, 0
 			ld (var_server_intc), hl
 			ld (p_server_rs), sp
 			ld sp, p_server
@@ -2968,9 +4252,7 @@ p_server_r:		; end of server
 p_myslot_c:		; call myslot (normal)
 			ld hl, 0
 			ld (var_myslot_myslot), hl
-			ld hl, 0
 			ld (var_myslot_inti), hl
-			ld hl, 0
 			ld (var_myslot_intn), hl
 			ld (p_myslot_rs), sp
 			ld sp, p_myslot
@@ -2997,7 +4279,6 @@ p_elapsed_c:		; call elapsed (normal)
 			ld (var_elapsed_intt_a), de
 			ld hl, 0
 			ld (var_elapsed_elapsed), hl
-			ld hl, 0
 			ld (var_elapsed_lngd), hl
 			ld (var_elapsed_lngd+2), hl
 			ld (p_elapsed_rs), sp
@@ -3097,9 +4378,7 @@ p_valafter_si1:
 p_valafter_si1_e:
 			ld hl, 0
 			ld (var_valafter_valafter), hl
-			ld hl, 0
 			ld (var_valafter_intp), hl
-			ld hl, 0
 			ld (var_valafter_intv), hl
 			ld (p_valafter_rs), sp
 			ld sp, p_valafter
@@ -3131,13 +4410,11 @@ p_wordof_si0_e:
 			ld (var_wordof_wordof), a
 			ld hl, 0
 			ld (var_wordof_inti), hl
-			ld hl, 0
 			ld (var_wordof_intw), hl
 			xor a
 			ld (var_wordof_strw), a
 			xor a
 			ld (var_wordof_strc), a
-			ld hl, 0
 			ld (var_wordof_intin), hl
 			ld (p_wordof_rs), sp
 			ld sp, p_wordof
@@ -3217,20 +4494,15 @@ p_http_get_si0:
 			ld (de), a
 p_http_get_si0_e:
 			pop hl			; buf
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_http_get_buf), de
+			ld de, var_http_get_buf		; (the block of 2 parameters)
+			ldi
+			ldi
 			pop hl			; mx
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_http_get_mx), de
+			ldi
+			ldi
 			ld hl, 0
 			ld (var_http_get_get), hl
-			ld hl, 0
 			ld (var_http_get_n), hl
-			ld hl, 0
 			ld (var_http_get_k), hl
 			ld (p_http_get_rs), sp
 			ld sp, p_http_get
@@ -3254,25 +4526,18 @@ p_http_post_si0:
 			ld (de), a
 p_http_post_si0_e:
 			pop hl			; body
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_http_post_body), de
+			ld de, var_http_post_body		; (the block of 4 parameters)
+			ldi
+			ldi
 			pop hl			; nb
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_http_post_nb), de
+			ldi
+			ldi
 			pop hl			; buf
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_http_post_buf), de
+			ldi
+			ldi
 			pop hl			; mx
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_http_post_mx), de
+			ldi
+			ldi
 			ld hl, 0
 			ld (var_http_post_post), hl
 			ld (p_http_post_rs), sp
@@ -3283,15 +4548,12 @@ p_http_post_r:		; end of post
 			jp ntc_xn
 p_http_more_c:		; call more (normal)
 			pop hl			; buf
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_http_more_buf), de
+			ld de, var_http_more_buf		; (the block of 2 parameters)
+			ldi
+			ldi
 			pop hl			; mx
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_http_more_mx), de
+			ldi
+			ldi
 			ld hl, 0
 			ld (var_http_more_more), hl
 			ld (p_http_more_rs), sp
@@ -3302,20 +4564,15 @@ p_http_more_r:		; end of more
 			jp ntc_xn
 p_http_chunk_c:		; call chunk (normal)
 			pop hl			; buf
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_http_chunk_buf), de
+			ld de, var_http_chunk_buf		; (the block of 2 parameters)
+			ldi
+			ldi
 			pop hl			; k
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_http_chunk_k), de
+			ldi
+			ldi
 			ld hl, 0
 			ld (var_http_chunk_chunk), hl
-			ld hl, 0
 			ld (var_http_chunk_r), hl
-			ld hl, 0
 			ld (var_http_chunk_t0), hl
 			ld (p_http_chunk_rs), sp
 			ld sp, p_http_chunk
@@ -3325,23 +4582,17 @@ p_http_chunk_r:		; end of chunk
 			jp ntc_xn
 p_http_rest_c:		; call rest (normal)
 			pop hl			; n
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_http_rest_n), de
+			ld de, var_http_rest_n		; (the block of 3 parameters)
+			ldi
+			ldi
 			pop hl			; buf
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_http_rest_buf), de
+			ldi
+			ldi
 			pop hl			; mx
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_http_rest_mx), de
+			ldi
+			ldi
 			ld hl, 0
 			ld (var_http_rest_rest), hl
-			ld hl, 0
 			ld (var_http_rest_k), hl
 			ld (p_http_rest_rs), sp
 			ld sp, p_http_rest
@@ -3358,15 +4609,12 @@ p_http_finish_r:		; end of finish
 			jp ntc_xn
 p_http_get1_c:		; call get1 (normal)
 			pop hl			; buf
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_http_get1_buf), de
+			ld de, var_http_get1_buf		; (the block of 2 parameters)
+			ldi
+			ldi
 			pop hl			; mx
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_http_get1_mx), de
+			ldi
+			ldi
 			ld hl, 0
 			ld (var_http_get1_get1), hl
 			ld (p_http_get1_rs), sp
@@ -3377,53 +4625,34 @@ p_http_get1_r:		; end of get1
 			jp ntc_xn
 p_http_req_c:		; call req (normal)
 			pop hl			; pm
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_http_req_pm), de
+			ld de, var_http_req_pm		; (the block of 5 parameters)
+			ldi
+			ldi
 			pop hl			; body
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_http_req_body), de
+			ldi
+			ldi
 			pop hl			; nb
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_http_req_nb), de
+			ldi
+			ldi
 			pop hl			; buf
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_http_req_buf), de
+			ldi
+			ldi
 			pop hl			; mx
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_http_req_mx), de
+			ldi
+			ldi
 			ld hl, 0
 			ld (var_http_req_req), hl
 			xor a
 			ld (var_http_req_h), a
-			ld hl, 0
 			ld (var_http_req_pj), hl
-			ld hl, 0
 			ld (var_http_req_pn), hl
-			ld hl, 0
 			ld (var_http_req_j), hl
-			ld hl, 0
 			ld (var_http_req_pt), hl
-			ld hl, 0
 			ld (var_http_req_n), hl
-			ld hl, 0
 			ld (var_http_req_t0), hl
-			ld hl, 0
 			ld (var_http_req_he), hl
-			ld hl, 0
 			ld (var_http_req_c), hl
-			ld hl, 0
 			ld (var_http_req_k), hl
-			ld hl, 0
 			ld (var_http_req_r), hl
 			ld (p_http_req_rs), sp
 			ld sp, p_http_req
@@ -3433,15 +4662,12 @@ p_http_req_r:		; end of req
 			jp ntc_xn
 p_http_add_c:		; call add (normal)
 			pop hl			; buf
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_http_add_buf), de
+			ld de, var_http_add_buf		; (the block of 2 parameters)
+			ldi
+			ldi
 			pop hl			; n
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_http_add_n), de
+			ldi
+			ldi
 			pop hl			; t
 			ld de, var_http_add_t
 			ld b, 140
@@ -3481,17 +4707,11 @@ p_http_lookup_si0:
 p_http_lookup_si0_e:
 			ld hl, 0
 			ld (var_http_lookup_lookup), hl
-			ld hl, 0
 			ld (var_http_lookup_j), hl
-			ld hl, 0
 			ld (var_http_lookup_k), hl
-			ld hl, 0
 			ld (var_http_lookup_v), hl
-			ld hl, 0
 			ld (var_http_lookup_c), hl
-			ld hl, 0
 			ld (var_http_lookup_t0), hl
-			ld hl, 0
 			ld (var_http_lookup_r), hl
 			ld (p_http_lookup_rs), sp
 			ld sp, p_http_lookup
@@ -3510,20 +4730,15 @@ p_http_state_r:		; end of state
 			jp ntc_xn
 p_http_senda_c:		; call senda (normal)
 			pop hl			; a
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_http_senda_a), de
+			ld de, var_http_senda_a		; (the block of 2 parameters)
+			ldi
+			ldi
 			pop hl			; n
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_http_senda_n), de
+			ldi
+			ldi
 			ld hl, 0
 			ld (var_http_senda_k), hl
-			ld hl, 0
 			ld (var_http_senda_t0), hl
-			ld hl, 0
 			ld (var_http_senda_f), hl
 			ld (p_http_senda_rs), sp
 			ld sp, p_http_senda
@@ -3542,20 +4757,15 @@ p_http_shut_r:		; end of shut
 			jp ntc_xn
 p_http_heads_c:		; call heads (normal)
 			pop hl			; buf
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_http_heads_buf), de
+			ld de, var_http_heads_buf		; (the block of 2 parameters)
+			ldi
+			ldi
 			pop hl			; n
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_http_heads_n), de
+			ldi
+			ldi
 			ld hl, 0
 			ld (var_http_heads_heads), hl
-			ld hl, 0
 			ld (var_http_heads_c), hl
-			ld hl, 0
 			ld (var_http_heads_a), hl
 			ld (p_http_heads_rs), sp
 			ld sp, p_http_heads
@@ -3565,15 +4775,12 @@ p_http_heads_r:		; end of heads
 			jp ntc_xn
 p_http_scan_c:		; call scan (normal)
 			pop hl			; a
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_http_scan_a), de
+			ld de, var_http_scan_a		; (the block of 2 parameters)
+			ldi
+			ldi
 			pop hl			; n
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_http_scan_n), de
+			ldi
+			ldi
 			ld hl, 0
 			ld (var_http_scan_scan), hl
 			ld (p_http_scan_rs), sp
@@ -3584,20 +4791,15 @@ p_http_scan_r:		; end of scan
 			jp ntc_xn
 p_http_move_c:		; call move (normal)
 			pop hl			; a
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_http_move_a), de
+			ld de, var_http_move_a		; (the block of 3 parameters)
+			ldi
+			ldi
 			pop hl			; d
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_http_move_d), de
+			ldi
+			ldi
 			pop hl			; n
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_http_move_n), de
+			ldi
+			ldi
 			ld (p_http_move_rs), sp
 			ld sp, p_http_move
 			jp ntc_xn
@@ -3606,15 +4808,12 @@ p_http_move_r:		; end of move
 			jp ntc_xn
 p_http_wd_c:		; call wd (normal)
 			pop hl			; i
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_http_wd_i), de
+			ld de, var_http_wd_i		; (the block of 2 parameters)
+			ldi
+			ldi
 			pop hl			; v
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_http_wd_v), de
+			ldi
+			ldi
 			ld (p_http_wd_rs), sp
 			ld sp, p_http_wd
 			jp ntc_xn
@@ -3623,15 +4822,12 @@ p_http_wd_r:		; end of wd
 			jp ntc_xn
 p_http_bdos_c:		; call bdos (normal)
 			pop hl			; f
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_http_bdos_f), de
+			ld de, var_http_bdos_f		; (the block of 2 parameters)
+			ldi
+			ldi
 			pop hl			; d
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_http_bdos_d), de
+			ldi
+			ldi
 			ld hl, 0
 			ld (var_http_bdos_bdos), hl
 			ld (p_http_bdos_rs), sp
@@ -3642,15 +4838,12 @@ p_http_bdos_r:		; end of bdos
 			jp ntc_xn
 p_cybsys_ask_c:		; call ask (normal)
 			pop hl			; op
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_cybsys_ask_op), de
+			ld de, var_cybsys_ask_op		; (the block of 2 parameters)
+			ldi
+			ldi
 			pop hl			; v
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_cybsys_ask_v), de
+			ldi
+			ldi
 			ld hl, 0
 			ld (var_cybsys_ask_ask), hl
 			ld (p_cybsys_ask_rs), sp
@@ -3661,15 +4854,12 @@ p_cybsys_ask_r:		; end of ask
 			jp ntc_xn
 p_cybsys_pause_c:		; call pause (normal)
 			pop hl			; s
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_cybsys_pause_s), de
+			ld de, var_cybsys_pause_s		; (the block of 2 parameters)
+			ldi
+			ldi
 			pop hl			; p
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_cybsys_pause_p), de
+			ldi
+			ldi
 			ld hl, 0
 			ld (var_cybsys_pause_pause), hl
 			ld (p_cybsys_pause_rs), sp
@@ -3689,15 +4879,12 @@ p_cybsys_clock_r:		; end of clock
 			jp ntc_xn
 p_cybsys_nap_c:		; call nap (normal)
 			pop hl			; s
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_cybsys_nap_s), de
+			ld de, var_cybsys_nap_s		; (the block of 2 parameters)
+			ldi
+			ldi
 			pop hl			; n
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_cybsys_nap_n), de
+			ldi
+			ldi
 			ld hl, 0
 			ld (var_cybsys_nap_nap), hl
 			ld (p_cybsys_nap_rs), sp
@@ -3708,15 +4895,12 @@ p_cybsys_nap_r:		; end of nap
 			jp ntc_xn
 p_cybsys_stats_c:		; call stats (normal)
 			pop hl			; s
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_cybsys_stats_s), de
+			ld de, var_cybsys_stats_s		; (the block of 2 parameters)
+			ldi
+			ldi
 			pop hl			; p
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_cybsys_stats_p), de
+			ldi
+			ldi
 			ld hl, 0
 			ld (var_cybsys_stats_stats), hl
 			ld (p_cybsys_stats_rs), sp
@@ -3750,15 +4934,12 @@ p_cybsys_byteat_r:		; end of byteat
 			jp ntc_xn
 p_cybsys_setword_c:		; call setword (normal)
 			pop hl			; i
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_cybsys_setword_i), de
+			ld de, var_cybsys_setword_i		; (the block of 2 parameters)
+			ldi
+			ldi
 			pop hl			; v
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_cybsys_setword_v), de
+			ldi
+			ldi
 			ld (p_cybsys_setword_rs), sp
 			ld sp, p_cybsys_setword
 			jp ntc_xn
@@ -3775,7 +4956,6 @@ p_cybsys_textat_c:		; call textat (normal)
 			ld (var_cybsys_textat_textat), a
 			ld hl, 0
 			ld (var_cybsys_textat_k), hl
-			ld hl, 0
 			ld (var_cybsys_textat_n), hl
 			xor a
 			ld (var_cybsys_textat_s), a
@@ -3790,11 +4970,8 @@ p_cybsys_tail_c:		; call tail (normal)
 			ld (var_cybsys_tail_tail), a
 			ld hl, 0
 			ld (var_cybsys_tail_k), hl
-			ld hl, 0
 			ld (var_cybsys_tail_n), hl
-			ld hl, 0
 			ld (var_cybsys_tail_m), hl
-			ld hl, 0
 			ld (var_cybsys_tail_c), hl
 			ld (p_cybsys_tail_rs), sp
 			ld sp, p_cybsys_tail
@@ -3804,15 +4981,12 @@ p_cybsys_tail_r:		; end of tail
 			jp ntc_xn
 p_cybsys_bdos_c:		; call bdos (normal)
 			pop hl			; f
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_cybsys_bdos_f), de
+			ld de, var_cybsys_bdos_f		; (the block of 2 parameters)
+			ldi
+			ldi
 			pop hl			; d
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_cybsys_bdos_d), de
+			ldi
+			ldi
 			ld hl, 0
 			ld (var_cybsys_bdos_bdos), hl
 			ld (p_cybsys_bdos_rs), sp
@@ -3827,159 +5001,159 @@ p_cybsys_bdos_r:		; end of bdos
 ; ============================================================
 
 asm_1_462_n:		; #asm, Http.cls line 462 (normal)
-            ld (var_http_hsp), sp          ; (a stack for its calls: SP is the threaded code's)
-            ld sp, (ntc_csp)
-            ld hl, 0
-            ld (var_http_ca), hl
-            ld (var_http_la), hl
-            dec hl
-            ld (var_http_scan_scan), hl
-            ld hl, (var_http_scan_a)
-            ld bc, (var_http_scan_n)
-asm_1_462_n_hs_line:                            ; HL a line's start, BC the bytes left
-            push hl
-            push bc
-            ld de, asm_1_462_n_hs_p1
-            call asm_1_462_n_hs_cmp
-            jr nz, asm_1_462_n_hs_l1
-            ld (var_http_ca), hl
-asm_1_462_n_hs_l1:
-            pop bc
-            pop hl
-            push hl
-            push bc
-            ld de, asm_1_462_n_hs_p2
-            call asm_1_462_n_hs_cmp
-            jr nz, asm_1_462_n_hs_l2
-            ld (var_http_la), hl
-asm_1_462_n_hs_l2:
-            pop bc
-            pop hl
-asm_1_462_n_hs_eol:                             ; to the line's end: past its LF
-            ld a, b
-            or c
-            jr z, asm_1_462_n_hs_done           ; (not all there yet)
-            ld a, (hl)
-            inc hl
-            dec bc
-            cp 10
-            jr nz, asm_1_462_n_hs_eol
-            ld a, b                 ; the next line: CR LF - the headers' end?
-            or a
-            jr nz, asm_1_462_n_hs_two
-            ld a, c
-            cp 2
-            jr c, asm_1_462_n_hs_done
-asm_1_462_n_hs_two:
-            ld a, (hl)
-            cp 13
-            jr nz, asm_1_462_n_hs_line
-            inc hl
-            ld a, (hl)
-            dec hl
-            cp 10
-            jr nz, asm_1_462_n_hs_line
-            inc hl
-            inc hl
-            ld de, (var_http_scan_a)
-            or a
-            sbc hl, de
-            ld (var_http_scan_scan), hl
-            jr asm_1_462_n_hs_done
+            ld (var_http_hsp), sp          ; (a stack for its calls: SP is the threaded code's) [463]
+            ld sp, (ntc_csp)		; Http.cls 464
+            ld hl, 0		; Http.cls 465
+            ld (var_http_ca), hl		; Http.cls 466
+            ld (var_http_la), hl		; Http.cls 467
+            dec hl		; Http.cls 468
+            ld (var_http_scan_scan), hl		; Http.cls 469
+            ld hl, (var_http_scan_a)		; Http.cls 470
+            ld bc, (var_http_scan_n)		; Http.cls 471
+asm_1_462_n_hs_line:                            ; HL a line's start, BC the bytes left [472]
+            push hl		; Http.cls 473
+            push bc		; Http.cls 474
+            ld de, asm_1_462_n_hs_p1		; Http.cls 475
+            call asm_1_462_n_hs_cmp		; Http.cls 476
+            jr nz, asm_1_462_n_hs_l1		; Http.cls 477
+            ld (var_http_ca), hl		; Http.cls 478
+asm_1_462_n_hs_l1:		; Http.cls 479
+            pop bc		; Http.cls 480
+            pop hl		; Http.cls 481
+            push hl		; Http.cls 482
+            push bc		; Http.cls 483
+            ld de, asm_1_462_n_hs_p2		; Http.cls 484
+            call asm_1_462_n_hs_cmp		; Http.cls 485
+            jr nz, asm_1_462_n_hs_l2		; Http.cls 486
+            ld (var_http_la), hl		; Http.cls 487
+asm_1_462_n_hs_l2:		; Http.cls 488
+            pop bc		; Http.cls 489
+            pop hl		; Http.cls 490
+asm_1_462_n_hs_eol:                             ; to the line's end: past its LF [491]
+            ld a, b		; Http.cls 492
+            or c		; Http.cls 493
+            jr z, asm_1_462_n_hs_done           ; (not all there yet) [494]
+            ld a, (hl)		; Http.cls 495
+            inc hl		; Http.cls 496
+            dec bc		; Http.cls 497
+            cp 10		; Http.cls 498
+            jr nz, asm_1_462_n_hs_eol		; Http.cls 499
+            ld a, b                 ; the next line: CR LF - the headers' end? [500]
+            or a		; Http.cls 501
+            jr nz, asm_1_462_n_hs_two		; Http.cls 502
+            ld a, c		; Http.cls 503
+            cp 2		; Http.cls 504
+            jr c, asm_1_462_n_hs_done		; Http.cls 505
+asm_1_462_n_hs_two:		; Http.cls 506
+            ld a, (hl)		; Http.cls 507
+            cp 13		; Http.cls 508
+            jr nz, asm_1_462_n_hs_line		; Http.cls 509
+            inc hl		; Http.cls 510
+            ld a, (hl)		; Http.cls 511
+            dec hl		; Http.cls 512
+            cp 10		; Http.cls 513
+            jr nz, asm_1_462_n_hs_line		; Http.cls 514
+            inc hl		; Http.cls 515
+            inc hl		; Http.cls 516
+            ld de, (var_http_scan_a)		; Http.cls 517
+            or a		; Http.cls 518
+            sbc hl, de		; Http.cls 519
+            ld (var_http_scan_scan), hl		; Http.cls 520
+            jr asm_1_462_n_hs_done		; Http.cls 521
 ; hs_cmp - Z when the text at HL starts with DE's word (its length first; the text's letters
 ; made small: OR #20), HL then past it and the spaces after it
-asm_1_462_n_hs_cmp:
-            ld a, (de)
-            ld b, a
-            inc de
-asm_1_462_n_hs_c1:
-            ld a, (hl)
-            or #20
-            ex de, hl
-            cp (hl)
-            ex de, hl
-            ret nz
-            inc hl
-            inc de
-            djnz asm_1_462_n_hs_c1
-asm_1_462_n_hs_c2:
-            ld a, (hl)
-            cp 32
-            jr nz, asm_1_462_n_hs_c3
-            inc hl
-            jr asm_1_462_n_hs_c2
-asm_1_462_n_hs_c3:
-            xor a
-            ret
-asm_1_462_n_hs_p1:      db 15, "content-length:"
-asm_1_462_n_hs_p2:      db 9, "location:"
-asm_1_462_n_hs_done:
-            ld sp, (var_http_hsp)
+asm_1_462_n_hs_cmp:		; Http.cls 524
+            ld a, (de)		; Http.cls 525
+            ld b, a		; Http.cls 526
+            inc de		; Http.cls 527
+asm_1_462_n_hs_c1:		; Http.cls 528
+            ld a, (hl)		; Http.cls 529
+            or #20		; Http.cls 530
+            ex de, hl		; Http.cls 531
+            cp (hl)		; Http.cls 532
+            ex de, hl		; Http.cls 533
+            ret nz		; Http.cls 534
+            inc hl		; Http.cls 535
+            inc de		; Http.cls 536
+            djnz asm_1_462_n_hs_c1		; Http.cls 537
+asm_1_462_n_hs_c2:		; Http.cls 538
+            ld a, (hl)		; Http.cls 539
+            cp 32		; Http.cls 540
+            jr nz, asm_1_462_n_hs_c3		; Http.cls 541
+            inc hl		; Http.cls 542
+            jr asm_1_462_n_hs_c2		; Http.cls 543
+asm_1_462_n_hs_c3:		; Http.cls 544
+            xor a		; Http.cls 545
+            ret		; Http.cls 546
+asm_1_462_n_hs_p1:      db 15, "content-length:"		; Http.cls 547
+asm_1_462_n_hs_p2:      db 9, "location:"		; Http.cls 548
+asm_1_462_n_hs_done:		; Http.cls 549
+            ld sp, (var_http_hsp)		; Http.cls 550
 			ret			; end of #asm
 
 asm_1_556_n:		; #asm, Http.cls line 556 (normal)
-            ld hl, (var_http_move_a)
-            ld de, (var_http_move_d)
-            ld bc, (var_http_move_n)
-            ld a, b
-            or c
-            jr z, asm_1_556_n_nm_none
-            ldir
-asm_1_556_n_nm_none:
+            ld hl, (var_http_move_a)		; Http.cls 557
+            ld de, (var_http_move_d)		; Http.cls 558
+            ld bc, (var_http_move_n)		; Http.cls 559
+            ld a, b		; Http.cls 560
+            or c		; Http.cls 561
+            jr z, asm_1_556_n_nm_none		; Http.cls 562
+            ldir		; Http.cls 563
+asm_1_556_n_nm_none:		; Http.cls 564
 			ret			; end of #asm
 
 asm_1_575_n:		; #asm, Http.cls line 575 (normal)
-            ld (var_http_hsp), sp
-            ld sp, (ntc_csp)
-            ld a, (var_http_bdos_f)
-            ld c, a
-            ld de, (var_http_bdos_d)
-            ei                      ; (CP/M's BDOS: interrupts on)
-            call 5
-            di                      ; (off before SP is the threaded code again: it comes back with them on)
-            ld l, a
-            ld h, 0
-            ld (var_http_bdos_bdos), hl
-            ld sp, (var_http_hsp)
+            ld (var_http_hsp), sp		; Http.cls 576
+            ld sp, (ntc_csp)		; Http.cls 577
+            ld a, (var_http_bdos_f)		; Http.cls 578
+            ld c, a		; Http.cls 579
+            ld de, (var_http_bdos_d)		; Http.cls 580
+            ei                      ; (CP/M's BDOS: interrupts on) [581]
+            call 5		; Http.cls 582
+            di                      ; (off before SP is the threaded code again: it comes back with them on) [583]
+            ld l, a		; Http.cls 584
+            ld h, 0		; Http.cls 585
+            ld (var_http_bdos_bdos), hl		; Http.cls 586
+            ld sp, (var_http_hsp)		; Http.cls 587
 			ret			; end of #asm
 
-asm_2_351_n:		; #asm, CybSys.cls line 351 (normal)
-            ld (var_cybsys_hsp), sp
-            ld sp, (ntc_csp)
-            ld a, (var_cybsys_bdos_f)
-            ld c, a
-            ld de, (var_cybsys_bdos_d)
-            ei                      ; (CP/M's BDOS: interrupts on)
-            call 5
-            di                      ; (off before SP is the threaded code again: it comes back with them on)
-            ld l, a
-            ld h, 0
-            ld (var_cybsys_bdos_bdos), hl
-            ld sp, (var_cybsys_hsp)
+asm_2_363_n:		; #asm, CybSys.cls line 363 (normal)
+            ld (var_cybsys_hsp), sp		; CybSys.cls 364
+            ld sp, (ntc_csp)		; CybSys.cls 365
+            ld a, (var_cybsys_bdos_f)		; CybSys.cls 366
+            ld c, a		; CybSys.cls 367
+            ld de, (var_cybsys_bdos_d)		; CybSys.cls 368
+            ei                      ; (CP/M's BDOS: interrupts on) [369]
+            call 5		; CybSys.cls 370
+            di                      ; (off before SP is the threaded code again: it comes back with them on) [371]
+            ld l, a		; CybSys.cls 372
+            ld h, 0		; CybSys.cls 373
+            ld (var_cybsys_bdos_bdos), hl		; CybSys.cls 374
+            ld sp, (var_cybsys_hsp)		; CybSys.cls 375
 			ret			; end of #asm
 
 fn_system_commandline:		; function commandline (asm keyword), System.cls line 68
-            pop hl
-            jp ntc_cmdget
+            pop hl		; System.cls 69
+            jp ntc_cmdget		; System.cls 70
 			ret			; end of #asm
 
 fn_filesystem_load:		; function load (asm keyword), FileSystem.cls line 81
-            pop hl
-            ld (fs_a1), hl
-            pop hl
-            ld e, (hl)
-            inc hl
-            ld d, (hl)
-            ld (fs_a2), de
-            pop hl
-            ld e, (hl)
-            inc hl
-            ld d, (hl)
-            ld (fs_a3), de
-            pop hl
-            ld (fs_res), hl
-            ld hl, fs_load
-            jp fs_go
+            pop hl		; FileSystem.cls 82
+            ld (fs_a1), hl		; FileSystem.cls 83
+            pop hl		; FileSystem.cls 84
+            ld e, (hl)		; FileSystem.cls 85
+            inc hl		; FileSystem.cls 86
+            ld d, (hl)		; FileSystem.cls 87
+            ld (fs_a2), de		; FileSystem.cls 88
+            pop hl		; FileSystem.cls 89
+            ld e, (hl)		; FileSystem.cls 90
+            inc hl		; FileSystem.cls 91
+            ld d, (hl)		; FileSystem.cls 92
+            ld (fs_a3), de		; FileSystem.cls 93
+            pop hl		; FileSystem.cls 94
+            ld (fs_res), hl		; FileSystem.cls 95
+            ld hl, fs_load		; FileSystem.cls 96
+            jp fs_go		; FileSystem.cls 97
 			ret			; end of #asm
 
 
@@ -4088,8 +5262,8 @@ var_pct_lngp:			dw 0, 0
 p_mempct_rs:			dw 0
 var_mempct_lngp:			dw 0, 0
 p_cells_rs:			dw 0
-var_cells_intp_a:			dw 0
-var_cells_intw_a:			dw 0
+var_cells_intp_a:			dw 0, 0		; parameters, one block
+var_cells_intw_a		equ var_cells_intp_a + 2
 var_cells_intn:			dw 0
 p_screen_rs:			dw 0
 var_screen_inton_a:			dw 0
@@ -4171,13 +5345,13 @@ p_elapsed_rs:			dw 0
 var_elapsed_intt_a:			dw 0
 var_elapsed_lngd:			dw 0, 0
 p_pad_rs:			dw 0
+var_pad_intw_a:			dw 0
 			db 255			; capacity
 var_pad_strt_a:			ds 256
-var_pad_intw_a:			dw 0
 p_rep_rs:			dw 0
+var_rep_intn_a:			dw 0
 			db 255			; capacity
 var_rep_strc_a:			ds 256
-var_rep_intn_a:			dw 0
 			db 80			; capacity
 var_rep_strr:			ds 81
 var_rep_inti:			dw 0
@@ -4190,9 +5364,9 @@ var_valafter_strk_a:			ds 256
 var_valafter_intp:			dw 0
 var_valafter_intv:			dw 0
 p_wordof_rs:			dw 0
+var_wordof_intn_a:			dw 0
 			db 255			; capacity
 var_wordof_strl_a:			ds 256
-var_wordof_intn_a:			dw 0
 var_wordof_inti:			dw 0
 var_wordof_intw:			dw 0
 			db 72			; capacity
@@ -4218,10 +5392,10 @@ var_http_time_time:			dw 0
 p_http_code_rs:			dw 0
 var_http_cd:			dw 0
 p_http_get_rs:			dw 0
+var_http_get_buf:			dw 0, 0		; parameters, one block
+var_http_get_mx		equ var_http_get_buf + 2
 			db 255			; capacity
 var_http_get_u:			ds 256
-var_http_get_buf:			dw 0
-var_http_get_mx:			dw 0
 var_http_get_n:			dw 0
 var_http_get_k:			dw 0
 			db 60			; capacity
@@ -4233,44 +5407,44 @@ var_http_ct:			dw 0
 var_http_fin:			ds 256
 var_http_get1_get1:			dw 0
 p_http_post_rs:			dw 0
+var_http_post_body:			dw 0, 0, 0, 0		; parameters, one block
+var_http_post_nb		equ var_http_post_body + 2
+var_http_post_buf		equ var_http_post_body + 4
+var_http_post_mx		equ var_http_post_body + 6
 			db 255			; capacity
 var_http_post_u:			ds 256
-var_http_post_body:			dw 0
-var_http_post_nb:			dw 0
-var_http_post_buf:			dw 0
-var_http_post_mx:			dw 0
 var_http_req_req:			dw 0
 var_http_rest_rest:			dw 0
 p_http_more_rs:			dw 0
-var_http_more_buf:			dw 0
-var_http_more_mx:			dw 0
+var_http_more_buf:			dw 0, 0		; parameters, one block
+var_http_more_mx		equ var_http_more_buf + 2
 var_http_more_more:			dw 0
 var_http_ob:			dw 0
 var_http_cl:			dw 0, 0
 var_http_gt:			dw 0, 0
 var_http_chunk_chunk:			dw 0
 p_http_chunk_rs:			dw 0
-var_http_chunk_buf:			dw 0
-var_http_chunk_k:			dw 0
+var_http_chunk_buf:			dw 0, 0		; parameters, one block
+var_http_chunk_k		equ var_http_chunk_buf + 2
 var_http_chunk_r:			dw 0
 var_http_chunk_t0:			dw 0
 var_http_sk:			dw 0
 var_http_state_state:			dw 0
 p_http_rest_rs:			dw 0
-var_http_rest_n:			dw 0
-var_http_rest_buf:			dw 0
-var_http_rest_mx:			dw 0
+var_http_rest_n:			dw 0, 0, 0		; parameters, one block
+var_http_rest_buf		equ var_http_rest_n + 2
+var_http_rest_mx		equ var_http_rest_n + 4
 var_http_rest_k:			dw 0
 p_http_finish_rs:			dw 0
 p_http_get1_rs:			dw 0
-var_http_get1_buf:			dw 0
-var_http_get1_mx:			dw 0
+var_http_get1_buf:			dw 0, 0		; parameters, one block
+var_http_get1_mx		equ var_http_get1_buf + 2
 p_http_req_rs:			dw 0
-var_http_req_pm:			dw 0
-var_http_req_body:			dw 0
-var_http_req_nb:			dw 0
-var_http_req_buf:			dw 0
-var_http_req_mx:			dw 0
+var_http_req_pm:			dw 0, 0, 0, 0, 0		; parameters, one block
+var_http_req_body		equ var_http_req_pm + 2
+var_http_req_nb		equ var_http_req_pm + 4
+var_http_req_buf		equ var_http_req_pm + 6
+var_http_req_mx		equ var_http_req_pm + 8
 			db 64			; capacity
 var_http_req_h:			ds 65
 var_http_req_pj:			dw 0
@@ -4293,8 +5467,8 @@ var_http_add_add:			dw 0
 var_http_ctp:			ds 41
 var_http_heads_heads:			dw 0
 p_http_add_rs:			dw 0
-var_http_add_buf:			dw 0
-var_http_add_n:			dw 0
+var_http_add_buf:			dw 0, 0		; parameters, one block
+var_http_add_n		equ var_http_add_buf + 2
 			db 140			; capacity
 var_http_add_t:			ds 141
 p_http_lookup_rs:			dw 0
@@ -4311,55 +5485,55 @@ for146_l:			dw 0
 var_http_ch:			ds 65
 p_http_state_rs:			dw 0
 p_http_senda_rs:			dw 0
-var_http_senda_a:			dw 0
-var_http_senda_n:			dw 0
+var_http_senda_a:			dw 0, 0		; parameters, one block
+var_http_senda_n		equ var_http_senda_a + 2
 var_http_senda_k:			dw 0
 var_http_senda_t0:			dw 0
 var_http_senda_f:			dw 0
 p_http_shut_rs:			dw 0
 var_http_shut_r:			dw 0
 p_http_heads_rs:			dw 0
-var_http_heads_buf:			dw 0
-var_http_heads_n:			dw 0
+var_http_heads_buf:			dw 0, 0		; parameters, one block
+var_http_heads_n		equ var_http_heads_buf + 2
 var_http_heads_c:			dw 0
 var_http_heads_a:			dw 0
 var_http_scan_scan:			dw 0
 var_http_ca:			dw 0
 var_http_la:			dw 0
 p_http_scan_rs:			dw 0
-var_http_scan_a:			dw 0
-var_http_scan_n:			dw 0
+var_http_scan_a:			dw 0, 0		; parameters, one block
+var_http_scan_n		equ var_http_scan_a + 2
 var_http_hsp:			dw 0
 p_http_move_rs:			dw 0
-var_http_move_a:			dw 0
-var_http_move_d:			dw 0
-var_http_move_n:			dw 0
+var_http_move_a:			dw 0, 0, 0		; parameters, one block
+var_http_move_d		equ var_http_move_a + 2
+var_http_move_n		equ var_http_move_a + 4
 p_http_wd_rs:			dw 0
-var_http_wd_i:			dw 0
-var_http_wd_v:			dw 0
+var_http_wd_i:			dw 0, 0		; parameters, one block
+var_http_wd_v		equ var_http_wd_i + 2
 p_http_bdos_rs:			dw 0
-var_http_bdos_f:			dw 0
-var_http_bdos_d:			dw 0
+var_http_bdos_f:			dw 0, 0		; parameters, one block
+var_http_bdos_d		equ var_http_bdos_f + 2
 p_cybsys_ask_rs:			dw 0
-var_cybsys_ask_op:			dw 0
-var_cybsys_ask_v:			dw 0
+var_cybsys_ask_op:			dw 0, 0		; parameters, one block
+var_cybsys_ask_v		equ var_cybsys_ask_op + 2
 var_cybsys_bdos_bdos:			dw 0
 p_cybsys_pause_rs:			dw 0
-var_cybsys_pause_s:			dw 0
-var_cybsys_pause_p:			dw 0
+var_cybsys_pause_s:			dw 0, 0		; parameters, one block
+var_cybsys_pause_p		equ var_cybsys_pause_s + 2
 p_cybsys_clock_rs:			dw 0
 p_cybsys_nap_rs:			dw 0
-var_cybsys_nap_s:			dw 0
-var_cybsys_nap_n:			dw 0
+var_cybsys_nap_s:			dw 0, 0		; parameters, one block
+var_cybsys_nap_n		equ var_cybsys_nap_s + 2
 p_cybsys_stats_rs:			dw 0
-var_cybsys_stats_s:			dw 0
-var_cybsys_stats_p:			dw 0
+var_cybsys_stats_s:			dw 0, 0		; parameters, one block
+var_cybsys_stats_p		equ var_cybsys_stats_s + 2
 p_cybsys_host_rs:			dw 0
 p_cybsys_byteat_rs:			dw 0
 var_cybsys_byteat_i:			dw 0
 p_cybsys_setword_rs:			dw 0
-var_cybsys_setword_i:			dw 0
-var_cybsys_setword_v:			dw 0
+var_cybsys_setword_i:			dw 0, 0		; parameters, one block
+var_cybsys_setword_v		equ var_cybsys_setword_i + 2
 p_cybsys_textat_rs:			dw 0
 var_cybsys_textat_i:			dw 0
 var_cybsys_textat_k:			dw 0
@@ -4377,8 +5551,8 @@ var_system_commandline_commandline:			ds 256
 for201_l:			dw 0
 for204_l:			dw 0
 p_cybsys_bdos_rs:			dw 0
-var_cybsys_bdos_f:			dw 0
-var_cybsys_bdos_d:			dw 0
+var_cybsys_bdos_f:			dw 0, 0		; parameters, one block
+var_cybsys_bdos_d		equ var_cybsys_bdos_f + 2
 var_cybsys_hsp:			dw 0
 tmp0:			dw 0
 tmp1:			dw 0
@@ -4643,9 +5817,11 @@ ntc_stop_back:
 ntc_xn:
 			ld (ntc_ip), sp
 			ld sp, (ntc_csp)
+	IF NTC_INTS					; (;@ints 0: a platform that never lets interrupts in - the Next's dot commands)
 			ei
 			nop					; an interrupt can be taken here
 			di
+	ENDIF
 			ld sp, (ntc_ip)
 			ret
 
@@ -8509,6 +9685,7 @@ ntc_mt1:
 
 
 ntc_end:				; the end of the program (and of its file)
+			DISPLAY "NTC memory: program ", /H, ntc_start, "-", /H, ntc_end - 1, " arrays ", /H, ntc_bss, "-", /H, ntc_free - 1, " stack ntc_cpmstack down (the platform's)"
 ; arrays: after the program, not in its file - kw_bssinit checks they fit and clears them
 ntc_bssfrom	equ ntc_end + 256		; (after the real stack: ntc_cpmstack)
 ntc_bss		equ ntc_bssfrom

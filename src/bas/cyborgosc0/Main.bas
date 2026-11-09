@@ -24,6 +24,10 @@ Option NoTurbo                    ' normal mode only (interrupt classes, the clo
 Option RomEnable All              ' every background ROM (the disc ROM in 7 - AMSDOS, UniDOS ... - and any
                                   ' others: an IDE / SD interface's, the M4's), for files
 Option Memory Paged &H4000, &H4000   ' the window the slots' banks are reached through (built round)
+Option Memory Reserved &H4000, &H4000  ' <--- NEW  the screen (HighCode moves it here) and, in the file, the #C000 code's image: no hypervisor code in it
+Option Memory Safe &H0040, &H3FC0      ' <--- NEW  never under a page (the C2 build's map, stated here too). Option HighCode's own layout
+Option Memory Safe &H8000, &H2300      ' <--- NEW  does not place safe code (NTC.md): in this build these three lines document the map -
+Option Safe "C0" = Hyp, Ent, Hot        ' <--- NEW  Hyp and Ent are kept in main RAM by Option Place above; Hot.Tick is in the #C000 code
 Option Deprecated                 ' <--- NEW  C0 BUILD ONLY: allow the deprecated HighCode + Place below.
                                   ' <--- NEW  The flat C0 build (the WHOLE hypervisor in one 64K / main RAM)
                                   ' <--- NEW  is the only real-world use of HighCode: it must spill code to

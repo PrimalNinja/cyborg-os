@@ -162,6 +162,18 @@ Public Function Dos() As String
   If Host() = 1 Then Dos = "esxDOS" Else Dos = "UniDOS"
 End Function
 
+' VersionDate / VersionNum: CyborgOS's build number, as the hypervisor put it in this bank's page zero
+' at Install (#0051 a word: (year - 2000) * 512 + month * 32 + day; #0053 a byte: the build's number
+' that day) - the docs/build-info.txt entry it was built from (VER shows it as YYYYMMDD.NNN). Only
+' meaningful under CyborgOS (Host() <> 255): a plain CP/M has its BIOS's bytes there
+Public Function VersionDate() As Integer
+  VersionDate = Deek(&H51)
+End Function
+
+Public Function VersionNum() As Integer
+  VersionNum = Peek(&H53)
+End Function
+
 ' Uptime: the CPC's clock in full - 1/300 s since the CPC was reset (32 bits: wraps after 165 days)
 Public Function Uptime() As Long
   Dim u As Long

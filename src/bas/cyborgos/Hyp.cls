@@ -8,6 +8,7 @@
 ' its saved SP at #FFFE:
 '   #0000 jp WBOOT       #0005 jp STUB (BDOS)      #0038 jp the interrupt save
 '   #0044 out (c), c     #0046 jp the landing (ld sp, (#FFFE) : ret)
+'   #0051 the build's version (a word: the date; a byte: the number that day - VER)    <--- NEW
 ' Main RAM's #0040-#0048 is the same switch (the start code of every cpc / cpcmin / cpcfw
 ' program): each side pushes where it carries on, keeps its SP, loads BC with the other side's
 ' setting and jumps to #0044; the out flips the map and the next byte comes from the other
@@ -3353,12 +3354,17 @@ hi_p0:
             inc b                               ; #253B
             ld a, 16                            ; the hypervisor's slot-0 page; slot 0 flips HERE, next byte (#0051) is its receiver
             out (c), a
-            ds #5C - #51                        ; (no #0046 landing on zxn: hyp->task arrives high via sb_hin -> sb_land)
+            dw {Version.DATE}                   ; #0051: CyborgOS's version (VER: as below)                               <--- NEW
+            db {Version.NUM}                    ; #0053                                                                   <--- NEW
+            ds #5C - #54                        ; (no #0046 landing on zxn: hyp->task arrives high via sb_hin -> sb_land) <--- CHANGED
     ELSE
             db #ED, #49                         ; #0044: out (c), c
             db #C3
             dw sb_land                          ; #0046: this bank switched in
-            ds #5C - #49
+            ds #51 - #49                                                                                               ; <--- NEW
+            dw {Version.DATE}                   ; #0051: CyborgOS's version - the build's date, (year - 2000) * 512 + <--- NEW
+            db {Version.NUM}                    ; #0053: month * 32 + day, and its number that day (VER reads them: <--- NEW
+            ds #5C - #54                        ; CybSys.VersionDate / VersionNum; src/bas/Version.cls, the builder's) <--- CHANGED
     ENDIF
             db 0, "           "                 ; #005C: the default FCB
             ds #80 - #68

@@ -12,7 +12,11 @@ NTC_MEMBANKS	equ 64		; Option Memory: the most 64K banks the Memory class looks 
 NTC_ROMENABLE	equ 0		; Option RomEnable (cpcfw, cpcmin): the start code starts the ROMs
 NTC_ROMLIB	equ 0		; 1 = the library is the keyword ROM (Library: ROM; ntcRomAsm builds it)
 NTC_WINHOLE	equ 0		; 1 = the program is built round an Option Reserve range over the window #4000-#7FFF
+NTC_WINPAGED	equ 0		; 1 = page 0 code may sit under the window (Option Memory Paged, not Reserved): the Memory class never hands out page 1 (main RAM's own #4000-#7FFF) when the code reaches past #4000
 NTC_BUFSIZE	equ 2048		; the library's buffer (ntc_buf: FileSystem, Memory.Copy): Option Buffer
+NTC_ISLN	equ 1		; interrupt classes (Option Class Interrupt): the slots ntc_isl has (8 bytes each)
+NTC_INTS	equ 1		; 0 = the platform never lets interrupts in (;@ints 0: ntc_xn's safe point has no ei)
+NTC_PLATRSV	equ 0		; 1 = the platform's fixed areas (;@reserved) are Reserved in the memory map: the build goes round them (the old top-of-RAM asserts are off)
 NTC_CPMGFX	equ 1		; 1 = CP/M: Graphics draws on an Amstrad CPC's screen (2.2: #C000, Plus: block 1 from common memory)
 
 ntc_start:
@@ -31,25 +35,37 @@ ntc_start:
 
 main_thread:
 			dw kw_bssinit, ntc_bss, ntc_bss_size		; the arrays: do they fit, clear them
+
+			; MIND.bas 24: f = UCase$(Trim$(CybSys.Tail()))
 			dw p_cybsys_tail_c
 			dw kw_strcpy, stmp0, var_cybsys_tail_tail
 			dw kw_strtrim, stmp0, stmp0
 			dw kw_strucase, stmp0, stmp0
 			dw kw_strcpy, var_f, stmp0
+
+			; MIND.bas 25: If f = "" Then Print "MIND [v:]file[.MDL]: a generative model served on a port named after it" : End
 			dw kw_strcmpeq, var_f, str0
 			dw kw_goto_iffalse_n, if1_1
 			dw kw_printstrvar, str1
 			dw kw_printnl
 			dw kw_stop
 if1_1:
+
+			; MIND.bas 26: k = InStr(f, " ")
 			dw kw_strinstr, lit_1, var_f, str2, var_k
+
+			; MIND.bas 27: If k > 0 Then f = Left$(f, k - 1)                 ' (one word: the file)
 			dw kw_scpgtvl, var_k, 0
 			dw kw_goto_iffalse_n, if2_1
 			dw kw_addl, var_k, -1, tmp1
 			dw kw_strleft, stmp0, var_f, tmp1
 			dw kw_strcpy, var_f, stmp0
 if2_1:
+
+			; MIND.bas 28: v = ""
 			dw kw_strcpy, var_v, str0
+
+			; MIND.bas 29: If Mid$(f, 2, 1) = ":" Then v = Left$(f, 2) : f = Mid$(f, 3)
 			dw kw_strmid, stmp0, var_f, lit_2, lit_1
 			dw kw_strcmpeq, stmp0, str3
 			dw kw_goto_iffalse_n, if3_1
@@ -58,24 +74,38 @@ if2_1:
 			dw kw_strmid, stmp0, var_f, lit_3, lit_255
 			dw kw_strcpy, var_f, stmp0
 if3_1:
+
+			; MIND.bas 30: port = f                                          ' the port: the name without a volume or extension
 			dw kw_strcpy, var_port, var_f
+
+			; MIND.bas 31: k = InStr(port, ".")
 			dw kw_strinstr, lit_1, var_port, str4, var_k
+
+			; MIND.bas 32: If k > 0 Then port = Left$(port, k - 1)
 			dw kw_scpgtvl, var_k, 0
 			dw kw_goto_iffalse_n, if4_1
 			dw kw_addl, var_k, -1, tmp1
 			dw kw_strleft, stmp0, var_port, tmp1
 			dw kw_strcpy, var_port, stmp0
 if4_1:
+
+			; MIND.bas 33: port = Left$(port, 8)
 			dw kw_strleft, stmp0, var_port, lit_8
 			dw kw_strcpy, var_port, stmp0
+
+			; MIND.bas 34: If InStr(f, ".") = 0 Then f = f + ".MDL"
 			dw kw_strinstr, lit_1, var_f, str4, tmp0
 			dw kw_cpeqvl, tmp0, 0
 			dw kw_goto_iffalse_n, if5_1
 			dw kw_strcat, var_f, str5
 if5_1:
+
+			; MIND.bas 35: n = FileSystem.Load(v + f, VarPtr(mdl(0)), 32000)
 			dw kw_strcpy, stmp0, var_v
 			dw kw_strcat, stmp0, var_f
 			dw fn_filesystem_load, stmp0, vp_arr_mdl, lit_32000, var_n
+
+			; MIND.bas 36: If n <= 0 Then Print "MIND: no "; v; f : End
 			dw kw_scplevl, var_n, 0
 			dw kw_goto_iffalse_n, if6_1
 			dw kw_printstrvar, str6
@@ -84,6 +114,8 @@ if5_1:
 			dw kw_printnl
 			dw kw_stop
 if6_1:
+
+			; MIND.bas 37: If Net.Load(VarPtr(mdl(0)), n) = 0 Then Print "MIND: "; v; f; " isn't a model this serves" : End
 			dw p_net_load_c, vp_arr_mdl, var_n
 			dw kw_vtov, var_net_load_load, tmp0
 			dw kw_cpeqvl, tmp0, 0
@@ -95,10 +127,18 @@ if6_1:
 			dw kw_printnl
 			dw kw_stop
 if7_1:
+
+			; MIND.bas 38: Net.Reset
 			dw p_net_reset_c
+
+			; MIND.bas 39: Net.Seed 12345
 			dw p_net_seed_c, lit_12345
+
+			; MIND.bas 41: r = CybSys.PortOpen(port)
 			dw p_cybsys_portopen_c, var_port
 			dw kw_vtov, var_cybsys_portopen_portopen, var_r
+
+			; MIND.bas 42: If r <> 0 Then Print "MIND: the port "; port; " is taken (a MIND for it already?)" : End
 			dw kw_cpnevl, var_r, 0
 			dw kw_goto_iffalse_n, if8_1
 			dw kw_printstrvar, str9
@@ -107,6 +147,8 @@ if7_1:
 			dw kw_printnl
 			dw kw_stop
 if8_1:
+
+			; MIND.bas 43: Print "MIND: "; port; " served ("; Net.Vocab(); " classes,"; Net.Hidden(); " hidden,"; Net.Layers(); " layers) - Q ends it"
 			dw kw_printstrvar, str7
 			dw kw_printstrvar, var_port
 			dw p_net_vocab_c
@@ -120,22 +162,42 @@ if8_1:
 			dw kw_printint, var_net_layers_layers
 			dw kw_printstrvar, str14
 			dw kw_printnl
+
+			; MIND.bas 44: Do
 do9_t:
+
+			; MIND.bas 45: r = CybSys.PortGet(port)
 			dw p_cybsys_portget_c, var_port
 			dw kw_vtov, var_cybsys_portget_portget, var_r
+
+			; MIND.bas 46: If r = 0 Then
 			dw kw_cpeqvl, var_r, 0
 			dw kw_goto_iffalse_n, if10_1
+
+			; MIND.bas 47: msg = CybSys.PortMessage()
 			dw p_cybsys_portmessage_c
 			dw kw_strcpy, var_msg, var_cybsys_portmessage_portmessage
+
+			; MIND.bas 48: rp = Serve(msg)
 			dw p_serve_c, var_msg
 			dw kw_strcpy, var_rp, var_serve_serve
+
+			; MIND.bas 49: r = CybSys.PortReply(port, rp)
 			dw p_cybsys_portreply_c, var_port, var_rp
 			dw kw_vtov, var_cybsys_portreply_portreply, var_r
+
+			; MIND.bas 50: nq = nq + 1
 			dw kw_inc, var_nq
+
+			; MIND.bas 51: Else
 			dw do9_t_go
 if10_1:
+
+			; MIND.bas 52: ch = Inkey
 			dw kw_inkey, tmp0
 			dw kw_vtov, tmp0, var_ch
+
+			; MIND.bas 53: If ch = 81 Or ch = 113 Then Exit Do
 			dw kw_cpeqvl, var_ch, 81
 			dw kw_ftov, tmp0
 			dw kw_cpeqvl, var_ch, 113
@@ -144,17 +206,27 @@ if10_1:
 			dw kw_goto_ifzero_n, tmp0, do9_t
 			dw do9_e_go
 if11_1:
+
+			; MIND.bas 54: End If
 if10_e:
+
+			; MIND.bas 55: Loop
 			dw do9_t_go
 do9_e:
+
+			; MIND.bas 56: r = CybSys.PortClose(port)
 			dw p_cybsys_portclose_c, var_port
 			dw kw_vtov, var_cybsys_portclose_portclose, var_r
+
+			; MIND.bas 57: Print "MIND: "; port; " closed,"; nq; " messages"
 			dw kw_printstrvar, str7
 			dw kw_printstrvar, var_port
 			dw kw_printstrvar, str15
 			dw kw_printint, var_nq
 			dw kw_printstrvar, str16
 			dw kw_printnl
+
+			; MIND.bas 58: End
 			dw kw_stop
 
 ; ============================================================
@@ -162,13 +234,27 @@ do9_e:
 ; ============================================================
 
 p_serve:
+
+			; MIND.bas 62: Dim c As String Max 8, a As String Max 120, j As Integer, code As Integer, amp As Integer, pr As Integer
+
+			; MIND.bas 63: Dim s As String Max 4
+
+			; MIND.bas 64: Serve = "?"
 			dw kw_strcpy, var_serve_serve, str17
+
+			; MIND.bas 65: m = Trim$(m)
 			dw kw_strtrim, var_serve_m, var_serve_m
+
+			; MIND.bas 66: If m = "" Then Exit Function
 			dw kw_strcmpeq, var_serve_m, str0
 			dw kw_goto_iffalse_n, if12_1
 			dw p_serve_r
 if12_1:
+
+			; MIND.bas 67: j = InStr(m, " ")
 			dw kw_strinstr, lit_1, var_serve_m, str2, var_serve_j
+
+			; MIND.bas 68: If j = 0 Then c = UCase$(m) : a = "" Else c = UCase$(Left$(m, j - 1)) : a = Trim$(Mid$(m, j + 1))
 			dw kw_cpeqvl, var_serve_j, 0
 			dw kw_goto_iffalse_n, if13_1
 			dw kw_strucase, stmp0, var_serve_m
@@ -185,8 +271,12 @@ if13_1:
 			dw kw_strtrim, stmp0, stmp0
 			dw kw_strcpy, var_serve_a, stmp0
 if13_e:
+
+			; MIND.bas 69: If c = "?" Then
 			dw kw_strcmpeq, var_serve_c, str17
 			dw kw_goto_iffalse_n, if14_1
+
+			; MIND.bas 70: Serve = Trim$(Str$(Net.Vocab())) + " " + Trim$(Str$(Net.Hidden())) + " " + Trim$(Str$(Net.Layers()))
 			dw p_net_vocab_c
 			dw kw_vtov, var_net_vocab_vocab, tmp0
 			dw kw_strstr, stmp0, tmp0
@@ -204,36 +294,58 @@ if13_e:
 			dw kw_strtrim, stmp1, stmp1
 			dw kw_strcpy, var_serve_serve, stmp0
 			dw kw_strcat, var_serve_serve, stmp1
+
+			; MIND.bas 71: ElseIf c = "R" Then
 			dw if14_e_go
 if14_1:
 			dw kw_strcmpeq, var_serve_c, str18
 			dw kw_goto_iffalse_n, if14_2
+
+			; MIND.bas 72: Net.Reset : Serve = "ok"
 			dw p_net_reset_c
 			dw kw_strcpy, var_serve_serve, str19
+
+			; MIND.bas 73: ElseIf c = "S" Then
 			dw if14_e_go
 if14_2:
 			dw kw_strcmpeq, var_serve_c, str20
 			dw kw_goto_iffalse_n, if14_3
+
+			; MIND.bas 74: Net.Seed Val(a) : Serve = "ok"
 			dw kw_strval, var_serve_a, tmp0
 			dw p_net_seed_c, tmp0
 			dw kw_strcpy, var_serve_serve, str19
+
+			; MIND.bas 75: ElseIf c = "F" Then
 			dw if14_e_go
 if14_3:
 			dw kw_strcmpeq, var_serve_c, str21
 			dw kw_goto_iffalse_n, if14_4
+
+			; MIND.bas 76: code = Val(a)
 			dw kw_strval, var_serve_a, var_serve_code
+
+			; MIND.bas 77: pr = Net.Feed(Net.Index(Chr$(code)))
 			dw kw_strchr, stmp0, var_serve_code
 			dw p_net_index_c, stmp0
 			dw kw_vtov, var_net_index_index, tmp0
 			dw p_net_feed_c, tmp0
 			dw kw_vtov, var_net_feed_feed, var_serve_pr
+
+			; MIND.bas 78: Serve = CodeOf(pr)
 			dw p_codeof_c, var_serve_pr
 			dw kw_strcpy, var_serve_serve, var_codeof_codeof
+
+			; MIND.bas 79: ElseIf c = "G" Then
 			dw if14_e_go
 if14_4:
 			dw kw_strcmpeq, var_serve_c, str22
 			dw kw_goto_iffalse_n, if14_5
+
+			; MIND.bas 80: j = InStr(a, " ")
 			dw kw_strinstr, lit_1, var_serve_a, str2, var_serve_j
+
+			; MIND.bas 81: If j = 0 Then code = Val(a) : amp = 0 Else code = Val(Left$(a, j - 1)) : amp = Val(Mid$(a, j + 1))
 			dw kw_cpeqvl, var_serve_j, 0
 			dw kw_goto_iffalse_n, if15_1
 			dw kw_strval, var_serve_a, var_serve_code
@@ -247,21 +359,31 @@ if15_1:
 			dw kw_strmid, stmp0, var_serve_a, tmp1, lit_255
 			dw kw_strval, stmp0, var_serve_amp
 if15_e:
+
+			; MIND.bas 82: If amp < 0 Then amp = 0
 			dw kw_scpltvl, var_serve_amp, 0
 			dw kw_goto_iffalse_n, if16_1
 			dw kw_ztov, var_serve_amp
 if16_1:
+
+			; MIND.bas 83: If amp > 20 Then amp = 20
 			dw kw_scpgtvl, var_serve_amp, 20
 			dw kw_goto_iffalse_n, if17_1
 			dw kw_ltov, 20, var_serve_amp
 if17_1:
+
+			; MIND.bas 84: pr = Net.FeedNoise(Net.Index(Chr$(code)), amp)
 			dw kw_strchr, stmp0, var_serve_code
 			dw p_net_index_c, stmp0
 			dw kw_vtov, var_net_index_index, tmp0
 			dw p_net_feednoise_c, tmp0, var_serve_amp
 			dw kw_vtov, var_net_feednoise_feednoise, var_serve_pr
+
+			; MIND.bas 85: Serve = CodeOf(pr)
 			dw p_codeof_c, var_serve_pr
 			dw kw_strcpy, var_serve_serve, var_codeof_codeof
+
+			; MIND.bas 86: End If
 if14_5:
 if14_e:
 			dw p_serve_r
@@ -271,8 +393,14 @@ if14_e:
 ; ============================================================
 
 p_codeof:
+
+			; MIND.bas 91: Dim s As String Max 2
+
+			; MIND.bas 92: s = Net.Char(i)
 			dw p_net_char_c, var_codeof_i
 			dw kw_strcpy, var_codeof_s, var_net_char_char
+
+			; MIND.bas 93: If Len(s) = 0 Then CodeOf = "0" Else CodeOf = Trim$(Str$(Asc(s)))
 			dw kw_strlen, var_codeof_s, tmp0
 			dw kw_cpeqvl, tmp0, 0
 			dw kw_goto_iffalse_n, if18_1
@@ -290,6 +418,8 @@ if18_e:
 ; ============================================================
 
 p_cybsys_portopen:
+
+			; CybSys.cls 254: PortOpen = Pt(28, nm, 0)
 			dw p_cybsys_pt_c, lit_28, var_cybsys_portopen_nm, lit_0
 			dw kw_vtov, var_cybsys_pt_pt, var_cybsys_portopen_portopen
 			dw p_cybsys_portopen_r
@@ -299,6 +429,8 @@ p_cybsys_portopen:
 ; ============================================================
 
 p_cybsys_portclose:
+
+			; CybSys.cls 257: PortClose = Pt(29, nm, 0)
 			dw p_cybsys_pt_c, lit_29, var_cybsys_portclose_nm, lit_0
 			dw kw_vtov, var_cybsys_pt_pt, var_cybsys_portclose_portclose
 			dw p_cybsys_portclose_r
@@ -308,8 +440,12 @@ p_cybsys_portclose:
 ; ============================================================
 
 p_cybsys_portget:
+
+			; CybSys.cls 275: PortGet = Pt(32, nm, 0)
 			dw p_cybsys_pt_c, lit_32, var_cybsys_portget_nm, lit_0
 			dw kw_vtov, var_cybsys_pt_pt, var_cybsys_portget_portget
+
+			; CybSys.cls 276: If PortGet = 0 Then pc = b(13)
 			dw kw_cpeqvl, var_cybsys_portget_portget, 0
 			dw kw_goto_iffalse_n, if32_1
 			dw kw_lptrtov8, arr_cybsys_b+13, var_cybsys_pc
@@ -321,6 +457,8 @@ if32_1:
 ; ============================================================
 
 p_cybsys_portmessage:
+
+			; CybSys.cls 279: PortMessage = GetMsg()
 			dw p_cybsys_getmsg_c
 			dw kw_strcpy, var_cybsys_portmessage_portmessage, var_cybsys_getmsg_getmsg
 			dw p_cybsys_portmessage_r
@@ -330,7 +468,11 @@ p_cybsys_portmessage:
 ; ============================================================
 
 p_cybsys_portreply:
+
+			; CybSys.cls 285: PutMsg msg
 			dw p_cybsys_putmsg_c, var_cybsys_portreply_msg
+
+			; CybSys.cls 286: PortReply = Pt(33, nm, pn)
 			dw p_cybsys_pt_c, lit_33, var_cybsys_portreply_nm, var_cybsys_pn
 			dw kw_vtov, var_cybsys_pt_pt, var_cybsys_portreply_portreply
 			dw p_cybsys_portreply_r
@@ -340,10 +482,20 @@ p_cybsys_portreply:
 ; ============================================================
 
 p_cybsys_pt:
+
+			; CybSys.cls 307: Dim k As Integer, a As Integer
+
+			; CybSys.cls 308: nm = UCase$(nm)
 			dw kw_strucase, var_cybsys_pt_nm, var_cybsys_pt_nm
+
+			; CybSys.cls 309: b(0) = op
 			dw kw_vtolptr8, var_cybsys_pt_op, arr_cybsys_b
+
+			; CybSys.cls 310: For k = 1 To 8
 			dw kw_ltov, 1, var_cybsys_pt_k
 for36_t:
+
+			; CybSys.cls 311: If k <= Len(nm) Then b(k + 1) = Asc(Mid$(nm, k, 1)) Else b(k + 1) = 32
 			dw kw_strlen, var_cybsys_pt_nm, tmp1
 			dw kw_scplevv, var_cybsys_pt_k, tmp1
 			dw kw_goto_iffalse_n, if37_1
@@ -356,18 +508,30 @@ if37_1:
 			dw kw_addl, var_cybsys_pt_k, 1, tmp0
 			dw kw_aset8, arr_cybsys_b, tmp0, lit_32
 if37_e:
+
+			; CybSys.cls 312: Next
 			dw kw_next1l_n, var_cybsys_pt_k, 8, for36_t
 for36_e:
+
+			; CybSys.cls 313: a = VarPtr(pm)
 			dw kw_vtov, vp_arr_cybsys_pm, var_cybsys_pt_a
+
+			; CybSys.cls 314: b(10) = a And 255 : b(11) = ((a And &HFF00) \ 256) And 255
 			dw kw_andvl, var_cybsys_pt_a, 255, tmp1
 			dw kw_vtolptr8, tmp1, arr_cybsys_b+10
 			dw kw_andvl, var_cybsys_pt_a, -256, tmp1
 			dw kw_divvl, tmp1, 256, tmp1
 			dw kw_andvl, tmp1, 255, tmp1
 			dw kw_vtolptr8, tmp1, arr_cybsys_b+11
+
+			; CybSys.cls 315: b(12) = n
 			dw kw_vtolptr8, var_cybsys_pt_n, arr_cybsys_b+12
+
+			; CybSys.cls 316: Pt = Bdos(131, VarPtr(b))
 			dw p_cybsys_bdos_c, lit_131, vp_arr_cybsys_b
 			dw kw_vtov, var_cybsys_bdos_bdos, var_cybsys_pt_pt
+
+			; CybSys.cls 317: pn = b(12)
 			dw kw_lptrtov8, arr_cybsys_b+12, var_cybsys_pn
 			dw p_cybsys_pt_r
 
@@ -376,19 +540,31 @@ for36_e:
 ; ============================================================
 
 p_cybsys_putmsg:
+
+			; CybSys.cls 320: Dim k As Integer
+
+			; CybSys.cls 321: pn = Len(msg)
 			dw kw_strlen, var_cybsys_putmsg_msg, var_cybsys_pn
+
+			; CybSys.cls 322: If pn > 128 Then pn = 128
 			dw kw_scpgtvl, var_cybsys_pn, 128
 			dw kw_goto_iffalse_n, if38_1
 			dw kw_ltov, 128, var_cybsys_pn
 if38_1:
+
+			; CybSys.cls 323: For k = 1 To pn
 			dw kw_ltov, 1, var_cybsys_putmsg_k
 			dw kw_vtov, var_cybsys_pn, for39_l
 			dw kw_forupv_n, var_cybsys_putmsg_k, for39_l, for39_e
 for39_t:
+
+			; CybSys.cls 324: pm(k - 1) = Asc(Mid$(msg, k, 1))
 			dw kw_addl, var_cybsys_putmsg_k, -1, tmp0
 			dw kw_strmid, stmp1, var_cybsys_putmsg_msg, var_cybsys_putmsg_k, lit_1
 			dw kw_strasc, stmp1, tmp1
 			dw kw_aset8, arr_cybsys_pm, tmp0, tmp1
+
+			; CybSys.cls 325: Next
 			dw kw_next1v_n, var_cybsys_putmsg_k, for39_l, for39_t
 for39_e:
 			dw p_cybsys_putmsg_r
@@ -398,14 +574,24 @@ for39_e:
 ; ============================================================
 
 p_cybsys_getmsg:
+
+			; CybSys.cls 328: Dim k As Integer
+
+			; CybSys.cls 329: GetMsg = ""
 			dw kw_strcpy, var_cybsys_getmsg_getmsg, str0
+
+			; CybSys.cls 330: For k = 0 To pn - 1
 			dw kw_ztov, var_cybsys_getmsg_k
 			dw kw_addl, var_cybsys_pn, -1, for40_l
 			dw kw_forupv_n, var_cybsys_getmsg_k, for40_l, for40_e
 for40_t:
+
+			; CybSys.cls 331: GetMsg = GetMsg + Chr$(pm(k))
 			dw kw_aget8, arr_cybsys_pm, var_cybsys_getmsg_k, tmp1
 			dw kw_strchr, stmp1, tmp1
 			dw kw_strcat, var_cybsys_getmsg_getmsg, stmp1
+
+			; CybSys.cls 332: Next
 			dw kw_next1v_n, var_cybsys_getmsg_k, for40_l, for40_t
 for40_e:
 			dw p_cybsys_getmsg_r
@@ -415,28 +601,48 @@ for40_e:
 ; ============================================================
 
 p_cybsys_tail:
+
+			; CybSys.cls 340: Dim k As Integer, n As Integer, m As Integer, c As Integer
+
+			; CybSys.cls 341: Tail = Trim$(System.CommandLine())
 			dw fn_system_commandline, var_system_commandline_commandline
 			dw kw_strcpy, stmp0, var_system_commandline_commandline
 			dw kw_strtrim, stmp0, stmp0
 			dw kw_strcpy, var_cybsys_tail_tail, stmp0
+
+			; CybSys.cls 342: m = Len(Tail)
 			dw kw_strlen, var_cybsys_tail_tail, var_cybsys_tail_m
+
+			; CybSys.cls 343: n = Peek(&HF68F)
 			dw kw_lptrtov8, -2417, var_cybsys_tail_n
+
+			; CybSys.cls 344: If n > 70 Then n = 70
 			dw kw_scpgtvl, var_cybsys_tail_n, 70
 			dw kw_goto_iffalse_n, if41_1
 			dw kw_ltov, 70, var_cybsys_tail_n
 if41_1:
+
+			; CybSys.cls 345: Do While n > 0                                 ' (the line's end: spaces after it left out)
 do42_t:
 			dw kw_scpgtvl, var_cybsys_tail_n, 0
 			dw kw_goto_iffalse_n, do42_e
+
+			; CybSys.cls 346: If Peek(&HF68F + n) <> 32 Then Exit Do
 			dw kw_addl, var_cybsys_tail_n, -2417, tmp0
 			dw kw_vptrtov8, tmp0, tmp0
 			dw kw_cpnevl, tmp0, 32
 			dw kw_goto_iffalse_n, if43_1
 			dw do42_e_go
 if43_1:
+
+			; CybSys.cls 347: n = n - 1
 			dw kw_dec, var_cybsys_tail_n
+
+			; CybSys.cls 348: Loop
 			dw do42_t_go
 do42_e:
+
+			; CybSys.cls 349: If n < m Or m = 0 Then Exit Function
 			dw kw_scpltvv, var_cybsys_tail_n, var_cybsys_tail_m
 			dw kw_ftov, tmp0
 			dw kw_cpeqvl, var_cybsys_tail_m, 0
@@ -445,14 +651,20 @@ do42_e:
 			dw kw_goto_ifzero_n, tmp0, if44_1
 			dw p_cybsys_tail_r
 if44_1:
+
+			; CybSys.cls 350: For k = 1 To m                                 ' its last m characters: the tail, in capitals?
 			dw kw_ltov, 1, var_cybsys_tail_k
 			dw kw_vtov, var_cybsys_tail_m, for45_l
 			dw kw_forupv_n, var_cybsys_tail_k, for45_l, for45_e
 for45_t:
+
+			; CybSys.cls 351: c = Peek(&HF68F + n - m + k)
 			dw kw_addl, var_cybsys_tail_n, -2417, tmp0
 			dw kw_subvv, tmp0, var_cybsys_tail_m, tmp0
 			dw kw_add, tmp0, var_cybsys_tail_k, tmp0
 			dw kw_vptrtov8, tmp0, var_cybsys_tail_c
+
+			; CybSys.cls 352: If c >= 97 And c <= 122 Then c = c - 32
 			dw kw_scpgevl, var_cybsys_tail_c, 97
 			dw kw_ftov, tmp0
 			dw kw_scplevl, var_cybsys_tail_c, 122
@@ -461,25 +673,37 @@ for45_t:
 			dw kw_goto_ifzero_n, tmp0, if46_1
 			dw kw_addl, var_cybsys_tail_c, -32, var_cybsys_tail_c
 if46_1:
+
+			; CybSys.cls 353: If c <> Asc(Mid$(Tail, k, 1)) Then Exit Function
 			dw kw_strmid, stmp1, var_cybsys_tail_tail, var_cybsys_tail_k, lit_1
 			dw kw_strasc, stmp1, tmp1
 			dw kw_cpnevv, var_cybsys_tail_c, tmp1
 			dw kw_goto_iffalse_n, if47_1
 			dw p_cybsys_tail_r
 if47_1:
+
+			; CybSys.cls 354: Next
 			dw kw_next1v_n, var_cybsys_tail_k, for45_l, for45_t
 for45_e:
+
+			; CybSys.cls 355: Tail = ""
 			dw kw_strcpy, var_cybsys_tail_tail, str0
+
+			; CybSys.cls 356: For k = 1 To m
 			dw kw_ltov, 1, var_cybsys_tail_k
 			dw kw_vtov, var_cybsys_tail_m, for48_l
 			dw kw_forupv_n, var_cybsys_tail_k, for48_l, for48_e
 for48_t:
+
+			; CybSys.cls 357: Tail = Tail + Chr$(Peek(&HF68F + n - m + k))
 			dw kw_addl, var_cybsys_tail_n, -2417, tmp1
 			dw kw_subvv, tmp1, var_cybsys_tail_m, tmp1
 			dw kw_add, tmp1, var_cybsys_tail_k, tmp1
 			dw kw_vptrtov8, tmp1, tmp1
 			dw kw_strchr, stmp1, tmp1
 			dw kw_strcat, var_cybsys_tail_tail, stmp1
+
+			; CybSys.cls 358: Next
 			dw kw_next1v_n, var_cybsys_tail_k, for48_l, for48_t
 for48_e:
 			dw p_cybsys_tail_r
@@ -489,7 +713,9 @@ for48_e:
 ; ============================================================
 
 p_cybsys_bdos:
-			dw asm_1_351_n
+
+			; CybSys.cls 363: #asm
+			dw asm_1_363_n
 			dw p_cybsys_bdos_r
 
 ; ============================================================
@@ -497,11 +723,21 @@ p_cybsys_bdos:
 ; ============================================================
 
 p_net_load:
+
+			; Net.cls 46: Dim p As Integer, l As Integer, i As Integer, wi As Integer
+
+			; Net.cls 47: Dim ver As Integer
+
+			; Net.cls 48: Load = False
 			dw kw_ztov, var_net_load_load
+
+			; Net.cls 49: If n < 12 Then Exit Function
 			dw kw_scpltvl, var_net_load_n, 12
 			dw kw_goto_iffalse_n, if49_1
 			dw p_net_load_r
 if49_1:
+
+			; Net.cls 50: If Peek(addr) <> 71 Or Peek(addr + 1) <> 69 Or Peek(addr + 2) <> 78 Or Peek(addr + 3) <> 77 Then Exit Function
 			dw kw_vptrtov8, var_net_load_addr, tmp0
 			dw kw_cpnevl, tmp0, 71
 			dw kw_ftov, tmp0
@@ -523,8 +759,12 @@ if49_1:
 			dw kw_goto_ifzero_n, tmp0, if50_1
 			dw p_net_load_r
 if50_1:
+
+			; Net.cls 51: ver = Peek(addr + 4)
 			dw kw_addl, var_net_load_addr, 4, tmp0
 			dw kw_vptrtov8, tmp0, var_net_load_ver
+
+			; Net.cls 52: If ver <> 1 And ver <> 2 Then Exit Function
 			dw kw_cpnevl, var_net_load_ver, 1
 			dw kw_ftov, tmp0
 			dw kw_cpnevl, var_net_load_ver, 2
@@ -533,6 +773,8 @@ if50_1:
 			dw kw_goto_ifzero_n, tmp0, if51_1
 			dw p_net_load_r
 if51_1:
+
+			; Net.cls 53: m_V = Peek(addr + 5) : m_E = Peek(addr + 6) : m_H = Peek(addr + 7) : m_L = Peek(addr + 8)
 			dw kw_addl, var_net_load_addr, 5, tmp0
 			dw kw_vptrtov8, tmp0, var_net_m_v
 			dw kw_addl, var_net_load_addr, 6, tmp0
@@ -541,6 +783,8 @@ if51_1:
 			dw kw_vptrtov8, tmp0, var_net_m_h
 			dw kw_addl, var_net_load_addr, 8, tmp0
 			dw kw_vptrtov8, tmp0, var_net_m_l
+
+			; Net.cls 54: If m_V > MAXV Or m_H > MAXH Or m_L > 2 Or m_E > MAXH Then Exit Function
 			dw kw_scpgtvl, var_net_m_v, 128
 			dw kw_ftov, tmp0
 			dw kw_scpgtvl, var_net_m_h, 128
@@ -555,13 +799,27 @@ if51_1:
 			dw kw_goto_ifzero_n, tmp0, if52_1
 			dw p_net_load_r
 if52_1:
+
+			; Net.cls 55: p = addr + 9
 			dw kw_addl, var_net_load_addr, 9, var_net_load_p
+
+			; Net.cls 56: m_K = 1                                          ' v1: one trit a weight (plain ternary)
 			dw kw_ltov, 1, var_net_m_k
+
+			; Net.cls 57: If ver = 2 Then                                  ' v2: K balanced trits a weight, K planes
 			dw kw_cpeqvl, var_net_load_ver, 2
 			dw kw_goto_iffalse_n, if53_1
+
+			; Net.cls 58: m_K = Peek(p)
 			dw kw_vptrtov8, var_net_load_p, var_net_m_k
+
+			; Net.cls 59: p = p + 1
 			dw kw_inc, var_net_load_p
+
+			; Net.cls 60: End If
 if53_1:
+
+			; Net.cls 61: If m_K < 1 Or m_K > 8 Then Exit Function
 			dw kw_scpltvl, var_net_m_k, 1
 			dw kw_ftov, tmp0
 			dw kw_scpgtvl, var_net_m_k, 8
@@ -570,15 +828,23 @@ if53_1:
 			dw kw_goto_ifzero_n, tmp0, if54_1
 			dw p_net_load_r
 if54_1:
+
+			; Net.cls 62: m_cs = p : p = p + m_V
 			dw kw_vtov, var_net_load_p, var_net_m_cs
 			dw kw_add, var_net_load_p, var_net_m_v, var_net_load_p
+
+			; Net.cls 63: m_emb = p : p = p + m_V * m_E
 			dw kw_vtov, var_net_load_p, var_net_m_emb
 			dw kw_mulvv, var_net_m_v, var_net_m_e, tmp1
 			dw kw_add, var_net_load_p, tmp1, var_net_load_p
+
+			; Net.cls 64: For l = 0 To m_L - 1
 			dw kw_ztov, var_net_load_l
 			dw kw_addl, var_net_m_l, -1, for55_l
 			dw kw_forupv_n, var_net_load_l, for55_l, for55_e
 for55_t:
+
+			; Net.cls 65: If l = 0 Then wi = m_E Else wi = m_H
 			dw kw_cpeqvl, var_net_load_l, 0
 			dw kw_goto_iffalse_n, if56_1
 			dw kw_vtov, var_net_m_e, var_net_load_wi
@@ -586,56 +852,152 @@ for55_t:
 if56_1:
 			dw kw_vtov, var_net_m_h, var_net_load_wi
 if56_e:
+
+			; Net.cls 66: m_kih(l) = Peek(p) : m_khh(l) = Peek(p + 1) : p = p + 2
 			dw kw_vptrtov8, var_net_load_p, tmp1
 			dw kw_aset, arr_net_m_kih, var_net_load_l, tmp1
 			dw kw_addl, var_net_load_p, 1, tmp1
 			dw kw_vptrtov8, tmp1, tmp1
 			dw kw_aset, arr_net_m_khh, var_net_load_l, tmp1
 			dw kw_addl, var_net_load_p, 2, var_net_load_p
+
+			; Net.cls 67: m_wih(l) = p : p = p + m_K * 3 * m_H * (wi \ 4)
 			dw kw_aset, arr_net_m_wih, var_net_load_l, var_net_load_p
 			dw kw_mulvl, var_net_m_k, 3, tmp1
 			dw kw_mulvv, tmp1, var_net_m_h, tmp1
 			dw kw_divvl, var_net_load_wi, 4, tmp2
 			dw kw_mulvv, tmp1, tmp2, tmp1
 			dw kw_add, var_net_load_p, tmp1, var_net_load_p
+
+			; Net.cls 68: m_bih(l) = p : p = p + 6 * m_H
 			dw kw_aset, arr_net_m_bih, var_net_load_l, var_net_load_p
 			dw kw_mulvl, var_net_m_h, 6, tmp1
 			dw kw_add, var_net_load_p, tmp1, var_net_load_p
+
+			; Net.cls 69: m_whh(l) = p : p = p + m_K * 3 * m_H * (m_H \ 4)
 			dw kw_aset, arr_net_m_whh, var_net_load_l, var_net_load_p
 			dw kw_mulvl, var_net_m_k, 3, tmp1
 			dw kw_mulvv, tmp1, var_net_m_h, tmp1
 			dw kw_divvl, var_net_m_h, 4, tmp2
 			dw kw_mulvv, tmp1, tmp2, tmp1
 			dw kw_add, var_net_load_p, tmp1, var_net_load_p
+
+			; Net.cls 70: m_bhh(l) = p : p = p + 6 * m_H
 			dw kw_aset, arr_net_m_bhh, var_net_load_l, var_net_load_p
 			dw kw_mulvl, var_net_m_h, 6, tmp1
 			dw kw_add, var_net_load_p, tmp1, var_net_load_p
+
+			; Net.cls 71: Next
 			dw kw_next1v_n, var_net_load_l, for55_l, for55_t
 for55_e:
+
+			; Net.cls 72: m_kout = Peek(p) : p = p + 1
 			dw kw_vptrtov8, var_net_load_p, var_net_m_kout
 			dw kw_inc, var_net_load_p
+
+			; Net.cls 73: m_wout = p : p = p + m_K * m_V * (m_H \ 4)
 			dw kw_vtov, var_net_load_p, var_net_m_wout
 			dw kw_mulvv, var_net_m_k, var_net_m_v, tmp1
 			dw kw_divvl, var_net_m_h, 4, tmp2
 			dw kw_mulvv, tmp1, tmp2, tmp1
 			dw kw_add, var_net_load_p, tmp1, var_net_load_p
+
+			; Net.cls 74: m_bout = p : p = p + 2 * m_V
 			dw kw_vtov, var_net_load_p, var_net_m_bout
 			dw kw_2x, var_net_m_v, tmp1
 			dw kw_add, var_net_load_p, tmp1, var_net_load_p
+
+			; Net.cls 75: If p - addr > n Then Exit Function
 			dw kw_subvv, var_net_load_p, var_net_load_addr, tmp0
 			dw kw_scpgtvv, tmp0, var_net_load_n
 			dw kw_goto_iffalse_n, if57_1
 			dw p_net_load_r
 if57_1:
+
+			; Net.cls 76: m_intCop = 0
+			dw kw_ztov, var_net_m_intcop
+
+			; Net.cls 77: If m_intWant <> 1 And NET_COP <> 0 Then
+			dw kw_cpnevl, var_net_m_intwant, 1
+			dw kw_ftov, tmp0
+			dw kw_goto_ifzero_n, tmp0, if58_1
+
+			; Net.cls 78: If CopCall(0, 0, 0) = 0 Then
+			dw p_net_copcall_c, lit_0, lit_0, lit_0
+			dw kw_vtov, var_net_copcall_copcall, tmp0
+			dw kw_cpeqvl, tmp0, 0
+			dw kw_goto_iffalse_n, if59_1
+
+			; Net.cls 79: If CopCall(1, addr, n) = 0 Then m_intCop = 1
+			dw p_net_copcall_c, lit_1, var_net_load_addr, var_net_load_n
+			dw kw_vtov, var_net_copcall_copcall, tmp0
+			dw kw_cpeqvl, tmp0, 0
+			dw kw_goto_iffalse_n, if60_1
+			dw kw_ltov, 1, var_net_m_intcop
+if60_1:
+
+			; Net.cls 80: End If
+if59_1:
+
+			; Net.cls 81: End If
+if58_1:
+
+			; Net.cls 82: If m_intWant = 2 And m_intCop = 0 Then Exit Function  ' a coprocessor only, and none answers
+			dw kw_cpeqvl, var_net_m_intwant, 2
+			dw kw_ftov, tmp0
+			dw kw_cpeqvl, var_net_m_intcop, 0
+			dw kw_ftov, tmp1
+			dw kw_andvv, tmp0, tmp1, tmp0
+			dw kw_goto_ifzero_n, tmp0, if61_1
+			dw p_net_load_r
+if61_1:
+
+			; Net.cls 83: Reset
 			dw p_net_reset_c
+
+			; Net.cls 84: Load = True
 			dw kw_ltov, -1, var_net_load_load
 			dw p_net_load_r
+
+; ============================================================
+; function copcall (normal mode)
+; ============================================================
+
+p_net_copcall:
+
+			; Net.cls 100: m_byQ(0) = 41 : m_byQ(1) = sub
+			dw kw_ltolptr8, 41, arr_net_m_byq
+			dw kw_vtolptr8, var_net_copcall_sub, arr_net_m_byq+1
+
+			; Net.cls 101: m_byQ(2) = addr And 255 : m_byQ(3) = ((addr - (addr And 255)) \ 256) And 255   ' (exact for addresses past #7FFF)
+			dw kw_andvl, var_net_copcall_addr, 255, tmp1
+			dw kw_vtolptr8, tmp1, arr_net_m_byq+2
+			dw kw_andvl, var_net_copcall_addr, 255, tmp2
+			dw kw_subvv, var_net_copcall_addr, tmp2, tmp1
+			dw kw_divvl, tmp1, 256, tmp1
+			dw kw_andvl, tmp1, 255, tmp1
+			dw kw_vtolptr8, tmp1, arr_net_m_byq+3
+
+			; Net.cls 102: m_byQ(4) = n And 255 : m_byQ(5) = ((n - (n And 255)) \ 256) And 255
+			dw kw_andvl, var_net_copcall_n, 255, tmp1
+			dw kw_vtolptr8, tmp1, arr_net_m_byq+4
+			dw kw_andvl, var_net_copcall_n, 255, tmp2
+			dw kw_subvv, var_net_copcall_n, tmp2, tmp1
+			dw kw_divvl, tmp1, 256, tmp1
+			dw kw_andvl, tmp1, 255, tmp1
+			dw kw_vtolptr8, tmp1, arr_net_m_byq+5
+
+			; Net.cls 103: #asm
+			dw asm_3_103_n
+			dw p_net_copcall_r
 
 ; ============================================================
 ; function vocab (normal mode)
 ; ============================================================
 
 p_net_vocab:
+
+			; Net.cls 121: Vocab = m_V
 			dw kw_vtov, var_net_m_v, var_net_vocab_vocab
 			dw p_net_vocab_r
 
@@ -644,6 +1006,8 @@ p_net_vocab:
 ; ============================================================
 
 p_net_hidden:
+
+			; Net.cls 125: Hidden = m_H
 			dw kw_vtov, var_net_m_h, var_net_hidden_hidden
 			dw p_net_hidden_r
 
@@ -652,6 +1016,8 @@ p_net_hidden:
 ; ============================================================
 
 p_net_layers:
+
+			; Net.cls 129: Layers = m_L
 			dw kw_vtov, var_net_m_l, var_net_layers_layers
 			dw p_net_layers_r
 
@@ -660,19 +1026,21 @@ p_net_layers:
 ; ============================================================
 
 p_net_char:
+
+			; Net.cls 133: If i < 0 Or i >= m_V Then Char = "" Else Char = Chr$(Peek(m_cs + i))
 			dw kw_scpltvl, var_net_char_i, 0
 			dw kw_ftov, tmp0
 			dw kw_scpgevv, var_net_char_i, var_net_m_v
 			dw kw_ftov, tmp1
 			dw kw_orvv, tmp0, tmp1, tmp0
-			dw kw_goto_ifzero_n, tmp0, if58_1
+			dw kw_goto_ifzero_n, tmp0, if63_1
 			dw kw_strcpy, var_net_char_char, str0
-			dw if58_e_go
-if58_1:
+			dw if63_e_go
+if63_1:
 			dw kw_add, var_net_m_cs, var_net_char_i, tmp0
 			dw kw_vptrtov8, tmp0, tmp0
 			dw kw_strchr, var_net_char_char, tmp0
-if58_e:
+if63_e:
 			dw p_net_char_r
 
 ; ============================================================
@@ -680,26 +1048,40 @@ if58_e:
 ; ============================================================
 
 p_net_index:
+
+			; Net.cls 137: Dim i As Integer, c As Integer
+
+			; Net.cls 138: Index = 0
 			dw kw_ztov, var_net_index_index
+
+			; Net.cls 139: If Len(ch) = 0 Then Exit Function
 			dw kw_strlen, var_net_index_ch, tmp0
 			dw kw_cpeqvl, tmp0, 0
-			dw kw_goto_iffalse_n, if59_1
+			dw kw_goto_iffalse_n, if64_1
 			dw p_net_index_r
-if59_1:
+if64_1:
+
+			; Net.cls 140: c = Asc(ch)
 			dw kw_strasc, var_net_index_ch, var_net_index_c
+
+			; Net.cls 141: For i = 0 To m_V - 1
 			dw kw_ztov, var_net_index_i
-			dw kw_addl, var_net_m_v, -1, for60_l
-			dw kw_forupv_n, var_net_index_i, for60_l, for60_e
-for60_t:
+			dw kw_addl, var_net_m_v, -1, for65_l
+			dw kw_forupv_n, var_net_index_i, for65_l, for65_e
+for65_t:
+
+			; Net.cls 142: If Peek(m_cs + i) = c Then Index = i : Exit Function
 			dw kw_add, var_net_m_cs, var_net_index_i, tmp0
 			dw kw_vptrtov8, tmp0, tmp0
 			dw kw_cpeqvv, tmp0, var_net_index_c
-			dw kw_goto_iffalse_n, if61_1
+			dw kw_goto_iffalse_n, if66_1
 			dw kw_vtov, var_net_index_i, var_net_index_index
 			dw p_net_index_r
-if61_1:
-			dw kw_next1v_n, var_net_index_i, for60_l, for60_t
-for60_e:
+if66_1:
+
+			; Net.cls 143: Next
+			dw kw_next1v_n, var_net_index_i, for65_l, for65_t
+for65_e:
 			dw p_net_index_r
 
 ; ============================================================
@@ -707,12 +1089,26 @@ for60_e:
 ; ============================================================
 
 p_net_reset:
+
+			; Net.cls 147: Dim i As Integer
+
+			; Net.cls 148: For i = 0 To MAXH - 1
 			dw kw_ztov, var_net_reset_i
-for62_t:
+for67_t:
+
+			; Net.cls 149: m_h0(i) = 0 : m_h1(i) = 0
 			dw kw_aset8, arr_net_m_h0, var_net_reset_i, lit_0
 			dw kw_aset8, arr_net_m_h1, var_net_reset_i, lit_0
-			dw kw_next1l_n, var_net_reset_i, 127, for62_t
-for62_e:
+
+			; Net.cls 150: Next
+			dw kw_next1l_n, var_net_reset_i, 127, for67_t
+for67_e:
+
+			; Net.cls 151: If m_intCop Then i = CopCall(2, 0, 0)
+			dw kw_goto_ifzero_n, var_net_m_intcop, if68_1
+			dw p_net_copcall_c, lit_2, lit_0, lit_0
+			dw kw_vtov, var_net_copcall_copcall, var_net_reset_i
+if68_1:
 			dw p_net_reset_r
 
 ; ============================================================
@@ -720,7 +1116,9 @@ for62_e:
 ; ============================================================
 
 p_net_sar:
-			dw asm_3_106_n
+
+			; Net.cls 160: #asm
+			dw asm_3_160_n
 			dw p_net_sar_r
 
 ; ============================================================
@@ -728,19 +1126,35 @@ p_net_sar:
 ; ============================================================
 
 p_net_dotk:
+
+			; Net.cls 179: Dim acc As Long, j As Integer
+
+			; Net.cls 180: If m_K = 1 Then
 			dw kw_cpeqvl, var_net_m_k, 1
-			dw kw_goto_iffalse_n, if63_1
+			dw kw_goto_iffalse_n, if69_1
+
+			; Net.cls 181: DotK = Sar(Trit.Dot(pw, xaddr, n), sh)           ' plain ternary: 16-bit is enough
 			dw fn_trit_dot, var_net_dotk_pw, var_net_dotk_xaddr, var_net_dotk_n, var_trit_dot_dot
 			dw kw_vtov, var_trit_dot_dot, tmp1
 			dw p_net_sar_c, tmp1, var_net_dotk_sh
 			dw kw_vtov, var_net_sar_sar, var_net_dotk_dotk
+
+			; Net.cls 182: Exit Function
 			dw p_net_dotk_r
-if63_1:
+
+			; Net.cls 183: End If
+if69_1:
+
+			; Net.cls 184: acc = 0                                            ' Long: the Horner *3 grows past 16 bits at K >= 4
 			dw kw_l_mov, llit_0, var_net_dotk_acc
+
+			; Net.cls 185: For j = 0 To m_K - 1                               ' plane K-1 down to 0 (high trit first)
 			dw kw_ztov, var_net_dotk_j
-			dw kw_addl, var_net_m_k, -1, for64_l
-			dw kw_forupv_n, var_net_dotk_j, for64_l, for64_e
-for64_t:
+			dw kw_addl, var_net_m_k, -1, for70_l
+			dw kw_forupv_n, var_net_dotk_j, for70_l, for70_e
+for70_t:
+
+			; Net.cls 186: acc = acc * 3 + CLng(Trit.Dot(pw + (m_K - 1 - j) * wb, xaddr, n))
 			dw kw_l_mul, var_net_dotk_acc, llit_3, ltmp1
 			dw kw_addl, var_net_m_k, -1, tmp3
 			dw kw_subvv, tmp3, var_net_dotk_j, tmp3
@@ -750,8 +1164,12 @@ for64_t:
 			dw kw_vtov, var_trit_dot_dot, tmp2
 			dw kw_l_itol, tmp2, ltmp2
 			dw kw_l_add, ltmp1, ltmp2, var_net_dotk_acc
-			dw kw_next1v_n, var_net_dotk_j, for64_l, for64_t
-for64_e:
+
+			; Net.cls 187: Next
+			dw kw_next1v_n, var_net_dotk_j, for70_l, for70_t
+for70_e:
+
+			; Net.cls 188: DotK = LSar(acc, sh)                               ' floor(acc / 2^sh), down to 16 bits
 			dw p_net_lsar_c, var_net_dotk_acc, var_net_dotk_sh
 			dw kw_vtov, var_net_lsar_lsar, var_net_dotk_dotk
 			dw p_net_dotk_r
@@ -761,27 +1179,47 @@ for64_e:
 ; ============================================================
 
 p_net_lsar:
+
+			; Net.cls 194: Dim p As Long, i As Integer
+
+			; Net.cls 195: p = 1
 			dw kw_l_mov, llit_1, var_net_lsar_p
+
+			; Net.cls 196: For i = 1 To sh
 			dw kw_ltov, 1, var_net_lsar_i
-			dw kw_vtov, var_net_lsar_sh, for65_l
-			dw kw_forupv_n, var_net_lsar_i, for65_l, for65_e
-for65_t:
+			dw kw_vtov, var_net_lsar_sh, for71_l
+			dw kw_forupv_n, var_net_lsar_i, for71_l, for71_e
+for71_t:
+
+			; Net.cls 197: p = p * 2
 			dw kw_l_mul, var_net_lsar_p, llit_2, var_net_lsar_p
-			dw kw_next1v_n, var_net_lsar_i, for65_l, for65_t
-for65_e:
+
+			; Net.cls 198: Next
+			dw kw_next1v_n, var_net_lsar_i, for71_l, for71_t
+for71_e:
+
+			; Net.cls 199: If v < 0 Then
 			dw kw_l_cplt, var_net_lsar_v, llit_0
-			dw kw_goto_iffalse_n, if66_1
+			dw kw_goto_iffalse_n, if72_1
+
+			; Net.cls 200: LSar = -(((0 - v) + (p - 1)) \ p)                ' floor for negatives (\ truncates toward zero)
 			dw kw_l_sub, llit_0, var_net_lsar_v, ltmp1
 			dw kw_l_sub, var_net_lsar_p, llit_1, ltmp2
 			dw kw_l_add, ltmp1, ltmp2, ltmp1
 			dw kw_l_div, ltmp1, var_net_lsar_p, ltmp1
 			dw kw_l_neg, ltmp1, ltmp1
 			dw kw_l_ltoi, ltmp1, var_net_lsar_lsar
-			dw if66_e_go
-if66_1:
+
+			; Net.cls 201: Else
+			dw if72_e_go
+if72_1:
+
+			; Net.cls 202: LSar = v \ p
 			dw kw_l_div, var_net_lsar_v, var_net_lsar_p, ltmp1
 			dw kw_l_ltoi, ltmp1, var_net_lsar_lsar
-if66_e:
+
+			; Net.cls 203: End If
+if72_e:
 			dw p_net_lsar_r
 
 ; ============================================================
@@ -789,48 +1227,78 @@ if66_e:
 ; ============================================================
 
 p_net_layer:
+
+			; Net.cls 208: Dim g As Integer, r As Integer, z As Integer, n As Integer, h As Integer
+
+			; Net.cls 209: Dim xaddr As Integer, wb As Integer, hb As Integer, kih As Integer, khh As Integer
+
+			; Net.cls 210: Dim pw As Integer, pb As Integer, ph As Integer, pbh As Integer
+
+			; Net.cls 211: xaddr = VarPtr(m_x(0))
 			dw kw_vtov, vp_arr_net_m_x, var_net_layer_xaddr
+
+			; Net.cls 212: wb = wi \ 4 : hb = m_H \ 4
 			dw kw_divvl, var_net_layer_wi, 4, var_net_layer_wb
 			dw kw_divvl, var_net_m_h, 4, var_net_layer_hb
+
+			; Net.cls 213: kih = m_kih(l) : khh = m_khh(l)
 			dw kw_aget, arr_net_m_kih, var_net_layer_l, var_net_layer_kih
 			dw kw_aget, arr_net_m_khh, var_net_layer_l, var_net_layer_khh
+
+			; Net.cls 214: pw = m_wih(l) : pb = m_bih(l) : ph = m_whh(l) : pbh = m_bhh(l)
 			dw kw_aget, arr_net_m_wih, var_net_layer_l, var_net_layer_pw
 			dw kw_aget, arr_net_m_bih, var_net_layer_l, var_net_layer_pb
 			dw kw_aget, arr_net_m_whh, var_net_layer_l, var_net_layer_ph
 			dw kw_aget, arr_net_m_bhh, var_net_layer_l, var_net_layer_pbh
+
+			; Net.cls 215: For g = 0 To 3 * m_H - 1
 			dw kw_ztov, var_net_layer_g
 			dw kw_mulvl, var_net_m_h, 3, tmp0
-			dw kw_addl, tmp0, -1, for67_l
-			dw kw_forupv_n, var_net_layer_g, for67_l, for67_e
-for67_t:
+			dw kw_addl, tmp0, -1, for73_l
+			dw kw_forupv_n, var_net_layer_g, for73_l, for73_e
+for73_t:
+
+			; Net.cls 216: m_gi(g) = DotK(pw, xaddr, wi, wb, kih) + Deek(pb)
 			dw p_net_dotk_c, var_net_layer_pw, var_net_layer_xaddr, var_net_layer_wi, var_net_layer_wb, var_net_layer_kih
 			dw kw_vtov, var_net_dotk_dotk, tmp1
 			dw kw_vptrtov, var_net_layer_pb, tmp2
 			dw kw_add, tmp1, tmp2, tmp1
 			dw kw_aset, arr_net_m_gi, var_net_layer_g, tmp1
+
+			; Net.cls 217: m_gh(g) = DotK(ph, haddr, m_H, hb, khh) + Deek(pbh)
 			dw p_net_dotk_c, var_net_layer_ph, var_net_layer_haddr, var_net_m_h, var_net_layer_hb, var_net_layer_khh
 			dw kw_vtov, var_net_dotk_dotk, tmp1
 			dw kw_vptrtov, var_net_layer_pbh, tmp2
 			dw kw_add, tmp1, tmp2, tmp1
 			dw kw_aset, arr_net_m_gh, var_net_layer_g, tmp1
+
+			; Net.cls 218: pw = pw + m_K * wb : pb = pb + 2 : ph = ph + m_K * hb : pbh = pbh + 2
 			dw kw_mulvv, var_net_m_k, var_net_layer_wb, tmp1
 			dw kw_add, var_net_layer_pw, tmp1, var_net_layer_pw
 			dw kw_addl, var_net_layer_pb, 2, var_net_layer_pb
 			dw kw_mulvv, var_net_m_k, var_net_layer_hb, tmp1
 			dw kw_add, var_net_layer_ph, tmp1, var_net_layer_ph
 			dw kw_addl, var_net_layer_pbh, 2, var_net_layer_pbh
-			dw kw_next1v_n, var_net_layer_g, for67_l, for67_t
-for67_e:
+
+			; Net.cls 219: Next
+			dw kw_next1v_n, var_net_layer_g, for73_l, for73_t
+for73_e:
+
+			; Net.cls 220: For g = 0 To m_H - 1
 			dw kw_ztov, var_net_layer_g
-			dw kw_addl, var_net_m_h, -1, for68_l
-			dw kw_forupv_n, var_net_layer_g, for68_l, for68_e
-for68_t:
+			dw kw_addl, var_net_m_h, -1, for74_l
+			dw kw_forupv_n, var_net_layer_g, for74_l, for74_e
+for74_t:
+
+			; Net.cls 221: r = Tiny.Sigm(Tiny.Sat(m_gi(g) + m_gh(g)))
 			dw kw_aget, arr_net_m_gi, var_net_layer_g, tmp0
 			dw kw_aget, arr_net_m_gh, var_net_layer_g, tmp1
 			dw kw_add, tmp0, tmp1, tmp0
 			dw p_tiny_sat_c, tmp0
 			dw kw_vtov, var_tiny_sat_sat, tmp0
 			dw fn_tiny_sigm, tmp0, var_net_layer_r
+
+			; Net.cls 222: z = Tiny.Sigm(Tiny.Sat(m_gi(m_H + g) + m_gh(m_H + g)))
 			dw kw_add, var_net_m_h, var_net_layer_g, tmp0
 			dw kw_aget, arr_net_m_gi, tmp0, tmp0
 			dw kw_add, var_net_m_h, var_net_layer_g, tmp1
@@ -839,6 +1307,8 @@ for68_t:
 			dw p_tiny_sat_c, tmp0
 			dw kw_vtov, var_tiny_sat_sat, tmp0
 			dw fn_tiny_sigm, tmp0, var_net_layer_z
+
+			; Net.cls 223: n = Tiny.Tanh(Tiny.Sat(m_gi(2 * m_H + g) + Tiny.Mul(r, Tiny.Sat(m_gh(2 * m_H + g)))))
 			dw kw_2x, var_net_m_h, tmp0
 			dw kw_add, tmp0, var_net_layer_g, tmp0
 			dw kw_aget, arr_net_m_gi, tmp0, tmp0
@@ -853,10 +1323,14 @@ for68_t:
 			dw p_tiny_sat_c, tmp0
 			dw kw_vtov, var_tiny_sat_sat, tmp0
 			dw fn_tiny_tanh, tmp0, var_net_layer_n
+
+			; Net.cls 224: h = Tiny.FromByte(Peek(haddr + g))
 			dw kw_add, var_net_layer_haddr, var_net_layer_g, tmp0
 			dw kw_vptrtov8, tmp0, tmp0
 			dw p_tiny_frombyte_c, tmp0
 			dw kw_vtov, var_tiny_frombyte_frombyte, var_net_layer_h
+
+			; Net.cls 225: h = Tiny.Sat(Tiny.Mul(64 - z, n) + Tiny.Mul(z, h))
 			dw kw_sublv, 64, var_net_layer_z, tmp0
 			dw fn_tiny_mul, tmp0, var_net_layer_n, var_tiny_mul_mul
 			dw kw_vtov, var_tiny_mul_mul, tmp0
@@ -865,11 +1339,15 @@ for68_t:
 			dw kw_add, tmp0, tmp1, tmp0
 			dw p_tiny_sat_c, tmp0
 			dw kw_vtov, var_tiny_sat_sat, var_net_layer_h
+
+			; Net.cls 226: Poke haddr + g, Tiny.ToByte(h)
 			dw kw_add, var_net_layer_haddr, var_net_layer_g, tmp0
 			dw p_tiny_tobyte_c, var_net_layer_h
 			dw kw_vtovptr8, var_tiny_tobyte_tobyte, tmp0
-			dw kw_next1v_n, var_net_layer_g, for68_l, for68_t
-for68_e:
+
+			; Net.cls 227: Next
+			dw kw_next1v_n, var_net_layer_g, for74_l, for74_t
+for74_e:
 			dw p_net_layer_r
 
 ; ============================================================
@@ -877,6 +1355,8 @@ for68_e:
 ; ============================================================
 
 p_net_feed:
+
+			; Net.cls 232: Feed = FeedNoise(c, 0)
 			dw p_net_feednoise_c, var_net_feed_c, lit_0
 			dw kw_vtov, var_net_feednoise_feednoise, var_net_feed_feed
 			dw p_net_feed_r
@@ -886,53 +1366,155 @@ p_net_feed:
 ; ============================================================
 
 p_net_feednoise:
+
+			; Net.cls 236: Dim i As Integer, best As Integer, bi As Integer, p As Integer, v As Integer
+
+			; Net.cls 237: If c < 0 Or c >= m_V Then c = 0
 			dw kw_scpltvl, var_net_feednoise_c, 0
 			dw kw_ftov, tmp0
 			dw kw_scpgevv, var_net_feednoise_c, var_net_m_v
 			dw kw_ftov, tmp1
 			dw kw_orvv, tmp0, tmp1, tmp0
-			dw kw_goto_ifzero_n, tmp0, if69_1
+			dw kw_goto_ifzero_n, tmp0, if75_1
 			dw kw_ztov, var_net_feednoise_c
-if69_1:
+if75_1:
+
+			; Net.cls 238: If m_intCop Then
+			dw kw_goto_ifzero_n, var_net_m_intcop, if76_1
+
+			; Net.cls 239: i = CopCall(3, VarPtr(m_lg(0)), c)                   ' the logits, before noise, into m_lg
+			dw p_net_copcall_c, lit_3, vp_arr_net_m_lg, var_net_feednoise_c
+			dw kw_vtov, var_net_copcall_copcall, var_net_feednoise_i
+
+			; Net.cls 240: bi = 0 : best = -32768
+			dw kw_ztov, var_net_feednoise_bi
+			dw kw_ltov, -32768, var_net_feednoise_best
+
+			; Net.cls 241: For i = 0 To m_V - 1
+			dw kw_ztov, var_net_feednoise_i
+			dw kw_addl, var_net_m_v, -1, for77_l
+			dw kw_forupv_n, var_net_feednoise_i, for77_l, for77_e
+for77_t:
+
+			; Net.cls 242: v = m_lg(i)
+			dw kw_aget, arr_net_m_lg, var_net_feednoise_i, var_net_feednoise_v
+
+			; Net.cls 243: If amp > 0 Then
+			dw kw_scpgtvl, var_net_feednoise_amp, 0
+			dw kw_goto_iffalse_n, if78_1
+
+			; Net.cls 244: m_seed = m_seed * 75 + 74
+			dw kw_mulvl, var_net_m_seed, 75, tmp0
+			dw kw_addl, tmp0, 74, var_net_m_seed
+
+			; Net.cls 245: v = v + ((m_seed \ 64) Mod (2 * amp + 1)) - amp
+			dw kw_divvl, var_net_m_seed, 64, tmp1
+			dw kw_2x, var_net_feednoise_amp, tmp2
+			dw kw_inc, tmp2
+			dw kw_modvv, tmp1, tmp2, tmp1
+			dw kw_add, var_net_feednoise_v, tmp1, tmp0
+			dw kw_subvv, tmp0, var_net_feednoise_amp, var_net_feednoise_v
+
+			; Net.cls 246: End If
+if78_1:
+
+			; Net.cls 247: m_lg(i) = v
+			dw kw_aset, arr_net_m_lg, var_net_feednoise_i, var_net_feednoise_v
+
+			; Net.cls 248: If v > best Then best = v : bi = i
+			dw kw_scpgtvv, var_net_feednoise_v, var_net_feednoise_best
+			dw kw_goto_iffalse_n, if79_1
+			dw kw_vtov, var_net_feednoise_v, var_net_feednoise_best
+			dw kw_vtov, var_net_feednoise_i, var_net_feednoise_bi
+if79_1:
+
+			; Net.cls 249: Next
+			dw kw_next1v_n, var_net_feednoise_i, for77_l, for77_t
+for77_e:
+
+			; Net.cls 250: FeedNoise = bi
+			dw kw_vtov, var_net_feednoise_bi, var_net_feednoise_feednoise
+
+			; Net.cls 251: Exit Function
+			dw p_net_feednoise_r
+
+			; Net.cls 252: End If
+if76_1:
+
+			; Net.cls 253: p = m_emb + c * m_E
 			dw kw_mulvv, var_net_feednoise_c, var_net_m_e, tmp1
 			dw kw_add, var_net_m_emb, tmp1, var_net_feednoise_p
+
+			; Net.cls 254: For i = 0 To m_E - 1
 			dw kw_ztov, var_net_feednoise_i
-			dw kw_addl, var_net_m_e, -1, for70_l
-			dw kw_forupv_n, var_net_feednoise_i, for70_l, for70_e
-for70_t:
+			dw kw_addl, var_net_m_e, -1, for80_l
+			dw kw_forupv_n, var_net_feednoise_i, for80_l, for80_e
+for80_t:
+
+			; Net.cls 255: m_x(i) = Peek(p + i)
 			dw kw_add, var_net_feednoise_p, var_net_feednoise_i, tmp1
 			dw kw_vptrtov8, tmp1, tmp1
 			dw kw_aset8, arr_net_m_x, var_net_feednoise_i, tmp1
-			dw kw_next1v_n, var_net_feednoise_i, for70_l, for70_t
-for70_e:
+
+			; Net.cls 256: Next
+			dw kw_next1v_n, var_net_feednoise_i, for80_l, for80_t
+for80_e:
+
+			; Net.cls 257: Layer 0, m_E, VarPtr(m_h0(0))
 			dw p_net_layer_c, lit_0, var_net_m_e, vp_arr_net_m_h0
+
+			; Net.cls 258: For i = 0 To m_H - 1
 			dw kw_ztov, var_net_feednoise_i
-			dw kw_addl, var_net_m_h, -1, for71_l
-			dw kw_forupv_n, var_net_feednoise_i, for71_l, for71_e
-for71_t:
+			dw kw_addl, var_net_m_h, -1, for81_l
+			dw kw_forupv_n, var_net_feednoise_i, for81_l, for81_e
+for81_t:
+
+			; Net.cls 259: m_x(i) = m_h0(i)
 			dw kw_aget8, arr_net_m_h0, var_net_feednoise_i, tmp1
 			dw kw_aset8, arr_net_m_x, var_net_feednoise_i, tmp1
-			dw kw_next1v_n, var_net_feednoise_i, for71_l, for71_t
-for71_e:
+
+			; Net.cls 260: Next
+			dw kw_next1v_n, var_net_feednoise_i, for81_l, for81_t
+for81_e:
+
+			; Net.cls 261: If m_L > 1 Then
 			dw kw_scpgtvl, var_net_m_l, 1
-			dw kw_goto_iffalse_n, if72_1
+			dw kw_goto_iffalse_n, if82_1
+
+			; Net.cls 262: Layer 1, m_H, VarPtr(m_h1(0))
 			dw p_net_layer_c, lit_1, var_net_m_h, vp_arr_net_m_h1
+
+			; Net.cls 263: For i = 0 To m_H - 1
 			dw kw_ztov, var_net_feednoise_i
-			dw kw_addl, var_net_m_h, -1, for73_l
-			dw kw_forupv_n, var_net_feednoise_i, for73_l, for73_e
-for73_t:
+			dw kw_addl, var_net_m_h, -1, for83_l
+			dw kw_forupv_n, var_net_feednoise_i, for83_l, for83_e
+for83_t:
+
+			; Net.cls 264: m_x(i) = m_h1(i)
 			dw kw_aget8, arr_net_m_h1, var_net_feednoise_i, tmp1
 			dw kw_aset8, arr_net_m_x, var_net_feednoise_i, tmp1
-			dw kw_next1v_n, var_net_feednoise_i, for73_l, for73_t
-for73_e:
-if72_1:
+
+			; Net.cls 265: Next
+			dw kw_next1v_n, var_net_feednoise_i, for83_l, for83_t
+for83_e:
+
+			; Net.cls 266: End If
+if82_1:
+
+			; Net.cls 267: p = m_wout
 			dw kw_vtov, var_net_m_wout, var_net_feednoise_p
+
+			; Net.cls 268: bi = 0 : best = -32768
 			dw kw_ztov, var_net_feednoise_bi
 			dw kw_ltov, -32768, var_net_feednoise_best
+
+			; Net.cls 269: For i = 0 To m_V - 1
 			dw kw_ztov, var_net_feednoise_i
-			dw kw_addl, var_net_m_v, -1, for74_l
-			dw kw_forupv_n, var_net_feednoise_i, for74_l, for74_e
-for74_t:
+			dw kw_addl, var_net_m_v, -1, for84_l
+			dw kw_forupv_n, var_net_feednoise_i, for84_l, for84_e
+for84_t:
+
+			; Net.cls 270: v = DotK(p, VarPtr(m_x(0)), m_H, m_H \ 4, m_kout) + Deek(m_bout + 2 * i)
 			dw kw_divvl, var_net_m_h, 4, tmp3
 			dw p_net_dotk_c, var_net_feednoise_p, vp_arr_net_m_x, var_net_m_h, tmp3, var_net_m_kout
 			dw kw_vtov, var_net_dotk_dotk, tmp0
@@ -940,28 +1522,46 @@ for74_t:
 			dw kw_add, var_net_m_bout, tmp2, tmp1
 			dw kw_vptrtov, tmp1, tmp1
 			dw kw_add, tmp0, tmp1, var_net_feednoise_v
+
+			; Net.cls 271: If amp > 0 Then
 			dw kw_scpgtvl, var_net_feednoise_amp, 0
-			dw kw_goto_iffalse_n, if75_1
+			dw kw_goto_iffalse_n, if85_1
+
+			; Net.cls 272: m_seed = m_seed * 75 + 74                   ' (a small generator: the low bits are poor, the
 			dw kw_mulvl, var_net_m_seed, 75, tmp0
 			dw kw_addl, tmp0, 74, var_net_m_seed
+
+			; Net.cls 273: v = v + ((m_seed \ 64) Mod (2 * amp + 1)) - amp     ' middle ones fine for this)
 			dw kw_divvl, var_net_m_seed, 64, tmp1
 			dw kw_2x, var_net_feednoise_amp, tmp2
 			dw kw_inc, tmp2
 			dw kw_modvv, tmp1, tmp2, tmp1
 			dw kw_add, var_net_feednoise_v, tmp1, tmp0
 			dw kw_subvv, tmp0, var_net_feednoise_amp, var_net_feednoise_v
-if75_1:
+
+			; Net.cls 274: End If
+if85_1:
+
+			; Net.cls 275: m_lg(i) = v
 			dw kw_aset, arr_net_m_lg, var_net_feednoise_i, var_net_feednoise_v
+
+			; Net.cls 276: If v > best Then best = v : bi = i
 			dw kw_scpgtvv, var_net_feednoise_v, var_net_feednoise_best
-			dw kw_goto_iffalse_n, if76_1
+			dw kw_goto_iffalse_n, if86_1
 			dw kw_vtov, var_net_feednoise_v, var_net_feednoise_best
 			dw kw_vtov, var_net_feednoise_i, var_net_feednoise_bi
-if76_1:
+if86_1:
+
+			; Net.cls 277: p = p + m_K * (m_H \ 4)
 			dw kw_divvl, var_net_m_h, 4, tmp2
 			dw kw_mulvv, var_net_m_k, tmp2, tmp1
 			dw kw_add, var_net_feednoise_p, tmp1, var_net_feednoise_p
-			dw kw_next1v_n, var_net_feednoise_i, for74_l, for74_t
-for74_e:
+
+			; Net.cls 278: Next
+			dw kw_next1v_n, var_net_feednoise_i, for84_l, for84_t
+for84_e:
+
+			; Net.cls 279: FeedNoise = bi
 			dw kw_vtov, var_net_feednoise_bi, var_net_feednoise_feednoise
 			dw p_net_feednoise_r
 
@@ -970,6 +1570,8 @@ for74_e:
 ; ============================================================
 
 p_net_seed:
+
+			; Net.cls 283: m_seed = s
 			dw kw_vtov, var_net_seed_s, var_net_m_seed
 			dw p_net_seed_r
 
@@ -978,18 +1580,32 @@ p_net_seed:
 ; ============================================================
 
 p_tiny_sat:
+
+			; Tiny.cls 25: If n > 127 Then
 			dw kw_scpgtvl, var_tiny_sat_n, 127
-			dw kw_goto_iffalse_n, if77_1
+			dw kw_goto_iffalse_n, if87_1
+
+			; Tiny.cls 26: Sat = 127
 			dw kw_ltov, 127, var_tiny_sat_sat
-			dw if77_e_go
-if77_1:
+
+			; Tiny.cls 27: ElseIf n < -128 Then
+			dw if87_e_go
+if87_1:
 			dw kw_scpltvl, var_tiny_sat_n, -128
-			dw kw_goto_iffalse_n, if77_2
+			dw kw_goto_iffalse_n, if87_2
+
+			; Tiny.cls 28: Sat = -128
 			dw kw_ltov, -128, var_tiny_sat_sat
-			dw if77_e_go
-if77_2:
+
+			; Tiny.cls 29: Else
+			dw if87_e_go
+if87_2:
+
+			; Tiny.cls 30: Sat = n
 			dw kw_vtov, var_tiny_sat_n, var_tiny_sat_sat
-if77_e:
+
+			; Tiny.cls 31: End If
+if87_e:
 			dw p_tiny_sat_r
 
 ; ============================================================
@@ -997,13 +1613,15 @@ if77_e:
 ; ============================================================
 
 p_tiny_frombyte:
+
+			; Tiny.cls 35: If b > 127 Then FromByte = b - 256 Else FromByte = b
 			dw kw_scpgtvl, var_tiny_frombyte_b, 127
-			dw kw_goto_iffalse_n, if78_1
+			dw kw_goto_iffalse_n, if88_1
 			dw kw_addl, var_tiny_frombyte_b, -256, var_tiny_frombyte_frombyte
-			dw if78_e_go
-if78_1:
+			dw if88_e_go
+if88_1:
 			dw kw_vtov, var_tiny_frombyte_b, var_tiny_frombyte_frombyte
-if78_e:
+if88_e:
 			dw p_tiny_frombyte_r
 
 ; ============================================================
@@ -1011,13 +1629,15 @@ if78_e:
 ; ============================================================
 
 p_tiny_tobyte:
+
+			; Tiny.cls 39: If a < 0 Then ToByte = a + 256 Else ToByte = a
 			dw kw_scpltvl, var_tiny_tobyte_a, 0
-			dw kw_goto_iffalse_n, if79_1
+			dw kw_goto_iffalse_n, if89_1
 			dw kw_addl, var_tiny_tobyte_a, 256, var_tiny_tobyte_tobyte
-			dw if79_e_go
-if79_1:
+			dw if89_e_go
+if89_1:
 			dw kw_vtov, var_tiny_tobyte_a, var_tiny_tobyte_tobyte
-if79_e:
+if89_e:
 			dw p_tiny_tobyte_r
 
 ; ============================================================
@@ -1049,15 +1669,15 @@ do42_t_go:			ld sp, do42_t
 			jp ntc_xn
 if56_e_go:			ld sp, if56_e
 			jp ntc_xn
-if58_e_go:			ld sp, if58_e
+if63_e_go:			ld sp, if63_e
 			jp ntc_xn
-if66_e_go:			ld sp, if66_e
+if72_e_go:			ld sp, if72_e
 			jp ntc_xn
-if77_e_go:			ld sp, if77_e
+if87_e_go:			ld sp, if87_e
 			jp ntc_xn
-if78_e_go:			ld sp, if78_e
+if88_e_go:			ld sp, if88_e
 			jp ntc_xn
-if79_e_go:			ld sp, if79_e
+if89_e_go:			ld sp, if89_e
 			jp ntc_xn
 
 p_serve_c:		; call serve (normal)
@@ -1083,11 +1703,8 @@ p_serve_si0_e:
 			ld (var_serve_a), a
 			ld hl, 0
 			ld (var_serve_j), hl
-			ld hl, 0
 			ld (var_serve_code), hl
-			ld hl, 0
 			ld (var_serve_amp), hl
-			ld hl, 0
 			ld (var_serve_pr), hl
 			xor a
 			ld (var_serve_s), a
@@ -1255,9 +1872,7 @@ p_cybsys_pt_si1_e:
 			ld (var_cybsys_pt_n), de
 			ld hl, 0
 			ld (var_cybsys_pt_pt), hl
-			ld hl, 0
 			ld (var_cybsys_pt_k), hl
-			ld hl, 0
 			ld (var_cybsys_pt_a), hl
 			ld (p_cybsys_pt_rs), sp
 			ld sp, p_cybsys_pt
@@ -1304,11 +1919,8 @@ p_cybsys_tail_c:		; call tail (normal)
 			ld (var_cybsys_tail_tail), a
 			ld hl, 0
 			ld (var_cybsys_tail_k), hl
-			ld hl, 0
 			ld (var_cybsys_tail_n), hl
-			ld hl, 0
 			ld (var_cybsys_tail_m), hl
-			ld hl, 0
 			ld (var_cybsys_tail_c), hl
 			ld (p_cybsys_tail_rs), sp
 			ld sp, p_cybsys_tail
@@ -1318,15 +1930,12 @@ p_cybsys_tail_r:		; end of tail
 			jp ntc_xn
 p_cybsys_bdos_c:		; call bdos (normal)
 			pop hl			; f
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_cybsys_bdos_f), de
+			ld de, var_cybsys_bdos_f		; (the block of 2 parameters)
+			ldi
+			ldi
 			pop hl			; d
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_cybsys_bdos_d), de
+			ldi
+			ldi
 			ld hl, 0
 			ld (var_cybsys_bdos_bdos), hl
 			ld (p_cybsys_bdos_rs), sp
@@ -1337,32 +1946,43 @@ p_cybsys_bdos_r:		; end of bdos
 			jp ntc_xn
 p_net_load_c:		; call load (normal)
 			pop hl			; addr
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_net_load_addr), de
+			ld de, var_net_load_addr		; (the block of 2 parameters)
+			ldi
+			ldi
 			pop hl			; n
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_net_load_n), de
+			ldi
+			ldi
 			ld hl, 0
 			ld (var_net_load_load), hl
-			ld hl, 0
 			ld (var_net_load_p), hl
-			ld hl, 0
 			ld (var_net_load_l), hl
-			ld hl, 0
 			ld (var_net_load_i), hl
-			ld hl, 0
 			ld (var_net_load_wi), hl
-			ld hl, 0
 			ld (var_net_load_ver), hl
 			ld (p_net_load_rs), sp
 			ld sp, p_net_load
 			jp ntc_xn
 p_net_load_r:		; end of load
 			ld sp, (p_net_load_rs)
+			jp ntc_xn
+p_net_copcall_c:		; call copcall (normal)
+			pop hl			; sub
+			ld de, var_net_copcall_sub		; (the block of 3 parameters)
+			ldi
+			ldi
+			pop hl			; addr
+			ldi
+			ldi
+			pop hl			; n
+			ldi
+			ldi
+			ld hl, 0
+			ld (var_net_copcall_copcall), hl
+			ld (p_net_copcall_rs), sp
+			ld sp, p_net_copcall
+			jp ntc_xn
+p_net_copcall_r:		; end of copcall
+			ld sp, (p_net_copcall_rs)
 			jp ntc_xn
 p_net_vocab_c:		; call vocab (normal)
 			ld hl, 0
@@ -1422,9 +2042,7 @@ p_net_index_si0:
 p_net_index_si0_e:
 			ld hl, 0
 			ld (var_net_index_index), hl
-			ld hl, 0
 			ld (var_net_index_i), hl
-			ld hl, 0
 			ld (var_net_index_c), hl
 			ld (p_net_index_rs), sp
 			ld sp, p_net_index
@@ -1443,15 +2061,12 @@ p_net_reset_r:		; end of reset
 			jp ntc_xn
 p_net_sar_c:		; call sar (normal)
 			pop hl			; v
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_net_sar_v), de
+			ld de, var_net_sar_v		; (the block of 2 parameters)
+			ldi
+			ldi
 			pop hl			; k
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_net_sar_k), de
+			ldi
+			ldi
 			ld hl, 0
 			ld (var_net_sar_sar), hl
 			ld (p_net_sar_rs), sp
@@ -1462,36 +2077,25 @@ p_net_sar_r:		; end of sar
 			jp ntc_xn
 p_net_dotk_c:		; call dotk (normal)
 			pop hl			; pw
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_net_dotk_pw), de
+			ld de, var_net_dotk_pw		; (the block of 5 parameters)
+			ldi
+			ldi
 			pop hl			; xaddr
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_net_dotk_xaddr), de
+			ldi
+			ldi
 			pop hl			; n
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_net_dotk_n), de
+			ldi
+			ldi
 			pop hl			; wb
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_net_dotk_wb), de
+			ldi
+			ldi
 			pop hl			; sh
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_net_dotk_sh), de
+			ldi
+			ldi
 			ld hl, 0
 			ld (var_net_dotk_dotk), hl
-			ld hl, 0
 			ld (var_net_dotk_acc), hl
 			ld (var_net_dotk_acc+2), hl
-			ld hl, 0
 			ld (var_net_dotk_j), hl
 			ld (p_net_dotk_rs), sp
 			ld sp, p_net_dotk
@@ -1511,10 +2115,8 @@ p_net_lsar_c:		; call lsar (normal)
 			ld (var_net_lsar_sh), de
 			ld hl, 0
 			ld (var_net_lsar_lsar), hl
-			ld hl, 0
 			ld (var_net_lsar_p), hl
 			ld (var_net_lsar_p+2), hl
-			ld hl, 0
 			ld (var_net_lsar_i), hl
 			ld (p_net_lsar_rs), sp
 			ld sp, p_net_lsar
@@ -1524,47 +2126,29 @@ p_net_lsar_r:		; end of lsar
 			jp ntc_xn
 p_net_layer_c:		; call layer (normal)
 			pop hl			; l
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_net_layer_l), de
+			ld de, var_net_layer_l		; (the block of 3 parameters)
+			ldi
+			ldi
 			pop hl			; wi
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_net_layer_wi), de
+			ldi
+			ldi
 			pop hl			; haddr
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_net_layer_haddr), de
+			ldi
+			ldi
 			ld hl, 0
 			ld (var_net_layer_g), hl
-			ld hl, 0
 			ld (var_net_layer_r), hl
-			ld hl, 0
 			ld (var_net_layer_z), hl
-			ld hl, 0
 			ld (var_net_layer_n), hl
-			ld hl, 0
 			ld (var_net_layer_h), hl
-			ld hl, 0
 			ld (var_net_layer_xaddr), hl
-			ld hl, 0
 			ld (var_net_layer_wb), hl
-			ld hl, 0
 			ld (var_net_layer_hb), hl
-			ld hl, 0
 			ld (var_net_layer_kih), hl
-			ld hl, 0
 			ld (var_net_layer_khh), hl
-			ld hl, 0
 			ld (var_net_layer_pw), hl
-			ld hl, 0
 			ld (var_net_layer_pb), hl
-			ld hl, 0
 			ld (var_net_layer_ph), hl
-			ld hl, 0
 			ld (var_net_layer_pbh), hl
 			ld (p_net_layer_rs), sp
 			ld sp, p_net_layer
@@ -1588,26 +2172,18 @@ p_net_feed_r:		; end of feed
 			jp ntc_xn
 p_net_feednoise_c:		; call feednoise (normal)
 			pop hl			; c
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_net_feednoise_c), de
+			ld de, var_net_feednoise_c		; (the block of 2 parameters)
+			ldi
+			ldi
 			pop hl			; amp
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_net_feednoise_amp), de
+			ldi
+			ldi
 			ld hl, 0
 			ld (var_net_feednoise_feednoise), hl
-			ld hl, 0
 			ld (var_net_feednoise_i), hl
-			ld hl, 0
 			ld (var_net_feednoise_best), hl
-			ld hl, 0
 			ld (var_net_feednoise_bi), hl
-			ld hl, 0
 			ld (var_net_feednoise_p), hl
-			ld hl, 0
 			ld (var_net_feednoise_v), hl
 			ld (p_net_feednoise_rs), sp
 			ld sp, p_net_feednoise
@@ -1674,277 +2250,293 @@ p_tiny_tobyte_r:		; end of tobyte
 ; Inline assembly (#asm ... #endasm)
 ; ============================================================
 
-asm_1_351_n:		; #asm, CybSys.cls line 351 (normal)
-            ld (var_cybsys_hsp), sp
-            ld sp, (ntc_csp)
-            ld a, (var_cybsys_bdos_f)
-            ld c, a
-            ld de, (var_cybsys_bdos_d)
-            ei                      ; (CP/M's BDOS: interrupts on)
-            call 5
-            di                      ; (off before SP is the threaded code again: it comes back with them on)
-            ld l, a
-            ld h, 0
-            ld (var_cybsys_bdos_bdos), hl
-            ld sp, (var_cybsys_hsp)
+asm_1_363_n:		; #asm, CybSys.cls line 363 (normal)
+            ld (var_cybsys_hsp), sp		; CybSys.cls 364
+            ld sp, (ntc_csp)		; CybSys.cls 365
+            ld a, (var_cybsys_bdos_f)		; CybSys.cls 366
+            ld c, a		; CybSys.cls 367
+            ld de, (var_cybsys_bdos_d)		; CybSys.cls 368
+            ei                      ; (CP/M's BDOS: interrupts on) [369]
+            call 5		; CybSys.cls 370
+            di                      ; (off before SP is the threaded code again: it comes back with them on) [371]
+            ld l, a		; CybSys.cls 372
+            ld h, 0		; CybSys.cls 373
+            ld (var_cybsys_bdos_bdos), hl		; CybSys.cls 374
+            ld sp, (var_cybsys_hsp)		; CybSys.cls 375
 			ret			; end of #asm
 
 fn_system_commandline:		; function commandline (asm keyword), System.cls line 68
-            pop hl
-            jp ntc_cmdget
+            pop hl		; System.cls 69
+            jp ntc_cmdget		; System.cls 70
 			ret			; end of #asm
 
-asm_3_106_n:		; #asm, Net.cls line 106 (normal)
-            ld hl, (var_net_sar_v)
-            ld a, (var_net_sar_k)
-            or a
-            jr z, asm_3_106_n_sar_done
-            ld b, a
-asm_3_106_n_sar_loop:   sra h
-            rr l
-            djnz asm_3_106_n_sar_loop
-asm_3_106_n_sar_done:   ld (var_net_sar_sar), hl
+asm_3_103_n:		; #asm, Net.cls line 103 (normal)
+            ld (var_net_m_intix), ix		; Net.cls 104
+            ld (ntc_ip), sp         ; (the thread kept; the call on the real stack - as Float's Op) [105]
+            ld sp, (ntc_csp)		; Net.cls 106
+            ld c, 131		; Net.cls 107
+            ld de, arr_net_m_byq		; Net.cls 108
+            ei		; Net.cls 109
+            call 5		; Net.cls 110
+            di		; Net.cls 111
+            ld sp, (ntc_ip)		; Net.cls 112
+            ld ix, (var_net_m_intix)		; Net.cls 113
+            ld l, a		; Net.cls 114
+            ld h, 0		; Net.cls 115
+            ld (var_net_copcall_copcall), hl		; Net.cls 116
+			ret			; end of #asm
+
+asm_3_160_n:		; #asm, Net.cls line 160 (normal)
+            ld hl, (var_net_sar_v)		; Net.cls 161
+            ld a, (var_net_sar_k)		; Net.cls 162
+            or a		; Net.cls 163
+            jr z, asm_3_160_n_sar_done		; Net.cls 164
+            ld b, a		; Net.cls 165
+asm_3_160_n_sar_loop:   sra h		; Net.cls 166
+            rr l		; Net.cls 167
+            djnz asm_3_160_n_sar_loop		; Net.cls 168
+asm_3_160_n_sar_done:   ld (var_net_sar_sar), hl		; Net.cls 169
 			ret			; end of #asm
 
 fn_tiny_mul:		; function mul (asm keyword), Tiny.cls line 53
-            pop hl
-            ld c, (hl)              ; a (the low byte: the value)
-            pop hl
-            ld e, (hl)              ; b
-            pop hl
-            ld (var_tiny_m_intacc), hl     ; the result's place
-            ld a, c
-            xor e
-            ld (var_tiny_m_intw), a        ; bit 7: the product's sign
-            ld a, c
-            or a
-            jp p, fn_tiny_mul_tm_a
-            neg
-fn_tiny_mul_tm_a:       ld c, a                 ; |a|
-            ld a, e
-            or a
-            jp p, fn_tiny_mul_tm_b
-            neg
-fn_tiny_mul_tm_b:       ld e, a                 ; |b| (128 stays 128: fine, unsigned here)
-            ld hl, 0
-            ld d, 0
-            ld b, 8
-fn_tiny_mul_tm_loop:    srl c
-            jr nc, fn_tiny_mul_tm_no
-            add hl, de
-fn_tiny_mul_tm_no:      sla e
-            rl d
-            djnz fn_tiny_mul_tm_loop            ; HL = |a| * |b|
-            ld a, (var_tiny_m_intw)
-            or a
-            jp p, fn_tiny_mul_tm_pos
-            ex de, hl
-            ld hl, 0
-            or a
-            sbc hl, de              ; HL = the signed product
-fn_tiny_mul_tm_pos:     ld de, 32
-            add hl, de              ; + 32, then / 64 with the sign kept (floor)
-            sra h
-            rr l
-            sra h
-            rr l
-            sra h
-            rr l
-            sra h
-            rr l
-            sra h
-            rr l
-            sra h
-            rr l
-            ld a, h
-            or a
-            jr z, fn_tiny_mul_tm_ok
-            inc a
-            jr z, fn_tiny_mul_tm_neg
-            bit 7, h
-            jr nz, fn_tiny_mul_tm_lo
-            ld hl, 127
-            jr fn_tiny_mul_tm_put
-fn_tiny_mul_tm_lo:      ld hl, -128
-            jr fn_tiny_mul_tm_put
-fn_tiny_mul_tm_neg:     ld a, l                 ; H = -1: fits when L >= 128
-            cp 128
-            jr nc, fn_tiny_mul_tm_put
-            ld hl, -128
-            jr fn_tiny_mul_tm_put
-fn_tiny_mul_tm_ok:      ld a, l                 ; H = 0: fits when L < 128
-            cp 128
-            jr c, fn_tiny_mul_tm_put
-            ld hl, 127
-fn_tiny_mul_tm_put:     ld de, (var_tiny_m_intacc)
-            ex de, hl
-            ld (hl), e
-            inc hl
-            ld (hl), d
+            pop hl		; Tiny.cls 54
+            ld c, (hl)              ; a (the low byte: the value) [55]
+            pop hl		; Tiny.cls 56
+            ld e, (hl)              ; b [57]
+            pop hl		; Tiny.cls 58
+            ld (var_tiny_m_intacc), hl     ; the result's place [59]
+            ld a, c		; Tiny.cls 60
+            xor e		; Tiny.cls 61
+            ld (var_tiny_m_intw), a        ; bit 7: the product's sign [62]
+            ld a, c		; Tiny.cls 63
+            or a		; Tiny.cls 64
+            jp p, fn_tiny_mul_tm_a		; Tiny.cls 65
+            neg		; Tiny.cls 66
+fn_tiny_mul_tm_a:       ld c, a                 ; |a| [67]
+            ld a, e		; Tiny.cls 68
+            or a		; Tiny.cls 69
+            jp p, fn_tiny_mul_tm_b		; Tiny.cls 70
+            neg		; Tiny.cls 71
+fn_tiny_mul_tm_b:       ld e, a                 ; |b| (128 stays 128: fine, unsigned here) [72]
+            ld hl, 0		; Tiny.cls 73
+            ld d, 0		; Tiny.cls 74
+            ld b, 8		; Tiny.cls 75
+fn_tiny_mul_tm_loop:    srl c		; Tiny.cls 76
+            jr nc, fn_tiny_mul_tm_no		; Tiny.cls 77
+            add hl, de		; Tiny.cls 78
+fn_tiny_mul_tm_no:      sla e		; Tiny.cls 79
+            rl d		; Tiny.cls 80
+            djnz fn_tiny_mul_tm_loop            ; HL = |a| * |b| [81]
+            ld a, (var_tiny_m_intw)		; Tiny.cls 82
+            or a		; Tiny.cls 83
+            jp p, fn_tiny_mul_tm_pos		; Tiny.cls 84
+            ex de, hl		; Tiny.cls 85
+            ld hl, 0		; Tiny.cls 86
+            or a		; Tiny.cls 87
+            sbc hl, de              ; HL = the signed product [88]
+fn_tiny_mul_tm_pos:     ld de, 32		; Tiny.cls 89
+            add hl, de              ; + 32, then / 64 with the sign kept (floor) [90]
+            sra h		; Tiny.cls 91
+            rr l		; Tiny.cls 92
+            sra h		; Tiny.cls 93
+            rr l		; Tiny.cls 94
+            sra h		; Tiny.cls 95
+            rr l		; Tiny.cls 96
+            sra h		; Tiny.cls 97
+            rr l		; Tiny.cls 98
+            sra h		; Tiny.cls 99
+            rr l		; Tiny.cls 100
+            sra h		; Tiny.cls 101
+            rr l		; Tiny.cls 102
+            ld a, h		; Tiny.cls 103
+            or a		; Tiny.cls 104
+            jr z, fn_tiny_mul_tm_ok		; Tiny.cls 105
+            inc a		; Tiny.cls 106
+            jr z, fn_tiny_mul_tm_neg		; Tiny.cls 107
+            bit 7, h		; Tiny.cls 108
+            jr nz, fn_tiny_mul_tm_lo		; Tiny.cls 109
+            ld hl, 127		; Tiny.cls 110
+            jr fn_tiny_mul_tm_put		; Tiny.cls 111
+fn_tiny_mul_tm_lo:      ld hl, -128		; Tiny.cls 112
+            jr fn_tiny_mul_tm_put		; Tiny.cls 113
+fn_tiny_mul_tm_neg:     ld a, l                 ; H = -1: fits when L >= 128 [114]
+            cp 128		; Tiny.cls 115
+            jr nc, fn_tiny_mul_tm_put		; Tiny.cls 116
+            ld hl, -128		; Tiny.cls 117
+            jr fn_tiny_mul_tm_put		; Tiny.cls 118
+fn_tiny_mul_tm_ok:      ld a, l                 ; H = 0: fits when L < 128 [119]
+            cp 128		; Tiny.cls 120
+            jr c, fn_tiny_mul_tm_put		; Tiny.cls 121
+            ld hl, 127		; Tiny.cls 122
+fn_tiny_mul_tm_put:     ld de, (var_tiny_m_intacc)		; Tiny.cls 123
+            ex de, hl		; Tiny.cls 124
+            ld (hl), e		; Tiny.cls 125
+            inc hl		; Tiny.cls 126
+            ld (hl), d		; Tiny.cls 127
 			ret			; end of #asm
 
 fn_tiny_tanh:		; function tanh (asm keyword), Tiny.cls line 158
-            pop hl
-            ld e, (hl)
-            pop hl
-            ld (var_tiny_m_intacc), hl   ; the result's place
-            ld d, 0
-            ld hl, fn_tiny_tanh_tb_tanh
-            add hl, de
-            ld a, (hl)
-            ld l, a
-            rla
-            sbc a, a
-            ld h, a                 ; sign-extended
-            ld de, (var_tiny_m_intacc)
-            ex de, hl
-            ld (hl), e
-            inc hl
-            ld (hl), d
-            ret
-fn_tiny_tanh_tb_tanh:    db 0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15
-                        db 16,17,18,18,19,20,21,22,23,24,25,26,26,27,28,29
-                        db 30,30,31,32,33,33,34,35,35,36,37,38,38,39,39,40
-                        db 41,41,42,42,43,43,44,45,45,46,46,47,47,47,48,48
-                        db 49,49,50,50,50,51,51,51,52,52,52,53,53,53,54,54
-                        db 54,55,55,55,55,56,56,56,56,57,57,57,57,57,58,58
-                        db 58,58,58,58,59,59,59,59,59,59,60,60,60,60,60,60
-                        db 60,60,60,61,61,61,61,61,61,61,61,61,61,61,62,62
-                        db 194,194,194,195,195,195,195,195,195,195,195,195,195,195,196,196
-                        db 196,196,196,196,196,196,196,197,197,197,197,197,197,198,198,198
-                        db 198,198,198,199,199,199,199,199,200,200,200,200,201,201,201,201
-                        db 202,202,202,203,203,203,204,204,204,205,205,205,206,206,206,207
-                        db 207,208,208,209,209,209,210,210,211,211,212,213,213,214,214,215
-                        db 215,216,217,217,218,218,219,220,221,221,222,223,223,224,225,226
-                        db 226,227,228,229,230,230,231,232,233,234,235,236,237,238,238,239
-                        db 240,241,242,243,244,245,246,247,248,249,250,251,252,253,254,255
+            pop hl		; Tiny.cls 159
+            ld e, (hl)		; Tiny.cls 160
+            pop hl		; Tiny.cls 161
+            ld (var_tiny_m_intacc), hl   ; the result's place [162]
+            ld d, 0		; Tiny.cls 163
+            ld hl, fn_tiny_tanh_tb_tanh		; Tiny.cls 164
+            add hl, de		; Tiny.cls 165
+            ld a, (hl)		; Tiny.cls 166
+            ld l, a		; Tiny.cls 167
+            rla		; Tiny.cls 168
+            sbc a, a		; Tiny.cls 169
+            ld h, a                 ; sign-extended [170]
+            ld de, (var_tiny_m_intacc)		; Tiny.cls 171
+            ex de, hl		; Tiny.cls 172
+            ld (hl), e		; Tiny.cls 173
+            inc hl		; Tiny.cls 174
+            ld (hl), d		; Tiny.cls 175
+            ret		; Tiny.cls 176
+fn_tiny_tanh_tb_tanh:    db 0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15		; Tiny.cls 177
+                        db 16,17,18,18,19,20,21,22,23,24,25,26,26,27,28,29		; Tiny.cls 178
+                        db 30,30,31,32,33,33,34,35,35,36,37,38,38,39,39,40		; Tiny.cls 179
+                        db 41,41,42,42,43,43,44,45,45,46,46,47,47,47,48,48		; Tiny.cls 180
+                        db 49,49,50,50,50,51,51,51,52,52,52,53,53,53,54,54		; Tiny.cls 181
+                        db 54,55,55,55,55,56,56,56,56,57,57,57,57,57,58,58		; Tiny.cls 182
+                        db 58,58,58,58,59,59,59,59,59,59,60,60,60,60,60,60		; Tiny.cls 183
+                        db 60,60,60,61,61,61,61,61,61,61,61,61,61,61,62,62		; Tiny.cls 184
+                        db 194,194,194,195,195,195,195,195,195,195,195,195,195,195,196,196		; Tiny.cls 185
+                        db 196,196,196,196,196,196,196,197,197,197,197,197,197,198,198,198		; Tiny.cls 186
+                        db 198,198,198,199,199,199,199,199,200,200,200,200,201,201,201,201		; Tiny.cls 187
+                        db 202,202,202,203,203,203,204,204,204,205,205,205,206,206,206,207		; Tiny.cls 188
+                        db 207,208,208,209,209,209,210,210,211,211,212,213,213,214,214,215		; Tiny.cls 189
+                        db 215,216,217,217,218,218,219,220,221,221,222,223,223,224,225,226		; Tiny.cls 190
+                        db 226,227,228,229,230,230,231,232,233,234,235,236,237,238,238,239		; Tiny.cls 191
+                        db 240,241,242,243,244,245,246,247,248,249,250,251,252,253,254,255		; Tiny.cls 192
 			ret			; end of #asm
 
 fn_tiny_sigm:		; function sigm (asm keyword), Tiny.cls line 198
-            pop hl
-            ld e, (hl)
-            pop hl
-            ld (var_tiny_m_intacc), hl   ; the result's place
-            ld d, 0
-            ld hl, fn_tiny_sigm_tb_sigm
-            add hl, de
-            ld a, (hl)
-            ld l, a
-            ld h, 0
-            ld de, (var_tiny_m_intacc)
-            ex de, hl
-            ld (hl), e
-            inc hl
-            ld (hl), d
-            ret
-fn_tiny_sigm_tb_sigm:    db 32,32,32,33,33,33,33,34,34,34,34,35,35,35,35,36
-                        db 36,36,36,37,37,37,37,38,38,38,38,39,39,39,39,40
-                        db 40,40,40,41,41,41,41,41,42,42,42,42,43,43,43,43
-                        db 43,44,44,44,44,45,45,45,45,45,46,46,46,46,46,47
-                        db 47,47,47,47,48,48,48,48,48,48,49,49,49,49,49,50
-                        db 50,50,50,50,50,51,51,51,51,51,51,52,52,52,52,52
-                        db 52,52,53,53,53,53,53,53,53,54,54,54,54,54,54,54
-                        db 55,55,55,55,55,55,55,55,55,56,56,56,56,56,56,56
-                        db 8,8,8,8,8,8,8,8,9,9,9,9,9,9,9,9
-                        db 9,10,10,10,10,10,10,10,11,11,11,11,11,11,11,12
-                        db 12,12,12,12,12,12,13,13,13,13,13,13,14,14,14,14
-                        db 14,14,15,15,15,15,15,16,16,16,16,16,16,17,17,17
-                        db 17,17,18,18,18,18,18,19,19,19,19,19,20,20,20,20
-                        db 21,21,21,21,21,22,22,22,22,23,23,23,23,23,24,24
-                        db 24,24,25,25,25,25,26,26,26,26,27,27,27,27,28,28
-                        db 28,28,29,29,29,29,30,30,30,30,31,31,31,31,32,32
+            pop hl		; Tiny.cls 199
+            ld e, (hl)		; Tiny.cls 200
+            pop hl		; Tiny.cls 201
+            ld (var_tiny_m_intacc), hl   ; the result's place [202]
+            ld d, 0		; Tiny.cls 203
+            ld hl, fn_tiny_sigm_tb_sigm		; Tiny.cls 204
+            add hl, de		; Tiny.cls 205
+            ld a, (hl)		; Tiny.cls 206
+            ld l, a		; Tiny.cls 207
+            ld h, 0		; Tiny.cls 208
+            ld de, (var_tiny_m_intacc)		; Tiny.cls 209
+            ex de, hl		; Tiny.cls 210
+            ld (hl), e		; Tiny.cls 211
+            inc hl		; Tiny.cls 212
+            ld (hl), d		; Tiny.cls 213
+            ret		; Tiny.cls 214
+fn_tiny_sigm_tb_sigm:    db 32,32,32,33,33,33,33,34,34,34,34,35,35,35,35,36		; Tiny.cls 215
+                        db 36,36,36,37,37,37,37,38,38,38,38,39,39,39,39,40		; Tiny.cls 216
+                        db 40,40,40,41,41,41,41,41,42,42,42,42,43,43,43,43		; Tiny.cls 217
+                        db 43,44,44,44,44,45,45,45,45,45,46,46,46,46,46,47		; Tiny.cls 218
+                        db 47,47,47,47,48,48,48,48,48,48,49,49,49,49,49,50		; Tiny.cls 219
+                        db 50,50,50,50,50,51,51,51,51,51,51,52,52,52,52,52		; Tiny.cls 220
+                        db 52,52,53,53,53,53,53,53,53,54,54,54,54,54,54,54		; Tiny.cls 221
+                        db 55,55,55,55,55,55,55,55,55,56,56,56,56,56,56,56		; Tiny.cls 222
+                        db 8,8,8,8,8,8,8,8,9,9,9,9,9,9,9,9		; Tiny.cls 223
+                        db 9,10,10,10,10,10,10,10,11,11,11,11,11,11,11,12		; Tiny.cls 224
+                        db 12,12,12,12,12,12,13,13,13,13,13,13,14,14,14,14		; Tiny.cls 225
+                        db 14,14,15,15,15,15,15,16,16,16,16,16,16,17,17,17		; Tiny.cls 226
+                        db 17,17,18,18,18,18,18,19,19,19,19,19,20,20,20,20		; Tiny.cls 227
+                        db 21,21,21,21,21,22,22,22,22,23,23,23,23,23,24,24		; Tiny.cls 228
+                        db 24,24,25,25,25,25,26,26,26,26,27,27,27,27,28,28		; Tiny.cls 229
+                        db 28,28,29,29,29,29,30,30,30,30,31,31,31,31,32,32		; Tiny.cls 230
 			ret			; end of #asm
 
 fn_trit_dot:		; function dot (asm keyword), Trit.cls line 292
-            pop hl
-            ld c, (hl)
-            inc hl
-            ld b, (hl)              ; BC = the weights
-            pop hl
-            ld e, (hl)
-            inc hl
-            ld d, (hl)
-            ld (var_trit_m_intw), de
-            ld ix, (var_trit_m_intw)       ; IX = x (no push: SP is the thread)
-            pop hl
-            ld a, (hl)
-            inc hl
-            ld h, (hl)
-            ld l, a
-            srl h
-            rr l
-            srl h
-            rr l
-            ld (var_trit_m_intn), hl       ; n / 4 weight bytes
-            pop hl
-            ld (var_trit_m_intx), hl       ; where the answer goes
-            ld hl, 0                ; HL: the sum
-            ld de, (var_trit_m_intn)
-            ld a, d
-            or e
-            jr z, fn_trit_dot_td_done
-fn_trit_dot_td_byte:    ld a, (bc)
-            inc bc
-            or a
-            jr nz, fn_trit_dot_td_four
-            ld de, 4                ; four zero weights: x skipped whole
-            add ix, de
-            jr fn_trit_dot_td_next
-fn_trit_dot_td_four:    ld d, a                 ; D = the four fields, used up from the low end
-            ld e, 4
-fn_trit_dot_td_field:   ld a, d
-            srl d
-            srl d
-            and 3
-            jr z, fn_trit_dot_td_skip           ; 00: nothing
-            cp 2
-            jr z, fn_trit_dot_td_skip           ; 10 (the spare code): nothing
-            ld (var_trit_m_intw), bc
-            ld c, (ix+0)            ; x(i), sign-extended into BC
-            ld b, 0
-            bit 7, c
-            jr z, fn_trit_dot_td_pos
-            dec b
-fn_trit_dot_td_pos:     cp 1
-            jr nz, fn_trit_dot_td_sub
-            add hl, bc
-            jr fn_trit_dot_td_acc
-fn_trit_dot_td_sub:     or a
-            sbc hl, bc
-fn_trit_dot_td_acc:     ld bc, (var_trit_m_intw)
-fn_trit_dot_td_skip:    inc ix
-            dec e
-            jr nz, fn_trit_dot_td_field
-fn_trit_dot_td_next:    ld de, (var_trit_m_intn)
-            dec de
-            ld (var_trit_m_intn), de
-            ld a, d
-            or e
-            jr nz, fn_trit_dot_td_byte
-fn_trit_dot_td_done:    ld de, (var_trit_m_intx)
-            ex de, hl
-            ld (hl), e
-            inc hl
-            ld (hl), d
+            pop hl		; Trit.cls 293
+            ld c, (hl)		; Trit.cls 294
+            inc hl		; Trit.cls 295
+            ld b, (hl)              ; BC = the weights [296]
+            pop hl		; Trit.cls 297
+            ld e, (hl)		; Trit.cls 298
+            inc hl		; Trit.cls 299
+            ld d, (hl)		; Trit.cls 300
+            ld (var_trit_m_intw), de		; Trit.cls 301
+            ld ix, (var_trit_m_intw)       ; IX = x (no push: SP is the thread) [302]
+            pop hl		; Trit.cls 303
+            ld a, (hl)		; Trit.cls 304
+            inc hl		; Trit.cls 305
+            ld h, (hl)		; Trit.cls 306
+            ld l, a		; Trit.cls 307
+            srl h		; Trit.cls 308
+            rr l		; Trit.cls 309
+            srl h		; Trit.cls 310
+            rr l		; Trit.cls 311
+            ld (var_trit_m_intn), hl       ; n / 4 weight bytes [312]
+            pop hl		; Trit.cls 313
+            ld (var_trit_m_intx), hl       ; where the answer goes [314]
+            ld hl, 0                ; HL: the sum [315]
+            ld de, (var_trit_m_intn)		; Trit.cls 316
+            ld a, d		; Trit.cls 317
+            or e		; Trit.cls 318
+            jr z, fn_trit_dot_td_done		; Trit.cls 319
+fn_trit_dot_td_byte:    ld a, (bc)		; Trit.cls 320
+            inc bc		; Trit.cls 321
+            or a		; Trit.cls 322
+            jr nz, fn_trit_dot_td_four		; Trit.cls 323
+            ld de, 4                ; four zero weights: x skipped whole [324]
+            add ix, de		; Trit.cls 325
+            jr fn_trit_dot_td_next		; Trit.cls 326
+fn_trit_dot_td_four:    ld d, a                 ; D = the four fields, used up from the low end [327]
+            ld e, 4		; Trit.cls 328
+fn_trit_dot_td_field:   ld a, d		; Trit.cls 329
+            srl d		; Trit.cls 330
+            srl d		; Trit.cls 331
+            and 3		; Trit.cls 332
+            jr z, fn_trit_dot_td_skip           ; 00: nothing [333]
+            cp 2		; Trit.cls 334
+            jr z, fn_trit_dot_td_skip           ; 10 (the spare code): nothing [335]
+            ld (var_trit_m_intw), bc		; Trit.cls 336
+            ld c, (ix+0)            ; x(i), sign-extended into BC [337]
+            ld b, 0		; Trit.cls 338
+            bit 7, c		; Trit.cls 339
+            jr z, fn_trit_dot_td_pos		; Trit.cls 340
+            dec b		; Trit.cls 341
+fn_trit_dot_td_pos:     cp 1		; Trit.cls 342
+            jr nz, fn_trit_dot_td_sub		; Trit.cls 343
+            add hl, bc		; Trit.cls 344
+            jr fn_trit_dot_td_acc		; Trit.cls 345
+fn_trit_dot_td_sub:     or a		; Trit.cls 346
+            sbc hl, bc		; Trit.cls 347
+fn_trit_dot_td_acc:     ld bc, (var_trit_m_intw)		; Trit.cls 348
+fn_trit_dot_td_skip:    inc ix		; Trit.cls 349
+            dec e		; Trit.cls 350
+            jr nz, fn_trit_dot_td_field		; Trit.cls 351
+fn_trit_dot_td_next:    ld de, (var_trit_m_intn)		; Trit.cls 352
+            dec de		; Trit.cls 353
+            ld (var_trit_m_intn), de		; Trit.cls 354
+            ld a, d		; Trit.cls 355
+            or e		; Trit.cls 356
+            jr nz, fn_trit_dot_td_byte		; Trit.cls 357
+fn_trit_dot_td_done:    ld de, (var_trit_m_intx)		; Trit.cls 358
+            ex de, hl		; Trit.cls 359
+            ld (hl), e		; Trit.cls 360
+            inc hl		; Trit.cls 361
+            ld (hl), d		; Trit.cls 362
 			ret			; end of #asm
 
 fn_filesystem_load:		; function load (asm keyword), FileSystem.cls line 81
-            pop hl
-            ld (fs_a1), hl
-            pop hl
-            ld e, (hl)
-            inc hl
-            ld d, (hl)
-            ld (fs_a2), de
-            pop hl
-            ld e, (hl)
-            inc hl
-            ld d, (hl)
-            ld (fs_a3), de
-            pop hl
-            ld (fs_res), hl
-            ld hl, fs_load
-            jp fs_go
+            pop hl		; FileSystem.cls 82
+            ld (fs_a1), hl		; FileSystem.cls 83
+            pop hl		; FileSystem.cls 84
+            ld e, (hl)		; FileSystem.cls 85
+            inc hl		; FileSystem.cls 86
+            ld d, (hl)		; FileSystem.cls 87
+            ld (fs_a2), de		; FileSystem.cls 88
+            pop hl		; FileSystem.cls 89
+            ld e, (hl)		; FileSystem.cls 90
+            inc hl		; FileSystem.cls 91
+            ld d, (hl)		; FileSystem.cls 92
+            ld (fs_a3), de		; FileSystem.cls 93
+            pop hl		; FileSystem.cls 94
+            ld (fs_res), hl		; FileSystem.cls 95
+            ld hl, fs_load		; FileSystem.cls 96
+            jp fs_go		; FileSystem.cls 97
 			ret			; end of #asm
 
 
@@ -2027,9 +2619,9 @@ var_cybsys_portreply_msg:			ds 129
 var_cybsys_pn:			dw 0
 p_cybsys_pt_rs:			dw 0
 var_cybsys_pt_op:			dw 0
+var_cybsys_pt_n:			dw 0
 			db 128			; capacity
 var_cybsys_pt_nm:			ds 129
-var_cybsys_pt_n:			dw 0
 var_cybsys_pt_k:			dw 0
 var_cybsys_pt_a:			dw 0
 var_cybsys_bdos_bdos:			dw 0
@@ -2051,12 +2643,12 @@ var_system_commandline_commandline:			ds 129
 for45_l:			dw 0
 for48_l:			dw 0
 p_cybsys_bdos_rs:			dw 0
-var_cybsys_bdos_f:			dw 0
-var_cybsys_bdos_d:			dw 0
+var_cybsys_bdos_f:			dw 0, 0		; parameters, one block
+var_cybsys_bdos_d		equ var_cybsys_bdos_f + 2
 var_cybsys_hsp:			dw 0
 p_net_load_rs:			dw 0
-var_net_load_addr:			dw 0
-var_net_load_n:			dw 0
+var_net_load_addr:			dw 0, 0		; parameters, one block
+var_net_load_n		equ var_net_load_addr + 2
 var_net_load_p:			dw 0
 var_net_load_l:			dw 0
 var_net_load_i:			dw 0
@@ -2073,6 +2665,14 @@ for55_l:			dw 0
 var_net_m_kout:			dw 0
 var_net_m_wout:			dw 0
 var_net_m_bout:			dw 0
+var_net_m_intcop:			dw 0
+var_net_m_intwant:			dw 0
+var_net_copcall_copcall:			dw 0
+p_net_copcall_rs:			dw 0
+var_net_copcall_sub:			dw 0, 0, 0		; parameters, one block
+var_net_copcall_addr		equ var_net_copcall_sub + 2
+var_net_copcall_n		equ var_net_copcall_sub + 4
+var_net_m_intix:			dw 0
 p_net_vocab_rs:			dw 0
 p_net_hidden_rs:			dw 0
 p_net_layers_rs:			dw 0
@@ -2083,35 +2683,35 @@ p_net_index_rs:			dw 0
 var_net_index_ch:			ds 129
 var_net_index_i:			dw 0
 var_net_index_c:			dw 0
-for60_l:			dw 0
+for65_l:			dw 0
 p_net_reset_rs:			dw 0
 var_net_reset_i:			dw 0
 p_net_sar_rs:			dw 0
-var_net_sar_v:			dw 0
-var_net_sar_k:			dw 0
+var_net_sar_v:			dw 0, 0		; parameters, one block
+var_net_sar_k		equ var_net_sar_v + 2
 var_net_sar_sar:			dw 0
 p_net_dotk_rs:			dw 0
-var_net_dotk_pw:			dw 0
-var_net_dotk_xaddr:			dw 0
-var_net_dotk_n:			dw 0
-var_net_dotk_wb:			dw 0
-var_net_dotk_sh:			dw 0
+var_net_dotk_pw:			dw 0, 0, 0, 0, 0		; parameters, one block
+var_net_dotk_xaddr		equ var_net_dotk_pw + 2
+var_net_dotk_n		equ var_net_dotk_pw + 4
+var_net_dotk_wb		equ var_net_dotk_pw + 6
+var_net_dotk_sh		equ var_net_dotk_pw + 8
 var_net_dotk_dotk:			dw 0
 var_net_dotk_acc:			dw 0, 0
 var_net_dotk_j:			dw 0
 var_trit_dot_dot:			dw 0
-for64_l:			dw 0
+for70_l:			dw 0
 var_net_lsar_lsar:			dw 0
 p_net_lsar_rs:			dw 0
-var_net_lsar_v:			dw 0, 0
 var_net_lsar_sh:			dw 0
+var_net_lsar_v:			dw 0, 0
 var_net_lsar_p:			dw 0, 0
 var_net_lsar_i:			dw 0
-for65_l:			dw 0
+for71_l:			dw 0
 p_net_layer_rs:			dw 0
-var_net_layer_l:			dw 0
-var_net_layer_wi:			dw 0
-var_net_layer_haddr:			dw 0
+var_net_layer_l:			dw 0, 0, 0		; parameters, one block
+var_net_layer_wi		equ var_net_layer_l + 2
+var_net_layer_haddr		equ var_net_layer_l + 4
 var_net_layer_g:			dw 0
 var_net_layer_r:			dw 0
 var_net_layer_z:			dw 0
@@ -2126,8 +2726,8 @@ var_net_layer_pw:			dw 0
 var_net_layer_pb:			dw 0
 var_net_layer_ph:			dw 0
 var_net_layer_pbh:			dw 0
-for67_l:			dw 0
-for68_l:			dw 0
+for73_l:			dw 0
+for74_l:			dw 0
 var_tiny_sat_sat:			dw 0
 var_tiny_mul_mul:			dw 0
 var_tiny_frombyte_frombyte:			dw 0
@@ -2135,18 +2735,19 @@ var_tiny_tobyte_tobyte:			dw 0
 p_net_feed_rs:			dw 0
 var_net_feed_c:			dw 0
 p_net_feednoise_rs:			dw 0
-var_net_feednoise_c:			dw 0
-var_net_feednoise_amp:			dw 0
+var_net_feednoise_c:			dw 0, 0		; parameters, one block
+var_net_feednoise_amp		equ var_net_feednoise_c + 2
 var_net_feednoise_i:			dw 0
 var_net_feednoise_best:			dw 0
 var_net_feednoise_bi:			dw 0
 var_net_feednoise_p:			dw 0
 var_net_feednoise_v:			dw 0
-for70_l:			dw 0
-for71_l:			dw 0
-for73_l:			dw 0
-for74_l:			dw 0
+for77_l:			dw 0
 var_net_m_seed:			dw 0
+for80_l:			dw 0
+for81_l:			dw 0
+for83_l:			dw 0
+for84_l:			dw 0
 p_net_seed_rs:			dw 0
 var_net_seed_s:			dw 0
 p_tiny_sat_rs:			dw 0
@@ -2164,13 +2765,18 @@ tmp0:			dw 0
 tmp1:			dw 0
 tmp2:			dw 0
 tmp3:			dw 0
+tmp4:			dw 0
 			db 128			; capacity
 stmp0:			ds 129
 			db 128			; capacity
 stmp1:			ds 129
+			db 128			; capacity
+stmp2:			ds 129
 ltmp0:			dw 0, 0
 ltmp1:			dw 0, 0
 ltmp2:			dw 0, 0
+ltmp3:			dw 0, 0
+ltmp4:			dw 0, 0
 
 ; numbers passed by address (read only)
 lit_1:			dw 1
@@ -2211,11 +2817,43 @@ llit_3:			dw 3, 0
 llit_1:			dw 1, 0
 llit_2:			dw 2, 0
 vp_arr_net_m_x:			dw arr_net_m_x
+vp_arr_net_m_lg:			dw arr_net_m_lg
 vp_arr_net_m_h0:			dw arr_net_m_h0
 vp_arr_net_m_h1:			dw arr_net_m_h1
 llit_128:			dw 128, 0
 llit_127:			dw 127, 0
 llit_m128:			dw 65408, 65535
+llit_1056964608:			dw 0, 16128
+llit_2139095040:			dw 0, 32640
+llit_1000000:			dw 16960, 15
+llit_10:			dw 10, 0
+lit_10:			dw 10
+lit_9:			dw 9
+lit_11:			dw 11
+lit_12:			dw 12
+lit_13:			dw 13
+; (vp_var_float_m_lngdot: dw var_float_m_lngdot: its variable is in a routine left out)
+llit_32767:			dw 32767, 0
+llit_65536:			dw 0, 1
+lit_14:			dw 14
+llit_254:			dw 254, 0
+llit_8388608:			dw 0, 128
+llit_1092616192:			dw 0, 16672
+llit_1120403456:			dw 0, 17096
+llit_1176256512:			dw 16384, 17948
+llit_1287568416:			dw 48160, 19646
+llit_1510874058:			dw 7114, 23054
+llit_1956496814:			dw 50606, 29853
+llit_1232348160:			dw 9216, 18804
+llit_1259902592:			dw 38528, 19224
+llit_1315859240:			dw 27432, 20078
+llit_1427211495:			dw 34023, 21777
+llit_1649989415:			dw 55079, 25176
+llit_2096152002:			dw 48578, 31984
+llit_1203982336:			dw 20480, 18371
+llit_1008981770:			dw 55050, 15395
+llit_786163455:			dw 59135, 11995
+llit_340136454:			dw 4614, 5190
 
 ; ============================================================
 ; Strings
@@ -2248,6 +2886,15 @@ str23:			db "0", 0
 str24:			db "esxDOS", 0
 str25:			db "UniDOS", 0
 str26:			db "-", 0
+str27:			db "-INF", 0
+str28:			db "INF", 0
+str29:			db "0.", 0
+str30:			db "E-", 0
+str31:			db "E+", 0
+str32:			db "+", 0
+str33:			db "9", 0
+str34:			db "E", 0
+str35:			db "e", 0
 
 ; ============================================================
 ; Keyword library (used)
@@ -2318,9 +2965,11 @@ ntc_stop_back:
 ntc_xn:
 			ld (ntc_ip), sp
 			ld sp, (ntc_csp)
+	IF NTC_INTS					; (;@ints 0: a platform that never lets interrupts in - the Next's dot commands)
 			ei
 			nop					; an interrupt can be taken here
 			di
+	ENDIF
 			ld sp, (ntc_ip)
 			ret
 
@@ -3119,6 +3768,14 @@ kw_vtovptr8:
 			inc hl
 			ld d, (hl)
 			ex de, hl
+			ld (hl), c
+			ret
+
+;## kw_ltolptr8
+;kw_ltolptr8, <literal>, <literaladdr>  - POKE literal, literal
+kw_ltolptr8:
+			pop bc
+			pop hl
 			ld (hl), c
 			ret
 
@@ -5523,6 +6180,7 @@ ntc_mt1:
 
 
 ntc_end:				; the end of the program (and of its file)
+			DISPLAY "NTC memory: program ", /H, ntc_start, "-", /H, ntc_end - 1, " arrays ", /H, ntc_bss, "-", /H, ntc_free - 1, " stack ntc_cpmstack down (the platform's)"
 ; arrays: after the program, not in its file - kw_bssinit checks they fit and clears them
 ntc_bssfrom	equ ntc_end + 256		; (after the real stack: ntc_cpmstack)
 ntc_bss		equ ntc_bssfrom
@@ -5542,7 +6200,14 @@ arr_net_m_h1		equ ntc_bss + 32536		; 128 bytes
 arr_net_m_gi		equ ntc_bss + 32664		; 768 bytes
 arr_net_m_gh		equ ntc_bss + 33432		; 768 bytes
 arr_net_m_lg		equ ntc_bss + 34200		; 256 bytes
-ntc_bss_size	equ 34456
+arr_net_m_byq		equ ntc_bss + 34456		; 8 bytes
+arr_float_m_byw		equ ntc_bss + 34464		; 96 bytes
+arr_float_m_lngpow		equ ntc_bss + 34560		; 24 bytes
+arr_float_m_lngup		equ ntc_bss + 34584		; 24 bytes
+arr_float_m_lngdn		equ ntc_bss + 34608		; 24 bytes
+arr_float_m_arrjt		equ ntc_bss + 34632		; 32 bytes
+arr_float_m_byq		equ ntc_bss + 34664		; 48 bytes
+ntc_bss_size	equ 34712
 ntc_free	equ ntc_bss + ntc_bss_size	; the first free byte (heap, Memory tables)
 ntc_memtab	equ ntc_free		; the Memory class's tables
 			ASSERT ntc_free <= #EF00, "the program and its arrays must end below #EF00 (CyborgOS: the slot's stub is #EF00-#FFFF)"

@@ -12,7 +12,11 @@ NTC_MEMBANKS	equ 64		; Option Memory: the most 64K banks the Memory class looks 
 NTC_ROMENABLE	equ 0		; Option RomEnable (cpcfw, cpcmin): the start code starts the ROMs
 NTC_ROMLIB	equ 0		; 1 = the library is the keyword ROM (Library: ROM; ntcRomAsm builds it)
 NTC_WINHOLE	equ 0		; 1 = the program is built round an Option Reserve range over the window #4000-#7FFF
+NTC_WINPAGED	equ 0		; 1 = page 0 code may sit under the window (Option Memory Paged, not Reserved): the Memory class never hands out page 1 (main RAM's own #4000-#7FFF) when the code reaches past #4000
 NTC_BUFSIZE	equ 2048		; the library's buffer (ntc_buf: FileSystem, Memory.Copy): Option Buffer
+NTC_ISLN	equ 1		; interrupt classes (Option Class Interrupt): the slots ntc_isl has (8 bytes each)
+NTC_INTS	equ 1		; 0 = the platform never lets interrupts in (;@ints 0: ntc_xn's safe point has no ei)
+NTC_PLATRSV	equ 0		; 1 = the platform's fixed areas (;@reserved) are Reserved in the memory map: the build goes round them (the old top-of-RAM asserts are off)
 NTC_CPMGFX	equ 1		; 1 = CP/M: Graphics draws on an Amstrad CPC's screen (2.2: #C000, Plus: block 1 from common memory)
 
 ntc_start:
@@ -31,6 +35,8 @@ ntc_start:
 
 main_thread:
 			dw kw_bssinit, ntc_bss, ntc_bss_size		; the arrays: do they fit, clear them
+
+			; NETSTAT.bas 11: If System.CommandLine() = "?" Then Print "NETSTAT: the network's connections" : End
 			dw fn_system_commandline, var_system_commandline_commandline
 			dw kw_strcpy, stmp0, var_system_commandline_commandline
 			dw kw_strcmpeq, stmp0, str0
@@ -39,15 +45,23 @@ main_thread:
 			dw kw_printnl
 			dw kw_stop
 if1_1:
+
+			; NETSTAT.bas 12: CybSys.SetWord 2, VarPtr(e)
 			dw p_cybsys_setword_c, lit_2, vp_arr_e
+
+			; NETSTAT.bas 13: r = CybSys.Ask(20, 8)
 			dw p_cybsys_ask_c, lit_20, lit_8
 			dw kw_vtov, var_cybsys_ask_ask, var_r
+
+			; NETSTAT.bas 14: If r = 255 Then Print "Not CyborgOS, or it has no network" : End
 			dw kw_cpeqvl, var_r, 255
 			dw kw_goto_iffalse_n, if2_1
 			dw kw_printstrvar, str2
 			dw kw_printnl
 			dw kw_stop
 if2_1:
+
+			; NETSTAT.bas 15: If e(0) = 0 Then Print "The network is off (NET M4 on the CPC, NET ESP on the Next)" : End
 			dw kw_lptrtov8, arr_e, tmp0
 			dw kw_cpeqvl, tmp0, 0
 			dw kw_goto_iffalse_n, if3_1
@@ -55,22 +69,36 @@ if2_1:
 			dw kw_printnl
 			dw kw_stop
 if3_1:
+
+			; NETSTAT.bas 16: t = ""
 			dw kw_strcpy, var_t, str4
+
+			; NETSTAT.bas 17: For i = 28 To 58
 			dw kw_ltov, 28, var_i
 for4_t:
+
+			; NETSTAT.bas 18: If e(i) = 0 Then Exit For
 			dw kw_aget8, arr_e, var_i, tmp0
 			dw kw_cpeqvl, tmp0, 0
 			dw kw_goto_iffalse_n, if5_1
 			dw for4_e_go
 if5_1:
+
+			; NETSTAT.bas 19: t = t + Chr$(e(i))
 			dw kw_aget8, arr_e, var_i, tmp1
 			dw kw_strchr, stmp1, tmp1
 			dw kw_strcat, var_t, stmp1
+
+			; NETSTAT.bas 20: Next
 			dw kw_next1l_n, var_i, 58, for4_t
 for4_e:
+
+			; NETSTAT.bas 21: If e(0) = 2 Then
 			dw kw_lptrtov8, arr_e, tmp0
 			dw kw_cpeqvl, tmp0, 2
 			dw kw_goto_iffalse_n, if6_1
+
+			; NETSTAT.bas 22: Print "Connected: "; Trim$(Str$(e(2))); "."; Trim$(Str$(e(3))); "."; Trim$(Str$(e(4))); "."; Trim$(Str$(e(5)));
 			dw kw_lptrtov8, arr_e+2, tmp0
 			dw kw_strstr, stmp0, tmp0
 			dw kw_strtrim, stmp0, stmp0
@@ -91,6 +119,8 @@ for4_e:
 			dw kw_strtrim, stmp0, stmp0
 			dw kw_printstrvar, str6
 			dw kw_printstrvar, stmp0
+
+			; NETSTAT.bas 23: If t <> "" Then Print " ("; t; ")" Else Print
 			dw kw_strcmpne, var_t, str4
 			dw kw_goto_iffalse_n, if7_1
 			dw kw_printstrvar, str7
@@ -101,9 +131,15 @@ for4_e:
 if7_1:
 			dw kw_printnl
 if7_e:
+
+			; NETSTAT.bas 24: Else
 			dw if6_e_go
 if6_1:
+
+			; NETSTAT.bas 25: Print "Not connected to a network";
 			dw kw_printstrvar, str9
+
+			; NETSTAT.bas 26: If t <> "" Then Print " ("; t; ")" Else Print
 			dw kw_strcmpne, var_t, str4
 			dw kw_goto_iffalse_n, if8_1
 			dw kw_printstrvar, str7
@@ -114,32 +150,54 @@ if6_1:
 if8_1:
 			dw kw_printnl
 if8_e:
+
+			; NETSTAT.bas 27: End If
 if6_e:
+
+			; NETSTAT.bas 28: CybSys.SetWord 2, VarPtr(d)
 			dw p_cybsys_setword_c, lit_2, vp_arr_d
+
+			; NETSTAT.bas 29: n = CybSys.Ask(20, 10)
 			dw p_cybsys_ask_c, lit_20, lit_10
 			dw kw_vtov, var_cybsys_ask_ask, var_n
+
+			; NETSTAT.bas 30: If n = 0 Then Print "No connections" : End
 			dw kw_cpeqvl, var_n, 0
 			dw kw_goto_iffalse_n, if9_1
 			dw kw_printstrvar, str10
 			dw kw_printnl
 			dw kw_stop
 if9_1:
+
+			; NETSTAT.bas 31: Print "Socket Slot State          Address          Waiting"
 			dw kw_printstrvar, str11
 			dw kw_printnl
+
+			; NETSTAT.bas 32: For s = 0 To 7
 			dw kw_ztov, var_s
 for10_t:
+
+			; NETSTAT.bas 33: i = s * 8
 			dw kw_mulvl, var_s, 8, var_i
+
+			; NETSTAT.bas 34: If d(i) <> 0 Then
 			dw kw_aget8, arr_d, var_i, tmp0
 			dw kw_cpnevl, tmp0, 0
 			dw kw_goto_iffalse_n, if11_1
+
+			; NETSTAT.bas 35: w = d(i + 3)
 			dw kw_addl, var_i, 3, tmp0
 			dw kw_aget8, arr_d, tmp0, tmp0
 			dw kw_l_itol, tmp0, var_w
+
+			; NETSTAT.bas 36: w = w * 256 + d(i + 2)
 			dw kw_l_mul, var_w, llit_256, ltmp0
 			dw kw_addl, var_i, 2, tmp1
 			dw kw_aget8, arr_d, tmp1, tmp1
 			dw kw_l_itol, tmp1, ltmp1
 			dw kw_l_add, ltmp0, ltmp1, var_w
+
+			; NETSTAT.bas 37: t = Trim$(Str$(d(i + 4))) + "." + Trim$(Str$(d(i + 5))) + "." + Trim$(Str$(d(i + 6))) + "." + Trim$(Str$(d(i + 7)))
 			dw kw_addl, var_i, 4, tmp0
 			dw kw_aget8, arr_d, tmp0, tmp0
 			dw kw_strstr, stmp0, tmp0
@@ -163,6 +221,8 @@ for10_t:
 			dw kw_strtrim, stmp1, stmp1
 			dw kw_strcpy, var_t, stmp0
 			dw kw_strcat, var_t, stmp1
+
+			; NETSTAT.bas 38: Print Pad(Str$(s), 7); Pad(Str$(d(i)), 5); Pad(Named(d(i + 1)), 15); Pad(t, 17); Trim$(Str$(w))
 			dw kw_irq		; let interrupts in
 			dw kw_strstr, stmp0, var_s
 			dw p_pad_c, stmp0, lit_7
@@ -183,9 +243,15 @@ for10_t:
 			dw kw_strtrim, stmp0, stmp0
 			dw kw_printstrvar, stmp0
 			dw kw_printnl
+
+			; NETSTAT.bas 39: End If
 if11_1:
+
+			; NETSTAT.bas 40: Next
 			dw kw_next1l_n, var_s, 7, for10_t
 for10_e:
+
+			; NETSTAT.bas 41: End
 			dw kw_stop
 
 ; ============================================================
@@ -193,35 +259,61 @@ for10_e:
 ; ============================================================
 
 p_named:
+
+			; NETSTAT.bas 44: If k = 0 Then
 			dw kw_cpeqvl, var_named_k, 0
 			dw kw_goto_iffalse_n, if12_1
+
+			; NETSTAT.bas 45: Named = "open"
 			dw kw_strcpy, var_named_named, str12
+
+			; NETSTAT.bas 46: ElseIf k = 1 Then
 			dw if12_e_go
 if12_1:
 			dw kw_cpeqvl, var_named_k, 1
 			dw kw_goto_iffalse_n, if12_2
+
+			; NETSTAT.bas 47: Named = "connecting"
 			dw kw_strcpy, var_named_named, str13
+
+			; NETSTAT.bas 48: ElseIf k = 2 Then
 			dw if12_e_go
 if12_2:
 			dw kw_cpeqvl, var_named_k, 2
 			dw kw_goto_iffalse_n, if12_3
+
+			; NETSTAT.bas 49: Named = "sending"
 			dw kw_strcpy, var_named_named, str14
+
+			; NETSTAT.bas 50: ElseIf k = 3 Then
 			dw if12_e_go
 if12_3:
 			dw kw_cpeqvl, var_named_k, 3
 			dw kw_goto_iffalse_n, if12_4
+
+			; NETSTAT.bas 51: Named = "closed (other)"
 			dw kw_strcpy, var_named_named, str15
+
+			; NETSTAT.bas 52: ElseIf k = 5 Then
 			dw if12_e_go
 if12_4:
 			dw kw_cpeqvl, var_named_k, 5
 			dw kw_goto_iffalse_n, if12_5
+
+			; NETSTAT.bas 53: Named = "looking up"
 			dw kw_strcpy, var_named_named, str16
+
+			; NETSTAT.bas 54: Else
 			dw if12_e_go
 if12_5:
+
+			; NETSTAT.bas 55: Named = "error " + Trim$(Str$(k))
 			dw kw_strstr, stmp1, var_named_k
 			dw kw_strtrim, stmp1, stmp1
 			dw kw_strcpy, var_named_named, str17
 			dw kw_strcat, var_named_named, stmp1
+
+			; NETSTAT.bas 56: End If
 if12_e:
 			dw p_named_r
 
@@ -230,6 +322,8 @@ if12_e:
 ; ============================================================
 
 p_pad:
+
+			; NETSTAT.bas 61: Pad = Left$(Trim$(t) + "                    ", n)
 			dw kw_strtrim, stmp0, var_pad_t
 			dw kw_strcat, stmp0, str18
 			dw kw_strleft, var_pad_pad, stmp0, var_pad_n
@@ -240,8 +334,12 @@ p_pad:
 ; ============================================================
 
 p_cybsys_ask:
+
+			; CybSys.cls 19: b(0) = op : b(1) = v
 			dw kw_vtolptr8, var_cybsys_ask_op, arr_cybsys_b
 			dw kw_vtolptr8, var_cybsys_ask_v, arr_cybsys_b+1
+
+			; CybSys.cls 20: Ask = Bdos(131, VarPtr(b))
 			dw p_cybsys_bdos_c, lit_131, vp_arr_cybsys_b
 			dw kw_vtov, var_cybsys_bdos_bdos, var_cybsys_ask_ask
 			dw p_cybsys_ask_r
@@ -251,6 +349,8 @@ p_cybsys_ask:
 ; ============================================================
 
 p_cybsys_setword:
+
+			; CybSys.cls 197: b(i) = v And 255 : b(i + 1) = ((v And &HFF00) \ 256) And 255   ' (And first: #8000 on, negative)
 			dw kw_andvl, var_cybsys_setword_v, 255, tmp1
 			dw kw_aset8, arr_cybsys_b, var_cybsys_setword_i, tmp1
 			dw kw_addl, var_cybsys_setword_i, 1, tmp0
@@ -265,7 +365,9 @@ p_cybsys_setword:
 ; ============================================================
 
 p_cybsys_bdos:
-			dw asm_1_351_n
+
+			; CybSys.cls 363: #asm
+			dw asm_1_363_n
 			dw p_cybsys_bdos_r
 
 ; ============================================================
@@ -330,15 +432,12 @@ p_pad_r:		; end of pad
 			jp ntc_xn
 p_cybsys_ask_c:		; call ask (normal)
 			pop hl			; op
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_cybsys_ask_op), de
+			ld de, var_cybsys_ask_op		; (the block of 2 parameters)
+			ldi
+			ldi
 			pop hl			; v
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_cybsys_ask_v), de
+			ldi
+			ldi
 			ld hl, 0
 			ld (var_cybsys_ask_ask), hl
 			ld (p_cybsys_ask_rs), sp
@@ -349,15 +448,12 @@ p_cybsys_ask_r:		; end of ask
 			jp ntc_xn
 p_cybsys_setword_c:		; call setword (normal)
 			pop hl			; i
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_cybsys_setword_i), de
+			ld de, var_cybsys_setword_i		; (the block of 2 parameters)
+			ldi
+			ldi
 			pop hl			; v
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_cybsys_setword_v), de
+			ldi
+			ldi
 			ld (p_cybsys_setword_rs), sp
 			ld sp, p_cybsys_setword
 			jp ntc_xn
@@ -366,15 +462,12 @@ p_cybsys_setword_r:		; end of setword
 			jp ntc_xn
 p_cybsys_bdos_c:		; call bdos (normal)
 			pop hl			; f
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_cybsys_bdos_f), de
+			ld de, var_cybsys_bdos_f		; (the block of 2 parameters)
+			ldi
+			ldi
 			pop hl			; d
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_cybsys_bdos_d), de
+			ldi
+			ldi
 			ld hl, 0
 			ld (var_cybsys_bdos_bdos), hl
 			ld (p_cybsys_bdos_rs), sp
@@ -388,24 +481,24 @@ p_cybsys_bdos_r:		; end of bdos
 ; Inline assembly (#asm ... #endasm)
 ; ============================================================
 
-asm_1_351_n:		; #asm, CybSys.cls line 351 (normal)
-            ld (var_cybsys_hsp), sp
-            ld sp, (ntc_csp)
-            ld a, (var_cybsys_bdos_f)
-            ld c, a
-            ld de, (var_cybsys_bdos_d)
-            ei                      ; (CP/M's BDOS: interrupts on)
-            call 5
-            di                      ; (off before SP is the threaded code again: it comes back with them on)
-            ld l, a
-            ld h, 0
-            ld (var_cybsys_bdos_bdos), hl
-            ld sp, (var_cybsys_hsp)
+asm_1_363_n:		; #asm, CybSys.cls line 363 (normal)
+            ld (var_cybsys_hsp), sp		; CybSys.cls 364
+            ld sp, (ntc_csp)		; CybSys.cls 365
+            ld a, (var_cybsys_bdos_f)		; CybSys.cls 366
+            ld c, a		; CybSys.cls 367
+            ld de, (var_cybsys_bdos_d)		; CybSys.cls 368
+            ei                      ; (CP/M's BDOS: interrupts on) [369]
+            call 5		; CybSys.cls 370
+            di                      ; (off before SP is the threaded code again: it comes back with them on) [371]
+            ld l, a		; CybSys.cls 372
+            ld h, 0		; CybSys.cls 373
+            ld (var_cybsys_bdos_bdos), hl		; CybSys.cls 374
+            ld sp, (var_cybsys_hsp)		; CybSys.cls 375
 			ret			; end of #asm
 
 fn_system_commandline:		; function commandline (asm keyword), System.cls line 68
-            pop hl
-            jp ntc_cmdget
+            pop hl		; System.cls 69
+            jp ntc_cmdget		; System.cls 70
 			ret			; end of #asm
 
 
@@ -430,19 +523,19 @@ var_named_named:			ds 61
 p_named_rs:			dw 0
 var_named_k:			dw 0
 p_pad_rs:			dw 0
+var_pad_n:			dw 0
 			db 60			; capacity
 var_pad_t:			ds 61
-var_pad_n:			dw 0
 p_cybsys_ask_rs:			dw 0
-var_cybsys_ask_op:			dw 0
-var_cybsys_ask_v:			dw 0
+var_cybsys_ask_op:			dw 0, 0		; parameters, one block
+var_cybsys_ask_v		equ var_cybsys_ask_op + 2
 var_cybsys_bdos_bdos:			dw 0
 p_cybsys_setword_rs:			dw 0
-var_cybsys_setword_i:			dw 0
-var_cybsys_setword_v:			dw 0
+var_cybsys_setword_i:			dw 0, 0		; parameters, one block
+var_cybsys_setword_v		equ var_cybsys_setword_i + 2
 p_cybsys_bdos_rs:			dw 0
-var_cybsys_bdos_f:			dw 0
-var_cybsys_bdos_d:			dw 0
+var_cybsys_bdos_f:			dw 0, 0		; parameters, one block
+var_cybsys_bdos_d		equ var_cybsys_bdos_f + 2
 var_cybsys_hsp:			dw 0
 tmp0:			dw 0
 tmp1:			dw 0
@@ -566,9 +659,11 @@ ntc_stop_back:
 ntc_xn:
 			ld (ntc_ip), sp
 			ld sp, (ntc_csp)
+	IF NTC_INTS					; (;@ints 0: a platform that never lets interrupts in - the Next's dot commands)
 			ei
 			nop					; an interrupt can be taken here
 			di
+	ENDIF
 			ld sp, (ntc_ip)
 			ret
 
@@ -1818,6 +1913,7 @@ ntc_mt1:
 
 
 ntc_end:				; the end of the program (and of its file)
+			DISPLAY "NTC memory: program ", /H, ntc_start, "-", /H, ntc_end - 1, " arrays ", /H, ntc_bss, "-", /H, ntc_free - 1, " stack ntc_cpmstack down (the platform's)"
 ; arrays: after the program, not in its file - kw_bssinit checks they fit and clears them
 ntc_bssfrom	equ ntc_end + 256		; (after the real stack: ntc_cpmstack)
 ntc_bss		equ ntc_bssfrom

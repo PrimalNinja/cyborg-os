@@ -59,7 +59,52 @@ function cosNodeMain(arrArgs_a, strSrc_a)
 	});
 	strCmd = arrA.shift() || '';
 	strLayout = strLayout || cosNodeLayoutPath(strRoot);
+	if (strCmd !== 'ntc' && strCmd !== 'dsk' && strCmd !== 'img' && strCmd !== 'install' && strCmd !== '')
+	{
+		stampVersion();			// (before the sources are read: Version.cls is one of them)
+	}
 	objProject = (strCmd === 'ntc' || strCmd === 'dsk' || strCmd === 'img' || strCmd === 'install' || strCmd === '') ? { files: {} } : cosNodeFolderProject(strRoot, strLayout);
+
+	// the build's version, for VER: docs/build-info.txt's top entry (YYYYMMDD-N, newest first) written
+	// to src/bas/Version.cls as two Consts - DATE = (year - 2000) * 512 + month * 32 + day, NUM = N -
+	// that every hypervisor build puts in each bank's page zero (#0049, #004B: Hyp.cls hi_p0). So the
+	// number VER shows is the build-info entry's, and adding the entry before building is all there is
+	// to do. The file is kept in the tree too (a build without this step uses the last one).
+	function stampVersion()
+	{
+		var strInfo = path.join(strRoot, 'docs', 'build-info.txt');
+		var strCls = path.join(strRoot, 'src', 'bas', 'Version.cls');
+		var arrM = null;
+		var intDate = 0;
+		var intN = 0;
+		var strText = '';
+
+		if (!fs.existsSync(strInfo))
+		{
+			return;
+		}
+		arrM = /^(\d{4})(\d{2})(\d{2})-(\d+)\s*$/m.exec(fs.readFileSync(strInfo, 'utf8'));
+		if (!arrM)
+		{
+			return;
+		}
+		intDate = (Number(arrM[1]) - 2000) * 512 + Number(arrM[2]) * 32 + Number(arrM[3]);
+		intN = Math.min(255, Number(arrM[4]));
+		strText = "' Version - CyborgOS's build number, from docs/build-info.txt's top entry (" + arrM[1] + arrM[2] + arrM[3] + '-' + arrM[4] + ").\n" +
+			"' WRITTEN BY THE BUILDER (tools/cosbuild/src/cli.js, stampVersion) at every run / build: do not edit - add\n" +
+			"' the build-info entry instead. Every hypervisor build (the four Hyp.cls) puts the two values in each\n" +
+			"' bank's page zero - #0051 the date, #0053 the number - where VER reads them (CybSys.VersionDate /\n" +
+			"' VersionNum): VER shows YYYYMMDD.NNN.\n" +
+			"' (c) 2026 Cyborg Unicorn Pty Ltd - MIT License\n" +
+			"Option Explicit\n" +
+			"Public Const DATE = " + intDate + "        ' (year - 2000) * 512 + month * 32 + day: " + arrM[1] + '-' + arrM[2] + '-' + arrM[3] + "\n" +
+			"Public Const NUM = " + intN + "            ' the build's number that day (1-255)\n";
+		if (!fs.existsSync(strCls) || fs.readFileSync(strCls, 'utf8') !== strText)
+		{
+			fs.writeFileSync(strCls, strText);
+			console.log('version: ' + arrM[1] + arrM[2] + arrM[3] + '.' + ('00' + intN).substr(-3) + ' (docs/build-info.txt) -> src/bas/Version.cls');
+		}
+	}
 
 	function layout()
 	{

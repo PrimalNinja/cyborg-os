@@ -12,7 +12,11 @@ NTC_MEMBANKS	equ 64		; Option Memory: the most 64K banks the Memory class looks 
 NTC_ROMENABLE	equ 0		; Option RomEnable (cpcfw, cpcmin): the start code starts the ROMs
 NTC_ROMLIB	equ 0		; 1 = the library is the keyword ROM (Library: ROM; ntcRomAsm builds it)
 NTC_WINHOLE	equ 0		; 1 = the program is built round an Option Reserve range over the window #4000-#7FFF
+NTC_WINPAGED	equ 0		; 1 = page 0 code may sit under the window (Option Memory Paged, not Reserved): the Memory class never hands out page 1 (main RAM's own #4000-#7FFF) when the code reaches past #4000
 NTC_BUFSIZE	equ 2048		; the library's buffer (ntc_buf: FileSystem, Memory.Copy): Option Buffer
+NTC_ISLN	equ 1		; interrupt classes (Option Class Interrupt): the slots ntc_isl has (8 bytes each)
+NTC_INTS	equ 1		; 0 = the platform never lets interrupts in (;@ints 0: ntc_xn's safe point has no ei)
+NTC_PLATRSV	equ 0		; 1 = the platform's fixed areas (;@reserved) are Reserved in the memory map: the build goes round them (the old top-of-RAM asserts are off)
 NTC_CPMGFX	equ 1		; 1 = CP/M: Graphics draws on an Amstrad CPC's screen (2.2: #C000, Plus: block 1 from common memory)
 
 ntc_start:
@@ -31,55 +35,87 @@ ntc_start:
 
 main_thread:
 			dw kw_bssinit, ntc_bss, ntc_bss_size		; the arrays: do they fit, clear them
+
+			; MODE.bas 10: a = UCase$(Trim$(System.CommandLine()))
 			dw fn_system_commandline, var_system_commandline_commandline
 			dw kw_strcpy, stmp0, var_system_commandline_commandline
 			dw kw_strtrim, stmp0, stmp0
 			dw kw_strucase, stmp0, stmp0
 			dw kw_strcpy, var_a, stmp0
+
+			; MODE.bas 11: m = -1
 			dw kw_ltov, -1, var_m
+
+			; MODE.bas 12: If a = "2" Then m = 0
 			dw kw_strcmpeq, var_a, str0
 			dw kw_goto_iffalse_n, if1_1
 			dw kw_ztov, var_m
 if1_1:
+
+			; MODE.bas 13: If a = "S" Then m = 1
 			dw kw_strcmpeq, var_a, str1
 			dw kw_goto_iffalse_n, if2_1
 			dw kw_ltov, 1, var_m
 if2_1:
+
+			; MODE.bas 14: If a = "W" Then m = 2
 			dw kw_strcmpeq, var_a, str2
 			dw kw_goto_iffalse_n, if3_1
 			dw kw_ltov, 2, var_m
 if3_1:
+
+			; MODE.bas 15: If a = "UW" Then m = 3
 			dw kw_strcmpeq, var_a, str3
 			dw kw_goto_iffalse_n, if4_1
 			dw kw_ltov, 3, var_m
 if4_1:
+
+			; MODE.bas 16: If a = "P" Then m = 4
 			dw kw_strcmpeq, var_a, str4
 			dw kw_goto_iffalse_n, if5_1
 			dw kw_ltov, 4, var_m
 if5_1:
+
+			; MODE.bas 17: If a = "F" Then m = 5
 			dw kw_strcmpeq, var_a, str5
 			dw kw_goto_iffalse_n, if6_1
 			dw kw_ltov, 5, var_m
 if6_1:
+
+			; MODE.bas 18: If m >= 0 Then
 			dw kw_scpgevl, var_m, 0
 			dw kw_goto_iffalse_n, if7_1
+
+			; MODE.bas 19: r = CybSys.Ask(9, m)
 			dw p_cybsys_ask_c, lit_9, var_m
 			dw kw_vtov, var_cybsys_ask_ask, var_r
+
+			; MODE.bas 20: If r <> 0 Then Print "MODE needs CyborgOS 320K"
 			dw kw_cpnevl, var_r, 0
 			dw kw_goto_iffalse_n, if8_1
 			dw kw_printstrvar, str6
 			dw kw_printnl
 if8_1:
+
+			; MODE.bas 21: End
 			dw kw_stop
+
+			; MODE.bas 22: End If
 if7_1:
+
+			; MODE.bas 23: r = CybSys.Ask(9, 255)
 			dw p_cybsys_ask_c, lit_9, lit_255
 			dw kw_vtov, var_cybsys_ask_ask, var_r
+
+			; MODE.bas 24: If r > 5 Then Print "MODE needs CyborgOS 320K" : End
 			dw kw_scpgtvl, var_r, 5
 			dw kw_goto_iffalse_n, if9_1
 			dw kw_printstrvar, str6
 			dw kw_printnl
 			dw kw_stop
 if9_1:
+
+			; MODE.bas 25: If a <> "" Then Print "MODE "; a; ": no such mode"
 			dw kw_strcmpne, var_a, str7
 			dw kw_goto_iffalse_n, if10_1
 			dw kw_printstrvar, str8
@@ -87,18 +123,32 @@ if9_1:
 			dw kw_printstrvar, str9
 			dw kw_printnl
 if10_1:
+
+			; MODE.bas 26: Print "MODE 2   80 x 25"
 			dw kw_printstrvar, str10
 			dw kw_printnl
+
+			; MODE.bas 27: Print "MODE S   84 x 24: 80 x 24 and a status strip on the right"
 			dw kw_printstrvar, str11
 			dw kw_printnl
+
+			; MODE.bas 28: Print "MODE W   88 x 23"
 			dw kw_printstrvar, str12
 			dw kw_printnl
+
+			; MODE.bas 29: Print "MODE UW  96 x 21"
 			dw kw_printstrvar, str13
 			dw kw_printnl
+
+			; MODE.bas 30: Print "MODE P   64 x 32"
 			dw kw_printstrvar, str14
 			dw kw_printnl
+
+			; MODE.bas 31: Print "MODE F   84 x 24: all of it the console (no strip)"
 			dw kw_printstrvar, str15
 			dw kw_printnl
+
+			; MODE.bas 32: Print "Now: MODE "; Trim$(Mid$("2 S W UWP F ", r * 2 + 1, 2)); " - the console ";
 			dw kw_2x, var_r, tmp1
 			dw kw_inc, tmp1
 			dw kw_strmid, stmp0, str16, tmp1, lit_2
@@ -106,17 +156,25 @@ if10_1:
 			dw kw_printstrvar, str17
 			dw kw_printstrvar, stmp0
 			dw kw_printstrvar, str18
+
+			; MODE.bas 33: pb(0) = &H1A : r = CybSys.Bdos(49, VarPtr(pb))
 			dw kw_ltolptr8, 26, arr_pb
 			dw p_cybsys_bdos_c, lit_49, vp_arr_pb
 			dw kw_vtov, var_cybsys_bdos_bdos, var_r
+
+			; MODE.bas 34: Print Trim$(Str$(r + 1)); " x ";
 			dw kw_addl, var_r, 1, tmp0
 			dw kw_strstr, stmp0, tmp0
 			dw kw_strtrim, stmp0, stmp0
 			dw kw_printstrvar, stmp0
 			dw kw_printstrvar, str19
+
+			; MODE.bas 35: pb(0) = &H1C : r = CybSys.Bdos(49, VarPtr(pb))
 			dw kw_ltolptr8, 28, arr_pb
 			dw p_cybsys_bdos_c, lit_49, vp_arr_pb
 			dw kw_vtov, var_cybsys_bdos_bdos, var_r
+
+			; MODE.bas 36: Print Trim$(Str$(r))
 			dw kw_strstr, stmp0, var_r
 			dw kw_strtrim, stmp0, stmp0
 			dw kw_printstrvar, stmp0
@@ -128,8 +186,12 @@ if10_1:
 ; ============================================================
 
 p_cybsys_ask:
+
+			; CybSys.cls 19: b(0) = op : b(1) = v
 			dw kw_vtolptr8, var_cybsys_ask_op, arr_cybsys_b
 			dw kw_vtolptr8, var_cybsys_ask_v, arr_cybsys_b+1
+
+			; CybSys.cls 20: Ask = Bdos(131, VarPtr(b))
 			dw p_cybsys_bdos_c, lit_131, vp_arr_cybsys_b
 			dw kw_vtov, var_cybsys_bdos_bdos, var_cybsys_ask_ask
 			dw p_cybsys_ask_r
@@ -139,7 +201,9 @@ p_cybsys_ask:
 ; ============================================================
 
 p_cybsys_bdos:
-			dw asm_1_351_n
+
+			; CybSys.cls 363: #asm
+			dw asm_1_363_n
 			dw p_cybsys_bdos_r
 
 ; ============================================================
@@ -154,15 +218,12 @@ p_cybsys_bdos:
 
 p_cybsys_ask_c:		; call ask (normal)
 			pop hl			; op
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_cybsys_ask_op), de
+			ld de, var_cybsys_ask_op		; (the block of 2 parameters)
+			ldi
+			ldi
 			pop hl			; v
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_cybsys_ask_v), de
+			ldi
+			ldi
 			ld hl, 0
 			ld (var_cybsys_ask_ask), hl
 			ld (p_cybsys_ask_rs), sp
@@ -173,15 +234,12 @@ p_cybsys_ask_r:		; end of ask
 			jp ntc_xn
 p_cybsys_bdos_c:		; call bdos (normal)
 			pop hl			; f
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_cybsys_bdos_f), de
+			ld de, var_cybsys_bdos_f		; (the block of 2 parameters)
+			ldi
+			ldi
 			pop hl			; d
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_cybsys_bdos_d), de
+			ldi
+			ldi
 			ld hl, 0
 			ld (var_cybsys_bdos_bdos), hl
 			ld (p_cybsys_bdos_rs), sp
@@ -195,24 +253,24 @@ p_cybsys_bdos_r:		; end of bdos
 ; Inline assembly (#asm ... #endasm)
 ; ============================================================
 
-asm_1_351_n:		; #asm, CybSys.cls line 351 (normal)
-            ld (var_cybsys_hsp), sp
-            ld sp, (ntc_csp)
-            ld a, (var_cybsys_bdos_f)
-            ld c, a
-            ld de, (var_cybsys_bdos_d)
-            ei                      ; (CP/M's BDOS: interrupts on)
-            call 5
-            di                      ; (off before SP is the threaded code again: it comes back with them on)
-            ld l, a
-            ld h, 0
-            ld (var_cybsys_bdos_bdos), hl
-            ld sp, (var_cybsys_hsp)
+asm_1_363_n:		; #asm, CybSys.cls line 363 (normal)
+            ld (var_cybsys_hsp), sp		; CybSys.cls 364
+            ld sp, (ntc_csp)		; CybSys.cls 365
+            ld a, (var_cybsys_bdos_f)		; CybSys.cls 366
+            ld c, a		; CybSys.cls 367
+            ld de, (var_cybsys_bdos_d)		; CybSys.cls 368
+            ei                      ; (CP/M's BDOS: interrupts on) [369]
+            call 5		; CybSys.cls 370
+            di                      ; (off before SP is the threaded code again: it comes back with them on) [371]
+            ld l, a		; CybSys.cls 372
+            ld h, 0		; CybSys.cls 373
+            ld (var_cybsys_bdos_bdos), hl		; CybSys.cls 374
+            ld sp, (var_cybsys_hsp)		; CybSys.cls 375
 			ret			; end of #asm
 
 fn_system_commandline:		; function commandline (asm keyword), System.cls line 68
-            pop hl
-            jp ntc_cmdget
+            pop hl		; System.cls 69
+            jp ntc_cmdget		; System.cls 70
 			ret			; end of #asm
 
 
@@ -229,11 +287,11 @@ var_r:			dw 0
 var_cybsys_ask_ask:			dw 0
 var_cybsys_bdos_bdos:			dw 0
 p_cybsys_ask_rs:			dw 0
-var_cybsys_ask_op:			dw 0
-var_cybsys_ask_v:			dw 0
+var_cybsys_ask_op:			dw 0, 0		; parameters, one block
+var_cybsys_ask_v		equ var_cybsys_ask_op + 2
 p_cybsys_bdos_rs:			dw 0
-var_cybsys_bdos_f:			dw 0
-var_cybsys_bdos_d:			dw 0
+var_cybsys_bdos_f:			dw 0, 0		; parameters, one block
+var_cybsys_bdos_d		equ var_cybsys_bdos_f + 2
 var_cybsys_hsp:			dw 0
 tmp0:			dw 0
 tmp1:			dw 0
@@ -352,9 +410,11 @@ ntc_stop_back:
 ntc_xn:
 			ld (ntc_ip), sp
 			ld sp, (ntc_csp)
+	IF NTC_INTS					; (;@ints 0: a platform that never lets interrupts in - the Next's dot commands)
 			ei
 			nop					; an interrupt can be taken here
 			di
+	ENDIF
 			ld sp, (ntc_ip)
 			ret
 
@@ -1125,6 +1185,7 @@ ntc_mt1:
 
 
 ntc_end:				; the end of the program (and of its file)
+			DISPLAY "NTC memory: program ", /H, ntc_start, "-", /H, ntc_end - 1, " arrays ", /H, ntc_bss, "-", /H, ntc_free - 1, " stack ntc_cpmstack down (the platform's)"
 ; arrays: after the program, not in its file - kw_bssinit checks they fit and clears them
 ntc_bssfrom	equ ntc_end + 256		; (after the real stack: ntc_cpmstack)
 ntc_bss		equ ntc_bssfrom

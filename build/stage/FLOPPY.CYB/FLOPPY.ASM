@@ -12,7 +12,11 @@ NTC_MEMBANKS	equ 64		; Option Memory: the most 64K banks the Memory class looks 
 NTC_ROMENABLE	equ 0		; Option RomEnable (cpcfw, cpcmin): the start code starts the ROMs
 NTC_ROMLIB	equ 0		; 1 = the library is the keyword ROM (Library: ROM; ntcRomAsm builds it)
 NTC_WINHOLE	equ 0		; 1 = the program is built round an Option Reserve range over the window #4000-#7FFF
+NTC_WINPAGED	equ 0		; 1 = page 0 code may sit under the window (Option Memory Paged, not Reserved): the Memory class never hands out page 1 (main RAM's own #4000-#7FFF) when the code reaches past #4000
 NTC_BUFSIZE	equ 2048		; the library's buffer (ntc_buf: FileSystem, Memory.Copy): Option Buffer
+NTC_ISLN	equ 1		; interrupt classes (Option Class Interrupt): the slots ntc_isl has (8 bytes each)
+NTC_INTS	equ 1		; 0 = the platform never lets interrupts in (;@ints 0: ntc_xn's safe point has no ei)
+NTC_PLATRSV	equ 0		; 1 = the platform's fixed areas (;@reserved) are Reserved in the memory map: the build goes round them (the old top-of-RAM asserts are off)
 NTC_CPMGFX	equ 1		; 1 = CP/M: Graphics draws on an Amstrad CPC's screen (2.2: #C000, Plus: block 1 from common memory)
 
 ntc_start:
@@ -31,12 +35,20 @@ ntc_start:
 
 main_thread:
 			dw kw_bssinit, ntc_bss, ntc_bss_size		; the arrays: do they fit, clear them
+
+			; FLOPPY.bas 41: rp = VarPtr(rs)
 			dw kw_vtov, vp_arr_rs, var_rp
+
+			; FLOPPY.bas 42: a = UCase$(Trim$(System.CommandLine()))
 			dw fn_system_commandline, var_system_commandline_commandline
 			dw kw_strcpy, stmp0, var_system_commandline_commandline
 			dw kw_strtrim, stmp0, stmp0
 			dw kw_strucase, var_a, stmp0
+
+			; FLOPPY.bas 43: i = InStr(a, " ")
 			dw kw_strinstr, lit_1, var_a, str0, var_i
+
+			; FLOPPY.bas 44: If i = 0 Then w1 = a : w2 = "" Else w1 = Left$(a, i - 1) : w2 = Trim$(Mid$(a, i + 1))
 			dw kw_cpeqvl, var_i, 0
 			dw kw_goto_iffalse_n, if1_1
 			dw kw_strcpy, var_w1, var_a
@@ -49,22 +61,32 @@ if1_1:
 			dw kw_strmid, stmp0, var_a, tmp1, lit_255
 			dw kw_strtrim, var_w2, stmp0
 if1_e:
+
+			; FLOPPY.bas 45: d1 = FlopNo(w1) : d2 = FlopNo(w2)
 			dw p_flopno_c, var_w1
 			dw kw_vtov, var_flopno_flopno, var_d1
 			dw p_flopno_c, var_w2
 			dw kw_vtov, var_flopno_flopno, var_d2
+
+			; FLOPPY.bas 46: tg = "" : dk = "" : wr = 0 : drv = -1
 			dw kw_strcpy, var_tg, str1
 			dw kw_strcpy, var_dk, str1
 			dw kw_ztov, var_wr
 			dw kw_ltov, -1, var_drv
+
+			; FLOPPY.bas 47: If d1 >= 0 And w2 = "" Then
 			dw kw_scpgevl, var_d1, 0
 			dw kw_ftov, tmp0
 			dw kw_strcmpeq, var_w2, str1
 			dw kw_ftov, tmp1
 			dw kw_andvv, tmp0, tmp1, tmp0
 			dw kw_goto_ifzero_n, tmp0, if2_1
+
+			; FLOPPY.bas 48: drv = d1 : dv = w1                             ' FLOPPY A: its files
 			dw kw_vtov, var_d1, var_drv
 			dw kw_strcpy, var_dv, var_w1
+
+			; FLOPPY.bas 49: ElseIf d1 >= 0 And d2 < 0 And InStr(w2, " ") = 0 Then
 			dw if2_e_go
 if2_1:
 			dw kw_scpgevl, var_d1, 0
@@ -77,9 +99,13 @@ if2_1:
 			dw kw_ftov, tmp1
 			dw kw_andvv, tmp0, tmp1, tmp0
 			dw kw_goto_ifzero_n, tmp0, if2_2
+
+			; FLOPPY.bas 50: drv = d1 : dv = w1 : tg = w2                   ' FLOPPY A to
 			dw kw_vtov, var_d1, var_drv
 			dw kw_strcpy, var_dv, var_w1
 			dw kw_strcpy, var_tg, var_w2
+
+			; FLOPPY.bas 51: ElseIf d1 < 0 And d2 >= 0 Then
 			dw if2_e_go
 if2_2:
 			dw kw_scpltvl, var_d1, 0
@@ -88,26 +114,48 @@ if2_2:
 			dw kw_ftov, tmp1
 			dw kw_andvv, tmp0, tmp1, tmp0
 			dw kw_goto_ifzero_n, tmp0, if2_3
+
+			; FLOPPY.bas 52: drv = d2 : dv = w2 : tg = w1 : wr = 1          ' FLOPPY from A
 			dw kw_vtov, var_d2, var_drv
 			dw kw_strcpy, var_dv, var_w2
 			dw kw_strcpy, var_tg, var_w1
 			dw kw_ltov, 1, var_wr
+
+			; FLOPPY.bas 53: End If
 if2_3:
 if2_e:
+
+			; FLOPPY.bas 54: If drv < 0 Then
 			dw kw_scpltvl, var_drv, 0
 			dw kw_goto_iffalse_n, if3_1
+
+			; FLOPPY.bas 55: Print "FLOPPY A|B             the disc's files"
 			dw kw_printstrvar, str2
 			dw kw_printnl
+
+			; FLOPPY.bas 56: Print "FLOPPY A|B folder      its files copied into the folder (or a drive: C:)"
 			dw kw_printstrvar, str3
 			dw kw_printnl
+
+			; FLOPPY.bas 57: Print "FLOPPY A|B NAME.DSK    the disc as a .DSK image (IDE:IMGS/NAME.DSK ...)"
 			dw kw_printstrvar, str4
 			dw kw_printnl
+
+			; FLOPPY.bas 58: Print "FLOPPY folder A|B      the folder's files onto the disc"
 			dw kw_printstrvar, str5
 			dw kw_printnl
+
+			; FLOPPY.bas 59: Print "FLOPPY NAME.DSK A|B    the image onto the disc"
 			dw kw_printstrvar, str6
 			dw kw_printnl
+
+			; FLOPPY.bas 60: End
 			dw kw_stop
+
+			; FLOPPY.bas 61: End If
 if3_1:
+
+			; FLOPPY.bas 62: If Right$(dv, 1) = ":" Then dv = Left$(dv, Len(dv) - 1)
 			dw kw_strright, stmp0, var_dv, lit_1
 			dw kw_strcmpeq, stmp0, str7
 			dw kw_goto_iffalse_n, if4_1
@@ -116,14 +164,22 @@ if3_1:
 			dw kw_strleft, stmp0, var_dv, tmp1
 			dw kw_strcpy, var_dv, stmp0
 if4_1:
+
+			; FLOPPY.bas 63: If Right$(tg, 4) = ".DSK" Then                   ' a .DSK image: its folder (or drive), its name
 			dw kw_strright, stmp0, var_tg, lit_4
 			dw kw_strcmpeq, stmp0, str8
 			dw kw_goto_iffalse_n, if5_1
+
+			; FLOPPY.bas 64: k = 0
 			dw kw_ztov, var_k
+
+			; FLOPPY.bas 65: For i = 1 To Len(tg)
 			dw kw_ltov, 1, var_i
 			dw kw_strlen, var_tg, for6_l
 			dw kw_forupv_n, var_i, for6_l, for6_e
 for6_t:
+
+			; FLOPPY.bas 66: If Mid$(tg, i, 1) = "/" Or Mid$(tg, i, 1) = ":" Then k = i
 			dw kw_strmid, stmp0, var_tg, var_i, lit_1
 			dw kw_strcmpeq, stmp0, str9
 			dw kw_ftov, tmp0
@@ -134,12 +190,18 @@ for6_t:
 			dw kw_goto_ifzero_n, tmp0, if7_1
 			dw kw_vtov, var_i, var_k
 if7_1:
+
+			; FLOPPY.bas 67: Next
 			dw kw_next1v_n, var_i, for6_l, for6_t
 for6_e:
+
+			; FLOPPY.bas 68: dk = Mid$(tg, k + 1) : tg = Left$(tg, k)
 			dw kw_addl, var_k, 1, tmp1
 			dw kw_strmid, stmp0, var_tg, tmp1, lit_255
 			dw kw_strcpy, var_dk, stmp0
 			dw kw_strleft, var_tg, var_tg, var_k
+
+			; FLOPPY.bas 69: If Right$(tg, 1) = "/" Then tg = Left$(tg, Len(tg) - 1)
 			dw kw_strright, stmp0, var_tg, lit_1
 			dw kw_strcmpeq, stmp0, str9
 			dw kw_goto_iffalse_n, if8_1
@@ -147,6 +209,8 @@ for6_e:
 			dw kw_dec, tmp1
 			dw kw_strleft, var_tg, var_tg, tmp1
 if8_1:
+
+			; FLOPPY.bas 70: If tg = "" Then tg = FileSystem.CurrentVolume() + ":"
 			dw kw_strcmpeq, var_tg, str1
 			dw kw_goto_iffalse_n, if9_1
 			dw fn_filesystem_currentvolume, var_filesystem_currentvolume_currentvolume
@@ -154,7 +218,11 @@ if8_1:
 			dw kw_strcpy, var_tg, stmp0
 			dw kw_strcat, var_tg, str7
 if9_1:
+
+			; FLOPPY.bas 71: i = InStr(dk, ".")
 			dw kw_strinstr, lit_1, var_dk, str10, var_i
+
+			; FLOPPY.bas 72: If i < 2 Or i > 9 Then Print dk; ": not a disc name (NAME.DSK)" : End
 			dw kw_scpltvl, var_i, 2
 			dw kw_ftov, tmp0
 			dw kw_scpgtvl, var_i, 9
@@ -166,25 +234,41 @@ if9_1:
 			dw kw_printnl
 			dw kw_stop
 if10_1:
+
+			; FLOPPY.bas 73: End If
 if5_1:
+
+			; FLOPPY.bas 76: b(0) = 16 : b(1) = 0
 			dw kw_ltolptr8, 16, arr_b
 			dw kw_ltolptr8, 0, arr_b+1
+
+			; FLOPPY.bas 77: For i = 2 To 9
 			dw kw_ltov, 2, var_i
 for11_t:
+
+			; FLOPPY.bas 78: b(i) = Asc(Mid$("FDC     ", i - 1, 1))
 			dw kw_addl, var_i, -1, tmp2
 			dw kw_strmid, stmp1, str12, tmp2, lit_1
 			dw kw_strasc, stmp1, tmp1
 			dw kw_aset8, arr_b, var_i, tmp1
+
+			; FLOPPY.bas 79: Next
 			dw kw_next1l_n, var_i, 9, for11_t
 for11_e:
+
+			; FLOPPY.bas 80: r = Bdos(131, VarPtr(b))
 			dw p_bdos_c, lit_131, vp_arr_b
 			dw kw_vtov, var_bdos_bdos, var_r
+
+			; FLOPPY.bas 81: If r = 255 Then Print "The disc controller can't be claimed (CyborgOS's claims full)" : End
 			dw kw_cpeqvl, var_r, 255
 			dw kw_goto_iffalse_n, if12_1
 			dw kw_printstrvar, str13
 			dw kw_printnl
 			dw kw_stop
 if12_1:
+
+			; FLOPPY.bas 82: If r <> 0 Then Print "The disc controller is in use: slot "; Trim$(Str$(r)); " (PS, CLAIMS)" : End
 			dw kw_cpnevl, var_r, 0
 			dw kw_goto_iffalse_n, if13_1
 			dw kw_strstr, stmp0, var_r
@@ -195,13 +279,19 @@ if12_1:
 			dw kw_printnl
 			dw kw_stop
 if13_1:
+
+			; FLOPPY.bas 86: b(0) = &HC0 : uni = (Bdos(30, VarPtr(b)) = 0)
 			dw kw_ltolptr8, 192, arr_b
 			dw p_bdos_c, lit_30, vp_arr_b
 			dw kw_vtov, var_bdos_bdos, tmp0
 			dw kw_cpeqvl, tmp0, 0
 			dw kw_ftov, var_uni
+
+			; FLOPPY.bas 87: If tg <> "" Then
 			dw kw_strcmpne, var_tg, str1
 			dw kw_goto_iffalse_n, if14_1
+
+			; FLOPPY.bas 88: If Len(tg) = 2 And Right$(tg, 1) = ":" Then
 			dw kw_strlen, var_tg, tmp0
 			dw kw_cpeqvl, tmp0, 2
 			dw kw_ftov, tmp0
@@ -210,31 +300,55 @@ if13_1:
 			dw kw_ftov, tmp1
 			dw kw_andvv, tmp0, tmp1, tmp0
 			dw kw_goto_ifzero_n, tmp0, if15_1
+
+			; FLOPPY.bas 89: v = tg                                       ' a drive as it is
 			dw kw_strcpy, var_v, var_tg
+
+			; FLOPPY.bas 90: tn = v
 			dw kw_strcpy, var_tn, var_v
+
+			; FLOPPY.bas 91: Else
 			dw if15_e_go
 if15_1:
+
+			; FLOPPY.bas 92: If Not uni Then Print "Folders need UniDOS (a drive will do: C:)" : End
 			dw kw_notv, var_uni, tmp0
 			dw kw_goto_ifzero_n, tmp0, if16_1
 			dw kw_printstrvar, str16
 			dw kw_printnl
 			dw kw_stop
 if16_1:
+
+			; FLOPPY.bas 93: p = tg
 			dw kw_strcpy, var_p, var_tg
+
+			; FLOPPY.bas 94: If InStr(tg, ":") = 0 Then                   ' in this drive's folder
 			dw kw_strinstr, lit_1, var_tg, str7, tmp0
 			dw kw_cpeqvl, tmp0, 0
 			dw kw_goto_iffalse_n, if17_1
+
+			; FLOPPY.bas 95: v = FileSystem.CurrentVolume()
 			dw fn_filesystem_currentvolume, var_filesystem_currentvolume_currentvolume
 			dw kw_strcpy, var_v, var_filesystem_currentvolume_currentvolume
+
+			; FLOPPY.bas 96: p = PathOf(v)
 			dw p_pathof_c, var_v
 			dw kw_strcpy, var_p, var_pathof_pathof
+
+			; FLOPPY.bas 97: If p = "" Then p = v + ":"
 			dw kw_strcmpeq, var_p, str1
 			dw kw_goto_iffalse_n, if18_1
 			dw kw_strcpy, var_p, var_v
 			dw kw_strcat, var_p, str7
 if18_1:
+
+			; FLOPPY.bas 98: p = p + tg
 			dw kw_strcat, var_p, var_tg
+
+			; FLOPPY.bas 99: End If
 if17_1:
+
+			; FLOPPY.bas 100: If Right$(p, 1) <> "/" And Right$(p, 1) <> ":" Then p = p + "/"
 			dw kw_strright, stmp0, var_p, lit_1
 			dw kw_strcmpne, stmp0, str9
 			dw kw_ftov, tmp0
@@ -245,6 +359,8 @@ if17_1:
 			dw kw_goto_ifzero_n, tmp0, if19_1
 			dw kw_strcat, var_p, str9
 if19_1:
+
+			; FLOPPY.bas 101: If Len(p) > 31 Then Print "A path is 31 characters at most" : End
 			dw kw_strlen, var_p, tmp0
 			dw kw_scpgtvl, tmp0, 31
 			dw kw_goto_iffalse_n, if20_1
@@ -252,29 +368,47 @@ if19_1:
 			dw kw_printnl
 			dw kw_stop
 if20_1:
+
+			; FLOPPY.bas 102: b(0) = &HC5 : b(1) = 0 : b(2) = 0 : b(3) = 0     ' there? (its first entry asked for)
 			dw kw_ltolptr8, 197, arr_b
 			dw kw_ltolptr8, 0, arr_b+1
 			dw kw_ltolptr8, 0, arr_b+2
 			dw kw_ltolptr8, 0, arr_b+3
+
+			; FLOPPY.bas 103: SetStr 28, p
 			dw p_setstr_c, lit_28, var_p
+
+			; FLOPPY.bas 104: r = Bdos(30, VarPtr(b))
 			dw p_bdos_c, lit_30, vp_arr_b
 			dw kw_vtov, var_bdos_bdos, var_r
+
+			; FLOPPY.bas 105: If r <> 0 And r <> 1 Then
 			dw kw_cpnevl, var_r, 0
 			dw kw_ftov, tmp0
 			dw kw_cpnevl, var_r, 1
 			dw kw_ftov, tmp1
 			dw kw_andvv, tmp0, tmp1, tmp0
 			dw kw_goto_ifzero_n, tmp0, if21_1
+
+			; FLOPPY.bas 106: If wr Then Print p; ": not there" : End
 			dw kw_goto_ifzero_n, var_wr, if22_1
 			dw kw_printstrvar, var_p
 			dw kw_printstrvar, str18
 			dw kw_printnl
 			dw kw_stop
 if22_1:
+
+			; FLOPPY.bas 107: b(0) = &HC6                                ' no: made
 			dw kw_ltolptr8, 198, arr_b
+
+			; FLOPPY.bas 108: SetStr 2, p
 			dw p_setstr_c, lit_2, var_p
+
+			; FLOPPY.bas 109: r = Bdos(30, VarPtr(b))
 			dw p_bdos_c, lit_30, vp_arr_b
 			dw kw_vtov, var_bdos_bdos, var_r
+
+			; FLOPPY.bas 110: If r <> 0 Then Print p; ": can't be made (UniDOS: "; Trim$(Str$(r)); ")" : End
 			dw kw_cpnevl, var_r, 0
 			dw kw_goto_iffalse_n, if23_1
 			dw kw_printstrvar, var_p
@@ -286,24 +420,40 @@ if22_1:
 			dw kw_printnl
 			dw kw_stop
 if23_1:
+
+			; FLOPPY.bas 111: Print p; " made"
 			dw kw_printstrvar, var_p
 			dw kw_printstrvar, str21
 			dw kw_printnl
+
+			; FLOPPY.bas 112: End If
 if21_1:
+
+			; FLOPPY.bas 113: v = FreeLetter()
 			dw p_freeletter_c
 			dw kw_strcpy, var_v, var_freeletter_freeletter
+
+			; FLOPPY.bas 114: If v = "" Then Print "No drive letter free (C-P) to reach it through" : End
 			dw kw_strcmpeq, var_v, str1
 			dw kw_goto_iffalse_n, if24_1
 			dw kw_printstrvar, str22
 			dw kw_printnl
 			dw kw_stop
 if24_1:
+
+			; FLOPPY.bas 115: b(0) = &HC2 : b(1) = Asc(v)                  ' the letter's path: the folder, while copying
 			dw kw_ltolptr8, 194, arr_b
 			dw kw_strasc, var_v, tmp1
 			dw kw_vtolptr8, tmp1, arr_b+1
+
+			; FLOPPY.bas 116: SetStr 2, p
 			dw p_setstr_c, lit_2, var_p
+
+			; FLOPPY.bas 117: r = Bdos(30, VarPtr(b))
 			dw p_bdos_c, lit_30, vp_arr_b
 			dw kw_vtov, var_bdos_bdos, var_r
+
+			; FLOPPY.bas 118: If r <> 0 Then Print p; ": not a folder (UniDOS: "; Trim$(Str$(r)); ")" : End
 			dw kw_cpnevl, var_r, 0
 			dw kw_goto_iffalse_n, if25_1
 			dw kw_printstrvar, var_p
@@ -315,20 +465,36 @@ if24_1:
 			dw kw_printnl
 			dw kw_stop
 if25_1:
+
+			; FLOPPY.bas 119: pf = 1 : tn = p
 			dw kw_ltov, 1, var_pf
 			dw kw_strcpy, var_tn, var_p
+
+			; FLOPPY.bas 120: v = v + ":"
 			dw kw_strcat, var_v, str7
+
+			; FLOPPY.bas 121: End If
 if15_e:
+
+			; FLOPPY.bas 122: End If
 if14_1:
+
+			; FLOPPY.bas 125: r = Fdc(0, drv, 0, 1, 0)
 			dw p_fdc_c, lit_0, var_drv, lit_0, lit_1, lit_0
 			dw kw_vtov, var_fdc_fdc, var_r
+
+			; FLOPPY.bas 126: r = Fdc(2, drv, 0, 0, 0)
 			dw p_fdc_c, lit_2, var_drv, lit_0, lit_0, lit_0
 			dw kw_vtov, var_fdc_fdc, var_r
+
+			; FLOPPY.bas 127: If r <> 0 Then r = Fdc(2, drv, 0, 0, 0)          ' (an 80 track drive can need two)
 			dw kw_cpnevl, var_r, 0
 			dw kw_goto_iffalse_n, if26_1
 			dw p_fdc_c, lit_2, var_drv, lit_0, lit_0, lit_0
 			dw kw_vtov, var_fdc_fdc, var_r
 if26_1:
+
+			; FLOPPY.bas 128: If r <> 0 Then Bad "no drive " + dv + " (the controller: " + Trim$(Str$(r)) + ")"
 			dw kw_cpnevl, var_r, 0
 			dw kw_goto_iffalse_n, if27_1
 			dw kw_strcpy, stmp0, str24
@@ -340,19 +506,27 @@ if26_1:
 			dw kw_strcat, stmp0, str20
 			dw p_bad_c, stmp0
 if27_1:
+
+			; FLOPPY.bas 129: If wr And dk <> "" Then DskWrite                 ' (a disc not formatted yet will do)
 			dw kw_strcmpne, var_dk, str1
 			dw kw_ftov, tmp1
 			dw kw_andvv, var_wr, tmp1, tmp0
 			dw kw_goto_ifzero_n, tmp0, if28_1
 			dw p_dskwrite_c
 if28_1:
+
+			; FLOPPY.bas 130: r = Fdc(4, drv, 0, 0, 0)
 			dw p_fdc_c, lit_4, var_drv, lit_0, lit_0, lit_0
 			dw kw_vtov, var_fdc_fdc, var_r
+
+			; FLOPPY.bas 131: If r <> 0 Then r = Fdc(4, drv, 0, 0, 0)
 			dw kw_cpnevl, var_r, 0
 			dw kw_goto_iffalse_n, if29_1
 			dw p_fdc_c, lit_4, var_drv, lit_0, lit_0, lit_0
 			dw kw_vtov, var_fdc_fdc, var_r
 if29_1:
+
+			; FLOPPY.bas 132: If r <> 0 Then Bad "no disc in " + dv + "? (its sectors can't be found)"
 			dw kw_cpnevl, var_r, 0
 			dw kw_goto_iffalse_n, if30_1
 			dw kw_strcpy, stmp0, str26
@@ -360,73 +534,125 @@ if29_1:
 			dw kw_strcat, stmp0, str27
 			dw p_bad_c, stmp0
 if30_1:
+
+			; FLOPPY.bas 133: If dk <> "" Then DskImage
 			dw kw_strcmpne, var_dk, str1
 			dw kw_goto_iffalse_n, if31_1
 			dw p_dskimage_c
 if31_1:
+
+			; FLOPPY.bas 134: x = rs(5)
 			dw kw_lptrtov8, arr_rs+5, var_x
+
+			; FLOPPY.bas 135: If (x And &HF0) = &HC0 Then
 			dw kw_andvl, var_x, 240, tmp0
 			dw kw_cpeqvl, tmp0, 192
 			dw kw_goto_iffalse_n, if32_1
+
+			; FLOPPY.bas 136: base = &HC1 : spt = 9 : off = 0 : fm = "data"
 			dw kw_ltov, 193, var_base
 			dw kw_ltov, 9, var_spt
 			dw kw_ztov, var_off
 			dw kw_strcpy, var_fm, str28
+
+			; FLOPPY.bas 137: ElseIf (x And &HF0) = &H40 Then
 			dw if32_e_go
 if32_1:
 			dw kw_andvl, var_x, 240, tmp0
 			dw kw_cpeqvl, tmp0, 64
 			dw kw_goto_iffalse_n, if32_2
+
+			; FLOPPY.bas 138: base = &H41 : spt = 9 : off = 2 : fm = "system"
 			dw kw_ltov, 65, var_base
 			dw kw_ltov, 9, var_spt
 			dw kw_ltov, 2, var_off
 			dw kw_strcpy, var_fm, str29
+
+			; FLOPPY.bas 139: ElseIf (x And &HF0) = 0 Then
 			dw if32_e_go
 if32_2:
 			dw kw_andvl, var_x, 240, tmp0
 			dw kw_cpeqvl, tmp0, 0
 			dw kw_goto_iffalse_n, if32_3
+
+			; FLOPPY.bas 140: base = 1 : spt = 8 : off = 1 : fm = "IBM"
 			dw kw_ltov, 1, var_base
 			dw kw_ltov, 8, var_spt
 			dw kw_ltov, 1, var_off
 			dw kw_strcpy, var_fm, str30
+
+			; FLOPPY.bas 141: Else
 			dw if32_e_go
 if32_3:
+
+			; FLOPPY.bas 142: Bad "a format not known (sector &" + Hex$(x) + ")"
 			dw kw_strhex, stmp1, var_x
 			dw kw_strcpy, stmp0, str31
 			dw kw_strcat, stmp0, stmp1
 			dw kw_strcat, stmp0, str20
 			dw p_bad_c, stmp0
+
+			; FLOPPY.bas 143: End If
 if32_e:
+
+			; FLOPPY.bas 144: ct = -1
 			dw kw_ltov, -1, var_ct
+
+			; FLOPPY.bas 145: For i = 0 To 3                                   ' the directory: its first 4 sectors (2K)
 			dw kw_ztov, var_i
 for33_t:
+
+			; FLOPPY.bas 146: k = Sector(i)
 			dw p_sector_c, var_i
 			dw kw_vtov, var_sector_sector, var_k
+
+			; FLOPPY.bas 147: For j = 0 To 511
 			dw kw_ztov, var_j
 for34_t:
+
+			; FLOPPY.bas 148: dr(i * 512 + j) = tb(k + j)
 			dw kw_mulvl, var_i, 512, tmp0
 			dw kw_add, tmp0, var_j, tmp0
 			dw kw_add, var_k, var_j, tmp1
 			dw kw_aget8, arr_tb, tmp1, tmp1
 			dw kw_aset8, arr_dr, tmp0, tmp1
+
+			; FLOPPY.bas 149: Next
 			dw kw_next1l_n, var_j, 511, for34_t
 for34_e:
+
+			; FLOPPY.bas 150: Next
 			dw kw_next1l_n, var_i, 3, for33_t
 for33_e:
+
+			; FLOPPY.bas 151: If wr Then FilesWrite
 			dw kw_goto_ifzero_n, var_wr, if35_1
 			dw p_fileswrite_c
 if35_1:
+
+			; FLOPPY.bas 154: nf = 0
 			dw kw_ztov, var_nf
+
+			; FLOPPY.bas 155: For e = 0 To 63
 			dw kw_ztov, var_e
 for36_t:
+
+			; FLOPPY.bas 156: x = e * 32
 			dw kw_mulvl, var_e, 32, var_x
+
+			; FLOPPY.bas 157: If dr(x) <= 15 Then
 			dw kw_aget8, arr_dr, var_x, tmp0
 			dw kw_scplevl, tmp0, 15
 			dw kw_goto_iffalse_n, if37_1
+
+			; FLOPPY.bas 158: s = ""
 			dw kw_strcpy, var_s, str1
+
+			; FLOPPY.bas 159: For j = 1 To 8
 			dw kw_ltov, 1, var_j
 for38_t:
+
+			; FLOPPY.bas 160: If (dr(x + j) And 127) > 32 Then s = s + Chr$(dr(x + j) And 127)
 			dw kw_add, var_x, var_j, tmp0
 			dw kw_aget8, arr_dr, tmp0, tmp0
 			dw kw_andvl, tmp0, 127, tmp0
@@ -438,16 +664,26 @@ for38_t:
 			dw kw_strchr, stmp1, tmp1
 			dw kw_strcat, var_s, stmp1
 if39_1:
+
+			; FLOPPY.bas 161: Next
 			dw kw_next1l_n, var_j, 8, for38_t
 for38_e:
+
+			; FLOPPY.bas 162: If (dr(x + 9) And 127) > 32 Then
 			dw kw_addl, var_x, 9, tmp0
 			dw kw_aget8, arr_dr, tmp0, tmp0
 			dw kw_andvl, tmp0, 127, tmp0
 			dw kw_scpgtvl, tmp0, 32
 			dw kw_goto_iffalse_n, if40_1
+
+			; FLOPPY.bas 163: s = s + "."
 			dw kw_strcat, var_s, str10
+
+			; FLOPPY.bas 164: For j = 9 To 11
 			dw kw_ltov, 9, var_j
 for41_t:
+
+			; FLOPPY.bas 165: If (dr(x + j) And 127) > 32 Then s = s + Chr$(dr(x + j) And 127)
 			dw kw_add, var_x, var_j, tmp0
 			dw kw_aget8, arr_dr, tmp0, tmp0
 			dw kw_andvl, tmp0, 127, tmp0
@@ -459,14 +695,24 @@ for41_t:
 			dw kw_strchr, stmp1, tmp1
 			dw kw_strcat, var_s, stmp1
 if42_1:
+
+			; FLOPPY.bas 166: Next
 			dw kw_next1l_n, var_j, 11, for41_t
 for41_e:
+
+			; FLOPPY.bas 167: End If
 if40_1:
+
+			; FLOPPY.bas 168: k = -1
 			dw kw_ltov, -1, var_k
+
+			; FLOPPY.bas 169: For j = 0 To nf - 1
 			dw kw_ztov, var_j
 			dw kw_addl, var_nf, -1, for43_l
 			dw kw_forupv_n, var_j, for43_l, for43_e
 for43_t:
+
+			; FLOPPY.bas 170: If fn(j) = s And fu(j) = dr(x) Then k = j
 			dw kw_sget, arr_fn, var_j, stmp0, 13
 			dw kw_strcmpeq, stmp0, var_s
 			dw kw_ftov, tmp0
@@ -478,8 +724,12 @@ for43_t:
 			dw kw_goto_ifzero_n, tmp0, if44_1
 			dw kw_vtov, var_j, var_k
 if44_1:
+
+			; FLOPPY.bas 171: Next
 			dw kw_next1v_n, var_j, for43_l, for43_t
 for43_e:
+
+			; FLOPPY.bas 172: If k < 0 And nf < 64 Then k = nf : fn(k) = s : fu(k) = dr(x) : fr(k) = 0 : fx(k) = 0 : nf = nf + 1
 			dw kw_scpltvl, var_k, 0
 			dw kw_ftov, tmp0
 			dw kw_scpltvl, var_nf, 64
@@ -494,8 +744,12 @@ for43_e:
 			dw kw_asetl, arr_fx, var_k, 0
 			dw kw_inc, var_nf
 if45_1:
+
+			; FLOPPY.bas 173: If k >= 0 Then
 			dw kw_scpgevl, var_k, 0
 			dw kw_goto_iffalse_n, if46_1
+
+			; FLOPPY.bas 174: n = CLng((dr(x + 12) And 31) + 32 * dr(x + 14)) * 128 + dr(x + 15)
 			dw kw_addl, var_x, 12, tmp0
 			dw kw_aget8, arr_dr, tmp0, tmp0
 			dw kw_andvl, tmp0, 31, tmp0
@@ -509,11 +763,15 @@ if45_1:
 			dw kw_aget8, arr_dr, tmp1, tmp1
 			dw kw_l_itol, tmp1, ltmp1
 			dw kw_l_add, ltmp0, ltmp1, var_n
+
+			; FLOPPY.bas 175: If n > fr(k) Then fr(k) = n
 			dw kw_l_aget, arr_fr, var_k, ltmp1
 			dw kw_l_cpgt, var_n, ltmp1
 			dw kw_goto_iffalse_n, if47_1
 			dw kw_l_aset, arr_fr, var_k, var_n
 if47_1:
+
+			; FLOPPY.bas 176: If (dr(x + 12) And 31) + 32 * dr(x + 14) > fx(k) Then fx(k) = (dr(x + 12) And 31) + 32 * dr(x + 14)
 			dw kw_addl, var_x, 12, tmp0
 			dw kw_aget8, arr_dr, tmp0, tmp0
 			dw kw_andvl, tmp0, 31, tmp0
@@ -533,17 +791,31 @@ if47_1:
 			dw kw_add, tmp1, tmp2, tmp1
 			dw kw_aset, arr_fx, var_k, tmp1
 if48_1:
+
+			; FLOPPY.bas 177: End If
 if46_1:
+
+			; FLOPPY.bas 178: End If
 if37_1:
+
+			; FLOPPY.bas 179: Next
 			dw kw_next1l_n, var_e, 63, for36_t
 for36_e:
+
+			; FLOPPY.bas 181: If tg = "" Then                                  ' a list
 			dw kw_strcmpeq, var_tg, str1
 			dw kw_goto_iffalse_n, if49_1
+
+			; FLOPPY.bas 182: tot = 0
 			dw kw_l_mov, llit_0, var_tot
+
+			; FLOPPY.bas 183: For k = 0 To nf - 1
 			dw kw_ztov, var_k
 			dw kw_addl, var_nf, -1, for50_l
 			dw kw_forupv_n, var_k, for50_l, for50_e
 for50_t:
+
+			; FLOPPY.bas 184: Print Left$(fn(k) + "            ", 13); fr(k) * 128;
 			dw kw_sget, arr_fn, var_k, stmp0, 13
 			dw kw_strcat, stmp0, str32
 			dw kw_strleft, stmp0, stmp0, lit_13
@@ -551,6 +823,8 @@ for50_t:
 			dw kw_l_aget, arr_fr, var_k, ltmp0
 			dw kw_l_mul, ltmp0, llit_128, ltmp0
 			dw kw_l_print, ltmp0
+
+			; FLOPPY.bas 185: If fu(k) <> 0 Then Print "  (user "; Trim$(Str$(fu(k))); ")" Else Print
 			dw kw_aget, arr_fu, var_k, tmp0
 			dw kw_cpnevl, tmp0, 0
 			dw kw_goto_iffalse_n, if51_1
@@ -565,10 +839,16 @@ for50_t:
 if51_1:
 			dw kw_printnl
 if51_e:
+
+			; FLOPPY.bas 186: tot = tot + fr(k)
 			dw kw_l_aget, arr_fr, var_k, ltmp1
 			dw kw_l_add, var_tot, ltmp1, var_tot
+
+			; FLOPPY.bas 187: Next
 			dw kw_next1v_n, var_k, for50_l, for50_t
 for50_e:
+
+			; FLOPPY.bas 188: Print nf; " files, "; (tot + 7) \ 8; "K on "; dv; " ("; fm; " format)"
 			dw kw_printint, var_nf
 			dw kw_l_add, var_tot, llit_7, ltmp0
 			dw kw_l_div, ltmp0, llit_8, ltmp0
@@ -580,28 +860,48 @@ for50_e:
 			dw kw_printstrvar, var_fm
 			dw kw_printstrvar, str37
 			dw kw_printnl
+
+			; FLOPPY.bas 189: Done
 			dw p_done_c
+
+			; FLOPPY.bas 190: End If
 if49_1:
+
+			; FLOPPY.bas 193: nd = 0
 			dw kw_ztov, var_nd
+
+			; FLOPPY.bas 194: For k = 0 To nf - 1
 			dw kw_ztov, var_k
 			dw kw_addl, var_nf, -1, for52_l
 			dw kw_forupv_n, var_k, for52_l, for52_e
 for52_t:
+
+			; FLOPPY.bas 195: s = fn(k)
 			dw kw_sget, arr_fn, var_k, stmp0, 13
 			dw kw_strcpy, var_s, stmp0
+
+			; FLOPPY.bas 196: For j = 0 To k - 1                             ' (the same name in another user area: once)
 			dw kw_ztov, var_j
 			dw kw_addl, var_k, -1, for53_l
 			dw kw_forupv_n, var_j, for53_l, for53_e
 for53_t:
+
+			; FLOPPY.bas 197: If fn(j) = s Then s = ""
 			dw kw_sget, arr_fn, var_j, stmp0, 13
 			dw kw_strcmpeq, stmp0, var_s
 			dw kw_goto_iffalse_n, if54_1
 			dw kw_strcpy, var_s, str1
 if54_1:
+
+			; FLOPPY.bas 198: Next
 			dw kw_next1v_n, var_j, for53_l, for53_t
 for53_e:
+
+			; FLOPPY.bas 199: If s = "" Then
 			dw kw_strcmpeq, var_s, str1
 			dw kw_goto_iffalse_n, if55_1
+
+			; FLOPPY.bas 200: Print fn(k); " (user "; fu(k); "): skipped, a file of that name is copied"
 			dw kw_sget, arr_fn, var_k, stmp0, 13
 			dw kw_printstrvar, stmp0
 			dw kw_aget, arr_fu, var_k, tmp0
@@ -609,30 +909,50 @@ for53_e:
 			dw kw_printint, tmp0
 			dw kw_printstrvar, str39
 			dw kw_printnl
+
+			; FLOPPY.bas 201: Else
 			dw if55_e_go
 if55_1:
+
+			; FLOPPY.bas 202: ho = FileSystem.Open(v + s, FileSystem.ForWrite)
 			dw kw_strcpy, stmp0, var_v
 			dw kw_strcat, stmp0, var_s
 			dw fn_filesystem_open, stmp0, lit_2, var_ho
+
+			; FLOPPY.bas 203: If ho < 0 Then
 			dw kw_scpltvl, var_ho, 0
 			dw kw_goto_iffalse_n, if56_1
+
+			; FLOPPY.bas 204: Print v; s; ": can't be made ("; ho; ")"
 			dw kw_printstrvar, var_v
 			dw kw_printstrvar, var_s
 			dw kw_printstrvar, str40
 			dw kw_printint, var_ho
 			dw kw_printstrvar, str20
 			dw kw_printnl
+
+			; FLOPPY.bas 205: Else
 			dw if56_e_go
 if56_1:
+
+			; FLOPPY.bas 206: n = fr(k) * 128                            ' bytes still to copy
 			dw kw_l_aget, arr_fr, var_k, ltmp0
 			dw kw_l_mul, ltmp0, llit_128, var_n
+
+			; FLOPPY.bas 207: tot = 0
 			dw kw_l_mov, llit_0, var_tot
+
+			; FLOPPY.bas 208: For x = 0 To fx(k)                         ' its extents in order
 			dw kw_ztov, var_x
 			dw kw_aget, arr_fx, var_k, for57_l
 			dw kw_forupv_n, var_x, for57_l, for57_e
 for57_t:
+
+			; FLOPPY.bas 209: For e = 0 To 63
 			dw kw_ztov, var_e
 for58_t:
+
+			; FLOPPY.bas 210: If dr(e * 32) = fu(k) And Named(e) = fn(k) And (dr(e * 32 + 12) And 31) + 32 * dr(e * 32 + 14) = x Then
 			dw kw_mulvl, var_e, 32, tmp0
 			dw kw_aget8, arr_dr, tmp0, tmp0
 			dw kw_aget, arr_fu, var_k, tmp1
@@ -657,8 +977,12 @@ for58_t:
 			dw kw_ftov, tmp1
 			dw kw_andvv, tmp0, tmp1, tmp0
 			dw kw_goto_ifzero_n, tmp0, if59_1
+
+			; FLOPPY.bas 211: For j = 16 To 31                     ' its blocks (1K: 2 sectors each)
 			dw kw_ltov, 16, var_j
 for60_t:
+
+			; FLOPPY.bas 212: If dr(e * 32 + j) <> 0 And n > 0 Then
 			dw kw_mulvl, var_e, 32, tmp0
 			dw kw_add, tmp0, var_j, tmp0
 			dw kw_aget8, arr_dr, tmp0, tmp0
@@ -668,10 +992,16 @@ for60_t:
 			dw kw_ftov, tmp1
 			dw kw_andvv, tmp0, tmp1, tmp0
 			dw kw_goto_ifzero_n, tmp0, if61_1
+
+			; FLOPPY.bas 213: For i = 0 To 1
 			dw kw_ztov, var_i
 for62_t:
+
+			; FLOPPY.bas 214: If n > 0 Then
 			dw kw_l_cpgt, var_n, llit_0
 			dw kw_goto_iffalse_n, if63_1
+
+			; FLOPPY.bas 215: r = Sector(dr(e * 32 + j) * 2 + i)
 			dw kw_mulvl, var_e, 32, tmp0
 			dw kw_add, tmp0, var_j, tmp0
 			dw kw_aget8, arr_dr, tmp0, tmp0
@@ -679,6 +1009,8 @@ for62_t:
 			dw kw_add, tmp0, var_i, tmp0
 			dw p_sector_c, tmp0
 			dw kw_vtov, var_sector_sector, var_r
+
+			; FLOPPY.bas 216: If n > 512 Then w = 512 Else w = CInt(n)
 			dw kw_l_cpgt, var_n, llit_512
 			dw kw_goto_iffalse_n, if64_1
 			dw kw_ltov, 512, var_w
@@ -687,6 +1019,8 @@ if64_1:
 			dw kw_l_ltoi, var_n, tmp0
 			dw kw_vtov, tmp0, var_w
 if64_e:
+
+			; FLOPPY.bas 217: If FileSystem.Write(ho, VarPtr(tb) + r, w) <> w Then Print v; s; ": the disc is full, or a write failed" : n = 0 : nd = nd - 1
 			dw kw_add, vp_arr_tb, var_r, tmp1
 			dw fn_filesystem_write, var_ho, tmp1, var_w, var_filesystem_write_write
 			dw kw_vtov, var_filesystem_write_write, tmp0
@@ -699,22 +1033,42 @@ if64_e:
 			dw kw_l_mov, llit_0, var_n
 			dw kw_dec, var_nd
 if65_1:
+
+			; FLOPPY.bas 218: n = n - w : tot = tot + w
 			dw kw_l_itol, var_w, ltmp1
 			dw kw_l_sub, var_n, ltmp1, var_n
 			dw kw_l_itol, var_w, ltmp1
 			dw kw_l_add, var_tot, ltmp1, var_tot
+
+			; FLOPPY.bas 219: End If
 if63_1:
+
+			; FLOPPY.bas 220: Next
 			dw kw_next1l_n, var_i, 1, for62_t
 for62_e:
+
+			; FLOPPY.bas 221: End If
 if61_1:
+
+			; FLOPPY.bas 222: Next
 			dw kw_next1l_n, var_j, 31, for60_t
 for60_e:
+
+			; FLOPPY.bas 223: End If
 if59_1:
+
+			; FLOPPY.bas 224: Next
 			dw kw_next1l_n, var_e, 63, for58_t
 for58_e:
+
+			; FLOPPY.bas 225: Next
 			dw kw_next1v_n, var_x, for57_l, for57_t
 for57_e:
+
+			; FLOPPY.bas 226: r = FileSystem.Close(ho)
 			dw fn_filesystem_close, var_ho, var_r
+
+			; FLOPPY.bas 227: Print fn(k); " to "; tn; s; ": "; tot; " bytes"
 			dw kw_sget, arr_fn, var_k, stmp0, 13
 			dw kw_printstrvar, stmp0
 			dw kw_printstrvar, str42
@@ -724,16 +1078,28 @@ for57_e:
 			dw kw_l_print, var_tot
 			dw kw_printstrvar, str44
 			dw kw_printnl
+
+			; FLOPPY.bas 228: nd = nd + 1
 			dw kw_inc, var_nd
+
+			; FLOPPY.bas 229: End If
 if56_e:
+
+			; FLOPPY.bas 230: End If
 if55_e:
+
+			; FLOPPY.bas 231: Next
 			dw kw_next1v_n, var_k, for52_l, for52_t
 for52_e:
+
+			; FLOPPY.bas 232: Print nd; " of "; nf; " files copied"
 			dw kw_printint, var_nd
 			dw kw_printstrvar, str45
 			dw kw_printint, var_nf
 			dw kw_printstrvar, str46
 			dw kw_printnl
+
+			; FLOPPY.bas 233: Done
 			dw p_done_c
 			dw kw_stop
 
@@ -742,17 +1108,29 @@ for52_e:
 ; ============================================================
 
 p_done:
+
+			; FLOPPY.bas 237: r = Fdc(1, drv, 0, 0, 0)
 			dw p_fdc_c, lit_1, var_drv, lit_0, lit_0, lit_0
 			dw kw_vtov, var_fdc_fdc, var_r
+
+			; FLOPPY.bas 238: If pf <> 0 Then
 			dw kw_cpnevl, var_pf, 0
 			dw kw_goto_iffalse_n, if66_1
+
+			; FLOPPY.bas 239: b(0) = &HC2 : b(1) = Asc(v) : b(2) = 0
 			dw kw_ltolptr8, 194, arr_b
 			dw kw_strasc, var_v, tmp1
 			dw kw_vtolptr8, tmp1, arr_b+1
 			dw kw_ltolptr8, 0, arr_b+2
+
+			; FLOPPY.bas 240: r = Bdos(30, VarPtr(b))
 			dw p_bdos_c, lit_30, vp_arr_b
 			dw kw_vtov, var_bdos_bdos, var_r
+
+			; FLOPPY.bas 241: End If
 if66_1:
+
+			; FLOPPY.bas 242: End
 			dw kw_stop
 
 ; ============================================================
@@ -760,8 +1138,12 @@ if66_1:
 ; ============================================================
 
 p_bad:
+
+			; FLOPPY.bas 246: Print m
 			dw kw_printstrvar, var_bad_m
 			dw kw_printnl
+
+			; FLOPPY.bas 247: Done
 			dw p_done_c
 			dw p_bad_r
 
@@ -770,6 +1152,8 @@ p_bad:
 ; ============================================================
 
 p_flopno:
+
+			; FLOPPY.bas 252: If Right$(s2, 1) = ":" Then s2 = Left$(s2, Len(s2) - 1)
 			dw kw_strright, stmp0, var_flopno_s2, lit_1
 			dw kw_strcmpeq, stmp0, str7
 			dw kw_goto_iffalse_n, if67_1
@@ -777,7 +1161,11 @@ p_flopno:
 			dw kw_dec, tmp1
 			dw kw_strleft, var_flopno_s2, var_flopno_s2, tmp1
 if67_1:
+
+			; FLOPPY.bas 253: FlopNo = -1
 			dw kw_ltov, -1, var_flopno_flopno
+
+			; FLOPPY.bas 254: If s2 = "A" Or s2 = "DFA" Or s2 = "FDA" Then FlopNo = 0
 			dw kw_strcmpeq, var_flopno_s2, str47
 			dw kw_ftov, tmp0
 			dw kw_strcmpeq, var_flopno_s2, str48
@@ -789,6 +1177,8 @@ if67_1:
 			dw kw_goto_ifzero_n, tmp0, if68_1
 			dw kw_ztov, var_flopno_flopno
 if68_1:
+
+			; FLOPPY.bas 255: If s2 = "B" Or s2 = "DFB" Or s2 = "FDB" Then FlopNo = 1
 			dw kw_strcmpeq, var_flopno_s2, str50
 			dw kw_ftov, tmp0
 			dw kw_strcmpeq, var_flopno_s2, str51
@@ -807,9 +1197,17 @@ if69_1:
 ; ============================================================
 
 p_dskwrite:
+
+			; FLOPPY.bas 262: Dim hi As Integer, ext As Integer, c As Integer, m As Integer, o As Integer, z As Integer
+
+			; FLOPPY.bas 263: Dim tr As Integer, nbad As Integer, sz As Integer, q1 As Integer
+
+			; FLOPPY.bas 264: hi = FileSystem.Open(v + dk, FileSystem.ForReadRaw)
 			dw kw_strcpy, stmp0, var_v
 			dw kw_strcat, stmp0, var_dk
 			dw fn_filesystem_open, stmp0, lit_4, var_dskwrite_hi
+
+			; FLOPPY.bas 265: If hi < 0 Then Bad tn + dk + ": not found"
 			dw kw_scpltvl, var_dskwrite_hi, 0
 			dw kw_goto_iffalse_n, if70_1
 			dw kw_strcpy, stmp0, var_tn
@@ -817,6 +1215,8 @@ p_dskwrite:
 			dw kw_strcat, stmp0, str53
 			dw p_bad_c, stmp0
 if70_1:
+
+			; FLOPPY.bas 266: If FileSystem.Read(hi, VarPtr(hb), 256) <> 256 Then Bad dk + ": not a .DSK image"
 			dw fn_filesystem_read, var_dskwrite_hi, vp_arr_hb, lit_256, var_filesystem_read_read
 			dw kw_vtov, var_filesystem_read_read, tmp0
 			dw kw_cpnevl, tmp0, 256
@@ -825,9 +1225,13 @@ if70_1:
 			dw kw_strcat, stmp0, str54
 			dw p_bad_c, stmp0
 if71_1:
+
+			; FLOPPY.bas 267: ext = (hb(0) = 69)                                 ' "EXTENDED CPC DSK File", else "MV - CPC"
 			dw kw_lptrtov8, arr_hb, tmp0
 			dw kw_cpeqvl, tmp0, 69
 			dw kw_ftov, var_dskwrite_ext
+
+			; FLOPPY.bas 268: If ext = 0 And (hb(0) <> 77 Or hb(1) <> 86) Then Bad dk + ": not a .DSK image"
 			dw kw_cpeqvl, var_dskwrite_ext, 0
 			dw kw_ftov, tmp0
 			dw kw_lptrtov8, arr_hb, tmp1
@@ -843,6 +1247,8 @@ if71_1:
 			dw kw_strcat, stmp0, str54
 			dw p_bad_c, stmp0
 if72_1:
+
+			; FLOPPY.bas 269: If hb(49) > 1 Then Bad dk + ": two sides (one only, for now)"
 			dw kw_lptrtov8, arr_hb+49, tmp0
 			dw kw_scpgtvl, tmp0, 1
 			dw kw_goto_iffalse_n, if73_1
@@ -850,7 +1256,11 @@ if72_1:
 			dw kw_strcat, stmp0, str55
 			dw p_bad_c, stmp0
 if73_1:
+
+			; FLOPPY.bas 270: nt = hb(48)
 			dw kw_lptrtov8, arr_hb+48, var_nt
+
+			; FLOPPY.bas 271: If nt > 42 Then Bad dk + ":" + Str$(nt) + " tracks (42 at most)"
 			dw kw_scpgtvl, var_nt, 42
 			dw kw_goto_iffalse_n, if74_1
 			dw kw_strcpy, stmp0, var_dk
@@ -860,10 +1270,14 @@ if73_1:
 			dw kw_strcat, stmp0, str56
 			dw p_bad_c, stmp0
 if74_1:
+
+			; FLOPPY.bas 272: For t = 0 To nt - 1                                ' each track's size, in 256s
 			dw kw_ztov, var_t
 			dw kw_addl, var_nt, -1, for75_l
 			dw kw_forupv_n, var_t, for75_l, for75_e
 for75_t:
+
+			; FLOPPY.bas 273: If ext Then ns(t) = hb(52 + t) Else ns(t) = (hb(50) + hb(51) * 256) \ 256
 			dw kw_goto_ifzero_n, var_dskwrite_ext, if76_1
 			dw kw_addl, var_t, 52, tmp1
 			dw kw_aget8, arr_hb, tmp1, tmp1
@@ -877,19 +1291,31 @@ if76_1:
 			dw kw_divvl, tmp1, 256, tmp1
 			dw kw_aset, arr_ns, var_t, tmp1
 if76_e:
+
+			; FLOPPY.bas 274: Next
 			dw kw_next1v_n, var_t, for75_l, for75_t
 for75_e:
+
+			; FLOPPY.bas 275: nbad = 0
 			dw kw_ztov, var_dskwrite_nbad
+
+			; FLOPPY.bas 276: For t = 0 To nt - 1
 			dw kw_ztov, var_t
 			dw kw_addl, var_nt, -1, for77_l
 			dw kw_forupv_n, var_t, for77_l, for77_e
 for77_t:
+
+			; FLOPPY.bas 277: If ns(t) > 0 Then
 			dw kw_aget, arr_ns, var_t, tmp0
 			dw kw_scpgtvl, tmp0, 0
 			dw kw_goto_iffalse_n, if78_1
+
+			; FLOPPY.bas 278: sz = ns(t) * 256 - 256
 			dw kw_aget, arr_ns, var_t, tmp0
 			dw kw_mulvl, tmp0, 256, tmp0
 			dw kw_addl, tmp0, -256, var_dskwrite_sz
+
+			; FLOPPY.bas 279: If FileSystem.Read(hi, VarPtr(hb), 256) <> 256 Then Bad dk + ": shorter than it says"
 			dw fn_filesystem_read, var_dskwrite_hi, vp_arr_hb, lit_256, var_filesystem_read_read
 			dw kw_vtov, var_filesystem_read_read, tmp0
 			dw kw_cpnevl, tmp0, 256
@@ -898,6 +1324,8 @@ for77_t:
 			dw kw_strcat, stmp0, str57
 			dw p_bad_c, stmp0
 if79_1:
+
+			; FLOPPY.bas 280: If sz > 4608 Then Bad "track " + Trim$(Str$(t)) + ": more than 4608 bytes of sectors (FLOPPY's most)"
 			dw kw_scpgtvl, var_dskwrite_sz, 4608
 			dw kw_goto_iffalse_n, if80_1
 			dw kw_strstr, stmp1, var_t
@@ -907,8 +1335,12 @@ if79_1:
 			dw kw_strcat, stmp0, str59
 			dw p_bad_c, stmp0
 if80_1:
+
+			; FLOPPY.bas 281: If sz > 0 Then
 			dw kw_scpgtvl, var_dskwrite_sz, 0
 			dw kw_goto_iffalse_n, if81_1
+
+			; FLOPPY.bas 282: If FileSystem.Read(hi, VarPtr(tb), sz) <> sz Then Bad dk + ": shorter than it says"
 			dw fn_filesystem_read, var_dskwrite_hi, vp_arr_tb, var_dskwrite_sz, var_filesystem_read_read
 			dw kw_vtov, var_filesystem_read_read, tmp0
 			dw kw_cpnevv, tmp0, var_dskwrite_sz
@@ -917,8 +1349,14 @@ if80_1:
 			dw kw_strcat, stmp0, str57
 			dw p_bad_c, stmp0
 if82_1:
+
+			; FLOPPY.bas 283: End If
 if81_1:
+
+			; FLOPPY.bas 284: c = hb(21)
 			dw kw_lptrtov8, arr_hb+21, var_dskwrite_c
+
+			; FLOPPY.bas 285: If c > 20 Then Bad "track " + Trim$(Str$(t)) + ":" + Str$(c) + " sectors (20 at most)"
 			dw kw_scpgtvl, var_dskwrite_c, 20
 			dw kw_goto_iffalse_n, if83_1
 			dw kw_strstr, stmp1, var_t
@@ -931,11 +1369,15 @@ if81_1:
 			dw kw_strcat, stmp0, str60
 			dw p_bad_c, stmp0
 if83_1:
+
+			; FLOPPY.bas 286: For m = 0 To c * 4 - 1                         ' the IDs, C H R N each
 			dw kw_ztov, var_dskwrite_m
 			dw kw_4x, var_dskwrite_c, tmp0
 			dw kw_addl, tmp0, -1, for84_l
 			dw kw_forupv_n, var_dskwrite_m, for84_l, for84_e
 for84_t:
+
+			; FLOPPY.bas 287: id(m) = hb(24 + (m \ 4) * 8 + (m And 3))
 			dw kw_divvl, var_dskwrite_m, 4, tmp2
 			dw kw_mulvl, tmp2, 8, tmp2
 			dw kw_addl, tmp2, 24, tmp1
@@ -943,16 +1385,26 @@ for84_t:
 			dw kw_add, tmp1, tmp2, tmp1
 			dw kw_aget8, arr_hb, tmp1, tmp1
 			dw kw_aset8, arr_id, var_dskwrite_m, tmp1
+
+			; FLOPPY.bas 288: Next
 			dw kw_next1v_n, var_dskwrite_m, for84_l, for84_t
 for84_e:
+
+			; FLOPPY.bas 289: fgap = hb(22) : If fgap = 0 Then fgap = &H52
 			dw kw_lptrtov8, arr_hb+22, var_fgap
 			dw kw_cpeqvl, var_fgap, 0
 			dw kw_goto_iffalse_n, if85_1
 			dw kw_ltov, 82, var_fgap
 if85_1:
+
+			; FLOPPY.bas 290: ffill = hb(23)
 			dw kw_lptrtov8, arr_hb+23, var_ffill
+
+			; FLOPPY.bas 291: q1 = Fdc(3, drv, t, 0, 0)
 			dw p_fdc_c, lit_3, var_drv, var_t, lit_0, lit_0
 			dw kw_vtov, var_fdc_fdc, var_dskwrite_q1
+
+			; FLOPPY.bas 292: If q1 = 0 Then q1 = Fdc(7, drv, t, c + 256 * hb(20), VarPtr(id))
 			dw kw_cpeqvl, var_dskwrite_q1, 0
 			dw kw_goto_iffalse_n, if86_1
 			dw kw_lptrtov8, arr_hb+20, tmp5
@@ -961,8 +1413,12 @@ if85_1:
 			dw p_fdc_c, lit_7, var_drv, var_t, tmp3, vp_arr_id
 			dw kw_vtov, var_fdc_fdc, var_dskwrite_q1
 if86_1:
+
+			; FLOPPY.bas 293: If q1 <> 0 Then
 			dw kw_cpnevl, var_dskwrite_q1, 0
 			dw kw_goto_iffalse_n, if87_1
+
+			; FLOPPY.bas 294: If rs(1) And 2 Then Bad dv + ": the disc is write protected"
 			dw kw_lptrtov8, arr_rs+1, tmp0
 			dw kw_andvl, tmp0, 2, tmp0
 			dw kw_goto_ifzero_n, tmp0, if88_1
@@ -970,6 +1426,8 @@ if86_1:
 			dw kw_strcat, stmp0, str61
 			dw p_bad_c, stmp0
 if88_1:
+
+			; FLOPPY.bas 295: Bad "track " + Trim$(Str$(t)) + ": can't be formatted (ST0-2 &" + Hex$(rs(0)) + " &" + Hex$(rs(1)) + " &" + Hex$(rs(2)) + ")"
 			dw kw_strstr, stmp1, var_t
 			dw kw_strtrim, stmp1, stmp1
 			dw kw_strcpy, stmp0, str58
@@ -988,14 +1446,24 @@ if88_1:
 			dw kw_strcat, stmp0, stmp1
 			dw kw_strcat, stmp0, str20
 			dw p_bad_c, stmp0
+
+			; FLOPPY.bas 296: End If
 if87_1:
+
+			; FLOPPY.bas 297: o = 0
 			dw kw_ztov, var_dskwrite_o
+
+			; FLOPPY.bas 298: For m = 0 To c - 1
 			dw kw_ztov, var_dskwrite_m
 			dw kw_addl, var_dskwrite_c, -1, for89_l
 			dw kw_forupv_n, var_dskwrite_m, for89_l, for89_e
 for89_t:
+
+			; FLOPPY.bas 299: x = 24 + m * 8
 			dw kw_mulvl, var_dskwrite_m, 8, tmp1
 			dw kw_addl, tmp1, 24, var_x
+
+			; FLOPPY.bas 300: If ext Then z = hb(x + 6) + hb(x + 7) * 256 Else z = SecLen(hb(20))
 			dw kw_goto_ifzero_n, var_dskwrite_ext, if90_1
 			dw kw_addl, var_x, 6, tmp0
 			dw kw_aget8, arr_hb, tmp0, tmp0
@@ -1009,15 +1477,27 @@ if90_1:
 			dw p_seclen_c, tmp0
 			dw kw_vtov, var_seclen_seclen, var_dskwrite_z
 if90_e:
+
+			; FLOPPY.bas 301: fh = hb(x + 1)
 			dw kw_addl, var_x, 1, tmp0
 			dw kw_aget8, arr_hb, tmp0, var_fh
+
+			; FLOPPY.bas 302: w = 1
 			dw kw_ltov, 1, var_w
+
+			; FLOPPY.bas 303: For tr = 1 To 3
 			dw kw_ltov, 1, var_dskwrite_tr
 for91_t:
+
+			; FLOPPY.bas 304: If w <> 0 Then
 			dw kw_cpnevl, var_w, 0
 			dw kw_goto_iffalse_n, if92_1
+
+			; FLOPPY.bas 305: w = Fdc(3, drv, t, 0, 0)
 			dw p_fdc_c, lit_3, var_drv, var_t, lit_0, lit_0
 			dw kw_vtov, var_fdc_fdc, var_w
+
+			; FLOPPY.bas 306: If w = 0 Then w = Fdc(6, drv, hb(x), hb(x + 2) + 256 * hb(x + 3), VarPtr(tb) + o)
 			dw kw_cpeqvl, var_w, 0
 			dw kw_goto_iffalse_n, if93_1
 			dw kw_aget8, arr_hb, var_x, tmp2
@@ -1031,21 +1511,41 @@ for91_t:
 			dw p_fdc_c, lit_6, var_drv, tmp2, tmp3, tmp4
 			dw kw_vtov, var_fdc_fdc, var_w
 if93_1:
+
+			; FLOPPY.bas 307: End If
 if92_1:
+
+			; FLOPPY.bas 308: Next
 			dw kw_next1l_n, var_dskwrite_tr, 3, for91_t
 for91_e:
+
+			; FLOPPY.bas 309: If w <> 0 Then nbad = nbad + 1
 			dw kw_cpnevl, var_w, 0
 			dw kw_goto_iffalse_n, if94_1
 			dw kw_inc, var_dskwrite_nbad
 if94_1:
+
+			; FLOPPY.bas 310: o = o + z
 			dw kw_add, var_dskwrite_o, var_dskwrite_z, var_dskwrite_o
+
+			; FLOPPY.bas 311: Next
 			dw kw_next1v_n, var_dskwrite_m, for89_l, for89_t
 for89_e:
+
+			; FLOPPY.bas 312: fh = 0
 			dw kw_ztov, var_fh
+
+			; FLOPPY.bas 313: End If
 if78_1:
+
+			; FLOPPY.bas 314: Next
 			dw kw_next1v_n, var_t, for77_l, for77_t
 for77_e:
+
+			; FLOPPY.bas 315: r = FileSystem.Close(hi)
 			dw fn_filesystem_close, var_dskwrite_hi, var_r
+
+			; FLOPPY.bas 316: Print tn; dk; " to "; dv; ": "; nt; " tracks";
 			dw kw_printstrvar, var_tn
 			dw kw_printstrvar, var_dk
 			dw kw_printstrvar, str42
@@ -1053,6 +1553,8 @@ for77_e:
 			dw kw_printstrvar, str43
 			dw kw_printint, var_nt
 			dw kw_printstrvar, str64
+
+			; FLOPPY.bas 317: If nbad > 0 Then Print ", "; nbad; " sectors not written cleanly" Else Print
 			dw kw_scpgtvl, var_dskwrite_nbad, 0
 			dw kw_goto_iffalse_n, if95_1
 			dw kw_printstrvar, str65
@@ -1063,6 +1565,8 @@ for77_e:
 if95_1:
 			dw kw_printnl
 if95_e:
+
+			; FLOPPY.bas 318: Done
 			dw p_done_c
 			dw p_dskwrite_r
 
@@ -1071,10 +1575,20 @@ if95_e:
 ; ============================================================
 
 p_fileswrite:
+
+			; FLOPPY.bas 326: Dim c As Integer, m As Integer, nb As Integer, ne As Integer, hi As Integer, fb As Integer
+
+			; FLOPPY.bas 327: Dim fe As Integer, got As Integer, ps As Integer, y As Integer, o As Integer
+
+			; FLOPPY.bas 328: Dim rec As Long, z As Long, nm As String Max 12
+
+			; FLOPPY.bas 329: dsm = ((40 - off) * spt) \ 2 - 1               ' the last block (1K)
 			dw kw_sublv, 40, var_off, tmp0
 			dw kw_mulvv, tmp0, var_spt, tmp0
 			dw kw_divvl, tmp0, 2, tmp0
 			dw kw_addl, tmp0, -1, var_dsm
+
+			; FLOPPY.bas 330: If CybDir.LoadAll(v) = False Then Bad tn + ": its files can't be listed"
 			dw p_cybdir_loadall_c, var_v
 			dw kw_vtov, var_cybdir_loadall_loadall, tmp0
 			dw kw_cpeqvl, tmp0, 0
@@ -1083,21 +1597,33 @@ p_fileswrite:
 			dw kw_strcat, stmp0, str67
 			dw p_bad_c, stmp0
 if96_1:
+
+			; FLOPPY.bas 331: nd = 0
 			dw kw_ztov, var_nd
+
+			; FLOPPY.bas 332: For k = 0 To CybDir.Count() - 1
 			dw kw_ztov, var_k
 			dw p_cybdir_count_c
 			dw kw_vtov, var_cybdir_count_count, tmp0
 			dw kw_addl, tmp0, -1, for97_l
 			dw kw_forupv_n, var_k, for97_l, for97_e
 for97_t:
+
+			; FLOPPY.bas 333: nm = CybDir.DiscName(k)
 			dw p_cybdir_discname_c, var_k
 			dw kw_strcpy, var_fileswrite_nm, var_cybdir_discname_discname
+
+			; FLOPPY.bas 334: For e = 0 To 63                              ' one of the same name: gone
 			dw kw_ztov, var_e
 for98_t:
+
+			; FLOPPY.bas 335: If dr(e * 32) <= 15 Then
 			dw kw_mulvl, var_e, 32, tmp0
 			dw kw_aget8, arr_dr, tmp0, tmp0
 			dw kw_scplevl, tmp0, 15
 			dw kw_goto_iffalse_n, if99_1
+
+			; FLOPPY.bas 336: If Named(e) = nm Then dr(e * 32) = &HE5
 			dw p_named_c, var_e
 			dw kw_strcpy, stmp0, var_named_named
 			dw kw_strcmpeq, stmp0, var_fileswrite_nm
@@ -1105,25 +1631,47 @@ for98_t:
 			dw kw_mulvl, var_e, 32, tmp0
 			dw kw_aset8, arr_dr, tmp0, lit_229
 if100_1:
+
+			; FLOPPY.bas 337: End If
 if99_1:
+
+			; FLOPPY.bas 338: Next
 			dw kw_next1l_n, var_e, 63, for98_t
 for98_e:
+
+			; FLOPPY.bas 339: For c = 0 To 255                             ' the blocks in use (0, 1: the directory)
 			dw kw_ztov, var_fileswrite_c
 for101_t:
+
+			; FLOPPY.bas 340: ub(c) = 0
 			dw kw_aset8, arr_ub, var_fileswrite_c, lit_0
+
+			; FLOPPY.bas 341: Next
 			dw kw_next1l_n, var_fileswrite_c, 255, for101_t
 for101_e:
+
+			; FLOPPY.bas 342: ub(0) = 1 : ub(1) = 1
 			dw kw_ltolptr8, 1, arr_ub
 			dw kw_ltolptr8, 1, arr_ub+1
+
+			; FLOPPY.bas 343: fe = 0
 			dw kw_ztov, var_fileswrite_fe
+
+			; FLOPPY.bas 344: For e = 0 To 63
 			dw kw_ztov, var_e
 for102_t:
+
+			; FLOPPY.bas 345: If dr(e * 32) <= 15 Then
 			dw kw_mulvl, var_e, 32, tmp0
 			dw kw_aget8, arr_dr, tmp0, tmp0
 			dw kw_scplevl, tmp0, 15
 			dw kw_goto_iffalse_n, if103_1
+
+			; FLOPPY.bas 346: For j = 16 To 31
 			dw kw_ltov, 16, var_j
 for104_t:
+
+			; FLOPPY.bas 347: If dr(e * 32 + j) <> 0 Then ub(dr(e * 32 + j)) = 1
 			dw kw_mulvl, var_e, 32, tmp0
 			dw kw_add, tmp0, var_j, tmp0
 			dw kw_aget8, arr_dr, tmp0, tmp0
@@ -1134,39 +1682,67 @@ for104_t:
 			dw kw_aget8, arr_dr, tmp0, tmp0
 			dw kw_aset8, arr_ub, tmp0, lit_1
 if105_1:
+
+			; FLOPPY.bas 348: Next
 			dw kw_next1l_n, var_j, 31, for104_t
 for104_e:
+
+			; FLOPPY.bas 349: Else
 			dw if103_e_go
 if103_1:
+
+			; FLOPPY.bas 350: fe = fe + 1
 			dw kw_inc, var_fileswrite_fe
+
+			; FLOPPY.bas 351: End If
 if103_e:
+
+			; FLOPPY.bas 352: Next
 			dw kw_next1l_n, var_e, 63, for102_t
 for102_e:
+
+			; FLOPPY.bas 353: fb = 0
 			dw kw_ztov, var_fileswrite_fb
+
+			; FLOPPY.bas 354: For c = 0 To dsm
 			dw kw_ztov, var_fileswrite_c
 			dw kw_vtov, var_dsm, for106_l
 			dw kw_forupv_n, var_fileswrite_c, for106_l, for106_e
 for106_t:
+
+			; FLOPPY.bas 355: If ub(c) = 0 Then fb = fb + 1
 			dw kw_aget8, arr_ub, var_fileswrite_c, tmp0
 			dw kw_cpeqvl, tmp0, 0
 			dw kw_goto_iffalse_n, if107_1
 			dw kw_inc, var_fileswrite_fb
 if107_1:
+
+			; FLOPPY.bas 356: Next
 			dw kw_next1v_n, var_fileswrite_c, for106_l, for106_t
 for106_e:
+
+			; FLOPPY.bas 357: z = CybDir.Length(k)
 			dw p_cybdir_length_c, var_k
 			dw kw_l_mov, var_cybdir_length_length, var_fileswrite_z
+
+			; FLOPPY.bas 358: nb = CInt((z + 128 + 1023) \ 1024)
 			dw kw_l_add, var_fileswrite_z, llit_128, ltmp0
 			dw kw_l_add, ltmp0, llit_1023, ltmp0
 			dw kw_l_div, ltmp0, llit_1024, ltmp0
 			dw kw_l_ltoi, ltmp0, tmp0
 			dw kw_vtov, tmp0, var_fileswrite_nb
+
+			; FLOPPY.bas 359: ne = (nb + 15) \ 16
 			dw kw_addl, var_fileswrite_nb, 15, tmp0
 			dw kw_divvl, tmp0, 16, var_fileswrite_ne
+
+			; FLOPPY.bas 360: If ne = 0 Then ne = 1
 			dw kw_cpeqvl, var_fileswrite_ne, 0
 			dw kw_goto_iffalse_n, if108_1
 			dw kw_ltov, 1, var_fileswrite_ne
 if108_1:
+
+			; FLOPPY.bas 361: If nb > fb Or ne > fe Then Print nm; ": no room left on the disc (or in its directory)" : Exit For
 			dw kw_scpgtvv, var_fileswrite_nb, var_fileswrite_fb
 			dw kw_ftov, tmp0
 			dw kw_scpgtvv, var_fileswrite_ne, var_fileswrite_fe
@@ -1178,19 +1754,33 @@ if108_1:
 			dw kw_printnl
 			dw for97_e_go
 if109_1:
+
+			; FLOPPY.bas 362: hi = FileSystem.Open(v + nm, FileSystem.ForReadRaw)
 			dw kw_strcpy, stmp0, var_v
 			dw kw_strcat, stmp0, var_fileswrite_nm
 			dw fn_filesystem_open, stmp0, lit_4, var_fileswrite_hi
+
+			; FLOPPY.bas 363: If hi < 0 Then
 			dw kw_scpltvl, var_fileswrite_hi, 0
 			dw kw_goto_iffalse_n, if110_1
+
+			; FLOPPY.bas 364: Print tn; nm; ": can't be read"
 			dw kw_printstrvar, var_tn
 			dw kw_printstrvar, var_fileswrite_nm
 			dw kw_printstrvar, str69
 			dw kw_printnl
+
+			; FLOPPY.bas 365: Else
 			dw if110_e_go
 if110_1:
+
+			; FLOPPY.bas 366: ps = 0
 			dw kw_ztov, var_fileswrite_ps
+
+			; FLOPPY.bas 367: b(0) = &HC7                                ' its header (the disc ROM's copy): a real one first
 			dw kw_ltolptr8, 199, arr_b
+
+			; FLOPPY.bas 368: If Bdos(30, VarPtr(b)) = 0 And (b(68) And 128) = 0 Then
 			dw p_bdos_c, lit_30, vp_arr_b
 			dw kw_vtov, var_bdos_bdos, tmp0
 			dw kw_cpeqvl, tmp0, 0
@@ -1201,37 +1791,71 @@ if110_1:
 			dw kw_ftov, tmp1
 			dw kw_andvv, tmp0, tmp1, tmp0
 			dw kw_goto_ifzero_n, tmp0, if111_1
+
+			; FLOPPY.bas 369: For c = 0 To 127
 			dw kw_ztov, var_fileswrite_c
 for112_t:
+
+			; FLOPPY.bas 370: tb(c) = 0
 			dw kw_aset8, arr_tb, var_fileswrite_c, lit_0
+
+			; FLOPPY.bas 371: Next
 			dw kw_next1l_n, var_fileswrite_c, 127, for112_t
 for112_e:
+
+			; FLOPPY.bas 372: For c = 0 To 66
 			dw kw_ztov, var_fileswrite_c
 for113_t:
+
+			; FLOPPY.bas 373: tb(c) = b(2 + c)
 			dw kw_addl, var_fileswrite_c, 2, tmp1
 			dw kw_aget8, arr_b, tmp1, tmp1
 			dw kw_aset8, arr_tb, var_fileswrite_c, tmp1
+
+			; FLOPPY.bas 374: Next
 			dw kw_next1l_n, var_fileswrite_c, 66, for113_t
 for113_e:
+
+			; FLOPPY.bas 375: tb(19) = 0 : tb(20) = 0
 			dw kw_ltolptr8, 0, arr_tb+19
 			dw kw_ltolptr8, 0, arr_tb+20
+
+			; FLOPPY.bas 376: y = 0
 			dw kw_ztov, var_fileswrite_y
+
+			; FLOPPY.bas 377: For c = 0 To 66
 			dw kw_ztov, var_fileswrite_c
 for114_t:
+
+			; FLOPPY.bas 378: y = y + tb(c)
 			dw kw_aget8, arr_tb, var_fileswrite_c, tmp1
 			dw kw_add, var_fileswrite_y, tmp1, var_fileswrite_y
+
+			; FLOPPY.bas 379: Next
 			dw kw_next1l_n, var_fileswrite_c, 66, for114_t
 for114_e:
+
+			; FLOPPY.bas 380: tb(67) = y And 255 : tb(68) = y \ 256
 			dw kw_andvl, var_fileswrite_y, 255, tmp1
 			dw kw_vtolptr8, tmp1, arr_tb+67
 			dw kw_divvl, var_fileswrite_y, 256, tmp1
 			dw kw_vtolptr8, tmp1, arr_tb+68
+
+			; FLOPPY.bas 381: ps = 128
 			dw kw_ltov, 128, var_fileswrite_ps
+
+			; FLOPPY.bas 382: End If
 if111_1:
+
+			; FLOPPY.bas 383: rec = 0 : m = 0 : got = 1
 			dw kw_l_mov, llit_0, var_fileswrite_rec
 			dw kw_ztov, var_fileswrite_m
 			dw kw_ltov, 1, var_fileswrite_got
+
+			; FLOPPY.bas 384: Do
 do115_t:
+
+			; FLOPPY.bas 385: Do While ps < 1024 And got > 0           ' a block (1K) of it
 do116_t:
 			dw kw_scpltvl, var_fileswrite_ps, 1024
 			dw kw_ftov, tmp0
@@ -1239,39 +1863,65 @@ do116_t:
 			dw kw_ftov, tmp1
 			dw kw_andvv, tmp0, tmp1, tmp0
 			dw kw_goto_ifzero_n, tmp0, do116_e
+
+			; FLOPPY.bas 386: got = FileSystem.Read(hi, VarPtr(tb) + ps, 1024 - ps)
 			dw kw_add, vp_arr_tb, var_fileswrite_ps, tmp1
 			dw kw_sublv, 1024, var_fileswrite_ps, tmp2
 			dw fn_filesystem_read, var_fileswrite_hi, tmp1, tmp2, var_fileswrite_got
+
+			; FLOPPY.bas 387: If got > 0 Then ps = ps + got
 			dw kw_scpgtvl, var_fileswrite_got, 0
 			dw kw_goto_iffalse_n, do116_t
 			dw kw_add, var_fileswrite_ps, var_fileswrite_got, var_fileswrite_ps
 if117_1:
+
+			; FLOPPY.bas 388: Loop
 			dw do116_t_go
 do116_e:
+
+			; FLOPPY.bas 389: If ps = 0 Then Exit Do
 			dw kw_cpeqvl, var_fileswrite_ps, 0
 			dw kw_goto_iffalse_n, if118_1
 			dw do115_e_go
 if118_1:
+
+			; FLOPPY.bas 390: Do While (ps And 127) <> 0               ' (the last record: ^Z after it)
 do119_t:
 			dw kw_andvl, var_fileswrite_ps, 127, tmp0
 			dw kw_cpnevl, tmp0, 0
 			dw kw_goto_iffalse_n, do119_e
+
+			; FLOPPY.bas 391: tb(ps) = 26 : ps = ps + 1
 			dw kw_aset8, arr_tb, var_fileswrite_ps, lit_26
 			dw kw_inc, var_fileswrite_ps
+
+			; FLOPPY.bas 392: Loop
 			dw do119_t_go
 do119_e:
+
+			; FLOPPY.bas 393: c = 2
 			dw kw_ltov, 2, var_fileswrite_c
+
+			; FLOPPY.bas 394: Do While c <= dsm
 do120_t:
 			dw kw_scplevv, var_fileswrite_c, var_dsm
 			dw kw_goto_iffalse_n, do120_e
+
+			; FLOPPY.bas 395: If ub(c) = 0 Then Exit Do
 			dw kw_aget8, arr_ub, var_fileswrite_c, tmp0
 			dw kw_cpeqvl, tmp0, 0
 			dw kw_goto_iffalse_n, if121_1
 			dw do120_e_go
 if121_1:
+
+			; FLOPPY.bas 396: c = c + 1
 			dw kw_inc, var_fileswrite_c
+
+			; FLOPPY.bas 397: Loop
 			dw do120_t_go
 do120_e:
+
+			; FLOPPY.bas 398: If c > dsm Then Print nm; ": no room left on the disc" : Exit Do
 			dw kw_scpgtvv, var_fileswrite_c, var_dsm
 			dw kw_goto_iffalse_n, if122_1
 			dw kw_printstrvar, var_fileswrite_nm
@@ -1279,14 +1929,22 @@ do120_e:
 			dw kw_printnl
 			dw do115_e_go
 if122_1:
+
+			; FLOPPY.bas 399: ub(c) = 1 : bl(m) = c : m = m + 1
 			dw kw_aset8, arr_ub, var_fileswrite_c, lit_1
 			dw kw_aset8, arr_bl, var_fileswrite_m, var_fileswrite_c
 			dw kw_inc, var_fileswrite_m
+
+			; FLOPPY.bas 400: rec = rec + ps \ 128
 			dw kw_divvl, var_fileswrite_ps, 128, tmp1
 			dw kw_l_itol, tmp1, ltmp1
 			dw kw_l_add, var_fileswrite_rec, ltmp1, var_fileswrite_rec
+
+			; FLOPPY.bas 401: WSector c * 2, VarPtr(tb)
 			dw kw_2x, var_fileswrite_c, tmp0
 			dw p_wsector_c, tmp0, vp_arr_tb
+
+			; FLOPPY.bas 402: If ps > 512 Then WSector c * 2 + 1, VarPtr(tb) + 512
 			dw kw_scpgtvl, var_fileswrite_ps, 512
 			dw kw_goto_iffalse_n, if123_1
 			dw kw_2x, var_fileswrite_c, tmp0
@@ -1294,69 +1952,121 @@ if122_1:
 			dw kw_addl, vp_arr_tb, 512, tmp1
 			dw p_wsector_c, tmp0, tmp1
 if123_1:
+
+			; FLOPPY.bas 403: If ps < 1024 Then Exit Do
 			dw kw_scpltvl, var_fileswrite_ps, 1024
 			dw kw_goto_iffalse_n, if124_1
 			dw do115_e_go
 if124_1:
+
+			; FLOPPY.bas 404: ps = 0
 			dw kw_ztov, var_fileswrite_ps
+
+			; FLOPPY.bas 405: Loop
 			dw do115_t_go
 do115_e:
+
+			; FLOPPY.bas 406: r = FileSystem.Close(hi)
 			dw fn_filesystem_close, var_fileswrite_hi, var_r
+
+			; FLOPPY.bas 407: x = 0                                      ' its entries: an extent (16K) each
 			dw kw_ztov, var_x
+
+			; FLOPPY.bas 408: Do
 do125_t:
+
+			; FLOPPY.bas 409: e = 0
 			dw kw_ztov, var_e
+
+			; FLOPPY.bas 410: Do While e < 64
 do126_t:
 			dw kw_scpltvl, var_e, 64
 			dw kw_goto_iffalse_n, do126_e
+
+			; FLOPPY.bas 411: If dr(e * 32) > 15 Then Exit Do
 			dw kw_mulvl, var_e, 32, tmp0
 			dw kw_aget8, arr_dr, tmp0, tmp0
 			dw kw_scpgtvl, tmp0, 15
 			dw kw_goto_iffalse_n, if127_1
 			dw do126_e_go
 if127_1:
+
+			; FLOPPY.bas 412: e = e + 1
 			dw kw_inc, var_e
+
+			; FLOPPY.bas 413: Loop
 			dw do126_t_go
 do126_e:
+
+			; FLOPPY.bas 414: If e > 63 Then Exit Do
 			dw kw_scpgtvl, var_e, 63
 			dw kw_goto_iffalse_n, if128_1
 			dw do125_e_go
 if128_1:
+
+			; FLOPPY.bas 415: o = e * 32
 			dw kw_mulvl, var_e, 32, var_fileswrite_o
+
+			; FLOPPY.bas 416: dr(o) = 0
 			dw kw_aset8, arr_dr, var_fileswrite_o, lit_0
+
+			; FLOPPY.bas 417: For j = 1 To 11
 			dw kw_ltov, 1, var_j
 for129_t:
+
+			; FLOPPY.bas 418: dr(o + j) = 32
 			dw kw_add, var_fileswrite_o, var_j, tmp0
 			dw kw_aset8, arr_dr, tmp0, lit_32
+
+			; FLOPPY.bas 419: Next
 			dw kw_next1l_n, var_j, 11, for129_t
 for129_e:
+
+			; FLOPPY.bas 420: j = InStr(nm, ".")
 			dw kw_strinstr, lit_1, var_fileswrite_nm, str10, var_j
+
+			; FLOPPY.bas 421: If j = 0 Then j = Len(nm) + 1
 			dw kw_cpeqvl, var_j, 0
 			dw kw_goto_iffalse_n, if130_1
 			dw kw_strlen, var_fileswrite_nm, tmp0
 			dw kw_addl, tmp0, 1, var_j
 if130_1:
+
+			; FLOPPY.bas 422: For c = 1 To j - 1
 			dw kw_ltov, 1, var_fileswrite_c
 			dw kw_addl, var_j, -1, for131_l
 			dw kw_forupv_n, var_fileswrite_c, for131_l, for131_e
 for131_t:
+
+			; FLOPPY.bas 423: dr(o + c) = Asc(Mid$(nm, c, 1))
 			dw kw_add, var_fileswrite_o, var_fileswrite_c, tmp0
 			dw kw_strmid, stmp1, var_fileswrite_nm, var_fileswrite_c, lit_1
 			dw kw_strasc, stmp1, tmp1
 			dw kw_aset8, arr_dr, tmp0, tmp1
+
+			; FLOPPY.bas 424: Next
 			dw kw_next1v_n, var_fileswrite_c, for131_l, for131_t
 for131_e:
+
+			; FLOPPY.bas 425: For c = j + 1 To Len(nm)
 			dw kw_addl, var_j, 1, var_fileswrite_c
 			dw kw_strlen, var_fileswrite_nm, for132_l
 			dw kw_forupv_n, var_fileswrite_c, for132_l, for132_e
 for132_t:
+
+			; FLOPPY.bas 426: dr(o + 8 + c - j) = Asc(Mid$(nm, c, 1))
 			dw kw_addl, var_fileswrite_o, 8, tmp0
 			dw kw_add, tmp0, var_fileswrite_c, tmp0
 			dw kw_subvv, tmp0, var_j, tmp0
 			dw kw_strmid, stmp1, var_fileswrite_nm, var_fileswrite_c, lit_1
 			dw kw_strasc, stmp1, tmp1
 			dw kw_aset8, arr_dr, tmp0, tmp1
+
+			; FLOPPY.bas 427: Next
 			dw kw_next1v_n, var_fileswrite_c, for132_l, for132_t
 for132_e:
+
+			; FLOPPY.bas 428: dr(o + 12) = x And 31 : dr(o + 13) = 0 : dr(o + 14) = x \ 32
 			dw kw_addl, var_fileswrite_o, 12, tmp0
 			dw kw_andvl, var_x, 31, tmp1
 			dw kw_aset8, arr_dr, tmp0, tmp1
@@ -1365,6 +2075,8 @@ for132_e:
 			dw kw_addl, var_fileswrite_o, 14, tmp0
 			dw kw_divvl, var_x, 32, tmp1
 			dw kw_aset8, arr_dr, tmp0, tmp1
+
+			; FLOPPY.bas 429: If rec - x * 128 > 128 Then dr(o + 15) = 128 Else dr(o + 15) = CInt(rec - x * 128)
 			dw kw_mulvl, var_x, 128, tmp1
 			dw kw_l_itol, tmp1, ltmp1
 			dw kw_l_sub, var_fileswrite_rec, ltmp1, ltmp0
@@ -1381,8 +2093,12 @@ if133_1:
 			dw kw_l_ltoi, ltmp1, tmp1
 			dw kw_aset8, arr_dr, tmp0, tmp1
 if133_e:
+
+			; FLOPPY.bas 430: For j = 0 To 15
 			dw kw_ztov, var_j
 for134_t:
+
+			; FLOPPY.bas 431: If x * 16 + j < m Then dr(o + 16 + j) = bl(x * 16 + j) Else dr(o + 16 + j) = 0
 			dw kw_mulvl, var_x, 16, tmp0
 			dw kw_add, tmp0, var_j, tmp0
 			dw kw_scpltvv, tmp0, var_fileswrite_m
@@ -1399,21 +2115,35 @@ if135_1:
 			dw kw_add, tmp0, var_j, tmp0
 			dw kw_aset8, arr_dr, tmp0, lit_0
 if135_e:
+
+			; FLOPPY.bas 432: Next
 			dw kw_next1l_n, var_j, 15, for134_t
 for134_e:
+
+			; FLOPPY.bas 433: x = x + 1
 			dw kw_inc, var_x
+
+			; FLOPPY.bas 434: Loop While x * 128 < rec
 			dw kw_mulvl, var_x, 128, tmp0
 			dw kw_l_itol, tmp0, ltmp0
 			dw kw_l_cplt, ltmp0, var_fileswrite_rec
 			dw kw_goto_iftrue_n, do125_t
 do125_e:
+
+			; FLOPPY.bas 435: For c = 0 To 3                             ' the directory back
 			dw kw_ztov, var_fileswrite_c
 for136_t:
+
+			; FLOPPY.bas 436: WSector c, VarPtr(dr) + c * 512
 			dw kw_mulvl, var_fileswrite_c, 512, tmp2
 			dw kw_add, vp_arr_dr, tmp2, tmp1
 			dw p_wsector_c, var_fileswrite_c, tmp1
+
+			; FLOPPY.bas 437: Next
 			dw kw_next1l_n, var_fileswrite_c, 3, for136_t
 for136_e:
+
+			; FLOPPY.bas 438: Print tn; nm; " to "; dv; ": "; rec * 128; " bytes"
 			dw kw_printstrvar, var_tn
 			dw kw_printstrvar, var_fileswrite_nm
 			dw kw_printstrvar, str42
@@ -1423,16 +2153,26 @@ for136_e:
 			dw kw_l_print, ltmp0
 			dw kw_printstrvar, str44
 			dw kw_printnl
+
+			; FLOPPY.bas 439: nd = nd + 1
 			dw kw_inc, var_nd
+
+			; FLOPPY.bas 440: End If
 if110_e:
+
+			; FLOPPY.bas 441: Next
 			dw kw_next1v_n, var_k, for97_l, for97_t
 for97_e:
+
+			; FLOPPY.bas 442: Print nd; " of "; CybDir.Count(); " files copied"
 			dw kw_printint, var_nd
 			dw p_cybdir_count_c
 			dw kw_printstrvar, str45
 			dw kw_printint, var_cybdir_count_count
 			dw kw_printstrvar, str46
 			dw kw_printnl
+
+			; FLOPPY.bas 443: Done
 			dw p_done_c
 			dw p_fileswrite_r
 
@@ -1441,16 +2181,30 @@ for97_e:
 ; ============================================================
 
 p_wsector:
+
+			; FLOPPY.bas 449: Dim c As Integer, q1 As Integer
+
+			; FLOPPY.bas 450: ct = -1
 			dw kw_ltov, -1, var_ct
+
+			; FLOPPY.bas 451: q1 = 1
 			dw kw_ltov, 1, var_wsector_q1
+
+			; FLOPPY.bas 452: For c = 1 To 3
 			dw kw_ltov, 1, var_wsector_c
 for137_t:
+
+			; FLOPPY.bas 453: If q1 <> 0 Then
 			dw kw_cpnevl, var_wsector_q1, 0
 			dw kw_goto_iffalse_n, if138_1
+
+			; FLOPPY.bas 454: q1 = Fdc(3, drv, off + ls \ spt, 0, 0)
 			dw kw_divvv, var_wsector_ls, var_spt, tmp3
 			dw kw_add, var_off, tmp3, tmp2
 			dw p_fdc_c, lit_3, var_drv, tmp2, lit_0, lit_0
 			dw kw_vtov, var_fdc_fdc, var_wsector_q1
+
+			; FLOPPY.bas 455: If q1 = 0 Then q1 = Fdc(6, drv, off + ls \ spt, base + (ls Mod spt) + 512, ad)
 			dw kw_cpeqvl, var_wsector_q1, 0
 			dw kw_goto_iffalse_n, if139_1
 			dw kw_divvv, var_wsector_ls, var_spt, tmp3
@@ -1461,6 +2215,8 @@ for137_t:
 			dw p_fdc_c, lit_6, var_drv, tmp2, tmp3, var_wsector_ad
 			dw kw_vtov, var_fdc_fdc, var_wsector_q1
 if139_1:
+
+			; FLOPPY.bas 456: If q1 <> 0 And c < 3 Then r = Fdc(2, drv, 0, 0, 0)
 			dw kw_cpnevl, var_wsector_q1, 0
 			dw kw_ftov, tmp0
 			dw kw_scpltvl, var_wsector_c, 3
@@ -1470,11 +2226,19 @@ if139_1:
 			dw p_fdc_c, lit_2, var_drv, lit_0, lit_0, lit_0
 			dw kw_vtov, var_fdc_fdc, var_r
 if140_1:
+
+			; FLOPPY.bas 457: End If
 if138_1:
+
+			; FLOPPY.bas 458: Next
 			dw kw_next1l_n, var_wsector_c, 3, for137_t
 for137_e:
+
+			; FLOPPY.bas 459: If q1 <> 0 Then
 			dw kw_cpnevl, var_wsector_q1, 0
 			dw kw_goto_iffalse_n, if141_1
+
+			; FLOPPY.bas 460: If rs(1) And 2 Then Bad dv + ": the disc is write protected"
 			dw kw_lptrtov8, arr_rs+1, tmp0
 			dw kw_andvl, tmp0, 2, tmp0
 			dw kw_goto_ifzero_n, tmp0, if142_1
@@ -1482,6 +2246,8 @@ for137_e:
 			dw kw_strcat, stmp0, str61
 			dw p_bad_c, stmp0
 if142_1:
+
+			; FLOPPY.bas 461: Bad "track " + Trim$(Str$(off + ls \ spt)) + ": can't be written (ST0-2 &" + Hex$(rs(0)) + " &" + Hex$(rs(1)) + " &" + Hex$(rs(2)) + ")"
 			dw kw_divvv, var_wsector_ls, var_spt, tmp2
 			dw kw_add, var_off, tmp2, tmp1
 			dw kw_strstr, stmp1, tmp1
@@ -1502,6 +2268,8 @@ if142_1:
 			dw kw_strcat, stmp0, stmp1
 			dw kw_strcat, stmp0, str20
 			dw p_bad_c, stmp0
+
+			; FLOPPY.bas 462: End If
 if141_1:
 			dw p_wsector_r
 
@@ -1510,22 +2278,38 @@ if141_1:
 ; ============================================================
 
 p_dskimage:
+
+			; FLOPPY.bas 470: Dim c As Integer, m As Integer, o As Integer, z As Integer, nbad As Integer, tr As Integer
+
+			; FLOPPY.bas 471: nt = 0
 			dw kw_ztov, var_nt
+
+			; FLOPPY.bas 472: For t = 0 To 41
 			dw kw_ztov, var_t
 for143_t:
+
+			; FLOPPY.bas 473: ns(t) = 0
 			dw kw_asetl, arr_ns, var_t, 0
+
+			; FLOPPY.bas 474: r = Fdc(3, drv, t, 0, 0)
 			dw p_fdc_c, lit_3, var_drv, var_t, lit_0, lit_0
 			dw kw_vtov, var_fdc_fdc, var_r
+
+			; FLOPPY.bas 475: If r = 0 Then r = Fdc(4, drv, 0, 0, 0)
 			dw kw_cpeqvl, var_r, 0
 			dw kw_goto_iffalse_n, if144_1
 			dw p_fdc_c, lit_4, var_drv, lit_0, lit_0, lit_0
 			dw kw_vtov, var_fdc_fdc, var_r
 if144_1:
+
+			; FLOPPY.bas 476: If r <> 0 Then r = Fdc(4, drv, 0, 0, 0)
 			dw kw_cpnevl, var_r, 0
 			dw kw_goto_iffalse_n, if145_1
 			dw p_fdc_c, lit_4, var_drv, lit_0, lit_0, lit_0
 			dw kw_vtov, var_fdc_fdc, var_r
 if145_1:
+
+			; FLOPPY.bas 477: If r <> 0 And t >= 40 Then Exit For
 			dw kw_cpnevl, var_r, 0
 			dw kw_ftov, tmp0
 			dw kw_scpgevl, var_t, 40
@@ -1534,27 +2318,43 @@ if145_1:
 			dw kw_goto_ifzero_n, tmp0, if146_1
 			dw for143_e_go
 if146_1:
+
+			; FLOPPY.bas 478: If r = 0 Then
 			dw kw_cpeqvl, var_r, 0
 			dw kw_goto_iffalse_n, if147_1
+
+			; FLOPPY.bas 479: For c = 0 To 3
 			dw kw_ztov, var_dskimage_c
 for148_t:
+
+			; FLOPPY.bas 480: id(t * 80 + c) = rs(3 + c)
 			dw kw_mulvl, var_t, 80, tmp0
 			dw kw_add, tmp0, var_dskimage_c, tmp0
 			dw kw_addl, var_dskimage_c, 3, tmp1
 			dw kw_aget8, arr_rs, tmp1, tmp1
 			dw kw_aset8, arr_id, tmp0, tmp1
+
+			; FLOPPY.bas 481: Next
 			dw kw_next1l_n, var_dskimage_c, 3, for148_t
 for148_e:
+
+			; FLOPPY.bas 482: k = 1
 			dw kw_ltov, 1, var_k
+
+			; FLOPPY.bas 483: Do While k < 20
 do149_t:
 			dw kw_scpltvl, var_k, 20
 			dw kw_goto_iffalse_n, do149_e
+
+			; FLOPPY.bas 484: If Fdc(4, drv, 0, 0, 0) <> 0 Then Exit Do
 			dw p_fdc_c, lit_4, var_drv, lit_0, lit_0, lit_0
 			dw kw_vtov, var_fdc_fdc, tmp0
 			dw kw_cpnevl, tmp0, 0
 			dw kw_goto_iffalse_n, if150_1
 			dw do149_e_go
 if150_1:
+
+			; FLOPPY.bas 485: If rs(3) = id(t * 80) And rs(4) = id(t * 80 + 1) And rs(5) = id(t * 80 + 2) And rs(6) = id(t * 80 + 3) Then Exit Do
 			dw kw_lptrtov8, arr_rs+3, tmp0
 			dw kw_mulvl, var_t, 80, tmp1
 			dw kw_aget8, arr_id, tmp1, tmp1
@@ -1584,8 +2384,12 @@ if150_1:
 			dw kw_goto_ifzero_n, tmp0, if151_1
 			dw do149_e_go
 if151_1:
+
+			; FLOPPY.bas 486: For c = 0 To 3
 			dw kw_ztov, var_dskimage_c
 for152_t:
+
+			; FLOPPY.bas 487: id(t * 80 + k * 4 + c) = rs(3 + c)
 			dw kw_mulvl, var_t, 80, tmp0
 			dw kw_4x, var_k, tmp1
 			dw kw_add, tmp0, tmp1, tmp0
@@ -1593,12 +2397,22 @@ for152_t:
 			dw kw_addl, var_dskimage_c, 3, tmp1
 			dw kw_aget8, arr_rs, tmp1, tmp1
 			dw kw_aset8, arr_id, tmp0, tmp1
+
+			; FLOPPY.bas 488: Next
 			dw kw_next1l_n, var_dskimage_c, 3, for152_t
 for152_e:
+
+			; FLOPPY.bas 489: k = k + 1
 			dw kw_inc, var_k
+
+			; FLOPPY.bas 490: Loop
 			dw do149_t_go
 do149_e:
+
+			; FLOPPY.bas 491: ns(t) = k
 			dw kw_aset, arr_ns, var_t, var_k
+
+			; FLOPPY.bas 492: If TrackLen(t) > 4608 Then Bad "track " + Trim$(Str$(t)) + ": more than 4608 bytes of sectors (FLOPPY's most)"
 			dw p_tracklen_c, var_t
 			dw kw_vtov, var_tracklen_tracklen, tmp0
 			dw kw_scpgtvl, tmp0, 4608
@@ -1610,13 +2424,23 @@ do149_e:
 			dw kw_strcat, stmp0, str59
 			dw p_bad_c, stmp0
 if153_1:
+
+			; FLOPPY.bas 493: End If
 if147_1:
+
+			; FLOPPY.bas 494: nt = t + 1
 			dw kw_addl, var_t, 1, var_nt
+
+			; FLOPPY.bas 495: Next
 			dw kw_next1l_n, var_t, 41, for143_t
 for143_e:
+
+			; FLOPPY.bas 496: ho = FileSystem.Open(v + dk, FileSystem.ForWrite)
 			dw kw_strcpy, stmp0, var_v
 			dw kw_strcat, stmp0, var_dk
 			dw fn_filesystem_open, stmp0, lit_2, var_ho
+
+			; FLOPPY.bas 497: If ho < 0 Then Print tn; dk; ": can't be made ("; ho; ")" : Done
 			dw kw_scpltvl, var_ho, 0
 			dw kw_goto_iffalse_n, if154_1
 			dw kw_printstrvar, var_tn
@@ -1627,24 +2451,46 @@ for143_e:
 			dw kw_printnl
 			dw p_done_c
 if154_1:
+
+			; FLOPPY.bas 498: For c = 0 To 255
 			dw kw_ztov, var_dskimage_c
 for155_t:
+
+			; FLOPPY.bas 499: hb(c) = 0
 			dw kw_aset8, arr_hb, var_dskimage_c, lit_0
+
+			; FLOPPY.bas 500: Next
 			dw kw_next1l_n, var_dskimage_c, 255, for155_t
 for155_e:
+
+			; FLOPPY.bas 501: PutStr 0, "EXTENDED CPC DSK File"
 			dw p_putstr_c, lit_0, str72
+
+			; FLOPPY.bas 502: hb(21) = 13 : hb(22) = 10
 			dw kw_ltolptr8, 13, arr_hb+21
 			dw kw_ltolptr8, 10, arr_hb+22
+
+			; FLOPPY.bas 503: PutStr 23, "Disk-Info"
 			dw p_putstr_c, lit_23, str73
+
+			; FLOPPY.bas 504: hb(32) = 13 : hb(33) = 10
 			dw kw_ltolptr8, 13, arr_hb+32
 			dw kw_ltolptr8, 10, arr_hb+33
+
+			; FLOPPY.bas 505: PutStr 34, "CyborgOS"
 			dw p_putstr_c, lit_34, str74
+
+			; FLOPPY.bas 506: hb(48) = nt : hb(49) = 1
 			dw kw_vtolptr8, var_nt, arr_hb+48
 			dw kw_ltolptr8, 1, arr_hb+49
+
+			; FLOPPY.bas 507: For t = 0 To nt - 1
 			dw kw_ztov, var_t
 			dw kw_addl, var_nt, -1, for156_l
 			dw kw_forupv_n, var_t, for156_l, for156_e
 for156_t:
+
+			; FLOPPY.bas 508: If ns(t) > 0 Then hb(52 + t) = (256 + TrackLen(t) + 255) \ 256
 			dw kw_aget, arr_ns, var_t, tmp0
 			dw kw_scpgtvl, tmp0, 0
 			dw kw_goto_iffalse_n, if157_1
@@ -1656,8 +2502,12 @@ for156_t:
 			dw kw_divvl, tmp1, 256, tmp1
 			dw kw_aset8, arr_hb, tmp0, tmp1
 if157_1:
+
+			; FLOPPY.bas 509: Next
 			dw kw_next1v_n, var_t, for156_l, for156_t
 for156_e:
+
+			; FLOPPY.bas 510: If FileSystem.Write(ho, VarPtr(hb), 256) <> 256 Then Bad tn + dk + ": the disc is full, or a write failed"
 			dw fn_filesystem_write, var_ho, vp_arr_hb, lit_256, var_filesystem_write_write
 			dw kw_vtov, var_filesystem_write_write, tmp0
 			dw kw_cpnevl, tmp0, 256
@@ -1667,28 +2517,52 @@ for156_e:
 			dw kw_strcat, stmp0, str41
 			dw p_bad_c, stmp0
 if158_1:
+
+			; FLOPPY.bas 511: tot = 256 : nbad = 0
 			dw kw_l_mov, llit_256, var_tot
 			dw kw_ztov, var_dskimage_nbad
+
+			; FLOPPY.bas 512: For t = 0 To nt - 1
 			dw kw_ztov, var_t
 			dw kw_addl, var_nt, -1, for159_l
 			dw kw_forupv_n, var_t, for159_l, for159_e
 for159_t:
+
+			; FLOPPY.bas 513: If ns(t) > 0 Then
 			dw kw_aget, arr_ns, var_t, tmp0
 			dw kw_scpgtvl, tmp0, 0
 			dw kw_goto_iffalse_n, if160_1
+
+			; FLOPPY.bas 514: For c = 0 To 4607
 			dw kw_ztov, var_dskimage_c
 for161_t:
+
+			; FLOPPY.bas 515: tb(c) = 0
 			dw kw_aset8, arr_tb, var_dskimage_c, lit_0
+
+			; FLOPPY.bas 516: Next
 			dw kw_next1l_n, var_dskimage_c, 4607, for161_t
 for161_e:
+
+			; FLOPPY.bas 517: For c = 0 To 255
 			dw kw_ztov, var_dskimage_c
 for162_t:
+
+			; FLOPPY.bas 518: hb(c) = 0
 			dw kw_aset8, arr_hb, var_dskimage_c, lit_0
+
+			; FLOPPY.bas 519: Next
 			dw kw_next1l_n, var_dskimage_c, 255, for162_t
 for162_e:
+
+			; FLOPPY.bas 520: PutStr 0, "Track-Info"
 			dw p_putstr_c, lit_0, str75
+
+			; FLOPPY.bas 521: hb(10) = 13 : hb(11) = 10
 			dw kw_ltolptr8, 13, arr_hb+10
 			dw kw_ltolptr8, 10, arr_hb+11
+
+			; FLOPPY.bas 522: hb(16) = t : hb(20) = id(t * 80 + 3) : hb(21) = ns(t) : hb(22) = &H4E : hb(23) = &HE5
 			dw kw_vtolptr8, var_t, arr_hb+16
 			dw kw_mulvl, var_t, 80, tmp1
 			dw kw_addl, tmp1, 3, tmp1
@@ -1698,28 +2572,48 @@ for162_e:
 			dw kw_vtolptr8, tmp1, arr_hb+21
 			dw kw_ltolptr8, 78, arr_hb+22
 			dw kw_ltolptr8, 229, arr_hb+23
+
+			; FLOPPY.bas 523: o = 0
 			dw kw_ztov, var_dskimage_o
+
+			; FLOPPY.bas 524: For c = 0 To ns(t) - 1
 			dw kw_ztov, var_dskimage_c
 			dw kw_aget, arr_ns, var_t, tmp0
 			dw kw_addl, tmp0, -1, for163_l
 			dw kw_forupv_n, var_dskimage_c, for163_l, for163_e
 for163_t:
+
+			; FLOPPY.bas 525: m = t * 80 + c * 4
 			dw kw_mulvl, var_t, 80, tmp0
 			dw kw_4x, var_dskimage_c, tmp1
 			dw kw_add, tmp0, tmp1, var_dskimage_m
+
+			; FLOPPY.bas 526: z = SecLen(id(m + 3))
 			dw kw_addl, var_dskimage_m, 3, tmp0
 			dw kw_aget8, arr_id, tmp0, tmp0
 			dw p_seclen_c, tmp0
 			dw kw_vtov, var_seclen_seclen, var_dskimage_z
+
+			; FLOPPY.bas 527: w = 1
 			dw kw_ltov, 1, var_w
+
+			; FLOPPY.bas 528: For tr = 1 To 3
 			dw kw_ltov, 1, var_dskimage_tr
 for164_t:
+
+			; FLOPPY.bas 529: If w <> 0 Then
 			dw kw_cpnevl, var_w, 0
 			dw kw_goto_iffalse_n, if165_1
+
+			; FLOPPY.bas 530: w = Fdc(3, drv, t, 0, 0)
 			dw p_fdc_c, lit_3, var_drv, var_t, lit_0, lit_0
 			dw kw_vtov, var_fdc_fdc, var_w
+
+			; FLOPPY.bas 531: fh = id(m + 1)
 			dw kw_addl, var_dskimage_m, 1, tmp0
 			dw kw_aget8, arr_id, tmp0, var_fh
+
+			; FLOPPY.bas 532: If w = 0 Then w = Fdc(5, drv, id(m), id(m + 2) + 256 * id(m + 3), VarPtr(tb) + o)
 			dw kw_cpeqvl, var_w, 0
 			dw kw_goto_iffalse_n, if166_1
 			dw kw_aget8, arr_id, var_dskimage_m, tmp2
@@ -1733,6 +2627,8 @@ for164_t:
 			dw p_fdc_c, lit_5, var_drv, tmp2, tmp3, tmp4
 			dw kw_vtov, var_fdc_fdc, var_w
 if166_1:
+
+			; FLOPPY.bas 533: If w <> 0 And tr < 3 Then r = Fdc(2, drv, 0, 0, 0) : r = Fdc(0, drv, 0, 1, 0)
 			dw kw_cpnevl, var_w, 0
 			dw kw_ftov, tmp0
 			dw kw_scpltvl, var_dskimage_tr, 3
@@ -1744,11 +2640,19 @@ if166_1:
 			dw p_fdc_c, lit_0, var_drv, lit_0, lit_1, lit_0
 			dw kw_vtov, var_fdc_fdc, var_r
 if167_1:
+
+			; FLOPPY.bas 534: End If
 if165_1:
+
+			; FLOPPY.bas 535: Next
 			dw kw_next1l_n, var_dskimage_tr, 3, for164_t
 for164_e:
+
+			; FLOPPY.bas 536: x = 24 + c * 8
 			dw kw_mulvl, var_dskimage_c, 8, tmp1
 			dw kw_addl, tmp1, 24, var_x
+
+			; FLOPPY.bas 537: hb(x) = id(m) : hb(x + 1) = id(m + 1) : hb(x + 2) = id(m + 2) : hb(x + 3) = id(m + 3)
 			dw kw_aget8, arr_id, var_dskimage_m, tmp1
 			dw kw_aset8, arr_hb, var_x, tmp1
 			dw kw_addl, var_x, 1, tmp0
@@ -1763,6 +2667,8 @@ for164_e:
 			dw kw_addl, var_dskimage_m, 3, tmp1
 			dw kw_aget8, arr_id, tmp1, tmp1
 			dw kw_aset8, arr_hb, tmp0, tmp1
+
+			; FLOPPY.bas 538: If w <> 0 Then hb(x + 4) = rs(1) : hb(x + 5) = rs(2) : nbad = nbad + 1
 			dw kw_cpnevl, var_w, 0
 			dw kw_goto_iffalse_n, if168_1
 			dw kw_addl, var_x, 4, tmp0
@@ -1773,20 +2679,30 @@ for164_e:
 			dw kw_aset8, arr_hb, tmp0, tmp1
 			dw kw_inc, var_dskimage_nbad
 if168_1:
+
+			; FLOPPY.bas 539: hb(x + 6) = z And 255 : hb(x + 7) = z \ 256
 			dw kw_addl, var_x, 6, tmp0
 			dw kw_andvl, var_dskimage_z, 255, tmp1
 			dw kw_aset8, arr_hb, tmp0, tmp1
 			dw kw_addl, var_x, 7, tmp0
 			dw kw_divvl, var_dskimage_z, 256, tmp1
 			dw kw_aset8, arr_hb, tmp0, tmp1
+
+			; FLOPPY.bas 540: o = o + z
 			dw kw_add, var_dskimage_o, var_dskimage_z, var_dskimage_o
+
+			; FLOPPY.bas 541: Next
 			dw kw_next1v_n, var_dskimage_c, for163_l, for163_t
 for163_e:
+
+			; FLOPPY.bas 542: z = ((256 + o + 255) \ 256) * 256 - 256
 			dw kw_addl, var_dskimage_o, 256, tmp0
 			dw kw_addl, tmp0, 255, tmp0
 			dw kw_divvl, tmp0, 256, tmp0
 			dw kw_mulvl, tmp0, 256, tmp0
 			dw kw_addl, tmp0, -256, var_dskimage_z
+
+			; FLOPPY.bas 543: If FileSystem.Write(ho, VarPtr(hb), 256) <> 256 Then Bad tn + dk + ": the disc is full, or a write failed"
 			dw fn_filesystem_write, var_ho, vp_arr_hb, lit_256, var_filesystem_write_write
 			dw kw_vtov, var_filesystem_write_write, tmp0
 			dw kw_cpnevl, tmp0, 256
@@ -1796,6 +2712,8 @@ for163_e:
 			dw kw_strcat, stmp0, str41
 			dw p_bad_c, stmp0
 if169_1:
+
+			; FLOPPY.bas 544: If FileSystem.Write(ho, VarPtr(tb), z) <> z Then Bad tn + dk + ": the disc is full, or a write failed"
 			dw fn_filesystem_write, var_ho, vp_arr_tb, var_dskimage_z, var_filesystem_write_write
 			dw kw_vtov, var_filesystem_write_write, tmp0
 			dw kw_cpnevv, tmp0, var_dskimage_z
@@ -1805,13 +2723,23 @@ if169_1:
 			dw kw_strcat, stmp0, str41
 			dw p_bad_c, stmp0
 if170_1:
+
+			; FLOPPY.bas 545: tot = tot + 256 + z
 			dw kw_l_add, var_tot, llit_256, ltmp0
 			dw kw_l_itol, var_dskimage_z, ltmp1
 			dw kw_l_add, ltmp0, ltmp1, var_tot
+
+			; FLOPPY.bas 546: End If
 if160_1:
+
+			; FLOPPY.bas 547: Next
 			dw kw_next1v_n, var_t, for159_l, for159_t
 for159_e:
+
+			; FLOPPY.bas 548: r = FileSystem.Close(ho)
 			dw fn_filesystem_close, var_ho, var_r
+
+			; FLOPPY.bas 549: Print dv; " to "; tn; dk; ": "; nt; " tracks, "; tot; " bytes";
 			dw kw_printstrvar, var_dv
 			dw kw_printstrvar, str42
 			dw kw_printstrvar, var_tn
@@ -1821,6 +2749,8 @@ for159_e:
 			dw kw_printstrvar, str76
 			dw kw_l_print, var_tot
 			dw kw_printstrvar, str44
+
+			; FLOPPY.bas 550: If nbad > 0 Then Print ", "; nbad; " sectors not read cleanly" Else Print
 			dw kw_scpgtvl, var_dskimage_nbad, 0
 			dw kw_goto_iffalse_n, if171_1
 			dw kw_printstrvar, str65
@@ -1831,6 +2761,8 @@ for159_e:
 if171_1:
 			dw kw_printnl
 if171_e:
+
+			; FLOPPY.bas 551: Done
 			dw p_done_c
 			dw p_dskimage_r
 
@@ -1839,17 +2771,31 @@ if171_e:
 ; ============================================================
 
 p_seclen:
+
+			; FLOPPY.bas 556: Dim c As Integer
+
+			; FLOPPY.bas 557: SecLen = 8192
 			dw kw_ltov, 8192, var_seclen_seclen
+
+			; FLOPPY.bas 558: If sn > 5 Then Exit Function
 			dw kw_scpgtvl, var_seclen_sn, 5
 			dw kw_goto_iffalse_n, if172_1
 			dw p_seclen_r
 if172_1:
+
+			; FLOPPY.bas 559: SecLen = 128
 			dw kw_ltov, 128, var_seclen_seclen
+
+			; FLOPPY.bas 560: For c = 1 To sn
 			dw kw_ltov, 1, var_seclen_c
 			dw kw_vtov, var_seclen_sn, for173_l
 			dw kw_forupv_n, var_seclen_c, for173_l, for173_e
 for173_t:
+
+			; FLOPPY.bas 561: SecLen = SecLen * 2
 			dw kw_2x, var_seclen_seclen, var_seclen_seclen
+
+			; FLOPPY.bas 562: Next
 			dw kw_next1v_n, var_seclen_c, for173_l, for173_t
 for173_e:
 			dw p_seclen_r
@@ -1859,12 +2805,20 @@ for173_e:
 ; ============================================================
 
 p_tracklen:
+
+			; FLOPPY.bas 567: Dim c As Integer, l As Integer
+
+			; FLOPPY.bas 568: l = 0
 			dw kw_ztov, var_tracklen_l
+
+			; FLOPPY.bas 569: For c = 0 To ns(tt) - 1
 			dw kw_ztov, var_tracklen_c
 			dw kw_aget, arr_ns, var_tracklen_tt, tmp2
 			dw kw_addl, tmp2, -1, for174_l
 			dw kw_forupv_n, var_tracklen_c, for174_l, for174_e
 for174_t:
+
+			; FLOPPY.bas 570: l = l + SecLen(id(tt * 80 + c * 4 + 3))
 			dw kw_mulvl, var_tracklen_tt, 80, tmp3
 			dw kw_4x, var_tracklen_c, tmp4
 			dw kw_add, tmp3, tmp4, tmp3
@@ -1873,13 +2827,19 @@ for174_t:
 			dw p_seclen_c, tmp3
 			dw kw_vtov, var_seclen_seclen, tmp3
 			dw kw_add, var_tracklen_l, tmp3, var_tracklen_l
+
+			; FLOPPY.bas 571: If l > 4608 Then TrackLen = 9999 : Exit Function
 			dw kw_scpgtvl, var_tracklen_l, 4608
 			dw kw_goto_iffalse_n, if175_1
 			dw kw_ltov, 9999, var_tracklen_tracklen
 			dw p_tracklen_r
 if175_1:
+
+			; FLOPPY.bas 572: Next
 			dw kw_next1v_n, var_tracklen_c, for174_l, for174_t
 for174_e:
+
+			; FLOPPY.bas 573: TrackLen = l
 			dw kw_vtov, var_tracklen_l, var_tracklen_tracklen
 			dw p_tracklen_r
 
@@ -1888,15 +2848,23 @@ for174_e:
 ; ============================================================
 
 p_putstr:
+
+			; FLOPPY.bas 578: Dim c As Integer
+
+			; FLOPPY.bas 579: For c = 1 To Len(st)
 			dw kw_ltov, 1, var_putstr_c
 			dw kw_strlen, var_putstr_st, for176_l
 			dw kw_forupv_n, var_putstr_c, for176_l, for176_e
 for176_t:
+
+			; FLOPPY.bas 580: hb(o + c - 1) = Asc(Mid$(st, c, 1))
 			dw kw_add, var_putstr_o, var_putstr_c, tmp0
 			dw kw_dec, tmp0
 			dw kw_strmid, stmp1, var_putstr_st, var_putstr_c, lit_1
 			dw kw_strasc, stmp1, tmp1
 			dw kw_aset8, arr_hb, tmp0, tmp1
+
+			; FLOPPY.bas 581: Next
 			dw kw_next1v_n, var_putstr_c, for176_l, for176_t
 for176_e:
 			dw p_putstr_r
@@ -1906,9 +2874,17 @@ for176_e:
 ; ============================================================
 
 p_named:
+
+			; FLOPPY.bas 586: Dim t As String Max 12, c As Integer
+
+			; FLOPPY.bas 587: t = ""
 			dw kw_strcpy, var_named_t, str1
+
+			; FLOPPY.bas 588: For c = 1 To 11
 			dw kw_ltov, 1, var_named_c
 for177_t:
+
+			; FLOPPY.bas 589: If c = 9 And (dr(e * 32 + 9) And 127) > 32 Then t = t + "."
 			dw kw_cpeqvl, var_named_c, 9
 			dw kw_ftov, tmp1
 			dw kw_mulvl, var_named_e, 32, tmp2
@@ -1921,6 +2897,8 @@ for177_t:
 			dw kw_goto_ifzero_n, tmp1, if178_1
 			dw kw_strcat, var_named_t, str10
 if178_1:
+
+			; FLOPPY.bas 590: If (dr(e * 32 + c) And 127) > 32 Then t = t + Chr$(dr(e * 32 + c) And 127)
 			dw kw_mulvl, var_named_e, 32, tmp1
 			dw kw_add, tmp1, var_named_c, tmp1
 			dw kw_aget8, arr_dr, tmp1, tmp1
@@ -1934,8 +2912,12 @@ if178_1:
 			dw kw_strchr, stmp2, tmp2
 			dw kw_strcat, var_named_t, stmp2
 if179_1:
+
+			; FLOPPY.bas 591: Next
 			dw kw_next1l_n, var_named_c, 11, for177_t
 for177_e:
+
+			; FLOPPY.bas 592: Named = t
 			dw kw_strcpy, var_named_named, var_named_t
 			dw p_named_r
 
@@ -1944,22 +2926,42 @@ for177_e:
 ; ============================================================
 
 p_sector:
+
+			; FLOPPY.bas 598: Dim t As Integer, c As Integer, tr As Integer, w As Integer
+
+			; FLOPPY.bas 599: t = off + ls \ spt
 			dw kw_divvv, var_sector_ls, var_spt, tmp1
 			dw kw_add, var_off, tmp1, var_sector_t
+
+			; FLOPPY.bas 600: If t <> ct Then
 			dw kw_cpnevv, var_sector_t, var_ct
 			dw kw_goto_iffalse_n, if180_1
+
+			; FLOPPY.bas 601: ct = -1
 			dw kw_ltov, -1, var_ct
+
+			; FLOPPY.bas 602: For c = 0 To spt - 1
 			dw kw_ztov, var_sector_c
 			dw kw_addl, var_spt, -1, for181_l
 			dw kw_forupv_n, var_sector_c, for181_l, for181_e
 for181_t:
+
+			; FLOPPY.bas 603: w = 1
 			dw kw_ltov, 1, var_sector_w
+
+			; FLOPPY.bas 604: For tr = 1 To 4
 			dw kw_ltov, 1, var_sector_tr
 for182_t:
+
+			; FLOPPY.bas 605: If w <> 0 Then
 			dw kw_cpnevl, var_sector_w, 0
 			dw kw_goto_iffalse_n, if183_1
+
+			; FLOPPY.bas 606: w = Fdc(3, drv, t, 0, 0)
 			dw p_fdc_c, lit_3, var_drv, var_sector_t, lit_0, lit_0
 			dw kw_vtov, var_fdc_fdc, var_sector_w
+
+			; FLOPPY.bas 607: If w = 0 Then w = Fdc(5, drv, t, base + c + 512, VarPtr(tb) + c * 512)
 			dw kw_cpeqvl, var_sector_w, 0
 			dw kw_goto_iffalse_n, if184_1
 			dw kw_add, var_base, var_sector_c, tmp3
@@ -1969,6 +2971,8 @@ for182_t:
 			dw p_fdc_c, lit_5, var_drv, var_sector_t, tmp3, tmp4
 			dw kw_vtov, var_fdc_fdc, var_sector_w
 if184_1:
+
+			; FLOPPY.bas 608: If w <> 0 And tr < 4 Then r = Fdc(2, drv, 0, 0, 0) : r = Fdc(0, drv, 0, 1, 0)
 			dw kw_cpnevl, var_sector_w, 0
 			dw kw_ftov, tmp0
 			dw kw_scpltvl, var_sector_tr, 4
@@ -1980,9 +2984,15 @@ if184_1:
 			dw p_fdc_c, lit_0, var_drv, lit_0, lit_1, lit_0
 			dw kw_vtov, var_fdc_fdc, var_r
 if185_1:
+
+			; FLOPPY.bas 609: End If
 if183_1:
+
+			; FLOPPY.bas 610: Next
 			dw kw_next1l_n, var_sector_tr, 4, for182_t
 for182_e:
+
+			; FLOPPY.bas 611: If w <> 0 Then Bad "track " + Trim$(Str$(t)) + " sector &" + Hex$(base + c) + ": can't be read (ST0-2 &" + Hex$(rs(0)) + " &" + Hex$(rs(1)) + " &" + Hex$(rs(2)) + ")"
 			dw kw_cpnevl, var_sector_w, 0
 			dw kw_goto_iffalse_n, if186_1
 			dw kw_strstr, stmp1, var_sector_t
@@ -2008,10 +3018,18 @@ for182_e:
 			dw kw_strcat, stmp0, str20
 			dw p_bad_c, stmp0
 if186_1:
+
+			; FLOPPY.bas 612: Next
 			dw kw_next1v_n, var_sector_c, for181_l, for181_t
 for181_e:
+
+			; FLOPPY.bas 613: ct = t
 			dw kw_vtov, var_sector_t, var_ct
+
+			; FLOPPY.bas 614: End If
 if180_1:
+
+			; FLOPPY.bas 615: Sector = (ls Mod spt) * 512
 			dw kw_modvv, var_sector_ls, var_spt, tmp0
 			dw kw_mulvl, tmp0, 512, var_sector_sector
 			dw p_sector_r
@@ -2021,16 +3039,26 @@ if180_1:
 ; ============================================================
 
 p_setstr:
+
+			; FLOPPY.bas 620: Dim c As Integer
+
+			; FLOPPY.bas 621: b(i) = Len(s)
 			dw kw_strlen, var_setstr_s, tmp1
 			dw kw_aset8, arr_b, var_setstr_i, tmp1
+
+			; FLOPPY.bas 622: For c = 1 To Len(s)
 			dw kw_ltov, 1, var_setstr_c
 			dw kw_strlen, var_setstr_s, for187_l
 			dw kw_forupv_n, var_setstr_c, for187_l, for187_e
 for187_t:
+
+			; FLOPPY.bas 623: b(i + c) = Asc(Mid$(s, c, 1))
 			dw kw_add, var_setstr_i, var_setstr_c, tmp0
 			dw kw_strmid, stmp1, var_setstr_s, var_setstr_c, lit_1
 			dw kw_strasc, stmp1, tmp1
 			dw kw_aset8, arr_b, tmp0, tmp1
+
+			; FLOPPY.bas 624: Next
 			dw kw_next1v_n, var_setstr_c, for187_l, for187_t
 for187_e:
 			dw p_setstr_r
@@ -2040,27 +3068,45 @@ for187_e:
 ; ============================================================
 
 p_pathof:
+
+			; FLOPPY.bas 629: Dim c As Integer, t As String Max 32
+
+			; FLOPPY.bas 630: PathOf = ""
 			dw kw_strcpy, var_pathof_pathof, str1
+
+			; FLOPPY.bas 631: b(0) = &HC1 : b(1) = Asc(d)
 			dw kw_ltolptr8, 193, arr_b
 			dw kw_strasc, var_pathof_d, tmp1
 			dw kw_vtolptr8, tmp1, arr_b+1
+
+			; FLOPPY.bas 632: If Bdos(30, VarPtr(b)) <> 0 Then Exit Function
 			dw p_bdos_c, lit_30, vp_arr_b
 			dw kw_vtov, var_bdos_bdos, tmp0
 			dw kw_cpnevl, tmp0, 0
 			dw kw_goto_iffalse_n, if188_1
 			dw p_pathof_r
 if188_1:
+
+			; FLOPPY.bas 633: t = ""
 			dw kw_strcpy, var_pathof_t, str1
+
+			; FLOPPY.bas 634: For c = 1 To b(2)
 			dw kw_ltov, 1, var_pathof_c
 			dw kw_lptrtov8, arr_b+2, for189_l
 			dw kw_forupv_n, var_pathof_c, for189_l, for189_e
 for189_t:
+
+			; FLOPPY.bas 635: t = t + Chr$(b(c + 2))
 			dw kw_addl, var_pathof_c, 2, tmp1
 			dw kw_aget8, arr_b, tmp1, tmp1
 			dw kw_strchr, stmp1, tmp1
 			dw kw_strcat, var_pathof_t, stmp1
+
+			; FLOPPY.bas 636: Next
 			dw kw_next1v_n, var_pathof_c, for189_l, for189_t
 for189_e:
+
+			; FLOPPY.bas 637: PathOf = t
 			dw kw_strcpy, var_pathof_pathof, var_pathof_t
 			dw p_pathof_r
 
@@ -2069,25 +3115,45 @@ for189_e:
 ; ============================================================
 
 p_freeletter:
+
+			; FLOPPY.bas 642: Dim c As Integer, m As Integer, rd As String Max 16
+
+			; FLOPPY.bas 643: rd = ""
 			dw kw_strcpy, var_freeletter_rd, str1
+
+			; FLOPPY.bas 644: For m = 0 To 7                                   ' the RAM discs (RAMDISC's list: "F: ...")
 			dw kw_ztov, var_freeletter_m
 for190_t:
+
+			; FLOPPY.bas 645: q(0) = 3 : q(1) = m
 			dw kw_ltolptr8, 3, arr_q
 			dw kw_vtolptr8, var_freeletter_m, arr_q+1
+
+			; FLOPPY.bas 646: If Bdos(130, VarPtr(q)) <> 0 Then Exit For
 			dw p_bdos_c, lit_130, vp_arr_q
 			dw kw_vtov, var_bdos_bdos, tmp0
 			dw kw_cpnevl, tmp0, 0
 			dw kw_goto_iffalse_n, if191_1
 			dw for190_e_go
 if191_1:
+
+			; FLOPPY.bas 647: rd = rd + Chr$(q(3))
 			dw kw_lptrtov8, arr_q+3, tmp1
 			dw kw_strchr, stmp1, tmp1
 			dw kw_strcat, var_freeletter_rd, stmp1
+
+			; FLOPPY.bas 648: Next
 			dw kw_next1l_n, var_freeletter_m, 7, for190_t
 for190_e:
+
+			; FLOPPY.bas 649: FreeLetter = ""
 			dw kw_strcpy, var_freeletter_freeletter, str1
+
+			; FLOPPY.bas 650: For c = 67 To 80
 			dw kw_ltov, 67, var_freeletter_c
 for192_t:
+
+			; FLOPPY.bas 651: If PathOf(Chr$(c)) = "" And InStr(rd, Chr$(c)) = 0 Then FreeLetter = Chr$(c) : Exit Function
 			dw kw_strchr, stmp0, var_freeletter_c
 			dw p_pathof_c, stmp0
 			dw kw_strcpy, stmp0, var_pathof_pathof
@@ -2102,6 +3168,8 @@ for192_t:
 			dw kw_strchr, var_freeletter_freeletter, var_freeletter_c
 			dw p_freeletter_r
 if193_1:
+
+			; FLOPPY.bas 652: Next
 			dw kw_next1l_n, var_freeletter_c, 80, for192_t
 for192_e:
 			dw p_freeletter_r
@@ -2111,6 +3179,8 @@ for192_e:
 ; ============================================================
 
 p_bdos:
+
+			; FLOPPY.bas 657: #asm
 			dw asm_0_657_n
 			dw p_bdos_r
 
@@ -2119,6 +3189,8 @@ p_bdos:
 ; ============================================================
 
 p_fdc:
+
+			; FLOPPY.bas 679: #asm
 			dw asm_0_679_n
 			dw p_fdc_r
 
@@ -2127,7 +3199,13 @@ p_fdc:
 ; ============================================================
 
 p_cybdir_loadall:
+
+			; CybDir.cls 23: Dim i As Integer, j As Integer, r As Integer, lt As Integer
+
+			; CybDir.cls 24: m = 0
 			dw kw_ztov, var_cybdir_m
+
+			; CybDir.cls 25: If vol = "" Then lt = Asc(FileSystem.CurrentVolume()) Else lt = Asc(vol)
 			dw kw_strcmpeq, var_cybdir_loadall_vol, str1
 			dw kw_goto_iffalse_n, if194_1
 			dw fn_filesystem_currentvolume, var_filesystem_currentvolume_currentvolume
@@ -2137,25 +3215,41 @@ p_cybdir_loadall:
 if194_1:
 			dw kw_strasc, var_cybdir_loadall_vol, var_cybdir_loadall_lt
 if194_e:
+
+			; CybDir.cls 26: r = 255
 			dw kw_ltov, 255, var_cybdir_loadall_r
+
+			; CybDir.cls 27: If IsRam(lt) = 0 Then                  ' (a RAM disc: its own directory, below)
 			dw p_cybdir_isram_c, var_cybdir_loadall_lt
 			dw kw_vtov, var_cybdir_isram_isram, tmp0
 			dw kw_cpeqvl, tmp0, 0
 			dw kw_goto_iffalse_n, if195_1
+
+			; CybDir.cls 28: ub(0) = &HC5 : ub(1) = lt : ub(2) = 0 : ub(3) = 0
 			dw kw_ltolptr8, 197, arr_cybdir_ub
 			dw kw_vtolptr8, var_cybdir_loadall_lt, arr_cybdir_ub+1
 			dw kw_ltolptr8, 0, arr_cybdir_ub+2
 			dw kw_ltolptr8, 0, arr_cybdir_ub+3
+
+			; CybDir.cls 29: r = Call30(VarPtr(ub))
 			dw p_cybdir_call30_c, vp_arr_cybdir_ub
 			dw kw_vtov, var_cybdir_call30_call30, var_cybdir_loadall_r
+
+			; CybDir.cls 30: End If
 if195_1:
+
+			; CybDir.cls 31: If r = 0 Or r = 1 Then                 ' UniDOS's listing
 			dw kw_cpeqvl, var_cybdir_loadall_r, 0
 			dw kw_ftov, tmp0
 			dw kw_cpeqvl, var_cybdir_loadall_r, 1
 			dw kw_ftov, tmp1
 			dw kw_orvv, tmp0, tmp1, tmp0
 			dw kw_goto_ifzero_n, tmp0, if196_1
+
+			; CybDir.cls 32: i = 0
 			dw kw_ztov, var_cybdir_loadall_i
+
+			; CybDir.cls 33: Do While r = 0 And m < MAXN
 do197_t:
 			dw kw_cpeqvl, var_cybdir_loadall_r, 0
 			dw kw_ftov, tmp0
@@ -2163,62 +3257,114 @@ do197_t:
 			dw kw_ftov, tmp1
 			dw kw_andvv, tmp0, tmp1, tmp0
 			dw kw_goto_ifzero_n, tmp0, do197_e
+
+			; CybDir.cls 34: If (ub(4) And 16) = 0 Then         ' (a file, not a folder)
 			dw kw_lptrtov8, arr_cybdir_ub+4, tmp0
 			dw kw_andvl, tmp0, 16, tmp0
 			dw kw_cpeqvl, tmp0, 0
 			dw kw_goto_iffalse_n, if198_1
+
+			; CybDir.cls 35: For j = 0 To 10
 			dw kw_ztov, var_cybdir_loadall_j
 for199_t:
+
+			; CybDir.cls 36: d(m * 16 + j) = ub(16 + j) And 127
 			dw kw_mulvl, var_cybdir_m, 16, tmp0
 			dw kw_add, tmp0, var_cybdir_loadall_j, tmp0
 			dw kw_addl, var_cybdir_loadall_j, 16, tmp1
 			dw kw_aget8, arr_cybdir_ub, tmp1, tmp1
 			dw kw_andvl, tmp1, 127, tmp1
 			dw kw_aset8, arr_cybdir_d, tmp0, tmp1
+
+			; CybDir.cls 37: Next
 			dw kw_next1l_n, var_cybdir_loadall_j, 10, for199_t
 for199_e:
+
+			; CybDir.cls 38: For j = 0 To 3
 			dw kw_ztov, var_cybdir_loadall_j
 for200_t:
+
+			; CybDir.cls 39: d(m * 16 + 12 + j) = ub(5 + j)
 			dw kw_mulvl, var_cybdir_m, 16, tmp0
 			dw kw_addl, tmp0, 12, tmp0
 			dw kw_add, tmp0, var_cybdir_loadall_j, tmp0
 			dw kw_addl, var_cybdir_loadall_j, 5, tmp1
 			dw kw_aget8, arr_cybdir_ub, tmp1, tmp1
 			dw kw_aset8, arr_cybdir_d, tmp0, tmp1
+
+			; CybDir.cls 40: Next
 			dw kw_next1l_n, var_cybdir_loadall_j, 3, for200_t
 for200_e:
+
+			; CybDir.cls 41: m = m + 1
 			dw kw_inc, var_cybdir_m
+
+			; CybDir.cls 42: End If
 if198_1:
+
+			; CybDir.cls 43: i = i + 1
 			dw kw_inc, var_cybdir_loadall_i
+
+			; CybDir.cls 44: ub(0) = &HC5 : ub(1) = lt : ub(2) = i And 255 : ub(3) = i \ 256
 			dw kw_ltolptr8, 197, arr_cybdir_ub
 			dw kw_vtolptr8, var_cybdir_loadall_lt, arr_cybdir_ub+1
 			dw kw_andvl, var_cybdir_loadall_i, 255, tmp1
 			dw kw_vtolptr8, tmp1, arr_cybdir_ub+2
 			dw kw_divvl, var_cybdir_loadall_i, 256, tmp1
 			dw kw_vtolptr8, tmp1, arr_cybdir_ub+3
+
+			; CybDir.cls 45: r = Call30(VarPtr(ub))
 			dw p_cybdir_call30_c, vp_arr_cybdir_ub
 			dw kw_vtov, var_cybdir_call30_call30, var_cybdir_loadall_r
+
+			; CybDir.cls 46: Loop
 			dw do197_t_go
 do197_e:
+
+			; CybDir.cls 47: LoadAll = True
 			dw kw_ltov, -1, var_cybdir_loadall_loadall
+
+			; CybDir.cls 48: Exit Function
 			dw p_cybdir_loadall_r
+
+			; CybDir.cls 49: End If
 if196_1:
+
+			; CybDir.cls 50: f(0) = lt - 64                         ' its own directory: ????????.??? (BDOS 17, 18), then
 			dw kw_addl, var_cybdir_loadall_lt, -64, tmp1
 			dw kw_vtolptr8, tmp1, arr_cybdir_f
+
+			; CybDir.cls 51: For j = 1 To 11                        ' each file's records (BDOS 35)
 			dw kw_ltov, 1, var_cybdir_loadall_j
 for201_t:
+
+			; CybDir.cls 52: f(j) = 63
 			dw kw_aset8, arr_cybdir_f, var_cybdir_loadall_j, lit_63
+
+			; CybDir.cls 53: Next
 			dw kw_next1l_n, var_cybdir_loadall_j, 11, for201_t
 for201_e:
+
+			; CybDir.cls 54: For j = 12 To 35
 			dw kw_ltov, 12, var_cybdir_loadall_j
 for202_t:
+
+			; CybDir.cls 55: f(j) = 0
 			dw kw_aset8, arr_cybdir_f, var_cybdir_loadall_j, lit_0
+
+			; CybDir.cls 56: Next
 			dw kw_next1l_n, var_cybdir_loadall_j, 35, for202_t
 for202_e:
+
+			; CybDir.cls 57: r = Bdos(26, VarPtr(dm))
 			dw p_cybdir_bdos_c, lit_26, vp_arr_cybdir_dm
 			dw kw_vtov, var_cybdir_bdos_bdos, var_cybdir_loadall_r
+
+			; CybDir.cls 58: r = Bdos(17, VarPtr(f))
 			dw p_cybdir_bdos_c, lit_17, vp_arr_cybdir_f
 			dw kw_vtov, var_cybdir_bdos_bdos, var_cybdir_loadall_r
+
+			; CybDir.cls 59: Do While r <> 255 And m < MAXN
 do203_t:
 			dw kw_cpnevl, var_cybdir_loadall_r, 255
 			dw kw_ftov, tmp0
@@ -2226,8 +3372,12 @@ do203_t:
 			dw kw_ftov, tmp1
 			dw kw_andvv, tmp0, tmp1, tmp0
 			dw kw_goto_ifzero_n, tmp0, do203_e
+
+			; CybDir.cls 60: For j = 0 To 10
 			dw kw_ztov, var_cybdir_loadall_j
 for204_t:
+
+			; CybDir.cls 61: d(m * 16 + j) = dm((r And 3) * 32 + 1 + j) And 127
 			dw kw_mulvl, var_cybdir_m, 16, tmp0
 			dw kw_add, tmp0, var_cybdir_loadall_j, tmp0
 			dw kw_andvl, var_cybdir_loadall_r, 3, tmp1
@@ -2237,41 +3387,71 @@ for204_t:
 			dw kw_aget8, arr_cybdir_dm, tmp1, tmp1
 			dw kw_andvl, tmp1, 127, tmp1
 			dw kw_aset8, arr_cybdir_d, tmp0, tmp1
+
+			; CybDir.cls 62: Next
 			dw kw_next1l_n, var_cybdir_loadall_j, 10, for204_t
 for204_e:
+
+			; CybDir.cls 63: m = m + 1
 			dw kw_inc, var_cybdir_m
+
+			; CybDir.cls 64: r = Bdos(18, VarPtr(f))
 			dw p_cybdir_bdos_c, lit_18, vp_arr_cybdir_f
 			dw kw_vtov, var_cybdir_bdos_bdos, var_cybdir_loadall_r
+
+			; CybDir.cls 65: Loop
 			dw do203_t_go
 do203_e:
+
+			; CybDir.cls 66: For i = 0 To m - 1
 			dw kw_ztov, var_cybdir_loadall_i
 			dw kw_addl, var_cybdir_m, -1, for205_l
 			dw kw_forupv_n, var_cybdir_loadall_i, for205_l, for205_e
 for205_t:
+
+			; CybDir.cls 67: f(0) = lt - 64
 			dw kw_addl, var_cybdir_loadall_lt, -64, tmp1
 			dw kw_vtolptr8, tmp1, arr_cybdir_f
+
+			; CybDir.cls 68: For j = 0 To 10
 			dw kw_ztov, var_cybdir_loadall_j
 for206_t:
+
+			; CybDir.cls 69: f(1 + j) = d(i * 16 + j)
 			dw kw_addl, var_cybdir_loadall_j, 1, tmp0
 			dw kw_mulvl, var_cybdir_loadall_i, 16, tmp1
 			dw kw_add, tmp1, var_cybdir_loadall_j, tmp1
 			dw kw_aget8, arr_cybdir_d, tmp1, tmp1
 			dw kw_aset8, arr_cybdir_f, tmp0, tmp1
+
+			; CybDir.cls 70: Next
 			dw kw_next1l_n, var_cybdir_loadall_j, 10, for206_t
 for206_e:
+
+			; CybDir.cls 71: For j = 12 To 35
 			dw kw_ltov, 12, var_cybdir_loadall_j
 for207_t:
+
+			; CybDir.cls 72: f(j) = 0
 			dw kw_aset8, arr_cybdir_f, var_cybdir_loadall_j, lit_0
+
+			; CybDir.cls 73: Next
 			dw kw_next1l_n, var_cybdir_loadall_j, 35, for207_t
 for207_e:
+
+			; CybDir.cls 74: r = Bdos(35, VarPtr(f))
 			dw p_cybdir_bdos_c, lit_35, vp_arr_cybdir_f
 			dw kw_vtov, var_cybdir_bdos_bdos, var_cybdir_loadall_r
+
+			; CybDir.cls 75: d(i * 16 + 12) = (f(33) And 1) * 128 ' (records x 128)
 			dw kw_mulvl, var_cybdir_loadall_i, 16, tmp0
 			dw kw_addl, tmp0, 12, tmp0
 			dw kw_lptrtov8, arr_cybdir_f+33, tmp1
 			dw kw_andvl, tmp1, 1, tmp1
 			dw kw_mulvl, tmp1, 128, tmp1
 			dw kw_aset8, arr_cybdir_d, tmp0, tmp1
+
+			; CybDir.cls 76: d(i * 16 + 13) = (f(33) \ 2) + (f(34) And 1) * 128
 			dw kw_mulvl, var_cybdir_loadall_i, 16, tmp0
 			dw kw_addl, tmp0, 13, tmp0
 			dw kw_lptrtov8, arr_cybdir_f+33, tmp1
@@ -2281,6 +3461,8 @@ for207_e:
 			dw kw_mulvl, tmp2, 128, tmp2
 			dw kw_add, tmp1, tmp2, tmp1
 			dw kw_aset8, arr_cybdir_d, tmp0, tmp1
+
+			; CybDir.cls 77: d(i * 16 + 14) = (f(34) \ 2) + (f(35) And 1) * 128
 			dw kw_mulvl, var_cybdir_loadall_i, 16, tmp0
 			dw kw_addl, tmp0, 14, tmp0
 			dw kw_lptrtov8, arr_cybdir_f+34, tmp1
@@ -2290,15 +3472,23 @@ for207_e:
 			dw kw_mulvl, tmp2, 128, tmp2
 			dw kw_add, tmp1, tmp2, tmp1
 			dw kw_aset8, arr_cybdir_d, tmp0, tmp1
+
+			; CybDir.cls 78: d(i * 16 + 15) = f(35) \ 2
 			dw kw_mulvl, var_cybdir_loadall_i, 16, tmp0
 			dw kw_addl, tmp0, 15, tmp0
 			dw kw_lptrtov8, arr_cybdir_f+35, tmp1
 			dw kw_divvl, tmp1, 2, tmp1
 			dw kw_aset8, arr_cybdir_d, tmp0, tmp1
+
+			; CybDir.cls 79: Next
 			dw kw_next1v_n, var_cybdir_loadall_i, for205_l, for205_t
 for205_e:
+
+			; CybDir.cls 80: LoadAll = (m > 0)
 			dw kw_scpgtvl, var_cybdir_m, 0
 			dw kw_ftov, var_cybdir_loadall_loadall
+
+			; CybDir.cls 81: If m = 0 Then LoadAll = IsRam(lt)
 			dw kw_cpeqvl, var_cybdir_m, 0
 			dw kw_goto_iffalse_n, if208_1
 			dw p_cybdir_isram_c, var_cybdir_loadall_lt
@@ -2311,6 +3501,8 @@ if208_1:
 ; ============================================================
 
 p_cybdir_count:
+
+			; CybDir.cls 86: Count = m
 			dw kw_vtov, var_cybdir_m, var_cybdir_count_count
 			dw p_cybdir_count_r
 
@@ -2319,9 +3511,17 @@ p_cybdir_count:
 ; ============================================================
 
 p_cybdir_discname:
+
+			; CybDir.cls 100: Dim j As Integer, s As String Max 12
+
+			; CybDir.cls 101: s = ""
 			dw kw_strcpy, var_cybdir_discname_s, str1
+
+			; CybDir.cls 102: For j = 0 To 7
 			dw kw_ztov, var_cybdir_discname_j
 for211_t:
+
+			; CybDir.cls 103: If d(i * 16 + j) > 32 Then s = s + Chr$(d(i * 16 + j))
 			dw kw_mulvl, var_cybdir_discname_i, 16, tmp2
 			dw kw_add, tmp2, var_cybdir_discname_j, tmp2
 			dw kw_aget8, arr_cybdir_d, tmp2, tmp2
@@ -2333,16 +3533,26 @@ for211_t:
 			dw kw_strchr, stmp3, tmp3
 			dw kw_strcat, var_cybdir_discname_s, stmp3
 if212_1:
+
+			; CybDir.cls 104: Next
 			dw kw_next1l_n, var_cybdir_discname_j, 7, for211_t
 for211_e:
+
+			; CybDir.cls 105: If d(i * 16 + 8) > 32 Then
 			dw kw_mulvl, var_cybdir_discname_i, 16, tmp2
 			dw kw_addl, tmp2, 8, tmp2
 			dw kw_aget8, arr_cybdir_d, tmp2, tmp2
 			dw kw_scpgtvl, tmp2, 32
 			dw kw_goto_iffalse_n, if213_1
+
+			; CybDir.cls 106: s = s + "."
 			dw kw_strcat, var_cybdir_discname_s, str10
+
+			; CybDir.cls 107: For j = 8 To 10
 			dw kw_ltov, 8, var_cybdir_discname_j
 for214_t:
+
+			; CybDir.cls 108: If d(i * 16 + j) > 32 Then s = s + Chr$(d(i * 16 + j))
 			dw kw_mulvl, var_cybdir_discname_i, 16, tmp2
 			dw kw_add, tmp2, var_cybdir_discname_j, tmp2
 			dw kw_aget8, arr_cybdir_d, tmp2, tmp2
@@ -2354,9 +3564,15 @@ for214_t:
 			dw kw_strchr, stmp3, tmp3
 			dw kw_strcat, var_cybdir_discname_s, stmp3
 if215_1:
+
+			; CybDir.cls 109: Next
 			dw kw_next1l_n, var_cybdir_discname_j, 10, for214_t
 for214_e:
+
+			; CybDir.cls 110: End If
 if213_1:
+
+			; CybDir.cls 111: DiscName = s
 			dw kw_strcpy, var_cybdir_discname_discname, var_cybdir_discname_s
 			dw p_cybdir_discname_r
 
@@ -2365,8 +3581,14 @@ if213_1:
 ; ============================================================
 
 p_cybdir_length:
+
+			; CybDir.cls 116: Dim o As Integer
+
+			; CybDir.cls 117: o = i * 16 + 12
 			dw kw_mulvl, var_cybdir_length_i, 16, tmp0
 			dw kw_addl, tmp0, 12, var_cybdir_length_o
+
+			; CybDir.cls 118: Length = CLng(d(o)) + CLng(d(o + 1)) * 256 + CLng(d(o + 2)) * 65536 + CLng(d(o + 3)) * 16777216
 			dw kw_aget8, arr_cybdir_d, var_cybdir_length_o, tmp0
 			dw kw_l_itol, tmp0, ltmp0
 			dw kw_addl, var_cybdir_length_o, 1, tmp1
@@ -2391,23 +3613,37 @@ p_cybdir_length:
 ; ============================================================
 
 p_cybdir_isram:
+
+			; CybDir.cls 211: Dim i As Integer
+
+			; CybDir.cls 212: IsRam = False
 			dw kw_ztov, var_cybdir_isram_isram
+
+			; CybDir.cls 213: For i = 0 To 7
 			dw kw_ztov, var_cybdir_isram_i
 for233_t:
+
+			; CybDir.cls 214: ub(0) = 3 : ub(1) = i
 			dw kw_ltolptr8, 3, arr_cybdir_ub
 			dw kw_vtolptr8, var_cybdir_isram_i, arr_cybdir_ub+1
+
+			; CybDir.cls 215: If Bdos(130, VarPtr(ub)) <> 0 Then Exit Function
 			dw p_cybdir_bdos_c, lit_130, vp_arr_cybdir_ub
 			dw kw_vtov, var_cybdir_bdos_bdos, tmp1
 			dw kw_cpnevl, tmp1, 0
 			dw kw_goto_iffalse_n, if234_1
 			dw p_cybdir_isram_r
 if234_1:
+
+			; CybDir.cls 216: If ub(3) = lt Then IsRam = True : Exit Function
 			dw kw_lptrtov8, arr_cybdir_ub+3, tmp1
 			dw kw_cpeqvv, tmp1, var_cybdir_isram_lt
 			dw kw_goto_iffalse_n, if235_1
 			dw kw_ltov, -1, var_cybdir_isram_isram
 			dw p_cybdir_isram_r
 if235_1:
+
+			; CybDir.cls 217: Next
 			dw kw_next1l_n, var_cybdir_isram_i, 7, for233_t
 for233_e:
 			dw p_cybdir_isram_r
@@ -2417,6 +3653,8 @@ for233_e:
 ; ============================================================
 
 p_cybdir_call30:
+
+			; CybDir.cls 221: Call30 = Bdos(30, a)
 			dw p_cybdir_bdos_c, lit_30, var_cybdir_call30_a
 			dw kw_vtov, var_cybdir_bdos_bdos, var_cybdir_call30_call30
 			dw p_cybdir_call30_r
@@ -2426,6 +3664,8 @@ p_cybdir_call30:
 ; ============================================================
 
 p_cybdir_bdos:
+
+			; CybDir.cls 226: #asm
 			dw asm_1_226_n
 			dw p_cybdir_bdos_r
 
@@ -2559,23 +3799,14 @@ p_flopno_r:		; end of flopno
 p_dskwrite_c:		; call dskwrite (normal)
 			ld hl, 0
 			ld (var_dskwrite_hi), hl
-			ld hl, 0
 			ld (var_dskwrite_ext), hl
-			ld hl, 0
 			ld (var_dskwrite_c), hl
-			ld hl, 0
 			ld (var_dskwrite_m), hl
-			ld hl, 0
 			ld (var_dskwrite_o), hl
-			ld hl, 0
 			ld (var_dskwrite_z), hl
-			ld hl, 0
 			ld (var_dskwrite_tr), hl
-			ld hl, 0
 			ld (var_dskwrite_nbad), hl
-			ld hl, 0
 			ld (var_dskwrite_sz), hl
-			ld hl, 0
 			ld (var_dskwrite_q1), hl
 			ld (p_dskwrite_rs), sp
 			ld sp, p_dskwrite
@@ -2586,30 +3817,18 @@ p_dskwrite_r:		; end of dskwrite
 p_fileswrite_c:		; call fileswrite (normal)
 			ld hl, 0
 			ld (var_fileswrite_c), hl
-			ld hl, 0
 			ld (var_fileswrite_m), hl
-			ld hl, 0
 			ld (var_fileswrite_nb), hl
-			ld hl, 0
 			ld (var_fileswrite_ne), hl
-			ld hl, 0
 			ld (var_fileswrite_hi), hl
-			ld hl, 0
 			ld (var_fileswrite_fb), hl
-			ld hl, 0
 			ld (var_fileswrite_fe), hl
-			ld hl, 0
 			ld (var_fileswrite_got), hl
-			ld hl, 0
 			ld (var_fileswrite_ps), hl
-			ld hl, 0
 			ld (var_fileswrite_y), hl
-			ld hl, 0
 			ld (var_fileswrite_o), hl
-			ld hl, 0
 			ld (var_fileswrite_rec), hl
 			ld (var_fileswrite_rec+2), hl
-			ld hl, 0
 			ld (var_fileswrite_z), hl
 			ld (var_fileswrite_z+2), hl
 			xor a
@@ -2622,18 +3841,14 @@ p_fileswrite_r:		; end of fileswrite
 			jp ntc_xn
 p_wsector_c:		; call wsector (normal)
 			pop hl			; ls
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_wsector_ls), de
+			ld de, var_wsector_ls		; (the block of 2 parameters)
+			ldi
+			ldi
 			pop hl			; ad
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_wsector_ad), de
+			ldi
+			ldi
 			ld hl, 0
 			ld (var_wsector_c), hl
-			ld hl, 0
 			ld (var_wsector_q1), hl
 			ld (p_wsector_rs), sp
 			ld sp, p_wsector
@@ -2644,15 +3859,10 @@ p_wsector_r:		; end of wsector
 p_dskimage_c:		; call dskimage (normal)
 			ld hl, 0
 			ld (var_dskimage_c), hl
-			ld hl, 0
 			ld (var_dskimage_m), hl
-			ld hl, 0
 			ld (var_dskimage_o), hl
-			ld hl, 0
 			ld (var_dskimage_z), hl
-			ld hl, 0
 			ld (var_dskimage_nbad), hl
-			ld hl, 0
 			ld (var_dskimage_tr), hl
 			ld (p_dskimage_rs), sp
 			ld sp, p_dskimage
@@ -2668,7 +3878,6 @@ p_seclen_c:		; call seclen (normal)
 			ld (var_seclen_sn), de
 			ld hl, 0
 			ld (var_seclen_seclen), hl
-			ld hl, 0
 			ld (var_seclen_c), hl
 			ld (p_seclen_rs), sp
 			ld sp, p_seclen
@@ -2684,9 +3893,7 @@ p_tracklen_c:		; call tracklen (normal)
 			ld (var_tracklen_tt), de
 			ld hl, 0
 			ld (var_tracklen_tracklen), hl
-			ld hl, 0
 			ld (var_tracklen_c), hl
-			ld hl, 0
 			ld (var_tracklen_l), hl
 			ld (p_tracklen_rs), sp
 			ld sp, p_tracklen
@@ -2748,13 +3955,9 @@ p_sector_c:		; call sector (normal)
 			ld (var_sector_ls), de
 			ld hl, 0
 			ld (var_sector_sector), hl
-			ld hl, 0
 			ld (var_sector_t), hl
-			ld hl, 0
 			ld (var_sector_c), hl
-			ld hl, 0
 			ld (var_sector_tr), hl
-			ld hl, 0
 			ld (var_sector_w), hl
 			ld (p_sector_rs), sp
 			ld sp, p_sector
@@ -2822,7 +4025,6 @@ p_freeletter_c:		; call freeletter (normal)
 			ld (var_freeletter_freeletter), a
 			ld hl, 0
 			ld (var_freeletter_c), hl
-			ld hl, 0
 			ld (var_freeletter_m), hl
 			xor a
 			ld (var_freeletter_rd), a
@@ -2834,15 +4036,12 @@ p_freeletter_r:		; end of freeletter
 			jp ntc_xn
 p_bdos_c:		; call bdos (normal)
 			pop hl			; fn
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_bdos_fn), de
+			ld de, var_bdos_fn		; (the block of 2 parameters)
+			ldi
+			ldi
 			pop hl			; dd
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_bdos_dd), de
+			ldi
+			ldi
 			ld hl, 0
 			ld (var_bdos_bdos), hl
 			ld (p_bdos_rs), sp
@@ -2853,30 +4052,21 @@ p_bdos_r:		; end of bdos
 			jp ntc_xn
 p_fdc_c:		; call fdc (normal)
 			pop hl			; op
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_fdc_op), de
+			ld de, var_fdc_op		; (the block of 5 parameters)
+			ldi
+			ldi
 			pop hl			; dn
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_fdc_dn), de
+			ldi
+			ldi
 			pop hl			; tk
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_fdc_tk), de
+			ldi
+			ldi
 			pop hl			; sc
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_fdc_sc), de
+			ldi
+			ldi
 			pop hl			; dst
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_fdc_dst), de
+			ldi
+			ldi
 			ld hl, 0
 			ld (var_fdc_fdc), hl
 			ld (p_fdc_rs), sp
@@ -2902,13 +4092,9 @@ p_cybdir_loadall_si0:
 p_cybdir_loadall_si0_e:
 			ld hl, 0
 			ld (var_cybdir_loadall_loadall), hl
-			ld hl, 0
 			ld (var_cybdir_loadall_i), hl
-			ld hl, 0
 			ld (var_cybdir_loadall_j), hl
-			ld hl, 0
 			ld (var_cybdir_loadall_r), hl
-			ld hl, 0
 			ld (var_cybdir_loadall_lt), hl
 			ld (p_cybdir_loadall_rs), sp
 			ld sp, p_cybdir_loadall
@@ -2952,7 +4138,6 @@ p_cybdir_length_c:		; call length (normal)
 			ld hl, 0
 			ld (var_cybdir_length_length), hl
 			ld (var_cybdir_length_length+2), hl
-			ld hl, 0
 			ld (var_cybdir_length_o), hl
 			ld (p_cybdir_length_rs), sp
 			ld sp, p_cybdir_length
@@ -2968,7 +4153,6 @@ p_cybdir_isram_c:		; call isram (normal)
 			ld (var_cybdir_isram_lt), de
 			ld hl, 0
 			ld (var_cybdir_isram_isram), hl
-			ld hl, 0
 			ld (var_cybdir_isram_i), hl
 			ld (p_cybdir_isram_rs), sp
 			ld sp, p_cybdir_isram
@@ -2992,15 +4176,12 @@ p_cybdir_call30_r:		; end of call30
 			jp ntc_xn
 p_cybdir_bdos_c:		; call bdos (normal)
 			pop hl			; fn
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_cybdir_bdos_fn), de
+			ld de, var_cybdir_bdos_fn		; (the block of 2 parameters)
+			ldi
+			ldi
 			pop hl			; dd
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_cybdir_bdos_dd), de
+			ldi
+			ldi
 			ld hl, 0
 			ld (var_cybdir_bdos_bdos), hl
 			ld (p_cybdir_bdos_rs), sp
@@ -3015,438 +4196,438 @@ p_cybdir_bdos_r:		; end of bdos
 ; ============================================================
 
 asm_0_657_n:		; #asm, FLOPPY.bas line 657 (normal)
-            ld (var_hsp), sp
-            ld sp, (ntc_csp)
-            ld a, (var_bdos_fn)
-            ld c, a
-            ld de, (var_bdos_dd)
-            ei                      ; (CP/M's BDOS: interrupts on)
-            call 5
-            di                      ; (off before SP is the threaded code again: it comes back with them on)
-            ld l, a
-            ld h, 0
-            ld (var_bdos_bdos), hl
-            ld sp, (var_hsp)
+            ld (var_hsp), sp		; FLOPPY.bas 658
+            ld sp, (ntc_csp)		; FLOPPY.bas 659
+            ld a, (var_bdos_fn)		; FLOPPY.bas 660
+            ld c, a		; FLOPPY.bas 661
+            ld de, (var_bdos_dd)		; FLOPPY.bas 662
+            ei                      ; (CP/M's BDOS: interrupts on) [663]
+            call 5		; FLOPPY.bas 664
+            di                      ; (off before SP is the threaded code again: it comes back with them on) [665]
+            ld l, a		; FLOPPY.bas 666
+            ld h, 0		; FLOPPY.bas 667
+            ld (var_bdos_bdos), hl		; FLOPPY.bas 668
+            ld sp, (var_hsp)		; FLOPPY.bas 669
 			ret			; end of #asm
 
 asm_0_679_n:		; #asm, FLOPPY.bas line 679 (normal)
-            ld (var_hsp), sp
-            ld sp, (ntc_csp)
-            ld a, i                 ; (interrupts as they were kept: off while here - a byte
-            ld a, 0                 ; missed in a sector's 32 us is an overrun)
-            jp po, asm_0_679_n_fd_di
-            inc a
-asm_0_679_n_fd_di:
-            di
-            ld (asm_0_679_n_fd_ie), a
-            ld hl, 0
-            ld (var_fdc_fdc), hl
-            ld a, (var_fdc_op)
-            or a
-            jr z, asm_0_679_n_fd_mon
-            dec a
-            jr z, asm_0_679_n_fd_moff
-            dec a
-            jr z, asm_0_679_n_fd_cal
-            dec a
-            jr z, asm_0_679_n_fd_seek
-            dec a
-            jp z, asm_0_679_n_fd_rid
-            dec a
-            jp z, asm_0_679_n_fd_read
-            dec a
-            jp z, asm_0_679_n_fd_write
-            jp asm_0_679_n_fd_fmt
-asm_0_679_n_fd_mon:
-            ld bc, #FA7E
-            ld a, 1
-            out (c), a
-            ld a, (var_fdc_sc)
-            or a
-            jp z, asm_0_679_n_fd_end
-            ld de, 1200             ; (about a second: 1200 x 3.3K T)
-asm_0_679_n_fd_dly:
-            ld b, 0
-asm_0_679_n_fd_dl1:
-            djnz asm_0_679_n_fd_dl1
-            dec de
-            ld a, d
-            or e
-            jr nz, asm_0_679_n_fd_dly
-            jp asm_0_679_n_fd_end
-asm_0_679_n_fd_moff:
-            ld bc, #FA7E
-            xor a
-            out (c), a
-            jp asm_0_679_n_fd_end
-asm_0_679_n_fd_cal:
-            ld a, 7                 ; recalibrate
-            call asm_0_679_n_fd_out
-            jp c, asm_0_679_n_fd_to
-            ld a, (var_fdc_dn)
-            and 3
-            call asm_0_679_n_fd_out
-            jp c, asm_0_679_n_fd_to
-            jr asm_0_679_n_fd_sk
-asm_0_679_n_fd_seek:
-            ld a, 15                ; seek
-            call asm_0_679_n_fd_out
-            jp c, asm_0_679_n_fd_to
-            ld a, (var_fdc_dn)
-            and 3
-            call asm_0_679_n_fd_out
-            jp c, asm_0_679_n_fd_to
-            ld a, (var_fdc_tk)
-            call asm_0_679_n_fd_out
-            jp c, asm_0_679_n_fd_to
-asm_0_679_n_fd_sk:                              ; sense interrupt status until the seek's end
-            ld hl, 0
-asm_0_679_n_fd_sk1:
-            push hl
-            ld a, 8
-            call asm_0_679_n_fd_out
-            call nc, asm_0_679_n_fd_res
-            pop hl
-            jp c, asm_0_679_n_fd_to
-            ld de, (var_rp)
-            ld a, (de)
-            cp #80                  ; (nothing yet)
-            jr z, asm_0_679_n_fd_sk2
-            bit 5, a
-            jr nz, asm_0_679_n_fd_sk3
-asm_0_679_n_fd_sk2:
-            dec hl
-            ld a, h
-            or l
-            jr nz, asm_0_679_n_fd_sk1
-            jp asm_0_679_n_fd_to
-asm_0_679_n_fd_sk3:
-            and #D0                 ; abnormal, or the head never got there: an error
-            jp nz, asm_0_679_n_fd_err
-            ld a, (var_fdc_op)
-            cp 2
-            jp z, asm_0_679_n_fd_end
-            inc de
-            ld a, (var_fdc_tk)
-            ex de, hl
-            cp (hl)
-            jp nz, asm_0_679_n_fd_err
-            jp asm_0_679_n_fd_end
-asm_0_679_n_fd_rid:
-            ld a, #4A               ; read ID (MFM)
-            call asm_0_679_n_fd_out
-            jp c, asm_0_679_n_fd_to
-            ld a, (var_fdc_dn)
-            and 3
-            call asm_0_679_n_fd_out
-            jp c, asm_0_679_n_fd_to
-            call asm_0_679_n_fd_res
-            jp c, asm_0_679_n_fd_to
-            ld hl, (var_rp)
-            ld a, (hl)
-            and #C0
-            jp nz, asm_0_679_n_fd_err
-            jp asm_0_679_n_fd_end
-asm_0_679_n_fd_write:
-            ld a, #45               ; write data (MFM)
-            jr asm_0_679_n_fd_rw
-asm_0_679_n_fd_read:
-            ld a, #46               ; read data (MFM)
-asm_0_679_n_fd_rw:
-            ld (asm_0_679_n_fd_cmd), a
-            ld hl, asm_0_679_n_fd_cmd
-            ld a, (var_fdc_dn)
-            and 3
-            ld (asm_0_679_n_fd_cmd + 1), a
-            ld a, (var_fdc_tk)
-            ld (asm_0_679_n_fd_cmd + 2), a
-            ld a, (var_fh)
-            ld (asm_0_679_n_fd_cmd + 3), a
-            ld a, (var_fdc_sc)
-            ld (asm_0_679_n_fd_cmd + 4), a
-            ld (asm_0_679_n_fd_cmd + 6), a      ; (the last sector: this one)
-            ld a, (var_fdc_sc + 1)
-            ld (asm_0_679_n_fd_cmd + 5), a      ; (its size: N)
-            ld b, 9
-asm_0_679_n_fd_rd0:
-            ld a, (hl)
-            inc hl
-            push bc
-            push hl
-            call asm_0_679_n_fd_out
-            pop hl
-            pop bc
-            jp c, asm_0_679_n_fd_to
-            djnz asm_0_679_n_fd_rd0
-            ld hl, (var_fdc_dst)
-            ld bc, #FB7E
-            ld de, 0
-            ld a, (asm_0_679_n_fd_cmd)
-            cp #45
-            jr z, asm_0_679_n_fd_wr1
-asm_0_679_n_fd_rd1:                             ; the first byte (the sector found): waited for, not forever -
-            in a, (c)               ; a tight loop too (11 us: a byte seen late overruns the next;
-            jp m, asm_0_679_n_fd_rd2            ; 65536 times, about 0.7 s)
-            dec e
-            jp nz, asm_0_679_n_fd_rd1
-            dec d
-            jp nz, asm_0_679_n_fd_rd1
-            jp asm_0_679_n_fd_to
-asm_0_679_n_fd_rd2:
-            and #20                 ; the execution phase over: the result
-            jr z, asm_0_679_n_fd_rd3
-asm_0_679_n_fd_rd4:                             ; then each byte as it comes: a tight loop (a byte every 32 us,
-            inc c                   ; 128 T - this is about 76)
-            in a, (c)
-            ld (hl), a
-            inc hl
-            dec c
-asm_0_679_n_fd_rd5:
-            in a, (c)
-            jp p, asm_0_679_n_fd_rd5
-            and #20
-            jp nz, asm_0_679_n_fd_rd4
-            jr asm_0_679_n_fd_rd3
-asm_0_679_n_fd_wr1:                             ; writing (or formatting): the first byte asked for, waited
-            in a, (c)               ; for, not forever (a tight loop, as reading's)
-            jp m, asm_0_679_n_fd_wr2
-            dec e
-            jp nz, asm_0_679_n_fd_wr1
-            dec d
-            jp nz, asm_0_679_n_fd_wr1
-            jp asm_0_679_n_fd_to
-asm_0_679_n_fd_wr2:
-            and #20
-            jr z, asm_0_679_n_fd_rd3
-asm_0_679_n_fd_wr4:                             ; then each byte as asked for: a tight loop (about 76 T)
-            inc c
-            ld a, (hl)
-            out (c), a
-            inc hl
-            dec c
-asm_0_679_n_fd_wr5:
-            in a, (c)
-            jp p, asm_0_679_n_fd_wr5
-            and #20
-            jp nz, asm_0_679_n_fd_wr4
-asm_0_679_n_fd_rd3:
-            call asm_0_679_n_fd_res
-            jp c, asm_0_679_n_fd_to
-            ld hl, (var_rp)
-            ld a, (hl)
-            and #C0
-            jp z, asm_0_679_n_fd_end
-            cp #40                  ; (ended at the last sector: the CPC's usual end, no error)
-            jp nz, asm_0_679_n_fd_err
-            inc hl
-            ld a, (hl)
-            cp #80
-            jp nz, asm_0_679_n_fd_err
-            inc hl
-            ld a, (hl)
-            or a
-            jp nz, asm_0_679_n_fd_err
-            jp asm_0_679_n_fd_end
-asm_0_679_n_fd_fmt:
-            ld a, #4D               ; format a track (MFM): drive, N, sectors, gap, filler, then
-            call asm_0_679_n_fd_out             ; C H R N for each sector from dst
-            jp c, asm_0_679_n_fd_to
-            ld a, (var_fdc_dn)
-            and 3
-            call asm_0_679_n_fd_out
-            jp c, asm_0_679_n_fd_to
-            ld a, (var_fdc_sc + 1)
-            call asm_0_679_n_fd_out
-            jp c, asm_0_679_n_fd_to
-            ld a, (var_fdc_sc)
-            call asm_0_679_n_fd_out
-            jp c, asm_0_679_n_fd_to
-            ld a, (var_fgap)
-            call asm_0_679_n_fd_out
-            jp c, asm_0_679_n_fd_to
-            ld a, (var_ffill)
-            call asm_0_679_n_fd_out
-            jp c, asm_0_679_n_fd_to
-            ld hl, (var_fdc_dst)
-            ld bc, #FB7E
-            ld de, 0
-            jp asm_0_679_n_fd_wr1
+            ld (var_hsp), sp		; FLOPPY.bas 680
+            ld sp, (ntc_csp)		; FLOPPY.bas 681
+            ld a, i                 ; (interrupts as they were kept: off while here - a byte [682]
+            ld a, 0                 ; missed in a sector's 32 us is an overrun) [683]
+            jp po, asm_0_679_n_fd_di		; FLOPPY.bas 684
+            inc a		; FLOPPY.bas 685
+asm_0_679_n_fd_di:		; FLOPPY.bas 686
+            di		; FLOPPY.bas 687
+            ld (asm_0_679_n_fd_ie), a		; FLOPPY.bas 688
+            ld hl, 0		; FLOPPY.bas 689
+            ld (var_fdc_fdc), hl		; FLOPPY.bas 690
+            ld a, (var_fdc_op)		; FLOPPY.bas 691
+            or a		; FLOPPY.bas 692
+            jr z, asm_0_679_n_fd_mon		; FLOPPY.bas 693
+            dec a		; FLOPPY.bas 694
+            jr z, asm_0_679_n_fd_moff		; FLOPPY.bas 695
+            dec a		; FLOPPY.bas 696
+            jr z, asm_0_679_n_fd_cal		; FLOPPY.bas 697
+            dec a		; FLOPPY.bas 698
+            jr z, asm_0_679_n_fd_seek		; FLOPPY.bas 699
+            dec a		; FLOPPY.bas 700
+            jp z, asm_0_679_n_fd_rid		; FLOPPY.bas 701
+            dec a		; FLOPPY.bas 702
+            jp z, asm_0_679_n_fd_read		; FLOPPY.bas 703
+            dec a		; FLOPPY.bas 704
+            jp z, asm_0_679_n_fd_write		; FLOPPY.bas 705
+            jp asm_0_679_n_fd_fmt		; FLOPPY.bas 706
+asm_0_679_n_fd_mon:		; FLOPPY.bas 707
+            ld bc, #FA7E		; FLOPPY.bas 708
+            ld a, 1		; FLOPPY.bas 709
+            out (c), a		; FLOPPY.bas 710
+            ld a, (var_fdc_sc)		; FLOPPY.bas 711
+            or a		; FLOPPY.bas 712
+            jp z, asm_0_679_n_fd_end		; FLOPPY.bas 713
+            ld de, 1200             ; (about a second: 1200 x 3.3K T) [714]
+asm_0_679_n_fd_dly:		; FLOPPY.bas 715
+            ld b, 0		; FLOPPY.bas 716
+asm_0_679_n_fd_dl1:		; FLOPPY.bas 717
+            djnz asm_0_679_n_fd_dl1		; FLOPPY.bas 718
+            dec de		; FLOPPY.bas 719
+            ld a, d		; FLOPPY.bas 720
+            or e		; FLOPPY.bas 721
+            jr nz, asm_0_679_n_fd_dly		; FLOPPY.bas 722
+            jp asm_0_679_n_fd_end		; FLOPPY.bas 723
+asm_0_679_n_fd_moff:		; FLOPPY.bas 724
+            ld bc, #FA7E		; FLOPPY.bas 725
+            xor a		; FLOPPY.bas 726
+            out (c), a		; FLOPPY.bas 727
+            jp asm_0_679_n_fd_end		; FLOPPY.bas 728
+asm_0_679_n_fd_cal:		; FLOPPY.bas 729
+            ld a, 7                 ; recalibrate [730]
+            call asm_0_679_n_fd_out		; FLOPPY.bas 731
+            jp c, asm_0_679_n_fd_to		; FLOPPY.bas 732
+            ld a, (var_fdc_dn)		; FLOPPY.bas 733
+            and 3		; FLOPPY.bas 734
+            call asm_0_679_n_fd_out		; FLOPPY.bas 735
+            jp c, asm_0_679_n_fd_to		; FLOPPY.bas 736
+            jr asm_0_679_n_fd_sk		; FLOPPY.bas 737
+asm_0_679_n_fd_seek:		; FLOPPY.bas 738
+            ld a, 15                ; seek [739]
+            call asm_0_679_n_fd_out		; FLOPPY.bas 740
+            jp c, asm_0_679_n_fd_to		; FLOPPY.bas 741
+            ld a, (var_fdc_dn)		; FLOPPY.bas 742
+            and 3		; FLOPPY.bas 743
+            call asm_0_679_n_fd_out		; FLOPPY.bas 744
+            jp c, asm_0_679_n_fd_to		; FLOPPY.bas 745
+            ld a, (var_fdc_tk)		; FLOPPY.bas 746
+            call asm_0_679_n_fd_out		; FLOPPY.bas 747
+            jp c, asm_0_679_n_fd_to		; FLOPPY.bas 748
+asm_0_679_n_fd_sk:                              ; sense interrupt status until the seek's end [749]
+            ld hl, 0		; FLOPPY.bas 750
+asm_0_679_n_fd_sk1:		; FLOPPY.bas 751
+            push hl		; FLOPPY.bas 752
+            ld a, 8		; FLOPPY.bas 753
+            call asm_0_679_n_fd_out		; FLOPPY.bas 754
+            call nc, asm_0_679_n_fd_res		; FLOPPY.bas 755
+            pop hl		; FLOPPY.bas 756
+            jp c, asm_0_679_n_fd_to		; FLOPPY.bas 757
+            ld de, (var_rp)		; FLOPPY.bas 758
+            ld a, (de)		; FLOPPY.bas 759
+            cp #80                  ; (nothing yet) [760]
+            jr z, asm_0_679_n_fd_sk2		; FLOPPY.bas 761
+            bit 5, a		; FLOPPY.bas 762
+            jr nz, asm_0_679_n_fd_sk3		; FLOPPY.bas 763
+asm_0_679_n_fd_sk2:		; FLOPPY.bas 764
+            dec hl		; FLOPPY.bas 765
+            ld a, h		; FLOPPY.bas 766
+            or l		; FLOPPY.bas 767
+            jr nz, asm_0_679_n_fd_sk1		; FLOPPY.bas 768
+            jp asm_0_679_n_fd_to		; FLOPPY.bas 769
+asm_0_679_n_fd_sk3:		; FLOPPY.bas 770
+            and #D0                 ; abnormal, or the head never got there: an error [771]
+            jp nz, asm_0_679_n_fd_err		; FLOPPY.bas 772
+            ld a, (var_fdc_op)		; FLOPPY.bas 773
+            cp 2		; FLOPPY.bas 774
+            jp z, asm_0_679_n_fd_end		; FLOPPY.bas 775
+            inc de		; FLOPPY.bas 776
+            ld a, (var_fdc_tk)		; FLOPPY.bas 777
+            ex de, hl		; FLOPPY.bas 778
+            cp (hl)		; FLOPPY.bas 779
+            jp nz, asm_0_679_n_fd_err		; FLOPPY.bas 780
+            jp asm_0_679_n_fd_end		; FLOPPY.bas 781
+asm_0_679_n_fd_rid:		; FLOPPY.bas 782
+            ld a, #4A               ; read ID (MFM) [783]
+            call asm_0_679_n_fd_out		; FLOPPY.bas 784
+            jp c, asm_0_679_n_fd_to		; FLOPPY.bas 785
+            ld a, (var_fdc_dn)		; FLOPPY.bas 786
+            and 3		; FLOPPY.bas 787
+            call asm_0_679_n_fd_out		; FLOPPY.bas 788
+            jp c, asm_0_679_n_fd_to		; FLOPPY.bas 789
+            call asm_0_679_n_fd_res		; FLOPPY.bas 790
+            jp c, asm_0_679_n_fd_to		; FLOPPY.bas 791
+            ld hl, (var_rp)		; FLOPPY.bas 792
+            ld a, (hl)		; FLOPPY.bas 793
+            and #C0		; FLOPPY.bas 794
+            jp nz, asm_0_679_n_fd_err		; FLOPPY.bas 795
+            jp asm_0_679_n_fd_end		; FLOPPY.bas 796
+asm_0_679_n_fd_write:		; FLOPPY.bas 797
+            ld a, #45               ; write data (MFM) [798]
+            jr asm_0_679_n_fd_rw		; FLOPPY.bas 799
+asm_0_679_n_fd_read:		; FLOPPY.bas 800
+            ld a, #46               ; read data (MFM) [801]
+asm_0_679_n_fd_rw:		; FLOPPY.bas 802
+            ld (asm_0_679_n_fd_cmd), a		; FLOPPY.bas 803
+            ld hl, asm_0_679_n_fd_cmd		; FLOPPY.bas 804
+            ld a, (var_fdc_dn)		; FLOPPY.bas 805
+            and 3		; FLOPPY.bas 806
+            ld (asm_0_679_n_fd_cmd + 1), a		; FLOPPY.bas 807
+            ld a, (var_fdc_tk)		; FLOPPY.bas 808
+            ld (asm_0_679_n_fd_cmd + 2), a		; FLOPPY.bas 809
+            ld a, (var_fh)		; FLOPPY.bas 810
+            ld (asm_0_679_n_fd_cmd + 3), a		; FLOPPY.bas 811
+            ld a, (var_fdc_sc)		; FLOPPY.bas 812
+            ld (asm_0_679_n_fd_cmd + 4), a		; FLOPPY.bas 813
+            ld (asm_0_679_n_fd_cmd + 6), a      ; (the last sector: this one) [814]
+            ld a, (var_fdc_sc + 1)		; FLOPPY.bas 815
+            ld (asm_0_679_n_fd_cmd + 5), a      ; (its size: N) [816]
+            ld b, 9		; FLOPPY.bas 817
+asm_0_679_n_fd_rd0:		; FLOPPY.bas 818
+            ld a, (hl)		; FLOPPY.bas 819
+            inc hl		; FLOPPY.bas 820
+            push bc		; FLOPPY.bas 821
+            push hl		; FLOPPY.bas 822
+            call asm_0_679_n_fd_out		; FLOPPY.bas 823
+            pop hl		; FLOPPY.bas 824
+            pop bc		; FLOPPY.bas 825
+            jp c, asm_0_679_n_fd_to		; FLOPPY.bas 826
+            djnz asm_0_679_n_fd_rd0		; FLOPPY.bas 827
+            ld hl, (var_fdc_dst)		; FLOPPY.bas 828
+            ld bc, #FB7E		; FLOPPY.bas 829
+            ld de, 0		; FLOPPY.bas 830
+            ld a, (asm_0_679_n_fd_cmd)		; FLOPPY.bas 831
+            cp #45		; FLOPPY.bas 832
+            jr z, asm_0_679_n_fd_wr1		; FLOPPY.bas 833
+asm_0_679_n_fd_rd1:                             ; the first byte (the sector found): waited for, not forever - [834]
+            in a, (c)               ; a tight loop too (11 us: a byte seen late overruns the next; [835]
+            jp m, asm_0_679_n_fd_rd2            ; 65536 times, about 0.7 s) [836]
+            dec e		; FLOPPY.bas 837
+            jp nz, asm_0_679_n_fd_rd1		; FLOPPY.bas 838
+            dec d		; FLOPPY.bas 839
+            jp nz, asm_0_679_n_fd_rd1		; FLOPPY.bas 840
+            jp asm_0_679_n_fd_to		; FLOPPY.bas 841
+asm_0_679_n_fd_rd2:		; FLOPPY.bas 842
+            and #20                 ; the execution phase over: the result [843]
+            jr z, asm_0_679_n_fd_rd3		; FLOPPY.bas 844
+asm_0_679_n_fd_rd4:                             ; then each byte as it comes: a tight loop (a byte every 32 us, [845]
+            inc c                   ; 128 T - this is about 76) [846]
+            in a, (c)		; FLOPPY.bas 847
+            ld (hl), a		; FLOPPY.bas 848
+            inc hl		; FLOPPY.bas 849
+            dec c		; FLOPPY.bas 850
+asm_0_679_n_fd_rd5:		; FLOPPY.bas 851
+            in a, (c)		; FLOPPY.bas 852
+            jp p, asm_0_679_n_fd_rd5		; FLOPPY.bas 853
+            and #20		; FLOPPY.bas 854
+            jp nz, asm_0_679_n_fd_rd4		; FLOPPY.bas 855
+            jr asm_0_679_n_fd_rd3		; FLOPPY.bas 856
+asm_0_679_n_fd_wr1:                             ; writing (or formatting): the first byte asked for, waited [857]
+            in a, (c)               ; for, not forever (a tight loop, as reading's) [858]
+            jp m, asm_0_679_n_fd_wr2		; FLOPPY.bas 859
+            dec e		; FLOPPY.bas 860
+            jp nz, asm_0_679_n_fd_wr1		; FLOPPY.bas 861
+            dec d		; FLOPPY.bas 862
+            jp nz, asm_0_679_n_fd_wr1		; FLOPPY.bas 863
+            jp asm_0_679_n_fd_to		; FLOPPY.bas 864
+asm_0_679_n_fd_wr2:		; FLOPPY.bas 865
+            and #20		; FLOPPY.bas 866
+            jr z, asm_0_679_n_fd_rd3		; FLOPPY.bas 867
+asm_0_679_n_fd_wr4:                             ; then each byte as asked for: a tight loop (about 76 T) [868]
+            inc c		; FLOPPY.bas 869
+            ld a, (hl)		; FLOPPY.bas 870
+            out (c), a		; FLOPPY.bas 871
+            inc hl		; FLOPPY.bas 872
+            dec c		; FLOPPY.bas 873
+asm_0_679_n_fd_wr5:		; FLOPPY.bas 874
+            in a, (c)		; FLOPPY.bas 875
+            jp p, asm_0_679_n_fd_wr5		; FLOPPY.bas 876
+            and #20		; FLOPPY.bas 877
+            jp nz, asm_0_679_n_fd_wr4		; FLOPPY.bas 878
+asm_0_679_n_fd_rd3:		; FLOPPY.bas 879
+            call asm_0_679_n_fd_res		; FLOPPY.bas 880
+            jp c, asm_0_679_n_fd_to		; FLOPPY.bas 881
+            ld hl, (var_rp)		; FLOPPY.bas 882
+            ld a, (hl)		; FLOPPY.bas 883
+            and #C0		; FLOPPY.bas 884
+            jp z, asm_0_679_n_fd_end		; FLOPPY.bas 885
+            cp #40                  ; (ended at the last sector: the CPC's usual end, no error) [886]
+            jp nz, asm_0_679_n_fd_err		; FLOPPY.bas 887
+            inc hl		; FLOPPY.bas 888
+            ld a, (hl)		; FLOPPY.bas 889
+            cp #80		; FLOPPY.bas 890
+            jp nz, asm_0_679_n_fd_err		; FLOPPY.bas 891
+            inc hl		; FLOPPY.bas 892
+            ld a, (hl)		; FLOPPY.bas 893
+            or a		; FLOPPY.bas 894
+            jp nz, asm_0_679_n_fd_err		; FLOPPY.bas 895
+            jp asm_0_679_n_fd_end		; FLOPPY.bas 896
+asm_0_679_n_fd_fmt:		; FLOPPY.bas 897
+            ld a, #4D               ; format a track (MFM): drive, N, sectors, gap, filler, then [898]
+            call asm_0_679_n_fd_out             ; C H R N for each sector from dst [899]
+            jp c, asm_0_679_n_fd_to		; FLOPPY.bas 900
+            ld a, (var_fdc_dn)		; FLOPPY.bas 901
+            and 3		; FLOPPY.bas 902
+            call asm_0_679_n_fd_out		; FLOPPY.bas 903
+            jp c, asm_0_679_n_fd_to		; FLOPPY.bas 904
+            ld a, (var_fdc_sc + 1)		; FLOPPY.bas 905
+            call asm_0_679_n_fd_out		; FLOPPY.bas 906
+            jp c, asm_0_679_n_fd_to		; FLOPPY.bas 907
+            ld a, (var_fdc_sc)		; FLOPPY.bas 908
+            call asm_0_679_n_fd_out		; FLOPPY.bas 909
+            jp c, asm_0_679_n_fd_to		; FLOPPY.bas 910
+            ld a, (var_fgap)		; FLOPPY.bas 911
+            call asm_0_679_n_fd_out		; FLOPPY.bas 912
+            jp c, asm_0_679_n_fd_to		; FLOPPY.bas 913
+            ld a, (var_ffill)		; FLOPPY.bas 914
+            call asm_0_679_n_fd_out		; FLOPPY.bas 915
+            jp c, asm_0_679_n_fd_to		; FLOPPY.bas 916
+            ld hl, (var_fdc_dst)		; FLOPPY.bas 917
+            ld bc, #FB7E		; FLOPPY.bas 918
+            ld de, 0		; FLOPPY.bas 919
+            jp asm_0_679_n_fd_wr1		; FLOPPY.bas 920
 ; A to the controller: carry set if it never asked for it
-asm_0_679_n_fd_out:
-            push af
-            ld bc, #FB7E
-            ld de, 0
-asm_0_679_n_fd_o1:
-            in a, (c)
-            and #C0
-            cp #80
-            jr z, asm_0_679_n_fd_o2
-            dec de
-            ld a, d
-            or e
-            jr nz, asm_0_679_n_fd_o1
-            pop af
-            scf
-            ret
-asm_0_679_n_fd_o2:
-            pop af
-            inc c
-            out (c), a
-            ex (sp), hl
-            ex (sp), hl
-            or a
-            ret
+asm_0_679_n_fd_out:		; FLOPPY.bas 922
+            push af		; FLOPPY.bas 923
+            ld bc, #FB7E		; FLOPPY.bas 924
+            ld de, 0		; FLOPPY.bas 925
+asm_0_679_n_fd_o1:		; FLOPPY.bas 926
+            in a, (c)		; FLOPPY.bas 927
+            and #C0		; FLOPPY.bas 928
+            cp #80		; FLOPPY.bas 929
+            jr z, asm_0_679_n_fd_o2		; FLOPPY.bas 930
+            dec de		; FLOPPY.bas 931
+            ld a, d		; FLOPPY.bas 932
+            or e		; FLOPPY.bas 933
+            jr nz, asm_0_679_n_fd_o1		; FLOPPY.bas 934
+            pop af		; FLOPPY.bas 935
+            scf		; FLOPPY.bas 936
+            ret		; FLOPPY.bas 937
+asm_0_679_n_fd_o2:		; FLOPPY.bas 938
+            pop af		; FLOPPY.bas 939
+            inc c		; FLOPPY.bas 940
+            out (c), a		; FLOPPY.bas 941
+            ex (sp), hl		; FLOPPY.bas 942
+            ex (sp), hl		; FLOPPY.bas 943
+            or a		; FLOPPY.bas 944
+            ret		; FLOPPY.bas 945
 ; the result's bytes to rs: carry set if it never finished
-asm_0_679_n_fd_res:
-            ld hl, (var_rp)
-            xor a
-            ld (asm_0_679_n_fd_n), a
-            ld bc, #FB7E
-            ld de, 0
-asm_0_679_n_fd_r1:
-            in a, (c)
-            and #C0
-            cp #C0
-            jr z, asm_0_679_n_fd_r2
-            cp #80
-            ret z                   ; (no carry)
-            dec de
-            ld a, d
-            or e
-            jr nz, asm_0_679_n_fd_r1
-            scf
-            ret
-asm_0_679_n_fd_r2:
-            ld a, (asm_0_679_n_fd_n)            ; (16 at most: more, and it isn't a controller)
-            inc a
-            cp 17
-            ccf
-            ret c
-            ld (asm_0_679_n_fd_n), a
-            inc c
-            in a, (c)
-            dec c
-            ld (hl), a
-            inc hl
-            ex (sp), hl
-            ex (sp), hl
-            ld de, 0
-            jr asm_0_679_n_fd_r1
-asm_0_679_n_fd_cmd:
-            db #46, 0, 0, 0, 0, 2, 0, #2A, #FF
-asm_0_679_n_fd_n:       db 0
-asm_0_679_n_fd_ie:      db 0
-asm_0_679_n_fd_to:
-            ld hl, 1
-            ld (var_fdc_fdc), hl
-            jr asm_0_679_n_fd_end
-asm_0_679_n_fd_err:
-            ld hl, 2
-            ld (var_fdc_fdc), hl
-asm_0_679_n_fd_end:
-            ld a, (asm_0_679_n_fd_ie)
-            ld sp, (var_hsp)
-            or a
-            jr z, asm_0_679_n_fd_ei
-            ei
-asm_0_679_n_fd_ei:
+asm_0_679_n_fd_res:		; FLOPPY.bas 947
+            ld hl, (var_rp)		; FLOPPY.bas 948
+            xor a		; FLOPPY.bas 949
+            ld (asm_0_679_n_fd_n), a		; FLOPPY.bas 950
+            ld bc, #FB7E		; FLOPPY.bas 951
+            ld de, 0		; FLOPPY.bas 952
+asm_0_679_n_fd_r1:		; FLOPPY.bas 953
+            in a, (c)		; FLOPPY.bas 954
+            and #C0		; FLOPPY.bas 955
+            cp #C0		; FLOPPY.bas 956
+            jr z, asm_0_679_n_fd_r2		; FLOPPY.bas 957
+            cp #80		; FLOPPY.bas 958
+            ret z                   ; (no carry) [959]
+            dec de		; FLOPPY.bas 960
+            ld a, d		; FLOPPY.bas 961
+            or e		; FLOPPY.bas 962
+            jr nz, asm_0_679_n_fd_r1		; FLOPPY.bas 963
+            scf		; FLOPPY.bas 964
+            ret		; FLOPPY.bas 965
+asm_0_679_n_fd_r2:		; FLOPPY.bas 966
+            ld a, (asm_0_679_n_fd_n)            ; (16 at most: more, and it isn't a controller) [967]
+            inc a		; FLOPPY.bas 968
+            cp 17		; FLOPPY.bas 969
+            ccf		; FLOPPY.bas 970
+            ret c		; FLOPPY.bas 971
+            ld (asm_0_679_n_fd_n), a		; FLOPPY.bas 972
+            inc c		; FLOPPY.bas 973
+            in a, (c)		; FLOPPY.bas 974
+            dec c		; FLOPPY.bas 975
+            ld (hl), a		; FLOPPY.bas 976
+            inc hl		; FLOPPY.bas 977
+            ex (sp), hl		; FLOPPY.bas 978
+            ex (sp), hl		; FLOPPY.bas 979
+            ld de, 0		; FLOPPY.bas 980
+            jr asm_0_679_n_fd_r1		; FLOPPY.bas 981
+asm_0_679_n_fd_cmd:		; FLOPPY.bas 982
+            db #46, 0, 0, 0, 0, 2, 0, #2A, #FF		; FLOPPY.bas 983
+asm_0_679_n_fd_n:       db 0		; FLOPPY.bas 984
+asm_0_679_n_fd_ie:      db 0		; FLOPPY.bas 985
+asm_0_679_n_fd_to:		; FLOPPY.bas 986
+            ld hl, 1		; FLOPPY.bas 987
+            ld (var_fdc_fdc), hl		; FLOPPY.bas 988
+            jr asm_0_679_n_fd_end		; FLOPPY.bas 989
+asm_0_679_n_fd_err:		; FLOPPY.bas 990
+            ld hl, 2		; FLOPPY.bas 991
+            ld (var_fdc_fdc), hl		; FLOPPY.bas 992
+asm_0_679_n_fd_end:		; FLOPPY.bas 993
+            ld a, (asm_0_679_n_fd_ie)		; FLOPPY.bas 994
+            ld sp, (var_hsp)		; FLOPPY.bas 995
+            or a		; FLOPPY.bas 996
+            jr z, asm_0_679_n_fd_ei		; FLOPPY.bas 997
+            ei		; FLOPPY.bas 998
+asm_0_679_n_fd_ei:		; FLOPPY.bas 999
 			ret			; end of #asm
 
 asm_1_226_n:		; #asm, CybDir.cls line 226 (normal)
-            ld (var_cybdir_hsp), sp
-            ld sp, (ntc_csp)
-            ld a, (var_cybdir_bdos_fn)
-            ld c, a
-            ld de, (var_cybdir_bdos_dd)
-            ei                      ; (CP/M's BDOS: interrupts on)
-            call 5
-            di
-            ld l, a
-            ld h, 0
-            ld (var_cybdir_bdos_bdos), hl
-            ld sp, (var_cybdir_hsp)
+            ld (var_cybdir_hsp), sp		; CybDir.cls 227
+            ld sp, (ntc_csp)		; CybDir.cls 228
+            ld a, (var_cybdir_bdos_fn)		; CybDir.cls 229
+            ld c, a		; CybDir.cls 230
+            ld de, (var_cybdir_bdos_dd)		; CybDir.cls 231
+            ei                      ; (CP/M's BDOS: interrupts on) [232]
+            call 5		; CybDir.cls 233
+            di		; CybDir.cls 234
+            ld l, a		; CybDir.cls 235
+            ld h, 0		; CybDir.cls 236
+            ld (var_cybdir_bdos_bdos), hl		; CybDir.cls 237
+            ld sp, (var_cybdir_hsp)		; CybDir.cls 238
 			ret			; end of #asm
 
 fn_system_commandline:		; function commandline (asm keyword), System.cls line 68
-            pop hl
-            jp ntc_cmdget
+            pop hl		; System.cls 69
+            jp ntc_cmdget		; System.cls 70
 			ret			; end of #asm
 
 fn_filesystem_open:		; function open (asm keyword), FileSystem.cls line 175
-            pop hl
-            ld (fs_a1), hl
-            pop hl
-            ld e, (hl)
-            inc hl
-            ld d, (hl)
-            ld (fs_a2), de
-            pop hl
-            ld (fs_res), hl
-            ld hl, fs_open
-            jp fs_go
+            pop hl		; FileSystem.cls 176
+            ld (fs_a1), hl		; FileSystem.cls 177
+            pop hl		; FileSystem.cls 178
+            ld e, (hl)		; FileSystem.cls 179
+            inc hl		; FileSystem.cls 180
+            ld d, (hl)		; FileSystem.cls 181
+            ld (fs_a2), de		; FileSystem.cls 182
+            pop hl		; FileSystem.cls 183
+            ld (fs_res), hl		; FileSystem.cls 184
+            ld hl, fs_open		; FileSystem.cls 185
+            jp fs_go		; FileSystem.cls 186
 			ret			; end of #asm
 
 fn_filesystem_close:		; function close (asm keyword), FileSystem.cls line 191
-            pop hl
-            ld e, (hl)
-            inc hl
-            ld d, (hl)
-            ld (fs_a1), de
-            pop hl
-            ld (fs_res), hl
-            ld hl, fs_closeh
-            jp fs_go
+            pop hl		; FileSystem.cls 192
+            ld e, (hl)		; FileSystem.cls 193
+            inc hl		; FileSystem.cls 194
+            ld d, (hl)		; FileSystem.cls 195
+            ld (fs_a1), de		; FileSystem.cls 196
+            pop hl		; FileSystem.cls 197
+            ld (fs_res), hl		; FileSystem.cls 198
+            ld hl, fs_closeh		; FileSystem.cls 199
+            jp fs_go		; FileSystem.cls 200
 			ret			; end of #asm
 
 fn_filesystem_read:		; function read (asm keyword), FileSystem.cls line 240
-            pop hl
-            ld e, (hl)
-            inc hl
-            ld d, (hl)
-            ld (fs_a1), de
-            pop hl
-            ld e, (hl)
-            inc hl
-            ld d, (hl)
-            ld (fs_a2), de
-            pop hl
-            ld e, (hl)
-            inc hl
-            ld d, (hl)
-            ld (fs_a3), de
-            pop hl
-            ld (fs_res), hl
-            ld hl, fs_read
-            jp fs_go
+            pop hl		; FileSystem.cls 241
+            ld e, (hl)		; FileSystem.cls 242
+            inc hl		; FileSystem.cls 243
+            ld d, (hl)		; FileSystem.cls 244
+            ld (fs_a1), de		; FileSystem.cls 245
+            pop hl		; FileSystem.cls 246
+            ld e, (hl)		; FileSystem.cls 247
+            inc hl		; FileSystem.cls 248
+            ld d, (hl)		; FileSystem.cls 249
+            ld (fs_a2), de		; FileSystem.cls 250
+            pop hl		; FileSystem.cls 251
+            ld e, (hl)		; FileSystem.cls 252
+            inc hl		; FileSystem.cls 253
+            ld d, (hl)		; FileSystem.cls 254
+            ld (fs_a3), de		; FileSystem.cls 255
+            pop hl		; FileSystem.cls 256
+            ld (fs_res), hl		; FileSystem.cls 257
+            ld hl, fs_read		; FileSystem.cls 258
+            jp fs_go		; FileSystem.cls 259
 			ret			; end of #asm
 
 fn_filesystem_write:		; function write (asm keyword), FileSystem.cls line 265
-            pop hl
-            ld e, (hl)
-            inc hl
-            ld d, (hl)
-            ld (fs_a1), de
-            pop hl
-            ld e, (hl)
-            inc hl
-            ld d, (hl)
-            ld (fs_a2), de
-            pop hl
-            ld e, (hl)
-            inc hl
-            ld d, (hl)
-            ld (fs_a3), de
-            pop hl
-            ld (fs_res), hl
-            ld hl, fs_write
-            jp fs_go
+            pop hl		; FileSystem.cls 266
+            ld e, (hl)		; FileSystem.cls 267
+            inc hl		; FileSystem.cls 268
+            ld d, (hl)		; FileSystem.cls 269
+            ld (fs_a1), de		; FileSystem.cls 270
+            pop hl		; FileSystem.cls 271
+            ld e, (hl)		; FileSystem.cls 272
+            inc hl		; FileSystem.cls 273
+            ld d, (hl)		; FileSystem.cls 274
+            ld (fs_a2), de		; FileSystem.cls 275
+            pop hl		; FileSystem.cls 276
+            ld e, (hl)		; FileSystem.cls 277
+            inc hl		; FileSystem.cls 278
+            ld d, (hl)		; FileSystem.cls 279
+            ld (fs_a3), de		; FileSystem.cls 280
+            pop hl		; FileSystem.cls 281
+            ld (fs_res), hl		; FileSystem.cls 282
+            ld hl, fs_write		; FileSystem.cls 283
+            jp fs_go		; FileSystem.cls 284
 			ret			; end of #asm
 
 fn_filesystem_currentvolume:		; function currentvolume (asm keyword), FileSystem.cls line 399
-            pop hl
-            ld (fs_res), hl
-            ld hl, fs_curvol
-            jp fs_go0
+            pop hl		; FileSystem.cls 400
+            ld (fs_res), hl		; FileSystem.cls 401
+            ld hl, fs_curvol		; FileSystem.cls 402
+            jp fs_go0		; FileSystem.cls 403
 			ret			; end of #asm
 
 
@@ -3576,8 +4757,8 @@ var_cybdir_length_length:			dw 0, 0
 for131_l:			dw 0
 for132_l:			dw 0
 p_wsector_rs:			dw 0
-var_wsector_ls:			dw 0
-var_wsector_ad:			dw 0
+var_wsector_ls:			dw 0, 0		; parameters, one block
+var_wsector_ad		equ var_wsector_ls + 2
 var_wsector_c:			dw 0
 var_wsector_q1:			dw 0
 p_dskimage_rs:			dw 0
@@ -3637,15 +4818,15 @@ var_freeletter_m:			dw 0
 			db 16			; capacity
 var_freeletter_rd:			ds 17
 p_bdos_rs:			dw 0
-var_bdos_fn:			dw 0
-var_bdos_dd:			dw 0
+var_bdos_fn:			dw 0, 0		; parameters, one block
+var_bdos_dd		equ var_bdos_fn + 2
 var_hsp:			dw 0
 p_fdc_rs:			dw 0
-var_fdc_op:			dw 0
-var_fdc_dn:			dw 0
-var_fdc_tk:			dw 0
-var_fdc_sc:			dw 0
-var_fdc_dst:			dw 0
+var_fdc_op:			dw 0, 0, 0, 0, 0		; parameters, one block
+var_fdc_dn		equ var_fdc_op + 2
+var_fdc_tk		equ var_fdc_op + 4
+var_fdc_sc		equ var_fdc_op + 6
+var_fdc_dst		equ var_fdc_op + 8
 p_cybdir_loadall_rs:			dw 0
 			db 60			; capacity
 var_cybdir_loadall_vol:			ds 61
@@ -3673,8 +4854,8 @@ var_cybdir_isram_i:			dw 0
 p_cybdir_call30_rs:			dw 0
 var_cybdir_call30_a:			dw 0
 p_cybdir_bdos_rs:			dw 0
-var_cybdir_bdos_fn:			dw 0
-var_cybdir_bdos_dd:			dw 0
+var_cybdir_bdos_fn:			dw 0, 0		; parameters, one block
+var_cybdir_bdos_dd		equ var_cybdir_bdos_fn + 2
 var_cybdir_hsp:			dw 0
 tmp0:			dw 0
 tmp1:			dw 0
@@ -3890,9 +5071,11 @@ ntc_stop_back:
 ntc_xn:
 			ld (ntc_ip), sp
 			ld sp, (ntc_csp)
+	IF NTC_INTS					; (;@ints 0: a platform that never lets interrupts in - the Next's dot commands)
 			ei
 			nop					; an interrupt can be taken here
 			di
+	ENDIF
 			ld sp, (ntc_ip)
 			ret
 
@@ -7305,6 +8488,7 @@ ntc_mt1:
 
 
 ntc_end:				; the end of the program (and of its file)
+			DISPLAY "NTC memory: program ", /H, ntc_start, "-", /H, ntc_end - 1, " arrays ", /H, ntc_bss, "-", /H, ntc_free - 1, " stack ntc_cpmstack down (the platform's)"
 ; arrays: after the program, not in its file - kw_bssinit checks they fit and clears them
 ntc_bssfrom	equ ntc_end + 256		; (after the real stack: ntc_cpmstack)
 ntc_bss		equ ntc_bssfrom

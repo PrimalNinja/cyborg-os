@@ -1,8 +1,12 @@
-note   imports: src/bas/cyborgosc2, src/bas/cyborgoskernel, src/bas/cyborgosc0, src/bas/cyborgos/Main.bas, src/bas/cyborgos/Hyp.cls, src/bas/cyborgos/Ent.cls, src/bas/cyborgos/Hot.cls, src/bas/cyborgosmsx/Main.bas, src/bas/cyborgosmsx/Hyp.cls, src/bas/cyborgosmsx/Ent.cls, src/bas/cyborgosmsx/Hot.cls, tools/cosbuild/CyborgOS.layout.json
+-- assemble1
+assemble1: ran
+-- assemble2
+assemble2: ran
+note   imports: src/bas/Version.cls, src/bas/cyborgosc2, src/bas/cyborgoskernel, src/bas/cyborgosc0, src/bas/cyborgos/Main.bas, src/bas/cyborgos/Hyp.cls, src/bas/cyborgos/Ent.cls, src/bas/cyborgos/Hot.cls, src/bas/cyborgosmsx/Main.bas, src/bas/cyborgosmsx/Hyp.cls, src/bas/cyborgosmsx/Ent.cls, src/bas/cyborgosmsx/Hot.cls, tools/cosbuild/CyborgOS.layout.json
 note   about: CyborgOS: the CPC (320K: 8 discs, Z ready-made), the ZX Spectrum Next (the NEX, its boot archive, the card) and the MSX2 (CYBORGOS.COM for MSX-DOS 2 / Nextor, its folder).
-done   assemble1: 161 files back
+done   assemble1: 163 files back
 done   CYBORGOS.Z: 21 commands, 160K, 5 files (Z keeps 11 pages)
-done   COSCYB.INC: CYBORGOS.BIN: 36530 bytes, its arrays end #A39F
+done   COSCYB.INC: CYBORGOS.BIN: 35584 bytes, its arrays end #9FED
 done   COSCYBF.INC: CYBC0.BIN: 36023 bytes, its arrays end #944C
 done   NEXTZ: 16 lines
 done   DISK1.DAT: 1 lines
@@ -14,34 +18,34 @@ done   DISK6.DAT: 1 lines
 done   DISK7.DAT: 1 lines
 done   DISK8.DAT: 1 lines
 done   DISK9.DAT: 1 lines
-done   CYBORGOS.ARC: 19 files, 140416 of 163840 bytes
+done   CYBORGOS.ARC: 19 files, 139904 of 163840 bytes
 done   COSLOAD.BIN: 600 lines
 done   COSLOADC0.BIN: 600 lines
 done   assemble2: 10 files back
-done   INSTALL.BAS: 9 discs, 182 files
-done   INSTALLF.BAS: 8 discs, 163 files
-done   dsk/cos-disk1.dsk: 60 files, 10K free, 0 entries free
-done   dsk/cos-disk2.dsk: 26 files, 9K free, 37 entries free
+done   INSTALL.BAS: 9 discs, 184 files
+done   INSTALLF.BAS: 8 discs, 165 files
+done   dsk/cos-disk1.dsk: 60 files, 12K free, 0 entries free
+done   dsk/cos-disk2.dsk: 26 files, 11K free, 37 entries free
 done   dsk/cos-disk3.dsk: 6 files, 12K free, 48 entries free
-done   dsk/cos-disk4.dsk: 8 files, 68K free, 51 entries free
-done   dsk/cos-disk5.dsk: 4 files, 60K free, 55 entries free
-done   dsk/cos-disk6.dsk: 21 files, 29K free, 41 entries free
-done   dsk/cos-disk7.dsk: 11 files, 28K free, 47 entries free
-done   dsk/cos-disk8.dsk: 19 files, 38K free, 43 entries free
-done   dsk/cos-disk9.dsk: 37 files, 7K free, 24 entries free
-done   dskc0/cos-disk1.dsk: 60 files, 9K free, 0 entries free
-done   dskc0/cos-disk2.dsk: 26 files, 9K free, 37 entries free
+done   dsk/cos-disk4.dsk: 8 files, 69K free, 52 entries free
+done   dsk/cos-disk5.dsk: 4 files, 61K free, 55 entries free
+done   dsk/cos-disk6.dsk: 21 files, 30K free, 41 entries free
+done   dsk/cos-disk7.dsk: 11 files, 31K free, 49 entries free
+done   dsk/cos-disk8.dsk: 19 files, 36K free, 43 entries free
+done   dsk/cos-disk9.dsk: 39 files, 13K free, 24 entries free
+done   dskc0/cos-disk1.dsk: 60 files, 11K free, 0 entries free
+done   dskc0/cos-disk2.dsk: 26 files, 11K free, 37 entries free
 done   dskc0/cos-disk3.dsk: 6 files, 12K free, 48 entries free
-done   dskc0/cos-disk4.dsk: 8 files, 68K free, 51 entries free
-done   dskc0/cos-disk5.dsk: 4 files, 60K free, 55 entries free
-done   dskc0/cos-disk6.dsk: 21 files, 29K free, 41 entries free
-done   dskc0/cos-disk7.dsk: 10 files, 58K free, 49 entries free
-done   dskc0/cos-disk8.dsk: 37 files, 7K free, 24 entries free
-done   next/CYBORGOS: 181 files
-done   next/z/CYBORGOS: 181 files
-done   msx/CYBORGOS: 160 files
+done   dskc0/cos-disk4.dsk: 8 files, 69K free, 52 entries free
+done   dskc0/cos-disk5.dsk: 4 files, 61K free, 55 entries free
+done   dskc0/cos-disk6.dsk: 21 files, 30K free, 41 entries free
+done   dskc0/cos-disk7.dsk: 10 files, 60K free, 51 entries free
+done   dskc0/cos-disk8.dsk: 39 files, 13K free, 24 entries free
+done   next/CYBORGOS: 183 files
+done   next/z/CYBORGOS: 183 files
+done   msx/CYBORGOS: 162 files
 done   AUTOEXEC.BAS: .nexload /cyborgos.nex
 done   copies: 30 files
-done   next/cyborgos-next-sd.img: FAT16, 181 files in /CYBORGOS
-done   next/z/cyborgos-next-sd-z.img: FAT16, 181 files in /CYBORGOS
-build: done - build/ in /home/claude/merge/cyborgos
+done   next/cyborgos-next-sd.img: FAT16, 183 files in /CYBORGOS
+done   next/z/cyborgos-next-sd-z.img: FAT16, 183 files in /CYBORGOS
+build: done - build/ in /tmp/claude-0/-home-claude/6ab1b76e-9415-53d5-9ffa-4d518563895a/scratchpad/latest/CYBORGOS

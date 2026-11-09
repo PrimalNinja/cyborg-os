@@ -12,7 +12,11 @@ NTC_MEMBANKS	equ 64		; Option Memory: the most 64K banks the Memory class looks 
 NTC_ROMENABLE	equ 0		; Option RomEnable (cpcfw, cpcmin): the start code starts the ROMs
 NTC_ROMLIB	equ 0		; 1 = the library is the keyword ROM (Library: ROM; ntcRomAsm builds it)
 NTC_WINHOLE	equ 0		; 1 = the program is built round an Option Reserve range over the window #4000-#7FFF
+NTC_WINPAGED	equ 0		; 1 = page 0 code may sit under the window (Option Memory Paged, not Reserved): the Memory class never hands out page 1 (main RAM's own #4000-#7FFF) when the code reaches past #4000
 NTC_BUFSIZE	equ 2048		; the library's buffer (ntc_buf: FileSystem, Memory.Copy): Option Buffer
+NTC_ISLN	equ 1		; interrupt classes (Option Class Interrupt): the slots ntc_isl has (8 bytes each)
+NTC_INTS	equ 1		; 0 = the platform never lets interrupts in (;@ints 0: ntc_xn's safe point has no ei)
+NTC_PLATRSV	equ 0		; 1 = the platform's fixed areas (;@reserved) are Reserved in the memory map: the build goes round them (the old top-of-RAM asserts are off)
 NTC_CPMGFX	equ 1		; 1 = CP/M: Graphics draws on an Amstrad CPC's screen (2.2: #C000, Plus: block 1 from common memory)
 
 ntc_start:
@@ -31,15 +35,23 @@ ntc_start:
 
 main_thread:
 			dw kw_bssinit, ntc_bss, ntc_bss_size		; the arrays: do they fit, clear them
+
+			; SPEED.bas 10: a = Trim$(System.CommandLine())
 			dw fn_system_commandline, var_system_commandline_commandline
 			dw kw_strcpy, stmp0, var_system_commandline_commandline
 			dw kw_strtrim, stmp0, stmp0
 			dw kw_strcpy, var_a, stmp0
+
+			; SPEED.bas 11: s = 3
 			dw kw_ltov, 3, var_s
+
+			; SPEED.bas 12: If a <> "" Then s = Val(a)
 			dw kw_strcmpne, var_a, str0
 			dw kw_goto_iffalse_n, if1_1
 			dw kw_strval, var_a, var_s
 if1_1:
+
+			; SPEED.bas 13: If s < 1 Or s > 60 Then s = 3
 			dw kw_scpltvl, var_s, 1
 			dw kw_ftov, tmp0
 			dw kw_scpgtvl, var_s, 60
@@ -48,6 +60,8 @@ if1_1:
 			dw kw_goto_ifzero_n, tmp0, if2_1
 			dw kw_ltov, 3, var_s
 if2_1:
+
+			; SPEED.bas 14: Print "SPEED: timing this slot's Z80 for "; Trim$(Str$(s)); IIf(s = 1, " second...", " seconds...")
 			dw kw_strstr, stmp0, var_s
 			dw kw_strtrim, stmp0, stmp0
 			dw kw_printstrvar, str1
@@ -65,27 +79,47 @@ ch3_1:
 ch3_e:
 			dw kw_printstrvar, stmp0
 			dw kw_printnl
+
+			; SPEED.bas 15: t0 = CybSys.Clock()
 			dw p_cybsys_clock_c
 			dw kw_vtov, var_cybsys_clock_clock, var_t0
+
+			; SPEED.bas 16: n = 0
 			dw kw_l_mov, llit_0, var_n
+
+			; SPEED.bas 17: Do
 do4_t:
+
+			; SPEED.bas 18: Spin
 			dw fn_spin
+
+			; SPEED.bas 19: n = n + 1
 			dw kw_l_add, var_n, llit_1, var_n
+
+			; SPEED.bas 20: d = CybSys.Clock() - t0
 			dw p_cybsys_clock_c
 			dw kw_vtov, var_cybsys_clock_clock, tmp0
 			dw kw_subvv, tmp0, var_t0, var_d
+
+			; SPEED.bas 21: If d < 0 Then d = d + 32767 + 1                ' (the clock wrapped past 32767)
 			dw kw_scpltvl, var_d, 0
 			dw kw_goto_iffalse_n, if5_1
 			dw kw_addl, var_d, 32767, tmp0
 			dw kw_addl, tmp0, 1, var_d
 if5_1:
+
+			; SPEED.bas 22: Loop Until d >= s * 300
 			dw kw_mulvl, var_s, 300, tmp1
 			dw kw_scpgevv, var_d, tmp1
 			dw kw_goto_iffalse_n, do4_t
 do4_e:
+
+			; SPEED.bas 25: x = n * 3072 \ d
 			dw kw_l_mul, var_n, llit_3072, ltmp0
 			dw kw_l_itol, var_d, ltmp1
 			dw kw_l_div, ltmp0, ltmp1, var_x
+
+			; SPEED.bas 26: Print "  "; Trim$(Str$(n)); " loops of 25,600 DJNZ in "; Trim$(Str$(d)); " ticks (1/300 s)"
 			dw kw_l_str, stmp0, var_n
 			dw kw_strtrim, stmp0, stmp0
 			dw kw_printstrvar, str4
@@ -96,6 +130,8 @@ do4_e:
 			dw kw_printstrvar, stmp0
 			dw kw_printstrvar, str6
 			dw kw_printnl
+
+			; SPEED.bas 27: Print "  "; Trim$(Str$(x \ 100)); "."; Right$("0" + Trim$(Str$(x Mod 100)), 2); " times a 4 MHz CPC - about "; Trim$(Str$(x * 4 \ 100)); " MHz"
 			dw kw_l_div, var_x, llit_100, ltmp0
 			dw kw_l_str, stmp0, ltmp0
 			dw kw_strtrim, stmp0, stmp0
@@ -125,8 +161,12 @@ do4_e:
 ; ============================================================
 
 p_cybsys_ask:
+
+			; CybSys.cls 19: b(0) = op : b(1) = v
 			dw kw_vtolptr8, var_cybsys_ask_op, arr_cybsys_b
 			dw kw_vtolptr8, var_cybsys_ask_v, arr_cybsys_b+1
+
+			; CybSys.cls 20: Ask = Bdos(131, VarPtr(b))
 			dw p_cybsys_bdos_c, lit_131, vp_arr_cybsys_b
 			dw kw_vtov, var_cybsys_bdos_bdos, var_cybsys_ask_ask
 			dw p_cybsys_ask_r
@@ -136,10 +176,16 @@ p_cybsys_ask:
 ; ============================================================
 
 p_cybsys_clock:
+
+			; CybSys.cls 91: b(6) = 0 : b(7) = 0
 			dw kw_ltolptr8, 0, arr_cybsys_b+6
 			dw kw_ltolptr8, 0, arr_cybsys_b+7
+
+			; CybSys.cls 92: Clock = Ask(20, 3)
 			dw p_cybsys_ask_c, lit_20, lit_3
 			dw kw_vtov, var_cybsys_ask_ask, var_cybsys_clock_clock
+
+			; CybSys.cls 93: Clock = b(6) + b(7) * 256
 			dw kw_lptrtov8, arr_cybsys_b+6, tmp0
 			dw kw_lptrtov8, arr_cybsys_b+7, tmp1
 			dw kw_mulvl, tmp1, 256, tmp1
@@ -151,7 +197,9 @@ p_cybsys_clock:
 ; ============================================================
 
 p_cybsys_bdos:
-			dw asm_1_351_n
+
+			; CybSys.cls 363: #asm
+			dw asm_1_363_n
 			dw p_cybsys_bdos_r
 
 ; ============================================================
@@ -168,15 +216,12 @@ ch3_e_go:			ld sp, ch3_e
 
 p_cybsys_ask_c:		; call ask (normal)
 			pop hl			; op
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_cybsys_ask_op), de
+			ld de, var_cybsys_ask_op		; (the block of 2 parameters)
+			ldi
+			ldi
 			pop hl			; v
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_cybsys_ask_v), de
+			ldi
+			ldi
 			ld hl, 0
 			ld (var_cybsys_ask_ask), hl
 			ld (p_cybsys_ask_rs), sp
@@ -196,15 +241,12 @@ p_cybsys_clock_r:		; end of clock
 			jp ntc_xn
 p_cybsys_bdos_c:		; call bdos (normal)
 			pop hl			; f
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_cybsys_bdos_f), de
+			ld de, var_cybsys_bdos_f		; (the block of 2 parameters)
+			ldi
+			ldi
 			pop hl			; d
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_cybsys_bdos_d), de
+			ldi
+			ldi
 			ld hl, 0
 			ld (var_cybsys_bdos_bdos), hl
 			ld (p_cybsys_bdos_rs), sp
@@ -219,33 +261,33 @@ p_cybsys_bdos_r:		; end of bdos
 ; ============================================================
 
 fn_spin:		; sub spin (asm keyword), SPEED.bas line 31
-            ld c, 100
-fn_spin_spd_out:
-            ld b, 0
-fn_spin_spd_in:
-            djnz fn_spin_spd_in
-            dec c
-            jr nz, fn_spin_spd_out
+            ld c, 100		; SPEED.bas 32
+fn_spin_spd_out:		; SPEED.bas 33
+            ld b, 0		; SPEED.bas 34
+fn_spin_spd_in:		; SPEED.bas 35
+            djnz fn_spin_spd_in		; SPEED.bas 36
+            dec c		; SPEED.bas 37
+            jr nz, fn_spin_spd_out		; SPEED.bas 38
 			ret			; end of #asm
 
-asm_1_351_n:		; #asm, CybSys.cls line 351 (normal)
-            ld (var_cybsys_hsp), sp
-            ld sp, (ntc_csp)
-            ld a, (var_cybsys_bdos_f)
-            ld c, a
-            ld de, (var_cybsys_bdos_d)
-            ei                      ; (CP/M's BDOS: interrupts on)
-            call 5
-            di                      ; (off before SP is the threaded code again: it comes back with them on)
-            ld l, a
-            ld h, 0
-            ld (var_cybsys_bdos_bdos), hl
-            ld sp, (var_cybsys_hsp)
+asm_1_363_n:		; #asm, CybSys.cls line 363 (normal)
+            ld (var_cybsys_hsp), sp		; CybSys.cls 364
+            ld sp, (ntc_csp)		; CybSys.cls 365
+            ld a, (var_cybsys_bdos_f)		; CybSys.cls 366
+            ld c, a		; CybSys.cls 367
+            ld de, (var_cybsys_bdos_d)		; CybSys.cls 368
+            ei                      ; (CP/M's BDOS: interrupts on) [369]
+            call 5		; CybSys.cls 370
+            di                      ; (off before SP is the threaded code again: it comes back with them on) [371]
+            ld l, a		; CybSys.cls 372
+            ld h, 0		; CybSys.cls 373
+            ld (var_cybsys_bdos_bdos), hl		; CybSys.cls 374
+            ld sp, (var_cybsys_hsp)		; CybSys.cls 375
 			ret			; end of #asm
 
 fn_system_commandline:		; function commandline (asm keyword), System.cls line 68
-            pop hl
-            jp ntc_cmdget
+            pop hl		; System.cls 69
+            jp ntc_cmdget		; System.cls 70
 			ret			; end of #asm
 
 
@@ -264,14 +306,14 @@ var_n:			dw 0, 0
 var_d:			dw 0
 var_x:			dw 0, 0
 p_cybsys_ask_rs:			dw 0
-var_cybsys_ask_op:			dw 0
-var_cybsys_ask_v:			dw 0
+var_cybsys_ask_op:			dw 0, 0		; parameters, one block
+var_cybsys_ask_v		equ var_cybsys_ask_op + 2
 var_cybsys_ask_ask:			dw 0
 var_cybsys_bdos_bdos:			dw 0
 p_cybsys_clock_rs:			dw 0
 p_cybsys_bdos_rs:			dw 0
-var_cybsys_bdos_f:			dw 0
-var_cybsys_bdos_d:			dw 0
+var_cybsys_bdos_f:			dw 0, 0		; parameters, one block
+var_cybsys_bdos_d		equ var_cybsys_bdos_f + 2
 var_cybsys_hsp:			dw 0
 tmp0:			dw 0
 tmp1:			dw 0
@@ -392,9 +434,11 @@ ntc_stop_back:
 ntc_xn:
 			ld (ntc_ip), sp
 			ld sp, (ntc_csp)
+	IF NTC_INTS					; (;@ints 0: a platform that never lets interrupts in - the Next's dot commands)
 			ei
 			nop					; an interrupt can be taken here
 			di
+	ENDIF
 			ld sp, (ntc_ip)
 			ret
 
@@ -1795,6 +1839,7 @@ ntc_mt1:
 
 
 ntc_end:				; the end of the program (and of its file)
+			DISPLAY "NTC memory: program ", /H, ntc_start, "-", /H, ntc_end - 1, " arrays ", /H, ntc_bss, "-", /H, ntc_free - 1, " stack ntc_cpmstack down (the platform's)"
 ; arrays: after the program, not in its file - kw_bssinit checks they fit and clears them
 ntc_bssfrom	equ ntc_end + 256		; (after the real stack: ntc_cpmstack)
 ntc_bss		equ ntc_bssfrom

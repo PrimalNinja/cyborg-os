@@ -12,7 +12,11 @@ NTC_MEMBANKS	equ 64		; Option Memory: the most 64K banks the Memory class looks 
 NTC_ROMENABLE	equ 0		; Option RomEnable (cpcfw, cpcmin): the start code starts the ROMs
 NTC_ROMLIB	equ 0		; 1 = the library is the keyword ROM (Library: ROM; ntcRomAsm builds it)
 NTC_WINHOLE	equ 0		; 1 = the program is built round an Option Reserve range over the window #4000-#7FFF
+NTC_WINPAGED	equ 0		; 1 = page 0 code may sit under the window (Option Memory Paged, not Reserved): the Memory class never hands out page 1 (main RAM's own #4000-#7FFF) when the code reaches past #4000
 NTC_BUFSIZE	equ 2048		; the library's buffer (ntc_buf: FileSystem, Memory.Copy): Option Buffer
+NTC_ISLN	equ 1		; interrupt classes (Option Class Interrupt): the slots ntc_isl has (8 bytes each)
+NTC_INTS	equ 1		; 0 = the platform never lets interrupts in (;@ints 0: ntc_xn's safe point has no ei)
+NTC_PLATRSV	equ 0		; 1 = the platform's fixed areas (;@reserved) are Reserved in the memory map: the build goes round them (the old top-of-RAM asserts are off)
 NTC_CPMGFX	equ 1		; 1 = CP/M: Graphics draws on an Amstrad CPC's screen (2.2: #C000, Plus: block 1 from common memory)
 
 ntc_start:
@@ -31,8 +35,12 @@ ntc_start:
 
 main_thread:
 			dw kw_bssinit, ntc_bss, ntc_bss_size		; the arrays: do they fit, clear them
+
+			; YING.bas 53: m0 = CybSys.Ask(9, 255)
 			dw p_cybsys_ask_c, lit_9, lit_255
 			dw kw_vtov, var_cybsys_ask_ask, var_m0
+
+			; YING.bas 54: If m0 > 5 Then Print Web.Name("YING"); " needs CyborgOS 320K" : End
 			dw kw_scpgtvl, var_m0, 5
 			dw kw_goto_iffalse_n, if1_1
 			dw p_web_name_c, str0
@@ -41,40 +49,76 @@ main_thread:
 			dw kw_printnl
 			dw kw_stop
 if1_1:
+
+			; YING.bas 55: hm = CybSys.Tail()                           ' (as typed: an address's small letters kept)
 			dw p_cybsys_tail_c
 			dw kw_strcpy, var_hm, var_cybsys_tail_tail
+
+			; YING.bas 56: If hm = "" Then hm = Web.Home()
 			dw kw_strcmpeq, var_hm, str2
 			dw kw_goto_iffalse_n, if2_1
 			dw p_web_home_c
 			dw kw_strcpy, var_hm, var_web_home_home
 if2_1:
+
+			; YING.bas 57: r = CybSys.Ask(9, 5)                         ' MODE F
 			dw p_cybsys_ask_c, lit_9, lit_5
 			dw kw_vtov, var_cybsys_ask_ask, var_r
+
+			; YING.bas 58: k = Bml.Init(LBUF, 2, VW)
 			dw p_bml_init_c, lit_m9216, lit_2, lit_78
 			dw kw_vtov, var_bml_init_init, var_k
+
+			; YING.bas 59: Bml.Forms FBUF, 18
 			dw p_bml_forms_c, lit_m19200, lit_18
+
+			; YING.bas 60: ms = Mouse.Present()
 			dw p_mouse_present_c
 			dw kw_vtov, var_mouse_present_present, var_ms
+
+			; YING.bas 61: px = 40 : py = 12
 			dw kw_ltov, 40, var_px
 			dw kw_ltov, 12, var_py
+
+			; YING.bas 62: st = ""
 			dw kw_strcpy, var_st, str2
+
+			; YING.bas 63: Tools
 			dw p_tools_c
+
+			; YING.bas 64: Go hm, 0
 			dw p_go_c, var_hm, lit_0
+
+			; YING.bas 65: Do
 do3_t:
+
+			; YING.bas 66: k = Inkey
 			dw kw_inkey, tmp0
 			dw kw_vtov, tmp0, var_k
+
+			; YING.bas 67: If ms Then MousePoll
 			dw kw_goto_ifzero_n, var_ms, if4_1
 			dw p_mousepoll_c
 if4_1:
+
+			; YING.bas 68: If k <> 0 Then KeyIn k
 			dw kw_cpnevl, var_k, 0
 			dw kw_goto_iffalse_n, if5_1
 			dw p_keyin_c, var_k
 if5_1:
+
+			; YING.bas 69: Loop Until qt
 			dw kw_goto_ifzero_n, var_qt, do3_t
 do3_e:
+
+			; YING.bas 70: PtrOff
 			dw p_ptroff_c
+
+			; YING.bas 71: r = CybSys.Ask(9, m0)                        ' the mode YING found (its console cleared)
 			dw p_cybsys_ask_c, lit_9, var_m0
 			dw kw_vtov, var_cybsys_ask_ask, var_r
+
+			; YING.bas 72: End
 			dw kw_stop
 
 ; ============================================================
@@ -82,6 +126,8 @@ do3_e:
 ; ============================================================
 
 p_at:
+
+			; YING.bas 78: Locate x + 1, y + 1
 			dw kw_addl, var_at_x, 1, tmp0
 			dw kw_addl, var_at_y, 1, tmp1
 			dw kw_locatevv, tmp0, tmp1
@@ -92,15 +138,27 @@ p_at:
 ; ============================================================
 
 p_drawall:
+
+			; YING.bas 83: Dim j As Integer, t As String Max 80
+
+			; YING.bas 84: PtrOff
 			dw p_ptroff_c
+
+			; YING.bas 85: Cls
 			dw kw_cls
+
+			; YING.bas 86: t = Bml.Title()
 			dw p_bml_title_c
 			dw kw_strcpy, var_drawall_t, var_bml_title_title
+
+			; YING.bas 87: If t = "" Then t = Web.Name("YING")
 			dw kw_strcmpeq, var_drawall_t, str2
 			dw kw_goto_iffalse_n, if6_1
 			dw p_web_name_c, str0
 			dw kw_strcpy, var_drawall_t, var_web_name_name
 if6_1:
+
+			; YING.bas 88: At 0, 0 : Print "+- "; Left$(t, 70); " "; String$(75 - Len(Left$(t, 70)), "-"); "+---+";
 			dw p_at_c, lit_0, lit_0
 			dw kw_strleft, stmp0, var_drawall_t, lit_70
 			dw kw_printstrvar, str3
@@ -113,16 +171,26 @@ if6_1:
 			dw kw_printstrvar, str5
 			dw kw_printstrvar, stmp0
 			dw kw_printstrvar, str6
+
+			; YING.bas 89: At 1, 0 : Print "|";
 			dw p_at_c, lit_1, lit_0
 			dw kw_printstrvar, str7
+
+			; YING.bas 90: s = ""
 			dw kw_strcpy, var_s, str2
+
+			; YING.bas 91: For j = 0 To ntb - 1
 			dw kw_ztov, var_drawall_j
 			dw kw_addl, var_ntb, -1, for7_l
 			dw kw_forupv_n, var_drawall_j, for7_l, for7_e
 for7_t:
+
+			; YING.bas 92: tbc(j) = Len(s) + 1
 			dw kw_strlen, var_s, tmp1
 			dw kw_inc, tmp1
 			dw kw_aset, arr_tbc, var_drawall_j, tmp1
+
+			; YING.bas 93: s = s + Chr$(49 + j) + ":" + tbn(j) + " "
 			dw kw_addl, var_drawall_j, 49, tmp1
 			dw kw_strchr, stmp1, tmp1
 			dw kw_strcpy, stmp0, var_s
@@ -132,40 +200,66 @@ for7_t:
 			dw kw_strcat, stmp0, stmp1
 			dw kw_strcpy, var_s, stmp0
 			dw kw_strcat, var_s, str5
+
+			; YING.bas 94: Next
 			dw kw_next1v_n, var_drawall_j, for7_l, for7_t
 for7_e:
+
+			; YING.bas 95: Print Left$(s + Space$(VW), VW); "|   |";
 			dw kw_strspace, stmp1, lit_78
 			dw kw_strcpy, stmp0, var_s
 			dw kw_strcat, stmp0, stmp1
 			dw kw_strleft, stmp0, stmp0, lit_78
 			dw kw_printstrvar, stmp0
 			dw kw_printstrvar, str9
+
+			; YING.bas 96: At 2, 0 : Print "+"; String$(VW, "-"); "+---+";
 			dw p_at_c, lit_2, lit_0
 			dw kw_strasc, str4, tmp1
 			dw kw_strstring, stmp0, lit_78, tmp1
 			dw kw_printstrvar, str10
 			dw kw_printstrvar, stmp0
 			dw kw_printstrvar, str6
+
+			; YING.bas 97: For j = 3 To 21
 			dw kw_ltov, 3, var_drawall_j
 for8_t:
+
+			; YING.bas 98: At j, 0 : Print "|";
 			dw p_at_c, var_drawall_j, lit_0
 			dw kw_printstrvar, str7
+
+			; YING.bas 99: At j, 79 : Print "|   |";
 			dw p_at_c, var_drawall_j, lit_79
 			dw kw_printstrvar, str9
+
+			; YING.bas 100: Next
 			dw kw_next1l_n, var_drawall_j, 21, for8_t
 for8_e:
+
+			; YING.bas 101: At 22, 0 : Print "+"; String$(VW, "-"); "+---+";
 			dw p_at_c, lit_22, lit_0
 			dw kw_strasc, str4, tmp1
 			dw kw_strstring, stmp0, lit_78, tmp1
 			dw kw_printstrvar, str10
 			dw kw_printstrvar, stmp0
 			dw kw_printstrvar, str6
+
+			; YING.bas 102: At 23, 0 : Print "|";
 			dw p_at_c, lit_23, lit_0
 			dw kw_printstrvar, str7
+
+			; YING.bas 103: At 23, 79 : Print "|";
 			dw p_at_c, lit_23, lit_79
 			dw kw_printstrvar, str7
+
+			; YING.bas 104: DrawPage
 			dw p_drawpage_c
+
+			; YING.bas 105: DrawStatus
 			dw p_drawstatus_c
+
+			; YING.bas 106: PtrOn
 			dw p_ptron_c
 			dw p_drawall_r
 
@@ -174,39 +268,73 @@ for8_e:
 ; ============================================================
 
 p_drawpage:
+
+			; YING.bas 112: Dim j As Integer, n As Integer, a As Integer, c As Integer, y As Integer, b0 As Integer, b1 As Integer
+
+			; YING.bas 113: n = Bml.Lines()
 			dw p_bml_lines_c
 			dw kw_vtov, var_bml_lines_lines, var_drawpage_n
+
+			; YING.bas 114: b0 = 0 : b1 = VR - 3                           ' the scroll bar's thumb: rows 1 to VR - 2
 			dw kw_ztov, var_drawpage_b0
 			dw kw_ltov, 16, var_drawpage_b1
+
+			; YING.bas 115: If n > VR Then
 			dw kw_scpgtvl, var_drawpage_n, 19
 			dw kw_goto_iffalse_n, if9_1
+
+			; YING.bas 116: b0 = (tp * (VR - 2)) \ n
 			dw kw_mulvl, var_tp, 17, tmp0
 			dw kw_divvv, tmp0, var_drawpage_n, var_drawpage_b0
+
+			; YING.bas 117: b1 = ((tp + VR) * (VR - 2)) \ n
 			dw kw_addl, var_tp, 19, tmp0
 			dw kw_mulvl, tmp0, 17, tmp0
 			dw kw_divvv, tmp0, var_drawpage_n, var_drawpage_b1
+
+			; YING.bas 118: If b1 > VR - 3 Then b1 = VR - 3
 			dw kw_scpgtvl, var_drawpage_b1, 16
 			dw kw_goto_iffalse_n, if10_1
 			dw kw_ltov, 16, var_drawpage_b1
 if10_1:
+
+			; YING.bas 119: End If
 if9_1:
+
+			; YING.bas 120: For j = 0 To VR - 1
 			dw kw_ztov, var_drawpage_j
 for11_t:
+
+			; YING.bas 121: At 3 + j, 1
 			dw kw_addl, var_drawpage_j, 3, tmp0
 			dw p_at_c, tmp0, lit_1
+
+			; YING.bas 122: If tp + j < n Then
 			dw kw_add, var_tp, var_drawpage_j, tmp0
 			dw kw_scpltvv, tmp0, var_drawpage_n
 			dw kw_goto_iffalse_n, if12_1
+
+			; YING.bas 123: PutTrim Bml.LineAddr(tp + j), VW           ' (its spaces at the end: ESC K - the frame again)
 			dw kw_add, var_tp, var_drawpage_j, tmp0
 			dw p_bml_lineaddr_c, tmp0
 			dw kw_vtov, var_bml_lineaddr_lineaddr, tmp0
 			dw p_puttrim_c, tmp0, lit_78
+
+			; YING.bas 124: Else
 			dw if12_e_go
 if12_1:
+
+			; YING.bas 125: PutTrim 0, 0
 			dw p_puttrim_c, lit_0, lit_0
+
+			; YING.bas 126: End If
 if12_e:
+
+			; YING.bas 127: At 3 + j, 79
 			dw kw_addl, var_drawpage_j, 3, tmp0
 			dw p_at_c, tmp0, lit_79
+
+			; YING.bas 128: If tp + j = cl Then Print "|< ";  Else Print "|  ";
 			dw kw_add, var_tp, var_drawpage_j, tmp0
 			dw kw_cpeqvv, tmp0, var_cl
 			dw kw_goto_iffalse_n, if13_1
@@ -215,14 +343,24 @@ if12_e:
 if13_1:
 			dw kw_printstrvar, str12
 if13_e:
+
+			; YING.bas 129: If j = 0 Then
 			dw kw_cpeqvl, var_drawpage_j, 0
 			dw kw_goto_iffalse_n, if14_1
+
+			; YING.bas 130: Print "^|";
 			dw kw_printstrvar, str13
+
+			; YING.bas 131: ElseIf j = VR - 1 Then
 			dw if14_e_go
 if14_1:
 			dw kw_cpeqvl, var_drawpage_j, 18
 			dw kw_goto_iffalse_n, if14_2
+
+			; YING.bas 132: Print "v|";
 			dw kw_printstrvar, str14
+
+			; YING.bas 133: ElseIf j - 1 >= b0 And j - 1 <= b1 Then
 			dw if14_e_go
 if14_2:
 			dw kw_addl, var_drawpage_j, -1, tmp0
@@ -233,14 +371,28 @@ if14_2:
 			dw kw_ftov, tmp1
 			dw kw_andvv, tmp0, tmp1, tmp0
 			dw kw_goto_ifzero_n, tmp0, if14_3
+
+			; YING.bas 134: Print "#|";
 			dw kw_printstrvar, str15
+
+			; YING.bas 135: Else
 			dw if14_e_go
 if14_3:
+
+			; YING.bas 136: Print ":|";
 			dw kw_printstrvar, str16
+
+			; YING.bas 137: End If
 if14_e:
+
+			; YING.bas 138: Next
 			dw kw_next1l_n, var_drawpage_j, 18, for11_t
 for11_e:
+
+			; YING.bas 139: LinkMark
 			dw p_linkmark_c
+
+			; YING.bas 140: ol = cl : os = sl
 			dw kw_vtov, var_cl, var_ol
 			dw kw_vtov, var_sl, var_os
 			dw p_drawpage_r
@@ -250,7 +402,13 @@ for11_e:
 ; ============================================================
 
 p_drawstatus:
+
+			; YING.bas 145: Dim t As String Max 80
+
+			; YING.bas 146: t = st
 			dw kw_strcpy, var_drawstatus_t, var_st
+
+			; YING.bas 147: If t = "" And sl >= 0 Then t = LinkAt(sl)
 			dw kw_strcmpeq, var_drawstatus_t, str2
 			dw kw_ftov, tmp0
 			dw kw_scpgevl, var_sl, 0
@@ -260,24 +418,38 @@ p_drawstatus:
 			dw p_linkat_c, var_sl
 			dw kw_strcpy, var_drawstatus_t, var_linkat_linkat
 if15_1:
+
+			; YING.bas 148: If t = "" Then t = cu
 			dw kw_strcmpeq, var_drawstatus_t, str2
 			dw kw_goto_iffalse_n, if16_1
 			dw kw_strcpy, var_drawstatus_t, var_cu
 if16_1:
+
+			; YING.bas 149: t = Left$(t, 58)
 			dw kw_strleft, stmp0, var_drawstatus_t, lit_58
 			dw kw_strcpy, var_drawstatus_t, stmp0
+
+			; YING.bas 150: At 23, 1
 			dw p_at_c, lit_23, lit_1
+
+			; YING.bas 151: t = Left$(" " + t + Space$(VW), 64)
 			dw kw_strcpy, stmp0, str5
 			dw kw_strcat, stmp0, var_drawstatus_t
 			dw kw_strspace, stmp1, lit_78
 			dw kw_strcat, stmp0, stmp1
 			dw kw_strleft, stmp0, stmp0, lit_64
 			dw kw_strcpy, var_drawstatus_t, stmp0
+
+			; YING.bas 152: Print t;
 			dw kw_printstrvar, var_drawstatus_t
+
+			; YING.bas 153: t = "line" + Str$(cl + 1)
 			dw kw_addl, var_cl, 1, tmp1
 			dw kw_strstr, stmp1, tmp1
 			dw kw_strcpy, var_drawstatus_t, str17
 			dw kw_strcat, var_drawstatus_t, stmp1
+
+			; YING.bas 154: t = t + " /" + Str$(Bml.Lines())
 			dw kw_strcpy, stmp0, var_drawstatus_t
 			dw kw_strcat, stmp0, str18
 			dw p_bml_lines_c
@@ -285,10 +457,14 @@ if16_1:
 			dw kw_strstr, stmp1, tmp1
 			dw kw_strcpy, var_drawstatus_t, stmp0
 			dw kw_strcat, var_drawstatus_t, stmp1
+
+			; YING.bas 155: Print Right$(Space$(14) + t, 14);
 			dw kw_strspace, stmp0, lit_14
 			dw kw_strcat, stmp0, var_drawstatus_t
 			dw kw_strright, stmp0, stmp0, lit_14
 			dw kw_printstrvar, stmp0
+
+			; YING.bas 156: st = ""
 			dw kw_strcpy, var_st, str2
 			dw p_drawstatus_r
 
@@ -297,6 +473,8 @@ if16_1:
 ; ============================================================
 
 p_putmem:
+
+			; YING.bas 162: #asm
 			dw asm_0_162_n
 			dw p_putmem_r
 
@@ -305,6 +483,8 @@ p_putmem:
 ; ============================================================
 
 p_puttrim:
+
+			; YING.bas 191: #asm
 			dw asm_0_191_n
 			dw p_puttrim_r
 
@@ -313,6 +493,8 @@ p_puttrim:
 ; ============================================================
 
 p_ptroff:
+
+			; YING.bas 241: If pv Then r = CybSys.Ask(11, 0) : pv = 0
 			dw kw_goto_ifzero_n, var_pv, if17_1
 			dw p_cybsys_ask_c, lit_11, lit_0
 			dw kw_vtov, var_cybsys_ask_ask, var_r
@@ -325,16 +507,26 @@ if17_1:
 ; ============================================================
 
 p_ptron:
+
+			; YING.bas 245: If ms And idle < 4000 Then
 			dw kw_scpltvl, var_idle, 4000
 			dw kw_ftov, tmp1
 			dw kw_andvv, var_ms, tmp1, tmp0
 			dw kw_goto_ifzero_n, tmp0, if18_1
+
+			; YING.bas 246: CybSys.SetWord 2, px + py * 256
 			dw kw_mulvl, var_py, 256, tmp2
 			dw kw_add, var_px, tmp2, tmp1
 			dw p_cybsys_setword_c, lit_2, tmp1
+
+			; YING.bas 247: r = CybSys.Ask(11, 1)
 			dw p_cybsys_ask_c, lit_11, lit_1
 			dw kw_vtov, var_cybsys_ask_ask, var_r
+
+			; YING.bas 248: pv = -1
 			dw kw_ltov, -1, var_pv
+
+			; YING.bas 249: End If
 if18_1:
 			dw p_ptron_r
 
@@ -343,76 +535,136 @@ if18_1:
 ; ============================================================
 
 p_mousepoll:
+
+			; YING.bas 253: Dim b As Integer, mv As Integer
+
+			; YING.bas 254: Mouse.Poll
 			dw p_mouse_poll_c
+
+			; YING.bas 255: fx = fx + Mouse.MoveX() : fy = fy + Mouse.MoveY()
 			dw p_mouse_movex_c
 			dw kw_vtov, var_mouse_movex_movex, tmp1
 			dw kw_add, var_fx, tmp1, var_fx
 			dw p_mouse_movey_c
 			dw kw_vtov, var_mouse_movey_movey, tmp1
 			dw kw_add, var_fy, tmp1, var_fy
+
+			; YING.bas 256: mv = 0
 			dw kw_ztov, var_mousepoll_mv
+
+			; YING.bas 257: Do While fx >= MD
 do19_t:
 			dw kw_scpgevl, var_fx, 3
 			dw kw_goto_iffalse_n, do19_e
+
+			; YING.bas 258: fx = fx - MD : px = px + 1 : mv = -1
 			dw kw_addl, var_fx, -3, var_fx
 			dw kw_inc, var_px
 			dw kw_ltov, -1, var_mousepoll_mv
+
+			; YING.bas 259: Loop
 			dw do19_t_go
 do19_e:
+
+			; YING.bas 260: Do While fx <= -MD
 do20_t:
 			dw kw_scplevl, var_fx, -3
 			dw kw_goto_iffalse_n, do20_e
+
+			; YING.bas 261: fx = fx + MD : px = px - 1 : mv = -1
 			dw kw_addl, var_fx, 3, var_fx
 			dw kw_dec, var_px
 			dw kw_ltov, -1, var_mousepoll_mv
+
+			; YING.bas 262: Loop
 			dw do20_t_go
 do20_e:
+
+			; YING.bas 263: Do While fy >= MD
 do21_t:
 			dw kw_scpgevl, var_fy, 3
 			dw kw_goto_iffalse_n, do21_e
+
+			; YING.bas 264: fy = fy - MD : py = py + 1 : mv = -1
 			dw kw_addl, var_fy, -3, var_fy
 			dw kw_inc, var_py
 			dw kw_ltov, -1, var_mousepoll_mv
+
+			; YING.bas 265: Loop
 			dw do21_t_go
 do21_e:
+
+			; YING.bas 266: Do While fy <= -MD
 do22_t:
 			dw kw_scplevl, var_fy, -3
 			dw kw_goto_iffalse_n, do22_e
+
+			; YING.bas 267: fy = fy + MD : py = py - 1 : mv = -1
 			dw kw_addl, var_fy, 3, var_fy
 			dw kw_dec, var_py
 			dw kw_ltov, -1, var_mousepoll_mv
+
+			; YING.bas 268: Loop
 			dw do22_t_go
 do22_e:
+
+			; YING.bas 269: If px < 0 Then px = 0
 			dw kw_scpltvl, var_px, 0
 			dw kw_goto_iffalse_n, if23_1
 			dw kw_ztov, var_px
 if23_1:
+
+			; YING.bas 270: If px > 83 Then px = 83
 			dw kw_scpgtvl, var_px, 83
 			dw kw_goto_iffalse_n, if24_1
 			dw kw_ltov, 83, var_px
 if24_1:
+
+			; YING.bas 271: If py < 0 Then py = 0
 			dw kw_scpltvl, var_py, 0
 			dw kw_goto_iffalse_n, if25_1
 			dw kw_ztov, var_py
 if25_1:
+
+			; YING.bas 272: If py > 23 Then py = 23
 			dw kw_scpgtvl, var_py, 23
 			dw kw_goto_iffalse_n, if26_1
 			dw kw_ltov, 23, var_py
 if26_1:
+
+			; YING.bas 273: b = Mouse.Buttons()
 			dw p_mouse_buttons_c
 			dw kw_vtov, var_mouse_buttons_buttons, var_mousepoll_b
+
+			; YING.bas 274: If mv Then
 			dw kw_goto_ifzero_n, var_mousepoll_mv, if27_1
+
+			; YING.bas 275: idle = 0
 			dw kw_ztov, var_idle
+
+			; YING.bas 276: PtrOff
 			dw p_ptroff_c
+
+			; YING.bas 277: PtrOn
 			dw p_ptron_c
+
+			; YING.bas 278: Else
 			dw if27_e_go
 if27_1:
+
+			; YING.bas 279: idle = idle + 1
 			dw kw_inc, var_idle
+
+			; YING.bas 280: If idle = 4000 Then PtrOff
 			dw kw_cpeqvl, var_idle, 4000
 			dw kw_goto_iffalse_n, if28_1
 			dw p_ptroff_c
 if28_1:
+
+			; YING.bas 281: End If
 if27_e:
+
+			; YING.bas 282: If (b And 1) <> 0 And (pb And 1) = 0 Then Click
 			dw kw_andvl, var_mousepoll_b, 1, tmp0
 			dw kw_cpnevl, tmp0, 0
 			dw kw_ftov, tmp0
@@ -423,6 +675,8 @@ if27_e:
 			dw kw_goto_ifzero_n, tmp0, if29_1
 			dw p_click_c
 if29_1:
+
+			; YING.bas 283: pb = b
 			dw kw_vtov, var_mousepoll_b, var_pb
 			dw p_mousepoll_r
 
@@ -431,20 +685,34 @@ if29_1:
 ; ============================================================
 
 p_click:
+
+			; YING.bas 288: Dim j As Integer, y As Integer
+
+			; YING.bas 289: idle = 0
 			dw kw_ztov, var_idle
+
+			; YING.bas 290: If py = 1 Then
 			dw kw_cpeqvl, var_py, 1
 			dw kw_goto_iffalse_n, if30_1
+
+			; YING.bas 291: For j = ntb - 1 To 0 Step -1
 			dw kw_addl, var_ntb, -1, var_click_j
 			dw kw_fordnl_n, var_click_j, 0, if30_e
 for31_t:
+
+			; YING.bas 292: If px >= tbc(j) Then Tool j : Exit Sub
 			dw kw_aget, arr_tbc, var_click_j, tmp1
 			dw kw_scpgevv, var_px, tmp1
 			dw kw_goto_iffalse_n, if32_1
 			dw p_tool_c, var_click_j
 			dw p_click_r
 if32_1:
+
+			; YING.bas 293: Next
 			dw kw_nextdnl_n, var_click_j, -1, 0, for31_t
 for31_e:
+
+			; YING.bas 294: ElseIf py >= 3 And py <= 21 And px = 82 Then
 			dw if30_e_go
 if30_1:
 			dw kw_scpgevl, var_py, 3
@@ -456,15 +724,27 @@ if30_1:
 			dw kw_ftov, tmp1
 			dw kw_andvv, tmp0, tmp1, tmp0
 			dw kw_goto_ifzero_n, tmp0, if30_2
+
+			; YING.bas 295: y = py - 3
 			dw kw_addl, var_py, -3, var_click_y
+
+			; YING.bas 296: If y = 0 Then
 			dw kw_cpeqvl, var_click_y, 0
 			dw kw_goto_iffalse_n, if33_1
+
+			; YING.bas 297: Scroll -1
 			dw p_scroll_c, lit_m1
+
+			; YING.bas 298: ElseIf y = VR - 1 Then
 			dw if30_e_go
 if33_1:
 			dw kw_cpeqvl, var_click_y, 18
 			dw kw_goto_iffalse_n, if33_2
+
+			; YING.bas 299: Scroll 1
 			dw p_scroll_c, lit_1
+
+			; YING.bas 300: ElseIf (y - 1) * Bml.Lines() \ (VR - 2) < tp Then
 			dw if30_e_go
 if33_2:
 			dw kw_addl, var_click_y, -1, tmp0
@@ -474,11 +754,21 @@ if33_2:
 			dw kw_divvl, tmp0, 17, tmp0
 			dw kw_scpltvv, tmp0, var_tp
 			dw kw_goto_iffalse_n, if33_3
+
+			; YING.bas 301: Scroll -VR
 			dw p_scroll_c, lit_m19
+
+			; YING.bas 302: Else
 			dw if30_e_go
 if33_3:
+
+			; YING.bas 303: Scroll VR
 			dw p_scroll_c, lit_19
+
+			; YING.bas 304: End If
 if33_e:
+
+			; YING.bas 305: ElseIf py >= 3 And py <= 21 And px >= 1 And px <= VW Then
 			dw if30_e_go
 if30_2:
 			dw kw_scpgevl, var_py, 3
@@ -493,14 +783,20 @@ if30_2:
 			dw kw_ftov, tmp1
 			dw kw_andvv, tmp0, tmp1, tmp0
 			dw kw_goto_ifzero_n, tmp0, if30_3
+
+			; YING.bas 306: y = tp + py - 3
 			dw kw_add, var_tp, var_py, tmp0
 			dw kw_addl, tmp0, -3, var_click_y
+
+			; YING.bas 307: For j = 0 To Bml.Links() - 1
 			dw kw_ztov, var_click_j
 			dw p_bml_links_c
 			dw kw_vtov, var_bml_links_links, tmp0
 			dw kw_addl, tmp0, -1, for34_l
 			dw kw_forupv_n, var_click_j, for34_l, for34_e
 for34_t:
+
+			; YING.bas 308: If Bml.LinkLine(j) = y And px - 1 >= Bml.LinkCol(j) And px - 1 < Bml.LinkCol(j) + Bml.LinkLen(j) Then
 			dw p_bml_linkline_c, var_click_j
 			dw kw_vtov, var_bml_linkline_linkline, tmp0
 			dw kw_cpeqvv, tmp0, var_click_y
@@ -521,13 +817,25 @@ for34_t:
 			dw kw_ftov, tmp1
 			dw kw_andvv, tmp0, tmp1, tmp0
 			dw kw_goto_ifzero_n, tmp0, if35_1
+
+			; YING.bas 309: sl = j : cl = y
 			dw kw_vtov, var_click_j, var_sl
 			dw kw_vtov, var_click_y, var_cl
+
+			; YING.bas 310: OpenLink
 			dw p_openlink_c
+
+			; YING.bas 311: Exit Sub
 			dw p_click_r
+
+			; YING.bas 312: End If
 if35_1:
+
+			; YING.bas 313: Next
 			dw kw_next1v_n, var_click_j, for34_l, for34_t
 for34_e:
+
+			; YING.bas 314: If y < Bml.Lines() Then cl = y : Redraw
 			dw p_bml_lines_c
 			dw kw_vtov, var_bml_lines_lines, tmp1
 			dw kw_scpltvv, var_click_y, tmp1
@@ -535,6 +843,8 @@ for34_e:
 			dw kw_vtov, var_click_y, var_cl
 			dw p_redraw_c
 if36_1:
+
+			; YING.bas 315: End If
 if30_3:
 if30_e:
 			dw p_click_r
@@ -544,6 +854,10 @@ if30_e:
 ; ============================================================
 
 p_keyin:
+
+			; YING.bas 321: Dim j As Integer
+
+			; YING.bas 322: If k >= 97 And k <= 122 Then k = k - 32
 			dw kw_scpgevl, var_keyin_k, 97
 			dw kw_ftov, tmp0
 			dw kw_scplevl, var_keyin_k, 122
@@ -552,13 +866,21 @@ p_keyin:
 			dw kw_goto_ifzero_n, tmp0, if37_1
 			dw kw_addl, var_keyin_k, -32, var_keyin_k
 if37_1:
+
+			; YING.bas 323: Select Case k
 			dw kw_vtov, var_keyin_k, var_keyin___sel38
+
+			; YING.bas 324: Case 81, 252                                 ' Q, ESC
 			dw kw_cpeqvl, var_keyin___sel38, 81
 			dw kw_goto_iftrue_n, sel38_b1
 			dw kw_cpeqvl, var_keyin___sel38, 252
 			dw kw_goto_iffalse_n, sel38_1
 sel38_b1:
+
+			; YING.bas 325: qt = -1
 			dw kw_ltov, -1, var_qt
+
+			; YING.bas 326: Case 9, 243                                  ' Tab, right: the next link
 			dw sel38_e_go
 sel38_1:
 			dw kw_cpeqvl, var_keyin___sel38, 9
@@ -566,28 +888,44 @@ sel38_1:
 			dw kw_cpeqvl, var_keyin___sel38, 243
 			dw kw_goto_iffalse_n, sel38_2
 sel38_b2:
+
+			; YING.bas 327: NextLink 1
 			dw p_nextlink_c, lit_1
+
+			; YING.bas 328: Case 242                                     ' left: the one before
 			dw sel38_e_go
 sel38_2:
 			dw kw_cpeqvl, var_keyin___sel38, 242
 			dw kw_goto_iffalse_n, sel38_3
 sel38_b3:
+
+			; YING.bas 329: NextLink -1
 			dw p_nextlink_c, lit_m1
+
+			; YING.bas 330: Case 240                                     ' up
 			dw sel38_e_go
 sel38_3:
 			dw kw_cpeqvl, var_keyin___sel38, 240
 			dw kw_goto_iffalse_n, sel38_4
 sel38_b4:
+
+			; YING.bas 331: If cl > 0 Then cl = cl - 1
 			dw kw_scpgtvl, var_cl, 0
 			dw kw_goto_iffalse_n, if39_1
 			dw kw_dec, var_cl
 if39_1:
+
+			; YING.bas 332: Follow
 			dw p_follow_c
+
+			; YING.bas 333: Case 241                                     ' down
 			dw sel38_e_go
 sel38_4:
 			dw kw_cpeqvl, var_keyin___sel38, 241
 			dw kw_goto_iffalse_n, sel38_5
 sel38_b5:
+
+			; YING.bas 334: If cl < Bml.Lines() - 1 Then cl = cl + 1
 			dw p_bml_lines_c
 			dw kw_vtov, var_bml_lines_lines, tmp1
 			dw kw_dec, tmp1
@@ -595,42 +933,66 @@ sel38_b5:
 			dw kw_goto_iffalse_n, if40_1
 			dw kw_inc, var_cl
 if40_1:
+
+			; YING.bas 335: Follow
 			dw p_follow_c
+
+			; YING.bas 336: Case 244                                     ' Shift + up / down: a page
 			dw sel38_e_go
 sel38_5:
 			dw kw_cpeqvl, var_keyin___sel38, 244
 			dw kw_goto_iffalse_n, sel38_6
 sel38_b6:
+
+			; YING.bas 337: Scroll -VR
 			dw p_scroll_c, lit_m19
+
+			; YING.bas 338: Case 245
 			dw sel38_e_go
 sel38_6:
 			dw kw_cpeqvl, var_keyin___sel38, 245
 			dw kw_goto_iffalse_n, sel38_7
 sel38_b7:
+
+			; YING.bas 339: Scroll VR
 			dw p_scroll_c, lit_19
+
+			; YING.bas 340: Case 248                                     ' Control + up / down: the top, the end
 			dw sel38_e_go
 sel38_7:
 			dw kw_cpeqvl, var_keyin___sel38, 248
 			dw kw_goto_iffalse_n, sel38_8
 sel38_b8:
+
+			; YING.bas 341: tp = 0 : cl = 0 : Redraw
 			dw kw_ztov, var_tp
 			dw kw_ztov, var_cl
 			dw p_redraw_c
+
+			; YING.bas 342: Case 249
 			dw sel38_e_go
 sel38_8:
 			dw kw_cpeqvl, var_keyin___sel38, 249
 			dw kw_goto_iffalse_n, sel38_9
 sel38_b9:
+
+			; YING.bas 343: cl = Bml.Lines() - 1 : tp = cl - VR + 1
 			dw p_bml_lines_c
 			dw kw_vtov, var_bml_lines_lines, tmp0
 			dw kw_addl, tmp0, -1, var_cl
 			dw kw_addl, var_cl, -19, tmp0
 			dw kw_addl, tmp0, 1, var_tp
+
+			; YING.bas 344: If tp < 0 Then tp = 0
 			dw kw_scpltvl, var_tp, 0
 			dw kw_goto_iffalse_n, if41_1
 			dw kw_ztov, var_tp
 if41_1:
+
+			; YING.bas 345: Redraw
 			dw p_redraw_c
+
+			; YING.bas 346: Case 13, 224                                 ' Enter, Copy
 			dw sel38_e_go
 sel38_9:
 			dw kw_cpeqvl, var_keyin___sel38, 13
@@ -638,7 +1000,11 @@ sel38_9:
 			dw kw_cpeqvl, var_keyin___sel38, 224
 			dw kw_goto_iffalse_n, sel38_10
 sel38_b10:
+
+			; YING.bas 347: OpenLink
 			dw p_openlink_c
+
+			; YING.bas 348: Case 66, 127, 8                              ' B, DEL: back
 			dw sel38_e_go
 sel38_10:
 			dw kw_cpeqvl, var_keyin___sel38, 66
@@ -648,13 +1014,21 @@ sel38_10:
 			dw kw_cpeqvl, var_keyin___sel38, 8
 			dw kw_goto_iffalse_n, sel38_11
 sel38_b11:
+
+			; YING.bas 349: Back
 			dw p_back_c
+
+			; YING.bas 350: Case 82                                      ' R: again
 			dw sel38_e_go
 sel38_11:
 			dw kw_cpeqvl, var_keyin___sel38, 82
 			dw kw_goto_iffalse_n, sel38_12
 sel38_b12:
+
+			; YING.bas 351: Go cu, 0
 			dw p_go_c, var_cu, lit_0
+
+			; YING.bas 352: Case 49 To 56                                ' 1-8: the toolbar
 			dw sel38_e_go
 sel38_12:
 			dw kw_scpltvl, var_keyin___sel38, 49
@@ -662,26 +1036,38 @@ sel38_12:
 			dw kw_scplevl, var_keyin___sel38, 56
 			dw kw_goto_iffalse_n, sel38_13
 sel38_b13:
+
+			; YING.bas 353: If k - 49 < ntb Then Tool k - 49
 			dw kw_addl, var_keyin_k, -49, tmp0
 			dw kw_scpltvv, tmp0, var_ntb
 			dw kw_goto_iffalse_n, sel38_e
 			dw kw_addl, var_keyin_k, -49, tmp0
 			dw p_tool_c, tmp0
 if42_1:
+
+			; YING.bas 354: Case Else                                    ' a tool's letter
 			dw sel38_e_go
 sel38_13:
+
+			; YING.bas 355: For j = 0 To ntb - 1
 			dw kw_ztov, var_keyin_j
 			dw kw_addl, var_ntb, -1, for43_l
 			dw kw_forupv_n, var_keyin_j, for43_l, for43_e
 for43_t:
+
+			; YING.bas 356: If tbk(j) = k Then Tool j : Exit For
 			dw kw_aget, arr_tbk, var_keyin_j, tmp0
 			dw kw_cpeqvv, tmp0, var_keyin_k
 			dw kw_goto_iffalse_n, if44_1
 			dw p_tool_c, var_keyin_j
 			dw for43_e_go
 if44_1:
+
+			; YING.bas 357: Next
 			dw kw_next1v_n, var_keyin_j, for43_l, for43_t
 for43_e:
+
+			; YING.bas 358: End Select
 sel38_e:
 			dw p_keyin_r
 
@@ -690,23 +1076,39 @@ sel38_e:
 ; ============================================================
 
 p_nextlink:
+
+			; YING.bas 363: Dim n As Integer
+
+			; YING.bas 364: n = Bml.Links()
 			dw p_bml_links_c
 			dw kw_vtov, var_bml_links_links, var_nextlink_n
+
+			; YING.bas 365: If n = 0 Then Exit Sub
 			dw kw_cpeqvl, var_nextlink_n, 0
 			dw kw_goto_iffalse_n, if45_1
 			dw p_nextlink_r
 if45_1:
+
+			; YING.bas 366: sl = sl + d
 			dw kw_add, var_sl, var_nextlink_d, var_sl
+
+			; YING.bas 367: If sl >= n Then sl = 0
 			dw kw_scpgevv, var_sl, var_nextlink_n
 			dw kw_goto_iffalse_n, if46_1
 			dw kw_ztov, var_sl
 if46_1:
+
+			; YING.bas 368: If sl < 0 Then sl = n - 1
 			dw kw_scpltvl, var_sl, 0
 			dw kw_goto_iffalse_n, if47_1
 			dw kw_addl, var_nextlink_n, -1, var_sl
 if47_1:
+
+			; YING.bas 369: cl = Bml.LinkLine(sl)
 			dw p_bml_linkline_c, var_sl
 			dw kw_vtov, var_bml_linkline_linkline, var_cl
+
+			; YING.bas 370: Follow
 			dw p_follow_c
 			dw p_nextlink_r
 
@@ -715,25 +1117,43 @@ if47_1:
 ; ============================================================
 
 p_follow:
+
+			; YING.bas 376: Dim t0 As Integer
+
+			; YING.bas 377: t0 = tp
 			dw kw_vtov, var_tp, var_follow_t0
+
+			; YING.bas 378: If cl < tp Then tp = cl
 			dw kw_scpltvv, var_cl, var_tp
 			dw kw_goto_iffalse_n, if48_1
 			dw kw_vtov, var_cl, var_tp
 if48_1:
+
+			; YING.bas 379: If cl >= tp + VR Then tp = cl - VR + 1
 			dw kw_addl, var_tp, 19, tmp1
 			dw kw_scpgevv, var_cl, tmp1
 			dw kw_goto_iffalse_n, if49_1
 			dw kw_addl, var_cl, -19, tmp0
 			dw kw_addl, tmp0, 1, var_tp
 if49_1:
+
+			; YING.bas 380: If tp <> t0 Then Redraw : Exit Sub
 			dw kw_cpnevv, var_tp, var_follow_t0
 			dw kw_goto_iffalse_n, if50_1
 			dw p_redraw_c
 			dw p_follow_r
 if50_1:
+
+			; YING.bas 381: PtrOff
 			dw p_ptroff_c
+
+			; YING.bas 382: Marks
 			dw p_marks_c
+
+			; YING.bas 383: DrawStatus
 			dw p_drawstatus_c
+
+			; YING.bas 384: PtrOn
 			dw p_ptron_c
 			dw p_follow_r
 
@@ -742,6 +1162,10 @@ if50_1:
 ; ============================================================
 
 p_marks:
+
+			; YING.bas 389: Dim y As Integer
+
+			; YING.bas 390: If ol >= tp And ol < tp + VR And ol <> cl Then At 3 + ol - tp, 80 : Print " ";
 			dw kw_scpgevv, var_ol, var_tp
 			dw kw_ftov, tmp0
 			dw kw_addl, var_tp, 19, tmp2
@@ -757,19 +1181,27 @@ p_marks:
 			dw p_at_c, tmp0, lit_80
 			dw kw_printstrvar, str5
 if51_1:
+
+			; YING.bas 391: At 3 + cl - tp, 80 : Print "<";
 			dw kw_addl, var_cl, 3, tmp0
 			dw kw_subvv, tmp0, var_tp, tmp0
 			dw p_at_c, tmp0, lit_80
 			dw kw_printstrvar, str19
+
+			; YING.bas 392: If os >= 0 And os <> sl Then
 			dw kw_scpgevl, var_os, 0
 			dw kw_ftov, tmp0
 			dw kw_cpnevv, var_os, var_sl
 			dw kw_ftov, tmp1
 			dw kw_andvv, tmp0, tmp1, tmp0
 			dw kw_goto_ifzero_n, tmp0, if52_1
+
+			; YING.bas 393: y = Bml.LinkLine(os) - tp
 			dw p_bml_linkline_c, var_os
 			dw kw_vtov, var_bml_linkline_linkline, tmp0
 			dw kw_subvv, tmp0, var_tp, var_marks_y
+
+			; YING.bas 394: If y >= 0 And y < VR Then At 3 + y, 1 : PutMem Bml.LineAddr(tp + y), VW
 			dw kw_scpgevl, var_marks_y, 0
 			dw kw_ftov, tmp0
 			dw kw_scpltvl, var_marks_y, 19
@@ -783,8 +1215,14 @@ if51_1:
 			dw kw_vtov, var_bml_lineaddr_lineaddr, tmp0
 			dw p_putmem_c, tmp0, lit_78
 if53_1:
+
+			; YING.bas 395: End If
 if52_1:
+
+			; YING.bas 396: LinkMark
 			dw p_linkmark_c
+
+			; YING.bas 397: ol = cl : os = sl
 			dw kw_vtov, var_cl, var_ol
 			dw kw_vtov, var_sl, var_os
 			dw p_marks_r
@@ -794,13 +1232,21 @@ if52_1:
 ; ============================================================
 
 p_linkmark:
+
+			; YING.bas 402: Dim y As Integer, c As Integer
+
+			; YING.bas 403: If sl < 0 Then Exit Sub
 			dw kw_scpltvl, var_sl, 0
 			dw kw_goto_iffalse_n, if54_1
 			dw p_linkmark_r
 if54_1:
+
+			; YING.bas 404: y = Bml.LinkLine(sl) - tp
 			dw p_bml_linkline_c, var_sl
 			dw kw_vtov, var_bml_linkline_linkline, tmp0
 			dw kw_subvv, tmp0, var_tp, var_linkmark_y
+
+			; YING.bas 405: If y < 0 Or y >= VR Then Exit Sub
 			dw kw_scpltvl, var_linkmark_y, 0
 			dw kw_ftov, tmp0
 			dw kw_scpgevl, var_linkmark_y, 19
@@ -809,17 +1255,25 @@ if54_1:
 			dw kw_goto_ifzero_n, tmp0, if55_1
 			dw p_linkmark_r
 if55_1:
+
+			; YING.bas 406: c = Bml.LinkCol(sl)
 			dw p_bml_linkcol_c, var_sl
 			dw kw_vtov, var_bml_linkcol_linkcol, var_linkmark_c
+
+			; YING.bas 407: If c > 0 Then At 3 + y, c : Print ">";
 			dw kw_scpgtvl, var_linkmark_c, 0
 			dw kw_goto_iffalse_n, if56_1
 			dw kw_addl, var_linkmark_y, 3, tmp0
 			dw p_at_c, tmp0, var_linkmark_c
 			dw kw_printstrvar, str20
 if56_1:
+
+			; YING.bas 408: c = c + Bml.LinkLen(sl)
 			dw p_bml_linklen_c, var_sl
 			dw kw_vtov, var_bml_linklen_linklen, tmp1
 			dw kw_add, var_linkmark_c, tmp1, var_linkmark_c
+
+			; YING.bas 409: If c < VW Then At 3 + y, c + 1 : Print "<";
 			dw kw_scpltvl, var_linkmark_c, 78
 			dw kw_goto_iffalse_n, if57_1
 			dw kw_addl, var_linkmark_y, 3, tmp0
@@ -834,28 +1288,44 @@ if57_1:
 ; ============================================================
 
 p_scroll:
+
+			; YING.bas 413: Dim n As Integer
+
+			; YING.bas 414: n = Bml.Lines()
 			dw p_bml_lines_c
 			dw kw_vtov, var_bml_lines_lines, var_scroll_n
+
+			; YING.bas 415: tp = tp + d
 			dw kw_add, var_tp, var_scroll_d, var_tp
+
+			; YING.bas 416: If tp > n - VR Then tp = n - VR
 			dw kw_addl, var_scroll_n, -19, tmp1
 			dw kw_scpgtvv, var_tp, tmp1
 			dw kw_goto_iffalse_n, if58_1
 			dw kw_addl, var_scroll_n, -19, var_tp
 if58_1:
+
+			; YING.bas 417: If tp < 0 Then tp = 0
 			dw kw_scpltvl, var_tp, 0
 			dw kw_goto_iffalse_n, if59_1
 			dw kw_ztov, var_tp
 if59_1:
+
+			; YING.bas 418: If cl < tp Then cl = tp
 			dw kw_scpltvv, var_cl, var_tp
 			dw kw_goto_iffalse_n, if60_1
 			dw kw_vtov, var_tp, var_cl
 if60_1:
+
+			; YING.bas 419: If cl >= tp + VR Then cl = tp + VR - 1
 			dw kw_addl, var_tp, 19, tmp1
 			dw kw_scpgevv, var_cl, tmp1
 			dw kw_goto_iffalse_n, if61_1
 			dw kw_addl, var_tp, 19, tmp0
 			dw kw_addl, tmp0, -1, var_cl
 if61_1:
+
+			; YING.bas 420: Redraw
 			dw p_redraw_c
 			dw p_scroll_r
 
@@ -864,9 +1334,17 @@ if61_1:
 ; ============================================================
 
 p_redraw:
+
+			; YING.bas 424: PtrOff
 			dw p_ptroff_c
+
+			; YING.bas 425: DrawPage
 			dw p_drawpage_c
+
+			; YING.bas 426: DrawStatus
 			dw p_drawstatus_c
+
+			; YING.bas 427: PtrOn
 			dw p_ptron_c
 			dw p_redraw_r
 
@@ -875,16 +1353,28 @@ p_redraw:
 ; ============================================================
 
 p_openlink:
+
+			; YING.bas 433: Dim f As Integer, kd As Integer
+
+			; YING.bas 434: If sl < 0 Then Exit Sub
 			dw kw_scpltvl, var_sl, 0
 			dw kw_goto_iffalse_n, if62_1
 			dw p_openlink_r
 if62_1:
+
+			; YING.bas 435: kd = Bml.LinkKind(sl)
 			dw p_bml_linkkind_c, var_sl
 			dw kw_vtov, var_bml_linkkind_linkkind, var_openlink_kd
+
+			; YING.bas 436: If kd = 0 Then
 			dw kw_cpeqvl, var_openlink_kd, 0
 			dw kw_goto_iffalse_n, if63_1
+
+			; YING.bas 437: ua = Bml.LinkUrl(sl)
 			dw p_bml_linkurl_c, var_sl
 			dw kw_strcpy, var_ua, var_bml_linkurl_linkurl
+
+			; YING.bas 438: If ua = "<" Then Back Else Go Web.Resolve(cu, ua), 1
 			dw kw_strcmpeq, var_ua, str19
 			dw kw_goto_iffalse_n, if64_1
 			dw p_back_c
@@ -894,22 +1384,40 @@ if64_1:
 			dw kw_strcpy, stmp0, var_web_resolve_resolve
 			dw p_go_c, stmp0, lit_1
 if64_e:
+
+			; YING.bas 439: ElseIf kd = 4 Then
 			dw if63_e_go
 if63_1:
 			dw kw_cpeqvl, var_openlink_kd, 4
 			dw kw_goto_iffalse_n, if63_2
+
+			; YING.bas 440: Submit
 			dw p_submit_c
+
+			; YING.bas 441: Else
 			dw if63_e_go
 if63_2:
+
+			; YING.bas 442: f = Bml.LinkField(sl)
 			dw p_bml_linkfield_c, var_sl
 			dw kw_vtov, var_bml_linkfield_linkfield, var_openlink_f
+
+			; YING.bas 443: If kd = 3 Then
 			dw kw_cpeqvl, var_openlink_kd, 3
 			dw kw_goto_iffalse_n, if65_1
+
+			; YING.bas 444: Bml.Pick f
 			dw p_bml_pick_c, var_openlink_f
+
+			; YING.bas 445: Else
 			dw if65_e_go
 if65_1:
+
+			; YING.bas 446: ua = Bml.Value(f)
 			dw p_bml_value_c, var_openlink_f
 			dw kw_strcpy, var_ua, var_bml_value_value
+
+			; YING.bas 447: Edit Bml.FieldName(f) + ": ", Bml.FieldMax(f), Bml.Masked(f)
 			dw p_bml_fieldname_c, var_openlink_f
 			dw kw_strcpy, stmp0, var_bml_fieldname_fieldname
 			dw kw_strcat, stmp0, str21
@@ -918,12 +1426,20 @@ if65_1:
 			dw p_bml_masked_c, var_openlink_f
 			dw kw_vtov, var_bml_masked_masked, tmp2
 			dw p_edit_c, stmp0, tmp1, tmp2
+
+			; YING.bas 448: If ec = 0 Then Bml.SetValue f, ua
 			dw kw_cpeqvl, var_ec, 0
 			dw kw_goto_iffalse_n, if66_1
 			dw p_bml_setvalue_c, var_openlink_f, var_ua
 if66_1:
+
+			; YING.bas 449: End If
 if65_e:
+
+			; YING.bas 450: Redraw
 			dw p_redraw_c
+
+			; YING.bas 451: End If
 if63_e:
 			dw p_openlink_r
 
@@ -932,37 +1448,63 @@ if63_e:
 ; ============================================================
 
 p_submit:
+
+			; YING.bas 457: Dim f As Integer, j As Integer
+
+			; YING.bas 458: f = Bml.Missing(sl)
 			dw p_bml_missing_c, var_sl
 			dw kw_vtov, var_bml_missing_missing, var_submit_f
+
+			; YING.bas 459: If f >= 0 Then
 			dw kw_scpgevl, var_submit_f, 0
 			dw kw_goto_iffalse_n, if67_1
+
+			; YING.bas 460: st = "Fill in " + Bml.FieldName(f) + " first"
 			dw p_bml_fieldname_c, var_submit_f
 			dw kw_strcpy, stmp1, var_bml_fieldname_fieldname
 			dw kw_strcpy, stmp0, str22
 			dw kw_strcat, stmp0, stmp1
 			dw kw_strcpy, var_st, stmp0
 			dw kw_strcat, var_st, str23
+
+			; YING.bas 461: j = Bml.FieldLink(f)
 			dw p_bml_fieldlink_c, var_submit_f
 			dw kw_vtov, var_bml_fieldlink_fieldlink, var_submit_j
+
+			; YING.bas 462: If j >= 0 Then sl = j : cl = Bml.LinkLine(j)
 			dw kw_scpgevl, var_submit_j, 0
 			dw kw_goto_iffalse_n, if68_1
 			dw kw_vtov, var_submit_j, var_sl
 			dw p_bml_linkline_c, var_submit_j
 			dw kw_vtov, var_bml_linkline_linkline, var_cl
 if68_1:
+
+			; YING.bas 463: Follow
 			dw p_follow_c
+
+			; YING.bas 464: Exit Sub
 			dw p_submit_r
+
+			; YING.bas 465: End If
 if67_1:
+
+			; YING.bas 466: ua = Web.Resolve(cu, Bml.LinkUrl(sl))
 			dw p_bml_linkurl_c, var_sl
 			dw kw_strcpy, stmp1, var_bml_linkurl_linkurl
 			dw p_web_resolve_c, var_cu, stmp1
 			dw kw_strcpy, var_ua, var_web_resolve_resolve
+
+			; YING.bas 467: j = InStr(ua, "#")
 			dw kw_strinstr, lit_1, var_ua, str24, var_submit_j
+
+			; YING.bas 468: If j > 0 Then ua = Left$(ua, j - 1)
 			dw kw_scpgtvl, var_submit_j, 0
 			dw kw_goto_iffalse_n, if69_1
 			dw kw_addl, var_submit_j, -1, tmp1
 			dw kw_strleft, var_ua, var_ua, tmp1
 if69_1:
+
+			; YING.bas 469: If InStr(ua, "?") > 0 Then ua = ua + "&" Else ua = ua + "?"
 			dw kw_strinstr, lit_1, var_ua, str25, tmp0
 			dw kw_scpgtvl, tmp0, 0
 			dw kw_goto_iffalse_n, if70_1
@@ -971,10 +1513,16 @@ if69_1:
 if70_1:
 			dw kw_strcat, var_ua, str25
 if70_e:
+
+			; YING.bas 470: j = Len(ua)
 			dw kw_strlen, var_ua, var_submit_j
+
+			; YING.bas 471: ua = ua + Bml.Query(sl)
 			dw p_bml_query_c, var_sl
 			dw kw_strcpy, stmp1, var_bml_query_query
 			dw kw_strcat, var_ua, stmp1
+
+			; YING.bas 472: If Len(ua) = j Or Len(ua) > 254 Then st = "Too much in the form to send (255 characters at most)" : Follow : Exit Sub
 			dw kw_strlen, var_ua, tmp0
 			dw kw_cpeqvv, tmp0, var_submit_j
 			dw kw_ftov, tmp0
@@ -987,6 +1535,8 @@ if70_e:
 			dw p_follow_c
 			dw p_submit_r
 if71_1:
+
+			; YING.bas 473: Go ua, 1
 			dw p_go_c, var_ua, lit_1
 			dw p_submit_r
 
@@ -995,12 +1545,22 @@ if71_1:
 ; ============================================================
 
 p_linkat:
+
+			; YING.bas 478: Dim kd As Integer
+
+			; YING.bas 479: kd = Bml.LinkKind(j)
 			dw p_bml_linkkind_c, var_linkat_j
 			dw kw_vtov, var_bml_linkkind_linkkind, var_linkat_kd
+
+			; YING.bas 480: If kd = 0 Then
 			dw kw_cpeqvl, var_linkat_kd, 0
 			dw kw_goto_iffalse_n, if72_1
+
+			; YING.bas 481: LinkAt = Bml.LinkUrl(j)
 			dw p_bml_linkurl_c, var_linkat_j
 			dw kw_strcpy, var_linkat_linkat, var_bml_linkurl_linkurl
+
+			; YING.bas 482: If LinkAt = "<" Then LinkAt = "Back" Else LinkAt = Web.Resolve(cu, LinkAt)
 			dw kw_strcmpeq, var_linkat_linkat, str19
 			dw kw_goto_iffalse_n, if73_1
 			dw kw_strcpy, var_linkat_linkat, str28
@@ -1009,34 +1569,48 @@ if73_1:
 			dw p_web_resolve_c, var_cu, var_linkat_linkat
 			dw kw_strcpy, var_linkat_linkat, var_web_resolve_resolve
 if73_e:
+
+			; YING.bas 483: ElseIf kd = 4 Then
 			dw if72_e_go
 if72_1:
 			dw kw_cpeqvl, var_linkat_kd, 4
 			dw kw_goto_iffalse_n, if72_2
+
+			; YING.bas 484: LinkAt = "Send the form to " + Web.Resolve(cu, Bml.LinkUrl(j))
 			dw p_bml_linkurl_c, var_linkat_j
 			dw kw_strcpy, stmp2, var_bml_linkurl_linkurl
 			dw p_web_resolve_c, var_cu, stmp2
 			dw kw_strcpy, stmp1, var_web_resolve_resolve
 			dw kw_strcpy, var_linkat_linkat, str29
 			dw kw_strcat, var_linkat_linkat, stmp1
+
+			; YING.bas 485: ElseIf kd = 3 Then
 			dw if72_e_go
 if72_2:
 			dw kw_cpeqvl, var_linkat_kd, 3
 			dw kw_goto_iffalse_n, if72_3
+
+			; YING.bas 486: LinkAt = Bml.FieldName(Bml.LinkField(j)) + ": Enter - the next choice"
 			dw p_bml_linkfield_c, var_linkat_j
 			dw kw_vtov, var_bml_linkfield_linkfield, tmp0
 			dw p_bml_fieldname_c, tmp0
 			dw kw_strcpy, stmp0, var_bml_fieldname_fieldname
 			dw kw_strcpy, var_linkat_linkat, stmp0
 			dw kw_strcat, var_linkat_linkat, str30
+
+			; YING.bas 487: Else
 			dw if72_e_go
 if72_3:
+
+			; YING.bas 488: LinkAt = Bml.FieldName(Bml.LinkField(j)) + ": Enter - type it"
 			dw p_bml_linkfield_c, var_linkat_j
 			dw kw_vtov, var_bml_linkfield_linkfield, tmp0
 			dw p_bml_fieldname_c, tmp0
 			dw kw_strcpy, stmp0, var_bml_fieldname_fieldname
 			dw kw_strcpy, var_linkat_linkat, stmp0
 			dw kw_strcat, var_linkat_linkat, str31
+
+			; YING.bas 489: End If
 if72_e:
 			dw p_linkat_r
 
@@ -1045,11 +1619,17 @@ if72_e:
 ; ============================================================
 
 p_back:
+
+			; YING.bas 493: If hn = 0 Then Exit Sub
 			dw kw_cpeqvl, var_hn, 0
 			dw kw_goto_iffalse_n, if74_1
 			dw p_back_r
 if74_1:
+
+			; YING.bas 494: hn = hn - 1
 			dw kw_dec, var_hn
+
+			; YING.bas 495: Go hs(hn), 0
 			dw kw_sget, arr_hs, var_hn, stmp0, 256
 			dw p_go_c, stmp0, lit_0
 			dw p_back_r
@@ -1059,44 +1639,78 @@ if74_1:
 ; ============================================================
 
 p_go:
+
+			; YING.bas 500: u = Web.Clean(u)
 			dw p_web_clean_c, var_go_u
 			dw kw_strcpy, var_go_u, var_web_clean_clean
+
+			; YING.bas 501: If push And cu <> "" Then
 			dw kw_strcmpne, var_cu, str2
 			dw kw_ftov, tmp1
 			dw kw_andvv, var_go_push, tmp1, tmp0
 			dw kw_goto_ifzero_n, tmp0, if75_1
+
+			; YING.bas 502: If hn > 7 Then
 			dw kw_scpgtvl, var_hn, 7
 			dw kw_goto_iffalse_n, if76_1
+
+			; YING.bas 503: For i = 0 To 6
 			dw kw_ztov, var_i
 for77_t:
+
+			; YING.bas 504: hs(i) = hs(i + 1)
 			dw kw_addl, var_i, 1, tmp1
 			dw kw_sget, arr_hs, tmp1, stmp1, 256
 			dw kw_sset, arr_hs, var_i, stmp1, 256
+
+			; YING.bas 505: Next
 			dw kw_next1l_n, var_i, 6, for77_t
 for77_e:
+
+			; YING.bas 506: hn = 7
 			dw kw_ltov, 7, var_hn
+
+			; YING.bas 507: End If
 if76_1:
+
+			; YING.bas 508: hs(hn) = cu : hn = hn + 1
 			dw kw_sset, arr_hs, var_hn, var_cu, 256
 			dw kw_inc, var_hn
+
+			; YING.bas 509: End If
 if75_1:
+
+			; YING.bas 510: cu = u
 			dw kw_strcpy, var_cu, var_go_u
+
+			; YING.bas 511: sn = Web.Fetch(u, SBUF, 7678)
 			dw p_web_fetch_c, var_go_u, lit_m16896, lit_7678
 			dw kw_vtov, var_web_fetch_fetch, var_sn
+
+			; YING.bas 512: If Web.Cut() Then st = "Cut: longer than this browser takes - shown as far as it came"
 			dw p_web_cut_c
 			dw kw_goto_ifzero_n, var_web_cut_cut, if78_1
 			dw kw_strcpy, var_st, str32
 if78_1:
+
+			; YING.bas 513: r = Bml.Render(SBUF, sn)
 			dw p_bml_render_c, lit_m16896, var_sn
 			dw kw_vtov, var_bml_render_render, var_r
+
+			; YING.bas 514: tp = 0 : cl = 0 : sl = -1
 			dw kw_ztov, var_tp
 			dw kw_ztov, var_cl
 			dw kw_ltov, -1, var_sl
+
+			; YING.bas 515: If Bml.Links() > 0 Then sl = 0
 			dw p_bml_links_c
 			dw kw_vtov, var_bml_links_links, tmp0
 			dw kw_scpgtvl, tmp0, 0
 			dw kw_goto_iffalse_n, if79_1
 			dw kw_ztov, var_sl
 if79_1:
+
+			; YING.bas 516: DrawAll
 			dw p_drawall_c
 			dw p_go_r
 
@@ -1105,16 +1719,22 @@ if79_1:
 ; ============================================================
 
 p_tools:
+
+			; YING.bas 521: tbn(0) = "Back" : tbn(1) = "Reload" : tbn(2) = "Home" : tbn(3) = "Go to" : tbn(4) = "Quit"
 			dw kw_strcpyn, arr_tbn, str28, 12
 			dw kw_strcpyn, arr_tbn+13, str33, 12
 			dw kw_strcpyn, arr_tbn+26, str34, 12
 			dw kw_strcpyn, arr_tbn+39, str35, 12
 			dw kw_strcpyn, arr_tbn+52, str36, 12
+
+			; YING.bas 522: tbk(0) = 66 : tbk(1) = 82 : tbk(2) = 72 : tbk(3) = 71 : tbk(4) = 81
 			dw kw_ltov, 66, arr_tbk
 			dw kw_ltov, 82, arr_tbk+2
 			dw kw_ltov, 72, arr_tbk+4
 			dw kw_ltov, 71, arr_tbk+6
 			dw kw_ltov, 81, arr_tbk+8
+
+			; YING.bas 523: ntb = 5
 			dw kw_ltov, 5, var_ntb
 			dw p_tools_r
 
@@ -1123,31 +1743,55 @@ p_tools:
 ; ============================================================
 
 p_tool:
+
+			; YING.bas 527: Select Case j
 			dw kw_vtov, var_tool_j, var_tool___sel80
+
+			; YING.bas 528: Case 0
 			dw kw_cpeqvl, var_tool___sel80, 0
 			dw kw_goto_iffalse_n, sel80_1
 sel80_b1:
+
+			; YING.bas 529: Back
 			dw p_back_c
+
+			; YING.bas 530: Case 1
 			dw sel80_e_go
 sel80_1:
 			dw kw_cpeqvl, var_tool___sel80, 1
 			dw kw_goto_iffalse_n, sel80_2
 sel80_b2:
+
+			; YING.bas 531: Go cu, 0
 			dw p_go_c, var_cu, lit_0
+
+			; YING.bas 532: Case 2
 			dw sel80_e_go
 sel80_2:
 			dw kw_cpeqvl, var_tool___sel80, 2
 			dw kw_goto_iffalse_n, sel80_3
 sel80_b3:
+
+			; YING.bas 533: Go hm, 1
 			dw p_go_c, var_hm, lit_1
+
+			; YING.bas 534: Case 3                                       ' an address typed (this page's to start with)
 			dw sel80_e_go
 sel80_3:
 			dw kw_cpeqvl, var_tool___sel80, 3
 			dw kw_goto_iffalse_n, sel80_4
 sel80_b4:
+
+			; YING.bas 535: ua = cu
 			dw kw_strcpy, var_ua, var_cu
+
+			; YING.bas 536: Edit "Go to: ", 255, 0
 			dw p_edit_c, str37, lit_255, lit_0
+
+			; YING.bas 537: ua = Trim$(ua)
 			dw kw_strtrim, var_ua, var_ua
+
+			; YING.bas 538: If ec Or ua = "" Then DrawStatus Else Go ua, 1
 			dw kw_strcmpeq, var_ua, str2
 			dw kw_ftov, tmp1
 			dw kw_orvv, var_ec, tmp1, tmp0
@@ -1157,12 +1801,18 @@ sel80_b4:
 if81_1:
 			dw p_go_c, var_ua, lit_1
 if81_e:
+
+			; YING.bas 539: Case 4
 			dw sel80_e_go
 sel80_4:
 			dw kw_cpeqvl, var_tool___sel80, 4
 			dw kw_goto_iffalse_n, sel80_5
 sel80_b5:
+
+			; YING.bas 540: qt = -1
 			dw kw_ltov, -1, var_qt
+
+			; YING.bas 541: End Select
 sel80_5:
 sel80_e:
 			dw p_tool_r
@@ -1172,20 +1822,38 @@ sel80_e:
 ; ============================================================
 
 p_edit:
+
+			; YING.bas 548: Dim c As Integer, n As Integer, v As Integer
+
+			; YING.bas 549: ec = 0 : v = Len(ua)
 			dw kw_ztov, var_ec
 			dw kw_strlen, var_ua, var_edit_v
+
+			; YING.bas 550: If v > mx Then ua = Left$(ua, mx)
 			dw kw_scpgtvv, var_edit_v, var_edit_mx
 			dw kw_goto_iffalse_n, if82_1
 			dw kw_strleft, var_ua, var_ua, var_edit_mx
 if82_1:
+
+			; YING.bas 551: PtrOff
 			dw p_ptroff_c
+
+			; YING.bas 552: n = EW - Len(p)
 			dw kw_strlen, var_edit_p, tmp1
 			dw kw_sublv, 78, tmp1, var_edit_n
+
+			; YING.bas 553: Do
 do83_t:
+
+			; YING.bas 554: At EY, EX
 			dw p_at_c, lit_23, lit_1
+
+			; YING.bas 555: If Len(ua) > n Then
 			dw kw_strlen, var_ua, tmp0
 			dw kw_scpgtvv, tmp0, var_edit_n
 			dw kw_goto_iffalse_n, if84_1
+
+			; YING.bas 556: If mk Then Print p; String$(n, "*"); Else Print p; Right$(ua, n);
 			dw kw_goto_ifzero_n, var_edit_mk, if85_1
 			dw kw_printstrvar, var_edit_p
 			dw kw_strasc, str38, tmp1
@@ -1197,9 +1865,15 @@ if85_1:
 			dw kw_strright, stmp0, var_ua, var_edit_n
 			dw kw_printstrvar, stmp0
 if85_e:
+
+			; YING.bas 557: At EY, EX + EW
 			dw p_at_c, lit_23, lit_79
+
+			; YING.bas 558: Else
 			dw if84_e_go
 if84_1:
+
+			; YING.bas 559: If mk Then Print p; String$(Len(ua), "*"); Else Print p; ua;
 			dw kw_goto_ifzero_n, var_edit_mk, if86_1
 			dw kw_printstrvar, var_edit_p
 			dw kw_strlen, var_ua, tmp0
@@ -1211,37 +1885,57 @@ if86_1:
 			dw kw_printstrvar, var_edit_p
 			dw kw_printstrvar, var_ua
 if86_e:
+
+			; YING.bas 560: Print Space$(n - Len(ua));
 			dw kw_strlen, var_ua, tmp1
 			dw kw_subvv, var_edit_n, tmp1, tmp0
 			dw kw_strspace, stmp0, tmp0
 			dw kw_printstrvar, stmp0
+
+			; YING.bas 561: At EY, EX + Len(p) + Len(ua)
 			dw kw_strlen, var_edit_p, tmp2
 			dw kw_addl, tmp2, 1, tmp1
 			dw kw_strlen, var_ua, tmp2
 			dw kw_add, tmp1, tmp2, tmp1
 			dw p_at_c, lit_23, tmp1
+
+			; YING.bas 562: End If
 if84_e:
+
+			; YING.bas 563: Do
 do87_t:
+
+			; YING.bas 564: c = Inkey
 			dw kw_inkey, tmp0
 			dw kw_vtov, tmp0, var_edit_c
+
+			; YING.bas 565: Loop Until c <> 0
 			dw kw_cpnevl, var_edit_c, 0
 			dw kw_goto_iffalse_n, do87_t
 do87_e:
+
+			; YING.bas 566: If c = 13 Then Exit Do
 			dw kw_cpeqvl, var_edit_c, 13
 			dw kw_goto_iffalse_n, if88_1
 			dw do83_e_go
 if88_1:
+
+			; YING.bas 567: If c = 252 Then ec = -1 : Exit Do
 			dw kw_cpeqvl, var_edit_c, 252
 			dw kw_goto_iffalse_n, if89_1
 			dw kw_ltov, -1, var_ec
 			dw do83_e_go
 if89_1:
+
+			; YING.bas 568: If c = 127 Or c = 8 Then
 			dw kw_cpeqvl, var_edit_c, 127
 			dw kw_ftov, tmp0
 			dw kw_cpeqvl, var_edit_c, 8
 			dw kw_ftov, tmp1
 			dw kw_orvv, tmp0, tmp1, tmp0
 			dw kw_goto_ifzero_n, tmp0, if90_1
+
+			; YING.bas 569: If Len(ua) > 0 Then ua = Left$(ua, Len(ua) - 1)
 			dw kw_strlen, var_ua, tmp0
 			dw kw_scpgtvl, tmp0, 0
 			dw kw_goto_iffalse_n, do83_t
@@ -1249,6 +1943,8 @@ if89_1:
 			dw kw_dec, tmp1
 			dw kw_strleft, var_ua, var_ua, tmp1
 if91_1:
+
+			; YING.bas 570: ElseIf c >= 32 And c < 127 And Len(ua) < mx Then
 			dw do83_t_go
 if90_1:
 			dw kw_scpgevl, var_edit_c, 32
@@ -1261,12 +1957,20 @@ if90_1:
 			dw kw_ftov, tmp1
 			dw kw_andvv, tmp0, tmp1, tmp0
 			dw kw_goto_ifzero_n, tmp0, do83_t
+
+			; YING.bas 571: ua = ua + Chr$(c)
 			dw kw_strchr, stmp1, var_edit_c
 			dw kw_strcat, var_ua, stmp1
+
+			; YING.bas 572: End If
 if90_2:
 if90_e:
+
+			; YING.bas 573: Loop
 			dw do83_t_go
 do83_e:
+
+			; YING.bas 574: PtrOn
 			dw p_ptron_c
 			dw p_edit_r
 
@@ -1275,29 +1979,53 @@ do83_e:
 ; ============================================================
 
 p_web_fetch:
+
+			; Web.cls 30: Dim n As Integer
+
+			; Web.cls 31: sb = buf : smx = max : sn = 0
 			dw kw_vtov, var_web_fetch_buf, var_web_sb
 			dw kw_vtov, var_web_fetch_max, var_web_smx
 			dw kw_ztov, var_web_sn
+
+			; Web.cls 32: u = Clean(u)
 			dw p_web_clean_c, var_web_fetch_u
 			dw kw_strcpy, var_web_fetch_u, var_web_clean_clean
+
+			; Web.cls 33: stt = 0 : sct = False
 			dw kw_ztov, var_web_stt
 			dw kw_ztov, var_web_sct
+
+			; Web.cls 39: If IsFile(u) Then
 			dw p_web_isfile_c, var_web_fetch_u
 			dw kw_goto_ifzero_n, var_web_isfile_isfile, if92_1
+
+			; Web.cls 40: LoadFile u
 			dw p_web_loadfile_c, var_web_fetch_u
+
+			; Web.cls 41: ElseIf UCase$(Left$(u, 8)) = "HTTPS://" Then
 			dw if92_e_go
 if92_1:
 			dw kw_strleft, stmp0, var_web_fetch_u, lit_8
 			dw kw_strucase, stmp0, stmp0
 			dw kw_strcmpeq, stmp0, str39
 			dw kw_goto_iffalse_n, if92_2
+
+			; Web.cls 42: stt = 2
 			dw kw_ltov, 2, var_web_stt
+
+			; Web.cls 43: sn = Bml.Pg(0, "Not supported", sb, sn, smx)
 			dw p_bml_pg_c, lit_0, str40, var_web_sb, var_web_sn, var_web_smx
 			dw kw_vtov, var_bml_pg_pg, var_web_sn
+
+			; Web.cls 44: sn = Bml.Pg(1, "https isn't supported - http only:", sb, sn, smx)
 			dw p_bml_pg_c, lit_1, str41, var_web_sb, var_web_sn, var_web_smx
 			dw kw_vtov, var_bml_pg_pg, var_web_sn
+
+			; Web.cls 45: sn = Bml.Pg(1, u, sb, sn, smx)
 			dw p_bml_pg_c, lit_1, var_web_fetch_u, var_web_sb, var_web_sn, var_web_smx
 			dw kw_vtov, var_bml_pg_pg, var_web_sn
+
+			; Web.cls 46: ElseIf UCase$(Left$(u, 7)) <> "HTTP://" Or Host(u) = "" Then
 			dw if92_e_go
 if92_2:
 			dw kw_strleft, stmp0, var_web_fetch_u, lit_7
@@ -1310,31 +2038,53 @@ if92_2:
 			dw kw_ftov, tmp1
 			dw kw_orvv, tmp0, tmp1, tmp0
 			dw kw_goto_ifzero_n, tmp0, if92_3
+
+			; Web.cls 47: stt = 1
 			dw kw_ltov, 1, var_web_stt
+
+			; Web.cls 48: sn = Bml.Pg(0, "Bad address", sb, sn, smx)
 			dw p_bml_pg_c, lit_0, str43, var_web_sb, var_web_sn, var_web_smx
 			dw kw_vtov, var_bml_pg_pg, var_web_sn
+
+			; Web.cls 49: sn = Bml.Pg(1, "Not an http address: " + u, sb, sn, smx)
 			dw kw_strcpy, stmp1, str44
 			dw kw_strcat, stmp1, var_web_fetch_u
 			dw p_bml_pg_c, lit_1, stmp1, var_web_sb, var_web_sn, var_web_smx
 			dw kw_vtov, var_bml_pg_pg, var_web_sn
+
+			; Web.cls 50: Else
 			dw if92_e_go
 if92_3:
+
+			; Web.cls 51: n = Http.Get(Request(u), sb, smx - 4)
 			dw p_web_request_c, var_web_fetch_u
 			dw kw_strcpy, stmp0, var_web_request_request
 			dw kw_addl, var_web_smx, -4, tmp2
 			dw p_http_get_c, stmp0, var_web_sb, tmp2
 			dw kw_vtov, var_http_get_get, var_web_fetch_n
+
+			; Web.cls 52: If n < 0 Then
 			dw kw_scpltvl, var_web_fetch_n, 0
 			dw kw_goto_iffalse_n, if93_1
+
+			; Web.cls 53: stt = 4
 			dw kw_ltov, 4, var_web_stt
+
+			; Web.cls 54: sn = Bml.Pg(0, "Can't fetch it", sb, sn, smx)
 			dw p_bml_pg_c, lit_0, str45, var_web_sb, var_web_sn, var_web_smx
 			dw kw_vtov, var_bml_pg_pg, var_web_sn
+
+			; Web.cls 55: sn = Bml.Pg(1, Http.Message(), sb, sn, smx)
 			dw p_http_message_c
 			dw kw_strcpy, stmp1, var_http_message_message
 			dw p_bml_pg_c, lit_1, stmp1, var_web_sb, var_web_sn, var_web_smx
 			dw kw_vtov, var_bml_pg_pg, var_web_sn
+
+			; Web.cls 56: sn = Bml.Pg(1, u, sb, sn, smx)
 			dw p_bml_pg_c, lit_1, var_web_fetch_u, var_web_sb, var_web_sn, var_web_smx
 			dw kw_vtov, var_bml_pg_pg, var_web_sn
+
+			; Web.cls 57: ElseIf Http.Code() <> 200 And Peek(sb) <> 45 And Peek(sb) <> 84 Then
 			dw if93_e_go
 if93_1:
 			dw p_http_code_c
@@ -1350,7 +2100,11 @@ if93_1:
 			dw kw_ftov, tmp1
 			dw kw_andvv, tmp0, tmp1, tmp0
 			dw kw_goto_ifzero_n, tmp0, if93_2
+
+			; Web.cls 58: stt = 5                                      ' (an error with a page of its own: that page)
 			dw kw_ltov, 5, var_web_stt
+
+			; Web.cls 59: sn = Bml.Pg(0, "HTTP " + Trim$(Str$(Http.Code())), sb, sn, smx)
 			dw p_http_code_c
 			dw kw_vtov, var_http_code_code, tmp2
 			dw kw_strstr, stmp2, tmp2
@@ -1359,6 +2113,8 @@ if93_1:
 			dw kw_strcat, stmp1, stmp2
 			dw p_bml_pg_c, lit_0, stmp1, var_web_sb, var_web_sn, var_web_smx
 			dw kw_vtov, var_bml_pg_pg, var_web_sn
+
+			; Web.cls 60: sn = Bml.Pg(1, "The server answered" + Str$(Http.Code()) + ": " + u, sb, sn, smx)
 			dw p_http_code_c
 			dw kw_vtov, var_http_code_code, tmp2
 			dw kw_strstr, stmp2, tmp2
@@ -1368,28 +2124,54 @@ if93_1:
 			dw kw_strcat, stmp1, var_web_fetch_u
 			dw p_bml_pg_c, lit_1, stmp1, var_web_sb, var_web_sn, var_web_smx
 			dw kw_vtov, var_bml_pg_pg, var_web_sn
+
+			; Web.cls 61: Else
 			dw if93_e_go
 if93_2:
+
+			; Web.cls 62: sn = n
 			dw kw_vtov, var_web_fetch_n, var_web_sn
+
+			; Web.cls 63: sct = Http.Cut()                             ' (longer than the buffer: what fitted, the browser says so)
 			dw p_http_cut_c
 			dw kw_vtov, var_http_cut_cut, var_web_sct
+
+			; Web.cls 64: End If
 if93_e:
+
+			; Web.cls 65: End If
 if92_e:
+
+			; Web.cls 66: If stt <> 0 Then                                 ' (the page's end - Bml's format: a status page
 			dw kw_cpnevl, var_web_stt, 0
 			dw kw_goto_iffalse_n, if94_1
+
+			; Web.cls 67: sn = Bml.Pg(2, "", sb, sn, smx)                ' a back link; a file its own end, a fetched
 			dw p_bml_pg_c, lit_2, str2, var_web_sb, var_web_sn, var_web_smx
 			dw kw_vtov, var_bml_pg_pg, var_web_sn
+
+			; Web.cls 68: ElseIf IsFile(u) Then                            ' page a back link - raw: nothing, the page
 			dw if94_e_go
 if94_1:
 			dw p_web_isfile_c, var_web_fetch_u
 			dw kw_goto_ifzero_n, var_web_isfile_isfile, if94_2
+
+			; Web.cls 69: sn = Bml.Pg(3, "", sb, sn, smx)                ' has its own E)
 			dw p_bml_pg_c, lit_3, str2, var_web_sb, var_web_sn, var_web_smx
 			dw kw_vtov, var_bml_pg_pg, var_web_sn
+
+			; Web.cls 70: Else
 			dw if94_e_go
 if94_2:
+
+			; Web.cls 71: sn = Bml.Pg(4, "", sb, sn, smx)
 			dw p_bml_pg_c, lit_4, str2, var_web_sb, var_web_sn, var_web_smx
 			dw kw_vtov, var_bml_pg_pg, var_web_sn
+
+			; Web.cls 72: End If
 if94_e:
+
+			; Web.cls 73: Fetch = sn
 			dw kw_vtov, var_web_sn, var_web_fetch_fetch
 			dw p_web_fetch_r
 
@@ -1398,6 +2180,8 @@ if94_e:
 ; ============================================================
 
 p_web_cut:
+
+			; Web.cls 84: Cut = sct
 			dw kw_vtov, var_web_sct, var_web_cut_cut
 			dw p_web_cut_r
 
@@ -1406,18 +2190,28 @@ p_web_cut:
 ; ============================================================
 
 p_web_clean:
+
+			; Web.cls 90: Dim j As Integer
+
+			; Web.cls 91: u = Trim$(u)
 			dw kw_strtrim, var_web_clean_u, var_web_clean_u
+
+			; Web.cls 92: If UCase$(Left$(u, 5)) = "FILE:" Then u = Mid$(u, 6)
 			dw kw_strleft, stmp0, var_web_clean_u, lit_5
 			dw kw_strucase, stmp0, stmp0
 			dw kw_strcmpeq, stmp0, str48
 			dw kw_goto_iffalse_n, if95_1
 			dw kw_strmid, var_web_clean_u, var_web_clean_u, lit_6, lit_255
 if95_1:
+
+			; Web.cls 93: If IsFile(u) Then Clean = UCase$(u) : Exit Function
 			dw p_web_isfile_c, var_web_clean_u
 			dw kw_goto_ifzero_n, var_web_isfile_isfile, if96_1
 			dw kw_strucase, var_web_clean_clean, var_web_clean_u
 			dw p_web_clean_r
 if96_1:
+
+			; Web.cls 94: If u <> "" And InStr(u, "://") = 0 Then u = "http://" + u
 			dw kw_strcmpne, var_web_clean_u, str2
 			dw kw_ftov, tmp0
 			dw kw_strinstr, lit_1, var_web_clean_u, str49, tmp1
@@ -1429,14 +2223,22 @@ if96_1:
 			dw kw_strcat, stmp0, var_web_clean_u
 			dw kw_strcpy, var_web_clean_u, stmp0
 if97_1:
+
+			; Web.cls 95: j = InStr(u, "://")
 			dw kw_strinstr, lit_1, var_web_clean_u, str49, var_web_clean_j
+
+			; Web.cls 96: If j > 0 Then
 			dw kw_scpgtvl, var_web_clean_j, 0
 			dw kw_goto_iffalse_n, if98_1
+
+			; Web.cls 97: If InStr(Mid$(u, j + 3), "/") = 0 Then
 			dw kw_addl, var_web_clean_j, 3, tmp1
 			dw kw_strmid, stmp0, var_web_clean_u, tmp1, lit_255
 			dw kw_strinstr, lit_1, stmp0, str51, tmp0
 			dw kw_cpeqvl, tmp0, 0
 			dw kw_goto_iffalse_n, if99_1
+
+			; Web.cls 98: If InStr(Mid$(u, j + 3), "?") = 0 And InStr(Mid$(u, j + 3), "#") = 0 Then u = u + "/"
 			dw kw_addl, var_web_clean_j, 3, tmp1
 			dw kw_strmid, stmp0, var_web_clean_u, tmp1, lit_255
 			dw kw_strinstr, lit_1, stmp0, str25, tmp0
@@ -1451,8 +2253,14 @@ if97_1:
 			dw kw_goto_ifzero_n, tmp0, if100_1
 			dw kw_strcat, var_web_clean_u, str51
 if100_1:
+
+			; Web.cls 99: End If
 if99_1:
+
+			; Web.cls 100: End If
 if98_1:
+
+			; Web.cls 101: Clean = u
 			dw kw_strcpy, var_web_clean_clean, var_web_clean_u
 			dw p_web_clean_r
 
@@ -1461,21 +2269,33 @@ if98_1:
 ; ============================================================
 
 p_web_request:
+
+			; Web.cls 108: Dim j As Integer, q As String Max 20
+
+			; Web.cls 109: j = InStr(u, "#")
 			dw kw_strinstr, lit_1, var_web_request_u, str24, var_web_request_j
+
+			; Web.cls 110: If j > 0 Then u = Left$(u, j - 1)
 			dw kw_scpgtvl, var_web_request_j, 0
 			dw kw_goto_iffalse_n, if101_1
 			dw kw_addl, var_web_request_j, -1, tmp1
 			dw kw_strleft, var_web_request_u, var_web_request_u, tmp1
 if101_1:
+
+			; Web.cls 114: q = "8bml=" + Trim$(Str$((smx - 4) \ 1024))
 			dw kw_addl, var_web_smx, -4, tmp1
 			dw kw_divvl, tmp1, 1024, tmp1
 			dw kw_strstr, stmp1, tmp1
 			dw kw_strtrim, stmp1, stmp1
 			dw kw_strcpy, var_web_request_q, str52
 			dw kw_strcat, var_web_request_q, stmp1
+
+			; Web.cls 115: If InStr(u, "?") > 0 Then
 			dw kw_strinstr, lit_1, var_web_request_u, str25, tmp0
 			dw kw_scpgtvl, tmp0, 0
 			dw kw_goto_iffalse_n, if102_1
+
+			; Web.cls 116: If Right$(u, 1) = "?" Or Right$(u, 1) = "&" Then u = u + q Else u = u + "&" + q
 			dw kw_strright, stmp0, var_web_request_u, lit_1
 			dw kw_strcmpeq, stmp0, str25
 			dw kw_ftov, tmp0
@@ -1492,13 +2312,21 @@ if103_1:
 			dw kw_strcpy, var_web_request_u, stmp0
 			dw kw_strcat, var_web_request_u, var_web_request_q
 if103_e:
+
+			; Web.cls 117: Else
 			dw if102_e_go
 if102_1:
+
+			; Web.cls 118: u = u + "?" + q
 			dw kw_strcpy, stmp0, var_web_request_u
 			dw kw_strcat, stmp0, str25
 			dw kw_strcpy, var_web_request_u, stmp0
 			dw kw_strcat, var_web_request_u, var_web_request_q
+
+			; Web.cls 119: End If
 if102_e:
+
+			; Web.cls 120: Request = u
 			dw kw_strcpy, var_web_request_request, var_web_request_u
 			dw p_web_request_r
 
@@ -1507,15 +2335,25 @@ if102_e:
 ; ============================================================
 
 p_web_origin:
+
+			; Web.cls 125: Dim j As Integer, k As Integer
+
+			; Web.cls 126: j = InStr(u, "://")
 			dw kw_strinstr, lit_1, var_web_origin_u, str49, var_web_origin_j
+
+			; Web.cls 127: If j = 0 Then Origin = "" : Exit Function
 			dw kw_cpeqvl, var_web_origin_j, 0
 			dw kw_goto_iffalse_n, if104_1
 			dw kw_strcpy, var_web_origin_origin, str2
 			dw p_web_origin_r
 if104_1:
+
+			; Web.cls 128: k = Edge(u, j + 3)
 			dw kw_addl, var_web_origin_j, 3, tmp3
 			dw p_web_edge_c, var_web_origin_u, tmp3
 			dw kw_vtov, var_web_edge_edge, var_web_origin_k
+
+			; Web.cls 129: Origin = Left$(u, k - 1)
 			dw kw_addl, var_web_origin_k, -1, tmp3
 			dw kw_strleft, stmp2, var_web_origin_u, tmp3
 			dw kw_strcpy, var_web_origin_origin, stmp2
@@ -1526,24 +2364,38 @@ if104_1:
 ; ============================================================
 
 p_web_host:
+
+			; Web.cls 134: Dim h As String Max 80, j As Integer
+
+			; Web.cls 135: j = InStr(u, "://")
 			dw kw_strinstr, lit_1, var_web_host_u, str49, var_web_host_j
+
+			; Web.cls 136: If j = 0 Then Host = "" : Exit Function
 			dw kw_cpeqvl, var_web_host_j, 0
 			dw kw_goto_iffalse_n, if105_1
 			dw kw_strcpy, var_web_host_host, str2
 			dw p_web_host_r
 if105_1:
+
+			; Web.cls 137: h = Mid$(Origin(u), j + 3)
 			dw p_web_origin_c, var_web_host_u
 			dw kw_strcpy, stmp1, var_web_origin_origin
 			dw kw_addl, var_web_host_j, 3, tmp2
 			dw kw_strmid, stmp1, stmp1, tmp2, lit_255
 			dw kw_strcpy, var_web_host_h, stmp1
+
+			; Web.cls 138: j = InStr(h, ":")
 			dw kw_strinstr, lit_1, var_web_host_h, str8, var_web_host_j
+
+			; Web.cls 139: If j > 0 Then h = Left$(h, j - 1)
 			dw kw_scpgtvl, var_web_host_j, 0
 			dw kw_goto_iffalse_n, if106_1
 			dw kw_addl, var_web_host_j, -1, tmp2
 			dw kw_strleft, stmp1, var_web_host_h, tmp2
 			dw kw_strcpy, var_web_host_h, stmp1
 if106_1:
+
+			; Web.cls 140: Host = h
 			dw kw_strcpy, var_web_host_host, var_web_host_h
 			dw p_web_host_r
 
@@ -1552,18 +2404,28 @@ if106_1:
 ; ============================================================
 
 p_web_resolve:
+
+			; Web.cls 168: Dim d As String Max 255, j As Integer
+
+			; Web.cls 169: h = Trim$(h)
 			dw kw_strtrim, var_web_resolve_h, var_web_resolve_h
+
+			; Web.cls 170: If h = "" Then Resolve = b : Exit Function
 			dw kw_strcmpeq, var_web_resolve_h, str2
 			dw kw_goto_iffalse_n, if111_1
 			dw kw_strcpy, var_web_resolve_resolve, var_web_resolve_b
 			dw p_web_resolve_r
 if111_1:
+
+			; Web.cls 171: If InStr(h, "://") > 0 Then Resolve = h : Exit Function
 			dw kw_strinstr, lit_1, var_web_resolve_h, str49, tmp1
 			dw kw_scpgtvl, tmp1, 0
 			dw kw_goto_iffalse_n, if112_1
 			dw kw_strcpy, var_web_resolve_resolve, var_web_resolve_h
 			dw p_web_resolve_r
 if112_1:
+
+			; Web.cls 172: If UCase$(Left$(h, 5)) = "FILE:" Then Resolve = Mid$(h, 6) : Exit Function
 			dw kw_strleft, stmp1, var_web_resolve_h, lit_5
 			dw kw_strucase, stmp1, stmp1
 			dw kw_strcmpeq, stmp1, str48
@@ -1571,14 +2433,22 @@ if112_1:
 			dw kw_strmid, var_web_resolve_resolve, var_web_resolve_h, lit_6, lit_255
 			dw p_web_resolve_r
 if113_1:
+
+			; Web.cls 173: If IsFile(b) Then                              ' (from a file: its drive)
 			dw p_web_isfile_c, var_web_resolve_b
 			dw kw_goto_ifzero_n, var_web_isfile_isfile, if114_1
+
+			; Web.cls 174: j = InStr(h, "#")
 			dw kw_strinstr, lit_1, var_web_resolve_h, str24, var_web_resolve_j
+
+			; Web.cls 175: If j > 0 Then h = Left$(h, j - 1)
 			dw kw_scpgtvl, var_web_resolve_j, 0
 			dw kw_goto_iffalse_n, if115_1
 			dw kw_addl, var_web_resolve_j, -1, tmp2
 			dw kw_strleft, var_web_resolve_h, var_web_resolve_h, tmp2
 if115_1:
+
+			; Web.cls 176: If Mid$(h, 2, 1) = ":" Or Mid$(b, 2, 1) <> ":" Then Resolve = h Else Resolve = Left$(b, 2) + h
 			dw kw_strmid, stmp1, var_web_resolve_h, lit_2, lit_1
 			dw kw_strcmpeq, stmp1, str8
 			dw kw_ftov, tmp1
@@ -1594,8 +2464,14 @@ if116_1:
 			dw kw_strcpy, var_web_resolve_resolve, stmp1
 			dw kw_strcat, var_web_resolve_resolve, var_web_resolve_h
 if116_e:
+
+			; Web.cls 177: Exit Function
 			dw p_web_resolve_r
+
+			; Web.cls 178: End If
 if114_1:
+
+			; Web.cls 179: If Left$(h, 2) = "//" Then Resolve = "http:" + h : Exit Function
 			dw kw_strleft, stmp1, var_web_resolve_h, lit_2
 			dw kw_strcmpeq, stmp1, str53
 			dw kw_goto_iffalse_n, if117_1
@@ -1603,6 +2479,8 @@ if114_1:
 			dw kw_strcat, var_web_resolve_resolve, var_web_resolve_h
 			dw p_web_resolve_r
 if117_1:
+
+			; Web.cls 180: If Left$(h, 1) = "/" Then Resolve = Origin(b) + h : Exit Function
 			dw kw_strleft, stmp1, var_web_resolve_h, lit_1
 			dw kw_strcmpeq, stmp1, str51
 			dw kw_goto_iffalse_n, if118_1
@@ -1612,12 +2490,18 @@ if117_1:
 			dw kw_strcat, var_web_resolve_resolve, var_web_resolve_h
 			dw p_web_resolve_r
 if118_1:
+
+			; Web.cls 181: j = InStr(b, "#")
 			dw kw_strinstr, lit_1, var_web_resolve_b, str24, var_web_resolve_j
+
+			; Web.cls 182: If j > 0 Then b = Left$(b, j - 1)
 			dw kw_scpgtvl, var_web_resolve_j, 0
 			dw kw_goto_iffalse_n, if119_1
 			dw kw_addl, var_web_resolve_j, -1, tmp2
 			dw kw_strleft, var_web_resolve_b, var_web_resolve_b, tmp2
 if119_1:
+
+			; Web.cls 183: If Left$(h, 1) = "#" Then Resolve = b + h : Exit Function
 			dw kw_strleft, stmp1, var_web_resolve_h, lit_1
 			dw kw_strcmpeq, stmp1, str24
 			dw kw_goto_iffalse_n, if120_1
@@ -1625,12 +2509,18 @@ if119_1:
 			dw kw_strcat, var_web_resolve_resolve, var_web_resolve_h
 			dw p_web_resolve_r
 if120_1:
+
+			; Web.cls 184: j = InStr(b, "?")
 			dw kw_strinstr, lit_1, var_web_resolve_b, str25, var_web_resolve_j
+
+			; Web.cls 185: If j > 0 Then b = Left$(b, j - 1)
 			dw kw_scpgtvl, var_web_resolve_j, 0
 			dw kw_goto_iffalse_n, if121_1
 			dw kw_addl, var_web_resolve_j, -1, tmp2
 			dw kw_strleft, var_web_resolve_b, var_web_resolve_b, tmp2
 if121_1:
+
+			; Web.cls 186: If Left$(h, 1) = "?" Then Resolve = b + h : Exit Function
 			dw kw_strleft, stmp1, var_web_resolve_h, lit_1
 			dw kw_strcmpeq, stmp1, str25
 			dw kw_goto_iffalse_n, if122_1
@@ -1638,63 +2528,115 @@ if121_1:
 			dw kw_strcat, var_web_resolve_resolve, var_web_resolve_h
 			dw p_web_resolve_r
 if122_1:
+
+			; Web.cls 187: d = Mid$(b, Len(Origin(b)) + 1)                ' base's folder: its path to the last /
 			dw p_web_origin_c, var_web_resolve_b
 			dw kw_strcpy, stmp2, var_web_origin_origin
 			dw kw_strlen, stmp2, tmp2
 			dw kw_inc, tmp2
 			dw kw_strmid, var_web_resolve_d, var_web_resolve_b, tmp2, lit_255
+
+			; Web.cls 188: j = Len(d)
 			dw kw_strlen, var_web_resolve_d, var_web_resolve_j
+
+			; Web.cls 189: Do While j > 0
 do123_t:
 			dw kw_scpgtvl, var_web_resolve_j, 0
 			dw kw_goto_iffalse_n, do123_e
+
+			; Web.cls 190: If Mid$(d, j, 1) = "/" Then Exit Do
 			dw kw_strmid, stmp1, var_web_resolve_d, var_web_resolve_j, lit_1
 			dw kw_strcmpeq, stmp1, str51
 			dw kw_goto_iffalse_n, if124_1
 			dw do123_e_go
 if124_1:
+
+			; Web.cls 191: j = j - 1
 			dw kw_dec, var_web_resolve_j
+
+			; Web.cls 192: Loop
 			dw do123_t_go
 do123_e:
+
+			; Web.cls 193: d = Left$(d, j)
 			dw kw_strleft, var_web_resolve_d, var_web_resolve_d, var_web_resolve_j
+
+			; Web.cls 194: If d = "" Then d = "/"
 			dw kw_strcmpeq, var_web_resolve_d, str2
 			dw kw_goto_iffalse_n, if125_1
 			dw kw_strcpy, var_web_resolve_d, str51
 if125_1:
+
+			; Web.cls 195: Do
 do126_t:
+
+			; Web.cls 196: If Left$(h, 2) = "./" Then
 			dw kw_strleft, stmp1, var_web_resolve_h, lit_2
 			dw kw_strcmpeq, stmp1, str55
 			dw kw_goto_iffalse_n, if127_1
+
+			; Web.cls 197: h = Mid$(h, 3)
 			dw kw_strmid, var_web_resolve_h, var_web_resolve_h, lit_3, lit_255
+
+			; Web.cls 198: ElseIf Left$(h, 3) = "../" Then
 			dw do126_t_go
 if127_1:
 			dw kw_strleft, stmp1, var_web_resolve_h, lit_3
 			dw kw_strcmpeq, stmp1, str56
 			dw kw_goto_iffalse_n, do126_e
+
+			; Web.cls 199: h = Mid$(h, 4)
 			dw kw_strmid, var_web_resolve_h, var_web_resolve_h, lit_4, lit_255
+
+			; Web.cls 200: If Len(d) > 1 Then                         ' up a folder (not above /)
 			dw kw_strlen, var_web_resolve_d, tmp1
 			dw kw_scpgtvl, tmp1, 1
 			dw kw_goto_iffalse_n, do126_t
+
+			; Web.cls 201: j = Len(d) - 1
 			dw kw_strlen, var_web_resolve_d, tmp1
 			dw kw_addl, tmp1, -1, var_web_resolve_j
+
+			; Web.cls 202: Do While j > 0
 do129_t:
 			dw kw_scpgtvl, var_web_resolve_j, 0
 			dw kw_goto_iffalse_n, do129_e
+
+			; Web.cls 203: If Mid$(d, j, 1) = "/" Then Exit Do
 			dw kw_strmid, stmp1, var_web_resolve_d, var_web_resolve_j, lit_1
 			dw kw_strcmpeq, stmp1, str51
 			dw kw_goto_iffalse_n, if130_1
 			dw do129_e_go
 if130_1:
+
+			; Web.cls 204: j = j - 1
 			dw kw_dec, var_web_resolve_j
+
+			; Web.cls 205: Loop
 			dw do129_t_go
 do129_e:
+
+			; Web.cls 206: d = Left$(d, j)
 			dw kw_strleft, var_web_resolve_d, var_web_resolve_d, var_web_resolve_j
+
+			; Web.cls 207: End If
 if128_1:
+
+			; Web.cls 208: Else
 			dw do126_t_go
 if127_2:
+
+			; Web.cls 209: Exit Do
 			dw do126_e_go
+
+			; Web.cls 210: End If
 if127_e:
+
+			; Web.cls 211: Loop
 			dw do126_t_go
 do126_e:
+
+			; Web.cls 212: Resolve = Origin(b) + d + h
 			dw p_web_origin_c, var_web_resolve_b
 			dw kw_strcpy, stmp1, var_web_origin_origin
 			dw kw_strcat, stmp1, var_web_resolve_d
@@ -1707,15 +2649,25 @@ do126_e:
 ; ============================================================
 
 p_web_isfile:
+
+			; Web.cls 217: Dim c As String Max 1
+
+			; Web.cls 218: IsFile = False
 			dw kw_ztov, var_web_isfile_isfile
+
+			; Web.cls 219: If InStr(u, "://") > 0 Then Exit Function
 			dw kw_strinstr, lit_1, var_web_isfile_u, str49, tmp1
 			dw kw_scpgtvl, tmp1, 0
 			dw kw_goto_iffalse_n, if131_1
 			dw p_web_isfile_r
 if131_1:
+
+			; Web.cls 220: c = UCase$(Left$(u, 1))
 			dw kw_strleft, stmp1, var_web_isfile_u, lit_1
 			dw kw_strucase, stmp1, stmp1
 			dw kw_strcpy, var_web_isfile_c, stmp1
+
+			; Web.cls 221: If Mid$(u, 2, 1) = ":" And c >= "A" And c <= "P" Then IsFile = True : Exit Function
 			dw kw_strmid, stmp1, var_web_isfile_u, lit_2, lit_1
 			dw kw_strcmpeq, stmp1, str8
 			dw kw_ftov, tmp1
@@ -1729,6 +2681,8 @@ if131_1:
 			dw kw_ltov, -1, var_web_isfile_isfile
 			dw p_web_isfile_r
 if132_1:
+
+			; Web.cls 222: If UCase$(Right$(u, 4)) = Ext() And InStr(u, "/") = 0 Then IsFile = True
 			dw kw_strright, stmp1, var_web_isfile_u, lit_4
 			dw kw_strucase, stmp1, stmp1
 			dw p_web_ext_c
@@ -1749,14 +2703,20 @@ if133_1:
 ; ============================================================
 
 p_web_home:
+
+			; Web.cls 228: Home = "HOME" + Ext()
 			dw p_web_ext_c
 			dw kw_strcpy, stmp1, var_web_ext_ext
 			dw kw_strcpy, var_web_home_home, str59
 			dw kw_strcat, var_web_home_home, stmp1
+
+			; Web.cls 229: If FileSystem.Exists(Home) Then Exit Function
 			dw fn_filesystem_exists, var_web_home_home, var_filesystem_exists_exists
 			dw kw_goto_ifzero_n, var_filesystem_exists_exists, if134_1
 			dw p_web_home_r
 if134_1:
+
+			; Web.cls 230: If FileSystem.Exists("A:" + Home) Then Home = "A:" + Home : Exit Function
 			dw kw_strcpy, stmp0, str60
 			dw kw_strcat, stmp0, var_web_home_home
 			dw fn_filesystem_exists, stmp0, var_filesystem_exists_exists
@@ -1766,6 +2726,8 @@ if134_1:
 			dw kw_strcpy, var_web_home_home, stmp0
 			dw p_web_home_r
 if135_1:
+
+			; Web.cls 231: If FileSystem.Exists("Z:" + Home) Then Home = "Z:" + Home
 			dw kw_strcpy, stmp0, str61
 			dw kw_strcat, stmp0, var_web_home_home
 			dw fn_filesystem_exists, stmp0, var_filesystem_exists_exists
@@ -1781,6 +2743,8 @@ if136_1:
 ; ============================================================
 
 p_web_ext:
+
+			; Web.cls 236: Ext = ".8BM"
 			dw kw_strcpy, var_web_ext_ext, str62
 			dw p_web_ext_r
 
@@ -1789,6 +2753,8 @@ p_web_ext:
 ; ============================================================
 
 p_web_name:
+
+			; Web.cls 244: Name = n
 			dw kw_strcpy, var_web_name_name, var_web_name_n
 			dw p_web_name_r
 
@@ -1797,12 +2763,20 @@ p_web_name:
 ; ============================================================
 
 p_web_edge:
+
+			; Web.cls 250: Dim c As String Max 1
+
+			; Web.cls 251: Do While j <= Len(u)
 do137_t:
 			dw kw_strlen, var_web_edge_u, tmp3
 			dw kw_scplevv, var_web_edge_j, tmp3
 			dw kw_goto_iffalse_n, do137_e
+
+			; Web.cls 252: c = Mid$(u, j, 1)
 			dw kw_strmid, stmp2, var_web_edge_u, var_web_edge_j, lit_1
 			dw kw_strcpy, var_web_edge_c, stmp2
+
+			; Web.cls 253: If c = "/" Or c = "?" Or c = "#" Then Exit Do
 			dw kw_strcmpeq, var_web_edge_c, str51
 			dw kw_ftov, tmp2
 			dw kw_strcmpeq, var_web_edge_c, str25
@@ -1814,9 +2788,15 @@ do137_t:
 			dw kw_goto_ifzero_n, tmp2, if138_1
 			dw do137_e_go
 if138_1:
+
+			; Web.cls 254: j = j + 1
 			dw kw_inc, var_web_edge_j
+
+			; Web.cls 255: Loop
 			dw do137_t_go
 do137_e:
+
+			; Web.cls 256: Edge = j
 			dw kw_vtov, var_web_edge_j, var_web_edge_edge
 			dw p_web_edge_r
 
@@ -1825,22 +2805,42 @@ do137_e:
 ; ============================================================
 
 p_web_loadfile:
+
+			; Web.cls 261: Dim n As Integer, j As Integer
+
+			; Web.cls 262: n = FileSystem.Load(u, sb, smx)
 			dw fn_filesystem_load, var_web_loadfile_u, var_web_sb, var_web_smx, var_web_loadfile_n
+
+			; Web.cls 263: If n < 0 Then
 			dw kw_scpltvl, var_web_loadfile_n, 0
 			dw kw_goto_iffalse_n, if139_1
+
+			; Web.cls 264: stt = 3
 			dw kw_ltov, 3, var_web_stt
+
+			; Web.cls 265: sn = Bml.Pg(0, "No such page", sb, sn, smx)
 			dw p_bml_pg_c, lit_0, str63, var_web_sb, var_web_sn, var_web_smx
 			dw kw_vtov, var_bml_pg_pg, var_web_sn
+
+			; Web.cls 266: sn = Bml.Pg(1, "No such file (or too big: 7.5K at most): " + u, sb, sn, smx)
 			dw kw_strcpy, stmp1, str64
 			dw kw_strcat, stmp1, var_web_loadfile_u
 			dw p_bml_pg_c, lit_1, stmp1, var_web_sb, var_web_sn, var_web_smx
 			dw kw_vtov, var_bml_pg_pg, var_web_sn
+
+			; Web.cls 267: Exit Sub
 			dw p_web_loadfile_r
+
+			; Web.cls 268: End If
 if139_1:
+
+			; Web.cls 269: For j = 0 To n - 1
 			dw kw_ztov, var_web_loadfile_j
 			dw kw_addl, var_web_loadfile_n, -1, for140_l
 			dw kw_forupv_n, var_web_loadfile_j, for140_l, for140_e
 for140_t:
+
+			; Web.cls 270: If Peek(sb + j) = 26 Then n = j : Exit For
 			dw kw_add, var_web_sb, var_web_loadfile_j, tmp0
 			dw kw_vptrtov8, tmp0, tmp0
 			dw kw_cpeqvl, tmp0, 26
@@ -1848,8 +2848,12 @@ for140_t:
 			dw kw_vtov, var_web_loadfile_j, var_web_loadfile_n
 			dw for140_e_go
 if141_1:
+
+			; Web.cls 271: Next
 			dw kw_next1v_n, var_web_loadfile_j, for140_l, for140_t
 for140_e:
+
+			; Web.cls 272: sn = n
 			dw kw_vtov, var_web_loadfile_n, var_web_sn
 			dw p_web_loadfile_r
 
@@ -1858,56 +2862,96 @@ for140_e:
 ; ============================================================
 
 p_bml_init:
+
+			; Bml.cls 53: Dim k As Integer
+
+			; Bml.cls 54: cb = buf : w = cols : hb = 0 : nl = 0 : nk = 0
 			dw kw_vtov, var_bml_init_buf, var_bml_cb
 			dw kw_vtov, var_bml_init_cols, var_bml_w
 			dw kw_ztov, var_bml_hb
 			dw kw_ztov, var_bml_nl
 			dw kw_ztov, var_bml_nk
+
+			; Bml.cls 55: nb = n
 			dw kw_vtov, var_bml_init_n, var_bml_nb
+
+			; Bml.cls 56: If nb < 1 Then nb = 1
 			dw kw_scpltvl, var_bml_nb, 1
 			dw kw_goto_iffalse_n, if142_1
 			dw kw_ltov, 1, var_bml_nb
 if142_1:
+
+			; Bml.cls 57: If nb > 4 Then nb = 4
 			dw kw_scpgtvl, var_bml_nb, 4
 			dw kw_goto_iffalse_n, if143_1
 			dw kw_ltov, 4, var_bml_nb
 if143_1:
+
+			; Bml.cls 58: For k = 0 To 3
 			dw kw_ztov, var_bml_init_k
 for144_t:
+
+			; Bml.cls 59: cbk(k) = -1 : cdy(k) = 0 : clu(k) = 0
 			dw kw_asetl, arr_bml_cbk, var_bml_init_k, -1
 			dw kw_asetl, arr_bml_cdy, var_bml_init_k, 0
 			dw kw_asetl, arr_bml_clu, var_bml_init_k, 0
+
+			; Bml.cls 60: Next
 			dw kw_next1l_n, var_bml_init_k, 3, for144_t
 for144_e:
+
+			; Bml.cls 61: If w > 80 Then w = 80
 			dw kw_scpgtvl, var_bml_w, 80
 			dw kw_goto_iffalse_n, if145_1
 			dw kw_ltov, 80, var_bml_w
 if145_1:
+
+			; Bml.cls 62: k = 256
 			dw kw_ltov, 256, var_bml_init_k
+
+			; Bml.cls 63: Do While k >= 16
 do146_t:
 			dw kw_scpgevl, var_bml_init_k, 16
 			dw kw_goto_iffalse_n, do146_e
+
+			; Bml.cls 64: CybSys.SetWord 2, k
 			dw p_cybsys_setword_c, lit_2, var_bml_init_k
+
+			; Bml.cls 65: If CybSys.Ask(12, 0) = 0 Then Exit Do
 			dw p_cybsys_ask_c, lit_12, lit_0
 			dw kw_vtov, var_cybsys_ask_ask, tmp0
 			dw kw_cpeqvl, tmp0, 0
 			dw kw_goto_iffalse_n, if147_1
 			dw do146_e_go
 if147_1:
+
+			; Bml.cls 66: k = k \ 2
 			dw kw_divvl, var_bml_init_k, 2, var_bml_init_k
+
+			; Bml.cls 67: Loop
 			dw do146_t_go
 do146_e:
+
+			; Bml.cls 68: If k < 16 Then k = 0
 			dw kw_scpltvl, var_bml_init_k, 16
 			dw kw_goto_iffalse_n, if148_1
 			dw kw_ztov, var_bml_init_k
 if148_1:
+
+			; Bml.cls 69: sto = (k > 0)
 			dw kw_scpgtvl, var_bml_init_k, 0
 			dw kw_ftov, var_bml_sto
+
+			; Bml.cls 70: ml = k * 8
 			dw kw_mulvl, var_bml_init_k, 8, var_bml_ml
+
+			; Bml.cls 71: If ml = 0 Then ml = 16 * nb
 			dw kw_cpeqvl, var_bml_ml, 0
 			dw kw_goto_iffalse_n, if149_1
 			dw kw_mulvl, var_bml_nb, 16, var_bml_ml
 if149_1:
+
+			; Bml.cls 72: Init = k
 			dw kw_vtov, var_bml_init_k, var_bml_init_init
 			dw p_bml_init_r
 
@@ -1916,9 +2960,15 @@ if149_1:
 ; ============================================================
 
 p_bml_pg:
+
+			; Bml.cls 86: Dim j As Integer, r As Integer, c As Integer
+
+			; Bml.cls 87: pgb = b : pgn = n : pgm = mx
 			dw kw_vtov, var_bml_pg_b, var_bml_pgb
 			dw kw_vtov, var_bml_pg_n, var_bml_pgn
 			dw kw_vtov, var_bml_pg_mx, var_bml_pgm
+
+			; Bml.cls 88: If k = 0 Then PgW "-" + Chr$(34) + "1" + Chr$(34) + ","
 			dw kw_cpeqvl, var_bml_pg_k, 0
 			dw kw_goto_iffalse_n, if150_1
 			dw kw_strcpy, stmp0, str4
@@ -1928,22 +2978,36 @@ p_bml_pg:
 			dw kw_strcat, stmp0, str67
 			dw p_bml_pgw_c, stmp0
 if150_1:
+
+			; Bml.cls 89: If k = 1 Then PgW "t"
 			dw kw_cpeqvl, var_bml_pg_k, 1
 			dw kw_goto_iffalse_n, if151_1
 			dw p_bml_pgw_c, str68
 if151_1:
+
+			; Bml.cls 90: If k <= 1 Then
 			dw kw_scplevl, var_bml_pg_k, 1
 			dw kw_goto_iffalse_n, if152_1
+
+			; Bml.cls 91: For r = k To 1                               ' (k 0: s twice - the title, the heading)
 			dw kw_vtov, var_bml_pg_k, var_bml_pg_r
 			dw kw_forupl_n, var_bml_pg_r, 1, for153_e
 for153_t:
+
+			; Bml.cls 92: PgW Chr$(34)
 			dw p_bml_pgw_c, str65
+
+			; Bml.cls 93: For j = 1 To Len(s)
 			dw kw_ltov, 1, var_bml_pg_j
 			dw kw_strlen, var_bml_pg_s, for154_l
 			dw kw_forupv_n, var_bml_pg_j, for154_l, for154_e
 for154_t:
+
+			; Bml.cls 94: c = Asc(Mid$(s, j, 1))
 			dw kw_strmid, stmp0, var_bml_pg_s, var_bml_pg_j, lit_1
 			dw kw_strasc, stmp0, var_bml_pg_c
+
+			; Bml.cls 95: If c = 34 Or c = 92 Then PgW "\"
 			dw kw_cpeqvl, var_bml_pg_c, 34
 			dw kw_ftov, tmp0
 			dw kw_cpeqvl, var_bml_pg_c, 92
@@ -1952,27 +3016,51 @@ for154_t:
 			dw kw_goto_ifzero_n, tmp0, if155_1
 			dw p_bml_pgw_c, str69
 if155_1:
+
+			; Bml.cls 96: PgW Chr$(c)
 			dw kw_strchr, stmp0, var_bml_pg_c
 			dw p_bml_pgw_c, stmp0
+
+			; Bml.cls 97: Next
 			dw kw_next1v_n, var_bml_pg_j, for154_l, for154_t
 for154_e:
+
+			; Bml.cls 98: PgW Chr$(34)
 			dw p_bml_pgw_c, str65
+
+			; Bml.cls 99: If r = 0 Then PgW ":p"
 			dw kw_cpeqvl, var_bml_pg_r, 0
 			dw kw_goto_iffalse_n, if156_1
 			dw p_bml_pgw_c, str70
 if156_1:
+
+			; Bml.cls 100: Next
 			dw kw_next1l_n, var_bml_pg_r, 1, for153_t
 for153_e:
+
+			; Bml.cls 101: PgW ":n:"
 			dw p_bml_pgw_c, str71
+
+			; Bml.cls 102: ElseIf k = 3 Then
 			dw if152_e_go
 if152_1:
 			dw kw_cpeqvl, var_bml_pg_k, 3
 			dw kw_goto_iffalse_n, if152_2
+
+			; Bml.cls 103: PgW "."
 			dw p_bml_pgw_c, str72
+
+			; Bml.cls 104: Else
 			dw if152_e_go
 if152_2:
+
+			; Bml.cls 105: PgW "<:."
 			dw p_bml_pgw_c, str73
+
+			; Bml.cls 106: End If
 if152_e:
+
+			; Bml.cls 107: Pg = pgn
 			dw kw_vtov, var_bml_pgn, var_bml_pg_pg
 			dw p_bml_pg_r
 
@@ -1981,10 +3069,16 @@ if152_e:
 ; ============================================================
 
 p_bml_pgw:
+
+			; Bml.cls 110: Dim j As Integer
+
+			; Bml.cls 111: For j = 1 To Len(s)
 			dw kw_ltov, 1, var_bml_pgw_j
 			dw kw_strlen, var_bml_pgw_s, for157_l
 			dw kw_forupv_n, var_bml_pgw_j, for157_l, for157_e
 for157_t:
+
+			; Bml.cls 112: If pgn < pgm Then Poke pgb + pgn, Asc(Mid$(s, j, 1)) : pgn = pgn + 1
 			dw kw_scpltvv, var_bml_pgn, var_bml_pgm
 			dw kw_goto_iffalse_n, if158_1
 			dw kw_add, var_bml_pgb, var_bml_pgn, tmp0
@@ -1993,6 +3087,8 @@ for157_t:
 			dw kw_vtovptr8, tmp1, tmp0
 			dw kw_inc, var_bml_pgn
 if158_1:
+
+			; Bml.cls 113: Next
 			dw kw_next1v_n, var_bml_pgw_j, for157_l, for157_t
 for157_e:
 			dw p_bml_pgw_r
@@ -2002,58 +3098,98 @@ for157_e:
 ; ============================================================
 
 p_bml_render:
+
+			; Bml.cls 119: Dim c As Integer
+
+			; Bml.cls 120: nl = 0 : nk = 0 : tt = "" : cp = a : pe = a + n
 			dw kw_ztov, var_bml_nl
 			dw kw_ztov, var_bml_nk
 			dw kw_strcpy, var_bml_tt, str2
 			dw kw_vtov, var_bml_render_a, var_bml_cp
 			dw kw_add, var_bml_render_a, var_bml_render_n, var_bml_pe
+
+			; Bml.cls 122: nf = 0 : frm = 0 : fq = 0
 			dw kw_ztov, var_bml_nf
 			dw kw_ztov, var_bml_frm
 			dw kw_ztov, var_bml_fq
+
+			; Bml.cls 124: wr = -1                                        ' (writing: a block isn't fetched to be written)
 			dw kw_ltov, -1, var_bml_wr
+
+			; Bml.cls 125: Do While cp < pe
 do159_t:
 			dw kw_scpltvv, var_bml_cp, var_bml_pe
 			dw kw_goto_iffalse_n, do159_e
+
+			; Bml.cls 126: c = Peek(cp)
 			dw kw_vptrtov8, var_bml_cp, var_bml_render_c
+
+			; Bml.cls 127: cp = cp + 1
 			dw kw_inc, var_bml_cp
+
+			; Bml.cls 128: If c = 46 Then Exit Do                       ' . the end
 			dw kw_cpeqvl, var_bml_render_c, 46
 			dw kw_goto_iffalse_n, if160_1
 			dw do159_e_go
 if160_1:
+
+			; Bml.cls 129: If c > 32 And c <> 58 Then
 			dw kw_scpgtvl, var_bml_render_c, 32
 			dw kw_ftov, tmp0
 			dw kw_cpnevl, var_bml_render_c, 58
 			dw kw_ftov, tmp1
 			dw kw_andvv, tmp0, tmp1, tmp0
 			dw kw_goto_ifzero_n, tmp0, do159_t
+
+			; Bml.cls 130: Cmd c
 			dw p_bml_cmd_c, var_bml_render_c
+
+			; Bml.cls 131: Do While NextP()                           ' (what is left of it)
 do162_t:
 			dw p_bml_nextp_c
 			dw kw_goto_ifzero_n, var_bml_nextp_nextp, do159_t
+
+			; Bml.cls 132: Loop
 			dw do162_t_go
 do162_e:
+
+			; Bml.cls 133: End If
 if161_1:
+
+			; Bml.cls 134: Loop
 			dw do159_t_go
 do159_e:
+
+			; Bml.cls 135: For c = 0 To nb - 1                            ' what was written to the store
 			dw kw_ztov, var_bml_render_c
 			dw kw_addl, var_bml_nb, -1, for163_l
 			dw kw_forupv_n, var_bml_render_c, for163_l, for163_e
 for163_t:
+
+			; Bml.cls 136: If cdy(c) Then Blk cbk(c), 13, c : cdy(c) = 0
 			dw kw_aget, arr_bml_cdy, var_bml_render_c, tmp0
 			dw kw_goto_ifzero_n, tmp0, if164_1
 			dw kw_aget, arr_bml_cbk, var_bml_render_c, tmp0
 			dw p_bml_blk_c, tmp0, lit_13, var_bml_render_c
 			dw kw_asetl, arr_bml_cdy, var_bml_render_c, 0
 if164_1:
+
+			; Bml.cls 137: If cbk(c) >= hb Then hb = cbk(c) + 1
 			dw kw_aget, arr_bml_cbk, var_bml_render_c, tmp0
 			dw kw_scpgevv, tmp0, var_bml_hb
 			dw kw_goto_iffalse_n, if165_1
 			dw kw_aget, arr_bml_cbk, var_bml_render_c, tmp0
 			dw kw_addl, tmp0, 1, var_bml_hb
 if165_1:
+
+			; Bml.cls 138: Next
 			dw kw_next1v_n, var_bml_render_c, for163_l, for163_t
 for163_e:
+
+			; Bml.cls 139: wr = 0
 			dw kw_ztov, var_bml_wr
+
+			; Bml.cls 140: Render = nl
 			dw kw_vtov, var_bml_nl, var_bml_render_render
 			dw p_bml_render_r
 
@@ -2062,72 +3198,112 @@ for163_e:
 ; ============================================================
 
 p_bml_cmd:
+
+			; Bml.cls 144: Dim k As Integer, j As Integer, cw As Integer, s As String Max 80, a As Integer, g As Integer
+
+			; Bml.cls 145: Select Case c
 			dw kw_vtov, var_bml_cmd_c, var_bml_cmd___sel166
+
+			; Bml.cls 146: Case 116, 98                                 ' t, b: text (no bold here)
 			dw kw_cpeqvl, var_bml_cmd___sel166, 116
 			dw kw_goto_iftrue_n, sel166_b1
 			dw kw_cpeqvl, var_bml_cmd___sel166, 98
 			dw kw_goto_iffalse_n, sel166_1
 sel166_b1:
+
+			; Bml.cls 147: If NextP() Then Flow "", 0, 0, 0
 			dw p_bml_nextp_c
 			dw kw_goto_ifzero_n, var_bml_nextp_nextp, sel166_e
 			dw p_bml_flow_c, str2, lit_0, lit_0, lit_0
 if167_1:
+
+			; Bml.cls 148: Case 112                                     ' p: page heading, = under it
 			dw sel166_e_go
 sel166_1:
 			dw kw_cpeqvl, var_bml_cmd___sel166, 112
 			dw kw_goto_iffalse_n, sel166_2
 sel166_b2:
+
+			; Bml.cls 149: If NextP() Then Flow "", 1, 0, 61
 			dw p_bml_nextp_c
 			dw kw_goto_ifzero_n, var_bml_nextp_nextp, sel166_e
 			dw p_bml_flow_c, str2, lit_1, lit_0, lit_61
 if168_1:
+
+			; Bml.cls 150: Case 115                                     ' s: sub heading, - under it
 			dw sel166_e_go
 sel166_2:
 			dw kw_cpeqvl, var_bml_cmd___sel166, 115
 			dw kw_goto_iffalse_n, sel166_3
 sel166_b3:
+
+			; Bml.cls 151: If NextP() Then Flow "", 1, 0, 45
 			dw p_bml_nextp_c
 			dw kw_goto_ifzero_n, var_bml_nextp_nextp, sel166_e
 			dw p_bml_flow_c, str2, lit_1, lit_0, lit_45
 if169_1:
+
+			; Bml.cls 152: Case 110                                     ' n
 			dw sel166_e_go
 sel166_3:
 			dw kw_cpeqvl, var_bml_cmd___sel166, 110
 			dw kw_goto_iffalse_n, sel166_4
 sel166_b4:
+
+			; Bml.cls 153: ln = "" : Emit 0
 			dw kw_strcpy, var_bml_ln, str2
 			dw p_bml_emit_c, lit_0
+
+			; Bml.cls 154: Case 104                                     ' h
 			dw sel166_e_go
 sel166_4:
 			dw kw_cpeqvl, var_bml_cmd___sel166, 104
 			dw kw_goto_iffalse_n, sel166_5
 sel166_b5:
+
+			; Bml.cls 155: ln = String$(w, "-") : Emit 0
 			dw kw_strasc, str4, tmp1
 			dw kw_strstring, stmp0, var_bml_w, tmp1
 			dw kw_strcpy, var_bml_ln, stmp0
 			dw p_bml_emit_c, lit_0
+
+			; Bml.cls 156: Case 114                                     ' r: as it is - straight from the page into the line (no string)
 			dw sel166_e_go
 sel166_5:
 			dw kw_cpeqvl, var_bml_cmd___sel166, 114
 			dw kw_goto_iffalse_n, sel166_6
 sel166_b6:
+
+			; Bml.cls 157: If NextP() Then
 			dw p_bml_nextp_c
 			dw kw_goto_ifzero_n, var_bml_nextp_nextp, sel166_e
+
+			; Bml.cls 158: a = NewLine()
 			dw p_bml_newline_c
 			dw kw_vtov, var_bml_newline_newline, var_bml_cmd_a
+
+			; Bml.cls 159: If a <> 0 Then Put a, w : nl = nl + 1
 			dw kw_cpnevl, var_bml_cmd_a, 0
 			dw kw_goto_iffalse_n, sel166_e
 			dw p_bml_put_c, var_bml_cmd_a, var_bml_w
 			dw kw_inc, var_bml_nl
 if171_1:
+
+			; Bml.cls 160: End If
 if170_1:
+
+			; Bml.cls 161: Case 45                                      ' - "version","title"
 			dw sel166_e_go
 sel166_6:
 			dw kw_cpeqvl, var_bml_cmd___sel166, 45
 			dw kw_goto_iffalse_n, sel166_7
 sel166_b7:
+
+			; Bml.cls 162: If NextP() Then
 			dw p_bml_nextp_c
 			dw kw_goto_ifzero_n, var_bml_nextp_nextp, sel166_e
+
+			; Bml.cls 163: If NextP() Then tt = Left$(PT(), 80)
 			dw p_bml_nextp_c
 			dw kw_goto_ifzero_n, var_bml_nextp_nextp, sel166_e
 			dw p_bml_pt_c
@@ -2135,7 +3311,11 @@ sel166_b7:
 			dw kw_strleft, stmp0, stmp0, lit_80
 			dw kw_strcpy, var_bml_tt, stmp0
 if173_1:
+
+			; Bml.cls 164: End If
 if172_1:
+
+			; Bml.cls 165: Case 108, 100                                ' l, d: a link ("url","text"[,"flags"])
 			dw sel166_e_go
 sel166_7:
 			dw kw_cpeqvl, var_bml_cmd___sel166, 108
@@ -2143,24 +3323,48 @@ sel166_7:
 			dw kw_cpeqvl, var_bml_cmd___sel166, 100
 			dw kw_goto_iffalse_n, sel166_8
 sel166_b8:
+
+			; Bml.cls 166: If NextP() Then
 			dw p_bml_nextp_c
 			dw kw_goto_ifzero_n, var_bml_nextp_nextp, sel166_e
+
+			; Bml.cls 167: us = ps : un = pn
 			dw kw_vtov, var_bml_ps, var_bml_us
 			dw kw_vtov, var_bml_pn, var_bml_un
+
+			; Bml.cls 168: If NextP() Then
 			dw p_bml_nextp_c
 			dw kw_goto_ifzero_n, var_bml_nextp_nextp, sel166_e
+
+			; Bml.cls 169: k = ps : j = pn
 			dw kw_vtov, var_bml_ps, var_bml_cmd_k
 			dw kw_vtov, var_bml_pn, var_bml_cmd_j
+
+			; Bml.cls 170: If c = 100 Then
 			dw kw_cpeqvl, var_bml_cmd_c, 100
 			dw kw_goto_iffalse_n, if176_1
+
+			; Bml.cls 171: s = "^ "
 			dw kw_strcpy, var_bml_cmd_s, str74
+
+			; Bml.cls 172: cw = 0
 			dw kw_ztov, var_bml_cmd_cw
+
+			; Bml.cls 173: Else
 			dw if176_e_go
 if176_1:
+
+			; Bml.cls 174: s = "-> "
 			dw kw_strcpy, var_bml_cmd_s, str75
+
+			; Bml.cls 175: cw = 0
 			dw kw_ztov, var_bml_cmd_cw
+
+			; Bml.cls 176: If NextP() Then
 			dw p_bml_nextp_c
 			dw kw_goto_ifzero_n, var_bml_nextp_nextp, if177_1
+
+			; Bml.cls 177: If InStr(PT(), "r") > 0 Then cw = 2
 			dw p_bml_pt_c
 			dw kw_strcpy, stmp0, var_bml_pt_pt
 			dw kw_strinstr, lit_1, stmp0, str76, tmp0
@@ -2168,54 +3372,98 @@ if176_1:
 			dw kw_goto_iffalse_n, if178_1
 			dw kw_ltov, 2, var_bml_cmd_cw
 if178_1:
+
+			; Bml.cls 178: End If
 if177_1:
+
+			; Bml.cls 179: ps = k : pn = j
 			dw kw_vtov, var_bml_cmd_k, var_bml_ps
 			dw kw_vtov, var_bml_cmd_j, var_bml_pn
+
+			; Bml.cls 180: End If
 if176_e:
+
+			; Bml.cls 181: Flow s, cw, -1, 0
 			dw p_bml_flow_c, var_bml_cmd_s, var_bml_cmd_cw, lit_m1, lit_0
+
+			; Bml.cls 182: End If
 if175_1:
+
+			; Bml.cls 183: End If
 if174_1:
+
+			; Bml.cls 184: Case 105                                     ' i: "format","text","url",w,h - its text
 			dw sel166_e_go
 sel166_8:
 			dw kw_cpeqvl, var_bml_cmd___sel166, 105
 			dw kw_goto_iffalse_n, sel166_9
 sel166_b9:
+
+			; Bml.cls 185: If NextP() Then
 			dw p_bml_nextp_c
 			dw kw_goto_ifzero_n, var_bml_nextp_nextp, sel166_e
+
+			; Bml.cls 186: If NextP() Then Flow ":) ", 0, 0, 0
 			dw p_bml_nextp_c
 			dw kw_goto_ifzero_n, var_bml_nextp_nextp, sel166_e
 			dw p_bml_flow_c, str77, lit_0, lit_0, lit_0
 if180_1:
+
+			; Bml.cls 187: End If
 if179_1:
+
+			; Bml.cls 188: Case 60                                      ' <: back
 			dw sel166_e_go
 sel166_9:
 			dw kw_cpeqvl, var_bml_cmd___sel166, 60
 			dw kw_goto_iffalse_n, sel166_10
 sel166_b10:
+
+			; Bml.cls 189: ln = "<- Back"
 			dw kw_strcpy, var_bml_ln, str78
+
+			; Bml.cls 190: us = 0 : un = 0
 			dw kw_ztov, var_bml_us
 			dw kw_ztov, var_bml_un
+
+			; Bml.cls 191: AddLink nl, 3, 4
 			dw p_bml_addlink_c, var_bml_nl, lit_3, lit_4
+
+			; Bml.cls 192: Emit 0
 			dw p_bml_emit_c, lit_0
+
+			; Bml.cls 193: Case 62                                      ' >: a toolbar
 			dw sel166_e_go
 sel166_10:
 			dw kw_cpeqvl, var_bml_cmd___sel166, 62
 			dw kw_goto_iffalse_n, sel166_11
 sel166_b11:
+
+			; Bml.cls 194: ln = ""
 			dw kw_strcpy, var_bml_ln, str2
+
+			; Bml.cls 195: Do While NextP()
 do181_t:
 			dw p_bml_nextp_c
 			dw kw_goto_ifzero_n, var_bml_nextp_nextp, do181_e
+
+			; Bml.cls 196: us = ps : un = pn
 			dw kw_vtov, var_bml_ps, var_bml_us
 			dw kw_vtov, var_bml_pn, var_bml_un
+
+			; Bml.cls 197: If NextP() = 0 Then Exit Do
 			dw p_bml_nextp_c
 			dw kw_vtov, var_bml_nextp_nextp, tmp0
 			dw kw_cpeqvl, tmp0, 0
 			dw kw_goto_iffalse_n, if182_1
 			dw do181_e_go
 if182_1:
+
+			; Bml.cls 198: s = PT()
 			dw p_bml_pt_c
 			dw kw_strcpy, var_bml_cmd_s, var_bml_pt_pt
+
+			; Bml.cls 199: If Len(ln) + Len(s) + 3 > w And Len(ln) > 0 Then Emit 0 : ln = ""
 			dw kw_strlen, var_bml_ln, tmp0
 			dw kw_strlen, var_bml_cmd_s, tmp1
 			dw kw_add, tmp0, tmp1, tmp0
@@ -2230,52 +3478,82 @@ if182_1:
 			dw p_bml_emit_c, lit_0
 			dw kw_strcpy, var_bml_ln, str2
 if183_1:
+
+			; Bml.cls 200: If Len(ln) > 0 Then ln = ln + " "
 			dw kw_strlen, var_bml_ln, tmp0
 			dw kw_scpgtvl, tmp0, 0
 			dw kw_goto_iffalse_n, if184_1
 			dw kw_strcat, var_bml_ln, str5
 if184_1:
+
+			; Bml.cls 201: AddLink nl, Len(ln) + 1, Len(s)
 			dw kw_strlen, var_bml_ln, tmp1
 			dw kw_inc, tmp1
 			dw kw_strlen, var_bml_cmd_s, tmp2
 			dw p_bml_addlink_c, var_bml_nl, tmp1, tmp2
+
+			; Bml.cls 202: ln = ln + "[" + s + "]"
 			dw kw_strcpy, stmp0, var_bml_ln
 			dw kw_strcat, stmp0, str79
 			dw kw_strcat, stmp0, var_bml_cmd_s
 			dw kw_strcpy, var_bml_ln, stmp0
 			dw kw_strcat, var_bml_ln, str80
+
+			; Bml.cls 203: Loop
 			dw do181_t_go
 do181_e:
+
+			; Bml.cls 204: If Len(ln) > 0 Then Emit 0
 			dw kw_strlen, var_bml_ln, tmp0
 			dw kw_scpgtvl, tmp0, 0
 			dw kw_goto_iffalse_n, sel166_e
 			dw p_bml_emit_c, lit_0
 if185_1:
+
+			; Bml.cls 205: Case 118                                     ' v: a table (its cells straight into the lines)
 			dw sel166_e_go
 sel166_11:
 			dw kw_cpeqvl, var_bml_cmd___sel166, 118
 			dw kw_goto_iffalse_n, sel166_12
 sel166_b12:
+
+			; Bml.cls 206: If NextP() Then
 			dw p_bml_nextp_c
 			dw kw_goto_ifzero_n, var_bml_nextp_nextp, sel166_e
+
+			; Bml.cls 207: k = Val(PT())
 			dw p_bml_pt_c
 			dw kw_strcpy, stmp0, var_bml_pt_pt
 			dw kw_strval, stmp0, var_bml_cmd_k
+
+			; Bml.cls 208: If k < 1 Then k = 1
 			dw kw_scpltvl, var_bml_cmd_k, 1
 			dw kw_goto_iffalse_n, if187_1
 			dw kw_ltov, 1, var_bml_cmd_k
 if187_1:
+
+			; Bml.cls 209: cw = w \ k
 			dw kw_divvv, var_bml_w, var_bml_cmd_k, var_bml_cmd_cw
+
+			; Bml.cls 210: a = NewLine()
 			dw p_bml_newline_c
 			dw kw_vtov, var_bml_newline_newline, var_bml_cmd_a
+
+			; Bml.cls 211: For j = 1 To k                           ' the headings: "", "text"
 			dw kw_ltov, 1, var_bml_cmd_j
 			dw kw_vtov, var_bml_cmd_k, for188_l
 			dw kw_forupv_n, var_bml_cmd_j, for188_l, for188_e
 for188_t:
+
+			; Bml.cls 212: If NextP() Then
 			dw p_bml_nextp_c
 			dw kw_goto_ifzero_n, var_bml_nextp_nextp, if189_1
+
+			; Bml.cls 213: If NextP() Then
 			dw p_bml_nextp_c
 			dw kw_goto_ifzero_n, var_bml_nextp_nextp, if190_1
+
+			; Bml.cls 214: If a <> 0 Then Put a + (j - 1) * cw, cw - 1
 			dw kw_cpnevl, var_bml_cmd_a, 0
 			dw kw_goto_iffalse_n, if191_1
 			dw kw_addl, var_bml_cmd_j, -1, tmp1
@@ -2284,42 +3562,68 @@ for188_t:
 			dw kw_addl, var_bml_cmd_cw, -1, tmp1
 			dw p_bml_put_c, tmp0, tmp1
 if191_1:
+
+			; Bml.cls 215: End If
 if190_1:
+
+			; Bml.cls 216: End If
 if189_1:
+
+			; Bml.cls 217: Next
 			dw kw_next1v_n, var_bml_cmd_j, for188_l, for188_t
 for188_e:
+
+			; Bml.cls 218: If a <> 0 Then nl = nl + 1
 			dw kw_cpnevl, var_bml_cmd_a, 0
 			dw kw_goto_iffalse_n, if192_1
 			dw kw_inc, var_bml_nl
 if192_1:
+
+			; Bml.cls 219: ln = String$(w, "-") : Emit 0
 			dw kw_strasc, str4, tmp1
 			dw kw_strstring, stmp0, var_bml_w, tmp1
 			dw kw_strcpy, var_bml_ln, stmp0
 			dw p_bml_emit_c, lit_0
+
+			; Bml.cls 220: Do
 do193_t:
+
+			; Bml.cls 221: a = NewLine() : g = 0
 			dw p_bml_newline_c
 			dw kw_vtov, var_bml_newline_newline, var_bml_cmd_a
 			dw kw_ztov, var_bml_cmd_g
+
+			; Bml.cls 222: For j = 0 To k - 1                     ' a row: "url", "text" each cell
 			dw kw_ztov, var_bml_cmd_j
 			dw kw_addl, var_bml_cmd_k, -1, for194_l
 			dw kw_forupv_n, var_bml_cmd_j, for194_l, for194_e
 for194_t:
+
+			; Bml.cls 223: If NextP() = 0 Then Exit For
 			dw p_bml_nextp_c
 			dw kw_vtov, var_bml_nextp_nextp, tmp0
 			dw kw_cpeqvl, tmp0, 0
 			dw kw_goto_iffalse_n, if195_1
 			dw for194_e_go
 if195_1:
+
+			; Bml.cls 224: us = ps : un = pn
 			dw kw_vtov, var_bml_ps, var_bml_us
 			dw kw_vtov, var_bml_pn, var_bml_un
+
+			; Bml.cls 225: If NextP() = 0 Then Exit For
 			dw p_bml_nextp_c
 			dw kw_vtov, var_bml_nextp_nextp, tmp0
 			dw kw_cpeqvl, tmp0, 0
 			dw kw_goto_iffalse_n, if196_1
 			dw for194_e_go
 if196_1:
+
+			; Bml.cls 226: g = -1 : pl = 0
 			dw kw_ltov, -1, var_bml_cmd_g
 			dw kw_ztov, var_bml_pl
+
+			; Bml.cls 227: If a <> 0 Then Put a + j * cw, cw - 1
 			dw kw_cpnevl, var_bml_cmd_a, 0
 			dw kw_goto_iffalse_n, if197_1
 			dw kw_mulvv, var_bml_cmd_j, var_bml_cmd_cw, tmp1
@@ -2327,46 +3631,76 @@ if196_1:
 			dw kw_addl, var_bml_cmd_cw, -1, tmp1
 			dw p_bml_put_c, tmp0, tmp1
 if197_1:
+
+			; Bml.cls 228: If un > 0 Then AddLink nl, j * cw, pl
 			dw kw_scpgtvl, var_bml_un, 0
 			dw kw_goto_iffalse_n, if198_1
 			dw kw_mulvv, var_bml_cmd_j, var_bml_cmd_cw, tmp1
 			dw p_bml_addlink_c, var_bml_nl, tmp1, var_bml_pl
 if198_1:
+
+			; Bml.cls 229: Next
 			dw kw_next1v_n, var_bml_cmd_j, for194_l, for194_t
 for194_e:
+
+			; Bml.cls 230: If g = 0 Then Exit Do
 			dw kw_cpeqvl, var_bml_cmd_g, 0
 			dw kw_goto_iffalse_n, if199_1
 			dw sel166_e_go
 if199_1:
+
+			; Bml.cls 231: If a <> 0 Then nl = nl + 1
 			dw kw_cpnevl, var_bml_cmd_a, 0
 			dw kw_goto_iffalse_n, if200_1
 			dw kw_inc, var_bml_nl
 if200_1:
+
+			; Bml.cls 232: Loop While j >= k
 			dw kw_scpgevv, var_bml_cmd_j, var_bml_cmd_k
 			dw kw_goto_iftrue_n, do193_t
 do193_e:
+
+			; Bml.cls 233: End If
 if186_1:
+
+			; Bml.cls 235: Case 120                                     ' x: a form button "url","action"
 			dw sel166_e_go
 sel166_12:
 			dw kw_cpeqvl, var_bml_cmd___sel166, 120
 			dw kw_goto_iffalse_n, sel166_13
 sel166_b13:
+
+			; Bml.cls 236: If NextP() Then
 			dw p_bml_nextp_c
 			dw kw_goto_ifzero_n, var_bml_nextp_nextp, sel166_e
+
+			; Bml.cls 237: us = ps : un = pn
 			dw kw_vtov, var_bml_ps, var_bml_us
 			dw kw_vtov, var_bml_pn, var_bml_un
+
+			; Bml.cls 238: If NextP() Then
 			dw p_bml_nextp_c
 			dw kw_goto_ifzero_n, var_bml_nextp_nextp, sel166_e
+
+			; Bml.cls 239: s = PT()
 			dw p_bml_pt_c
 			dw kw_strcpy, var_bml_cmd_s, var_bml_pt_pt
+
+			; Bml.cls 240: ln = "[ " + s + " ]"
 			dw kw_strcpy, stmp0, str81
 			dw kw_strcat, stmp0, var_bml_cmd_s
 			dw kw_strcpy, var_bml_ln, stmp0
 			dw kw_strcat, var_bml_ln, str82
+
+			; Bml.cls 241: k = NewField(4)
 			dw p_bml_newfield_c, lit_4
 			dw kw_vtov, var_bml_newfield_newfield, var_bml_cmd_k
+
+			; Bml.cls 242: AddLink nl, 2, Len(s)
 			dw kw_strlen, var_bml_cmd_s, tmp2
 			dw p_bml_addlink_c, var_bml_nl, lit_2, tmp2
+
+			; Bml.cls 243: If k >= 0 Then kt(nk - 1) = k + 1 : fy(k) = nl : fq = -1
 			dw kw_scpgevl, var_bml_cmd_k, 0
 			dw kw_goto_iffalse_n, if203_1
 			dw kw_addl, var_bml_nk, -1, tmp0
@@ -2375,98 +3709,192 @@ sel166_b13:
 			dw kw_aset, arr_bml_fy, var_bml_cmd_k, var_bml_nl
 			dw kw_ltov, -1, var_bml_fq
 if203_1:
+
+			; Bml.cls 244: Emit 0
 			dw p_bml_emit_c, lit_0
+
+			; Bml.cls 245: End If
 if202_1:
+
+			; Bml.cls 246: End If
 if201_1:
+
+			; Bml.cls 247: Case 121                                     ' y: a text field "name","length","flags","value"
 			dw sel166_e_go
 sel166_13:
 			dw kw_cpeqvl, var_bml_cmd___sel166, 121
 			dw kw_goto_iffalse_n, sel166_14
 sel166_b14:
+
+			; Bml.cls 248: If NextP() Then
 			dw p_bml_nextp_c
 			dw kw_goto_ifzero_n, var_bml_nextp_nextp, sel166_e
+
+			; Bml.cls 249: g = ps : a = pn
 			dw kw_vtov, var_bml_ps, var_bml_cmd_g
 			dw kw_vtov, var_bml_pn, var_bml_cmd_a
+
+			; Bml.cls 250: If NextP() Then
 			dw p_bml_nextp_c
 			dw kw_goto_ifzero_n, var_bml_nextp_nextp, sel166_e
+
+			; Bml.cls 251: k = Val(PT())
 			dw p_bml_pt_c
 			dw kw_strcpy, stmp0, var_bml_pt_pt
 			dw kw_strval, stmp0, var_bml_cmd_k
+
+			; Bml.cls 252: If NextP() Then
 			dw p_bml_nextp_c
 			dw kw_goto_ifzero_n, var_bml_nextp_nextp, sel166_e
+
+			; Bml.cls 253: j = Flags()
 			dw p_bml_flags_c
 			dw kw_vtov, var_bml_flags_flags, var_bml_cmd_j
+
+			; Bml.cls 254: s = ""
 			dw kw_strcpy, var_bml_cmd_s, str2
+
+			; Bml.cls 255: If NextP() Then s = PT()
 			dw p_bml_nextp_c
 			dw kw_goto_ifzero_n, var_bml_nextp_nextp, if207_1
 			dw p_bml_pt_c
 			dw kw_strcpy, var_bml_cmd_s, var_bml_pt_pt
 if207_1:
+
+			; Bml.cls 256: Field 1, g, a, k, j, s, 1
 			dw p_bml_field_c, lit_1, var_bml_cmd_g, var_bml_cmd_a, var_bml_cmd_k, var_bml_cmd_j, var_bml_cmd_s, lit_1
+
+			; Bml.cls 257: End If
 if206_1:
+
+			; Bml.cls 258: End If
 if205_1:
+
+			; Bml.cls 259: End If
 if204_1:
+
+			; Bml.cls 260: Case 122                                     ' z: a text area "name","cols","rows","flags","value"
 			dw sel166_e_go
 sel166_14:
 			dw kw_cpeqvl, var_bml_cmd___sel166, 122
 			dw kw_goto_iffalse_n, sel166_15
 sel166_b15:
+
+			; Bml.cls 261: If NextP() Then
 			dw p_bml_nextp_c
 			dw kw_goto_ifzero_n, var_bml_nextp_nextp, sel166_e
+
+			; Bml.cls 262: g = ps : a = pn
 			dw kw_vtov, var_bml_ps, var_bml_cmd_g
 			dw kw_vtov, var_bml_pn, var_bml_cmd_a
+
+			; Bml.cls 263: If NextP() Then
 			dw p_bml_nextp_c
 			dw kw_goto_ifzero_n, var_bml_nextp_nextp, sel166_e
+
+			; Bml.cls 264: k = Val(PT())
 			dw p_bml_pt_c
 			dw kw_strcpy, stmp0, var_bml_pt_pt
 			dw kw_strval, stmp0, var_bml_cmd_k
+
+			; Bml.cls 265: If NextP() Then
 			dw p_bml_nextp_c
 			dw kw_goto_ifzero_n, var_bml_nextp_nextp, sel166_e
+
+			; Bml.cls 266: cw = Val(PT())
 			dw p_bml_pt_c
 			dw kw_strcpy, stmp0, var_bml_pt_pt
 			dw kw_strval, stmp0, var_bml_cmd_cw
+
+			; Bml.cls 267: If NextP() Then
 			dw p_bml_nextp_c
 			dw kw_goto_ifzero_n, var_bml_nextp_nextp, sel166_e
+
+			; Bml.cls 268: j = Flags()
 			dw p_bml_flags_c
 			dw kw_vtov, var_bml_flags_flags, var_bml_cmd_j
+
+			; Bml.cls 269: s = ""
 			dw kw_strcpy, var_bml_cmd_s, str2
+
+			; Bml.cls 270: If NextP() Then s = PT()
 			dw p_bml_nextp_c
 			dw kw_goto_ifzero_n, var_bml_nextp_nextp, if212_1
 			dw p_bml_pt_c
 			dw kw_strcpy, var_bml_cmd_s, var_bml_pt_pt
 if212_1:
+
+			; Bml.cls 271: Field 2, g, a, k, j, s, cw
 			dw p_bml_field_c, lit_2, var_bml_cmd_g, var_bml_cmd_a, var_bml_cmd_k, var_bml_cmd_j, var_bml_cmd_s, var_bml_cmd_cw
+
+			; Bml.cls 272: End If
 if211_1:
+
+			; Bml.cls 273: End If
 if210_1:
+
+			; Bml.cls 274: End If
 if209_1:
+
+			; Bml.cls 275: End If
 if208_1:
+
+			; Bml.cls 276: Case 119                                     ' w: a select "name","value","flags", then "code","text"
 			dw sel166_e_go
 sel166_15:
 			dw kw_cpeqvl, var_bml_cmd___sel166, 119
 			dw kw_goto_iffalse_n, sel166_16
 sel166_b16:
+
+			; Bml.cls 277: If NextP() Then
 			dw p_bml_nextp_c
 			dw kw_goto_ifzero_n, var_bml_nextp_nextp, if213_1
+
+			; Bml.cls 278: g = ps : a = pn
 			dw kw_vtov, var_bml_ps, var_bml_cmd_g
 			dw kw_vtov, var_bml_pn, var_bml_cmd_a
+
+			; Bml.cls 279: If NextP() Then
 			dw p_bml_nextp_c
 			dw kw_goto_ifzero_n, var_bml_nextp_nextp, if214_1
+
+			; Bml.cls 280: s = PT()
 			dw p_bml_pt_c
 			dw kw_strcpy, var_bml_cmd_s, var_bml_pt_pt
+
+			; Bml.cls 281: If NextP() Then
 			dw p_bml_nextp_c
 			dw kw_goto_ifzero_n, var_bml_nextp_nextp, if215_1
+
+			; Bml.cls 282: j = Flags()
 			dw p_bml_flags_c
 			dw kw_vtov, var_bml_flags_flags, var_bml_cmd_j
+
+			; Bml.cls 283: oq = cp                              ' (its choices: from here)
 			dw kw_vtov, var_bml_cp, var_bml_oq
+
+			; Bml.cls 284: Field 3, g, a, 0, j, s, 0
 			dw p_bml_field_c, lit_3, var_bml_cmd_g, var_bml_cmd_a, lit_0, var_bml_cmd_j, var_bml_cmd_s, lit_0
+
+			; Bml.cls 285: Do While NextP()                     ' (past its choices)
 do216_t:
 			dw p_bml_nextp_c
 			dw kw_goto_ifzero_n, var_bml_nextp_nextp, do216_e
+
+			; Bml.cls 286: Loop
 			dw do216_t_go
 do216_e:
+
+			; Bml.cls 287: End If
 if215_1:
+
+			; Bml.cls 288: End If
 if214_1:
+
+			; Bml.cls 289: End If
 if213_1:
+
+			; Bml.cls 342: End Select
 sel166_16:
 sel166_e:
 			dw p_bml_cmd_r
@@ -2476,14 +3904,26 @@ sel166_e:
 ; ============================================================
 
 p_bml_newline:
+
+			; Bml.cls 347: Dim a As Integer
+
+			; Bml.cls 348: NewLine = 0
 			dw kw_ztov, var_bml_newline_newline
+
+			; Bml.cls 349: If nl >= ml Then Exit Function
 			dw kw_scpgevv, var_bml_nl, var_bml_ml
 			dw kw_goto_iffalse_n, if217_1
 			dw p_bml_newline_r
 if217_1:
+
+			; Bml.cls 350: a = Sel(nl)
 			dw p_bml_sel_c, var_bml_nl
 			dw kw_vtov, var_bml_sel_sel, var_bml_newline_a
+
+			; Bml.cls 351: Fill a, 0, 0, 0
 			dw p_bml_fill_c, var_bml_newline_a, lit_0, lit_0, lit_0
+
+			; Bml.cls 352: NewLine = a
 			dw kw_vtov, var_bml_newline_a, var_bml_newline_newline
 			dw p_bml_newline_r
 
@@ -2492,6 +3932,8 @@ if217_1:
 ; ============================================================
 
 p_bml_put:
+
+			; Bml.cls 357: #asm
 			dw asm_2_357_n
 			dw p_bml_put_r
 
@@ -2500,6 +3942,8 @@ p_bml_put:
 ; ============================================================
 
 p_bml_nextp:
+
+			; Bml.cls 401: #asm
 			dw asm_2_401_n
 			dw p_bml_nextp_r
 
@@ -2508,6 +3952,8 @@ p_bml_nextp:
 ; ============================================================
 
 p_bml_pt:
+
+			; Bml.cls 456: PT = Txt(ps, pn)
 			dw p_bml_txt_c, var_bml_ps, var_bml_pn
 			dw kw_strcpy, var_bml_pt_pt, var_bml_txt_txt
 			dw p_bml_pt_r
@@ -2517,8 +3963,16 @@ p_bml_pt:
 ; ============================================================
 
 p_bml_txt:
+
+			; Bml.cls 461: Dim j As Integer, c As Integer
+
+			; Bml.cls 462: Txt = ""
 			dw kw_strcpy, var_bml_txt_txt, str2
+
+			; Bml.cls 463: j = a
 			dw kw_vtov, var_bml_txt_a, var_bml_txt_j
+
+			; Bml.cls 464: Do While j < a + n And Len(Txt) < 255
 do218_t:
 			dw kw_add, var_bml_txt_a, var_bml_txt_n, tmp3
 			dw kw_scpltvv, var_bml_txt_j, tmp3
@@ -2528,15 +3982,25 @@ do218_t:
 			dw kw_ftov, tmp3
 			dw kw_andvv, tmp2, tmp3, tmp2
 			dw kw_goto_ifzero_n, tmp2, do218_e
+
+			; Bml.cls 465: c = Peek(j)
 			dw kw_vptrtov8, var_bml_txt_j, var_bml_txt_c
+
+			; Bml.cls 466: If c = 92 Then j = j + 1 : c = Peek(j)
 			dw kw_cpeqvl, var_bml_txt_c, 92
 			dw kw_goto_iffalse_n, if219_1
 			dw kw_inc, var_bml_txt_j
 			dw kw_vptrtov8, var_bml_txt_j, var_bml_txt_c
 if219_1:
+
+			; Bml.cls 467: Txt = Txt + Chr$(c)
 			dw kw_strchr, stmp3, var_bml_txt_c
 			dw kw_strcat, var_bml_txt_txt, stmp3
+
+			; Bml.cls 468: j = j + 1
 			dw kw_inc, var_bml_txt_j
+
+			; Bml.cls 469: Loop
 			dw do218_t_go
 do218_e:
 			dw p_bml_txt_r
@@ -2546,45 +4010,79 @@ do218_e:
 ; ============================================================
 
 p_bml_flow:
+
+			; Bml.cls 491: Dim ind As Integer, av As Integer, c As Integer, a As Integer
+
+			; Bml.cls 492: ind = Len(pre)
 			dw kw_strlen, var_bml_flow_pre, var_bml_flow_ind
+
+			; Bml.cls 493: If ind >= w Then ind = 0 : pre = ""
 			dw kw_scpgevv, var_bml_flow_ind, var_bml_w
 			dw kw_goto_iffalse_n, if220_1
 			dw kw_ztov, var_bml_flow_ind
 			dw kw_strcpy, var_bml_flow_pre, str2
 if220_1:
+
+			; Bml.cls 494: av = w - ind
 			dw kw_subvv, var_bml_w, var_bml_flow_ind, var_bml_flow_av
+
+			; Bml.cls 495: fj = ps : fe = ps + pn
 			dw kw_vtov, var_bml_ps, var_bml_fj
 			dw kw_add, var_bml_ps, var_bml_pn, var_bml_fe
+
+			; Bml.cls 496: Do While Wrap(av)                              ' each line's words (Z80)
 do221_t:
 			dw p_bml_wrap_c, var_bml_flow_av
 			dw kw_goto_ifzero_n, var_bml_wrap_wrap, do221_e
+
+			; Bml.cls 497: c = 0
 			dw kw_ztov, var_bml_flow_c
+
+			; Bml.cls 498: If al = 1 Then c = (w - ind - fll) \ 2
 			dw kw_cpeqvl, var_bml_flow_al, 1
 			dw kw_goto_iffalse_n, if222_1
 			dw kw_subvv, var_bml_w, var_bml_flow_ind, tmp0
 			dw kw_subvv, tmp0, var_bml_fll, tmp0
 			dw kw_divvl, tmp0, 2, var_bml_flow_c
 if222_1:
+
+			; Bml.cls 499: If al = 2 Then c = w - ind - fll
 			dw kw_cpeqvl, var_bml_flow_al, 2
 			dw kw_goto_iffalse_n, if223_1
 			dw kw_subvv, var_bml_w, var_bml_flow_ind, tmp0
 			dw kw_subvv, tmp0, var_bml_fll, var_bml_flow_c
 if223_1:
+
+			; Bml.cls 500: If c < 0 Then c = 0
 			dw kw_scpltvl, var_bml_flow_c, 0
 			dw kw_goto_iffalse_n, if224_1
 			dw kw_ztov, var_bml_flow_c
 if224_1:
+
+			; Bml.cls 501: If lk Then AddLink nl, c + ind, fll
 			dw kw_goto_ifzero_n, var_bml_flow_lk, if225_1
 			dw kw_add, var_bml_flow_c, var_bml_flow_ind, tmp1
 			dw p_bml_addlink_c, var_bml_nl, tmp1, var_bml_fll
 if225_1:
+
+			; Bml.cls 502: If nl < ml Then
 			dw kw_scpltvv, var_bml_nl, var_bml_ml
 			dw kw_goto_iffalse_n, if226_1
+
+			; Bml.cls 503: a = Sel(nl)
 			dw p_bml_sel_c, var_bml_nl
 			dw kw_vtov, var_bml_sel_sel, var_bml_flow_a
+
+			; Bml.cls 504: Lay a, c, VarPtr(pre), ind
 			dw p_bml_lay_c, var_bml_flow_a, var_bml_flow_c, vp_var_bml_flow_pre, var_bml_flow_ind
+
+			; Bml.cls 505: nl = nl + 1
 			dw kw_inc, var_bml_nl
+
+			; Bml.cls 506: End If
 if226_1:
+
+			; Bml.cls 507: If ul > 0 Then ln = String$(fll, Chr$(ul)) : Emit c + ind
 			dw kw_scpgtvl, var_bml_flow_ul, 0
 			dw kw_goto_iffalse_n, if227_1
 			dw kw_strchr, stmp1, var_bml_flow_ul
@@ -2594,8 +4092,12 @@ if226_1:
 			dw kw_add, var_bml_flow_c, var_bml_flow_ind, tmp0
 			dw p_bml_emit_c, tmp0
 if227_1:
+
+			; Bml.cls 508: pre = Space$(ind)
 			dw kw_strspace, stmp0, var_bml_flow_ind
 			dw kw_strcpy, var_bml_flow_pre, stmp0
+
+			; Bml.cls 509: Loop
 			dw do221_t_go
 do221_e:
 			dw p_bml_flow_r
@@ -2605,6 +4107,8 @@ do221_e:
 ; ============================================================
 
 p_bml_wrap:
+
+			; Bml.cls 516: #asm
 			dw asm_2_516_n
 			dw p_bml_wrap_r
 
@@ -2613,6 +4117,8 @@ p_bml_wrap:
 ; ============================================================
 
 p_bml_lay:
+
+			; Bml.cls 630: #asm
 			dw asm_2_630_n
 			dw p_bml_lay_r
 
@@ -2621,6 +4127,8 @@ p_bml_lay:
 ; ============================================================
 
 p_bml_addlink:
+
+			; Bml.cls 693: If nk > 119 Or n < 1 Then Exit Sub
 			dw kw_scpgtvl, var_bml_nk, 119
 			dw kw_ftov, tmp0
 			dw kw_scpltvl, var_bml_addlink_n, 1
@@ -2629,12 +4137,18 @@ p_bml_addlink:
 			dw kw_goto_ifzero_n, tmp0, if228_1
 			dw p_bml_addlink_r
 if228_1:
+
+			; Bml.cls 694: kl(nk) = i : kc(nk) = c : kn(nk) = n : ku(nk) = us : kv(nk) = un
 			dw kw_aset, arr_bml_kl, var_bml_nk, var_bml_addlink_i
 			dw kw_aset, arr_bml_kc, var_bml_nk, var_bml_addlink_c
 			dw kw_aset, arr_bml_kn, var_bml_nk, var_bml_addlink_n
 			dw kw_aset, arr_bml_ku, var_bml_nk, var_bml_us
 			dw kw_aset, arr_bml_kv, var_bml_nk, var_bml_un
+
+			; Bml.cls 696: kt(nk) = 0
 			dw kw_asetl, arr_bml_kt, var_bml_nk, 0
+
+			; Bml.cls 698: nk = nk + 1
 			dw kw_inc, var_bml_nk
 			dw p_bml_addlink_r
 
@@ -2643,19 +4157,33 @@ if228_1:
 ; ============================================================
 
 p_bml_emit:
+
+			; Bml.cls 703: Dim a As Integer, n As Integer
+
+			; Bml.cls 704: If nl >= ml Then Exit Sub
 			dw kw_scpgevv, var_bml_nl, var_bml_ml
 			dw kw_goto_iffalse_n, if229_1
 			dw p_bml_emit_r
 if229_1:
+
+			; Bml.cls 705: a = Sel(nl)
 			dw p_bml_sel_c, var_bml_nl
 			dw kw_vtov, var_bml_sel_sel, var_bml_emit_a
+
+			; Bml.cls 706: n = Len(ln)
 			dw kw_strlen, var_bml_ln, var_bml_emit_n
+
+			; Bml.cls 707: If c + n > w Then n = w - c
 			dw kw_add, var_bml_emit_c, var_bml_emit_n, tmp0
 			dw kw_scpgtvv, tmp0, var_bml_w
 			dw kw_goto_iffalse_n, if230_1
 			dw kw_subvv, var_bml_w, var_bml_emit_c, var_bml_emit_n
 if230_1:
+
+			; Bml.cls 708: Fill a, c, VarPtr(ln), n
 			dw p_bml_fill_c, var_bml_emit_a, var_bml_emit_c, vp_var_bml_ln, var_bml_emit_n
+
+			; Bml.cls 709: nl = nl + 1
 			dw kw_inc, var_bml_nl
 			dw p_bml_emit_r
 
@@ -2664,6 +4192,8 @@ if230_1:
 ; ============================================================
 
 p_bml_fill:
+
+			; Bml.cls 714: #asm
 			dw asm_2_714_n
 			dw p_bml_fill_r
 
@@ -2672,52 +4202,90 @@ p_bml_fill:
 ; ============================================================
 
 p_bml_sel:
+
+			; Bml.cls 742: Dim k As Integer, j As Integer, o As Integer
+
+			; Bml.cls 743: Sel = SelF(i)                                  ' (its block here already: Z80)
 			dw p_bml_self_c, var_bml_sel_i
 			dw kw_vtov, var_bml_self_self, var_bml_sel_sel
+
+			; Bml.cls 744: If Sel <> 0 Then Exit Function
 			dw kw_cpnevl, var_bml_sel_sel, 0
 			dw kw_goto_iffalse_n, if231_1
 			dw p_bml_sel_r
 if231_1:
+
+			; Bml.cls 745: k = i \ 16
 			dw kw_divvl, var_bml_sel_i, 16, var_bml_sel_k
+
+			; Bml.cls 746: o = -1
 			dw kw_ltov, -1, var_bml_sel_o
+
+			; Bml.cls 747: For j = 0 To nb - 1
 			dw kw_ztov, var_bml_sel_j
 			dw kw_addl, var_bml_nb, -1, for232_l
 			dw kw_forupv_n, var_bml_sel_j, for232_l, for232_e
 for232_t:
+
+			; Bml.cls 748: If cbk(j) = k Then o = j
 			dw kw_aget, arr_bml_cbk, var_bml_sel_j, tmp0
 			dw kw_cpeqvv, tmp0, var_bml_sel_k
 			dw kw_goto_iffalse_n, if233_1
 			dw kw_vtov, var_bml_sel_j, var_bml_sel_o
 if233_1:
+
+			; Bml.cls 749: Next
 			dw kw_next1v_n, var_bml_sel_j, for232_l, for232_t
 for232_e:
+
+			; Bml.cls 750: If o < 0 Then
 			dw kw_scpltvl, var_bml_sel_o, 0
 			dw kw_goto_iffalse_n, if234_1
+
+			; Bml.cls 751: o = 0
 			dw kw_ztov, var_bml_sel_o
+
+			; Bml.cls 752: For j = 1 To nb - 1
 			dw kw_ltov, 1, var_bml_sel_j
 			dw kw_addl, var_bml_nb, -1, for235_l
 			dw kw_forupv_n, var_bml_sel_j, for235_l, for235_e
 for235_t:
+
+			; Bml.cls 753: If clu(j) < clu(o) Then o = j
 			dw kw_aget, arr_bml_clu, var_bml_sel_j, tmp0
 			dw kw_aget, arr_bml_clu, var_bml_sel_o, tmp1
 			dw kw_scpltvv, tmp0, tmp1
 			dw kw_goto_iffalse_n, if236_1
 			dw kw_vtov, var_bml_sel_j, var_bml_sel_o
 if236_1:
+
+			; Bml.cls 754: Next
 			dw kw_next1v_n, var_bml_sel_j, for235_l, for235_t
 for235_e:
+
+			; Bml.cls 755: If cdy(o) Then
 			dw kw_aget, arr_bml_cdy, var_bml_sel_o, tmp0
 			dw kw_goto_ifzero_n, tmp0, if237_1
+
+			; Bml.cls 756: Blk cbk(o), 13, o
 			dw kw_aget, arr_bml_cbk, var_bml_sel_o, tmp0
 			dw p_bml_blk_c, tmp0, lit_13, var_bml_sel_o
+
+			; Bml.cls 757: If cbk(o) >= hb Then hb = cbk(o) + 1
 			dw kw_aget, arr_bml_cbk, var_bml_sel_o, tmp0
 			dw kw_scpgevv, tmp0, var_bml_hb
 			dw kw_goto_iffalse_n, if238_1
 			dw kw_aget, arr_bml_cbk, var_bml_sel_o, tmp0
 			dw kw_addl, tmp0, 1, var_bml_hb
 if238_1:
+
+			; Bml.cls 758: cdy(o) = 0
 			dw kw_asetl, arr_bml_cdy, var_bml_sel_o, 0
+
+			; Bml.cls 759: End If
 if237_1:
+
+			; Bml.cls 760: If k < hb And wr = 0 Then Blk k, 14, o
 			dw kw_scpltvv, var_bml_sel_k, var_bml_hb
 			dw kw_ftov, tmp0
 			dw kw_cpeqvl, var_bml_wr, 0
@@ -2726,13 +4294,25 @@ if237_1:
 			dw kw_goto_ifzero_n, tmp0, if239_1
 			dw p_bml_blk_c, var_bml_sel_k, lit_14, var_bml_sel_o
 if239_1:
+
+			; Bml.cls 761: cbk(o) = k
 			dw kw_aset, arr_bml_cbk, var_bml_sel_o, var_bml_sel_k
+
+			; Bml.cls 762: End If
 if234_1:
+
+			; Bml.cls 763: tick = tick + 1
 			dw kw_inc, var_bml_tick
+
+			; Bml.cls 764: clu(o) = tick
 			dw kw_aset, arr_bml_clu, var_bml_sel_o, var_bml_tick
+
+			; Bml.cls 765: If wr Then cdy(o) = -1
 			dw kw_goto_ifzero_n, var_bml_wr, if240_1
 			dw kw_asetl, arr_bml_cdy, var_bml_sel_o, -1
 if240_1:
+
+			; Bml.cls 766: Sel = cb + o * 2048 + (i And 15) * 128
 			dw kw_mulvl, var_bml_sel_o, 2048, tmp1
 			dw kw_add, var_bml_cb, tmp1, tmp0
 			dw kw_andvl, var_bml_sel_i, 15, tmp1
@@ -2745,6 +4325,8 @@ if240_1:
 ; ============================================================
 
 p_bml_self:
+
+			; Bml.cls 772: #asm
 			dw asm_2_772_n
 			dw p_bml_self_r
 
@@ -2753,15 +4335,27 @@ p_bml_self:
 ; ============================================================
 
 p_bml_blk:
+
+			; Bml.cls 852: Dim r As Integer
+
+			; Bml.cls 853: If sto = 0 Then Exit Sub
 			dw kw_cpeqvl, var_bml_sto, 0
 			dw kw_goto_iffalse_n, if241_1
 			dw p_bml_blk_r
 if241_1:
+
+			; Bml.cls 854: CybSys.SetWord 2, k
 			dw p_cybsys_setword_c, lit_2, var_bml_blk_k
+
+			; Bml.cls 855: CybSys.SetWord 6, cb + b * 2048
 			dw kw_mulvl, var_bml_blk_b, 2048, tmp2
 			dw kw_add, var_bml_cb, tmp2, tmp1
 			dw p_cybsys_setword_c, lit_6, tmp1
+
+			; Bml.cls 856: CybSys.SetWord 8, 2048
 			dw p_cybsys_setword_c, lit_8, lit_2048
+
+			; Bml.cls 857: r = CybSys.Ask(o, 0)
 			dw p_cybsys_ask_c, var_bml_blk_o, lit_0
 			dw kw_vtov, var_cybsys_ask_ask, var_bml_blk_r
 			dw p_bml_blk_r
@@ -2771,6 +4365,8 @@ if241_1:
 ; ============================================================
 
 p_bml_lines:
+
+			; Bml.cls 863: Lines = nl
 			dw kw_vtov, var_bml_nl, var_bml_lines_lines
 			dw p_bml_lines_r
 
@@ -2779,6 +4375,8 @@ p_bml_lines:
 ; ============================================================
 
 p_bml_title:
+
+			; Bml.cls 869: Title = tt
 			dw kw_strcpy, var_bml_title_title, var_bml_tt
 			dw p_bml_title_r
 
@@ -2787,6 +4385,8 @@ p_bml_title:
 ; ============================================================
 
 p_bml_lineaddr:
+
+			; Bml.cls 872: LineAddr = Sel(i)
 			dw p_bml_sel_c, var_bml_lineaddr_i
 			dw kw_vtov, var_bml_sel_sel, var_bml_lineaddr_lineaddr
 			dw p_bml_lineaddr_r
@@ -2796,6 +4396,8 @@ p_bml_lineaddr:
 ; ============================================================
 
 p_bml_links:
+
+			; Bml.cls 877: Links = nk
 			dw kw_vtov, var_bml_nk, var_bml_links_links
 			dw p_bml_links_r
 
@@ -2804,6 +4406,8 @@ p_bml_links:
 ; ============================================================
 
 p_bml_linkline:
+
+			; Bml.cls 880: LinkLine = kl(i)
 			dw kw_aget, arr_bml_kl, var_bml_linkline_i, var_bml_linkline_linkline
 			dw p_bml_linkline_r
 
@@ -2812,6 +4416,8 @@ p_bml_linkline:
 ; ============================================================
 
 p_bml_linkcol:
+
+			; Bml.cls 883: LinkCol = kc(i)
 			dw kw_aget, arr_bml_kc, var_bml_linkcol_i, var_bml_linkcol_linkcol
 			dw p_bml_linkcol_r
 
@@ -2820,6 +4426,8 @@ p_bml_linkcol:
 ; ============================================================
 
 p_bml_linklen:
+
+			; Bml.cls 886: LinkLen = kn(i)
 			dw kw_aget, arr_bml_kn, var_bml_linklen_i, var_bml_linklen_linklen
 			dw p_bml_linklen_r
 
@@ -2828,16 +4436,26 @@ p_bml_linklen:
 ; ============================================================
 
 p_bml_linkurl:
+
+			; Bml.cls 893: If ku(i) = 0 Then
 			dw kw_aget, arr_bml_ku, var_bml_linkurl_i, tmp2
 			dw kw_cpeqvl, tmp2, 0
 			dw kw_goto_iffalse_n, if242_1
+
+			; Bml.cls 894: LinkUrl = "<"
 			dw kw_strcpy, var_bml_linkurl_linkurl, str19
+
+			; Bml.cls 895: Else
 			dw if242_e_go
 if242_1:
+
+			; Bml.cls 896: LinkUrl = Txt(ku(i), kv(i))
 			dw kw_aget, arr_bml_ku, var_bml_linkurl_i, tmp2
 			dw kw_aget, arr_bml_kv, var_bml_linkurl_i, tmp3
 			dw p_bml_txt_c, tmp2, tmp3
 			dw kw_strcpy, var_bml_linkurl_linkurl, var_bml_txt_txt
+
+			; Bml.cls 897: End If
 if242_e:
 			dw p_bml_linkurl_r
 
@@ -2846,8 +4464,12 @@ if242_e:
 ; ============================================================
 
 p_bml_forms:
+
+			; Bml.cls 906: vb = buf : fmx = n
 			dw kw_vtov, var_bml_forms_buf, var_bml_vb
 			dw kw_vtov, var_bml_forms_n, var_bml_fmx
+
+			; Bml.cls 907: If fmx > 32 Then fmx = 32
 			dw kw_scpgtvl, var_bml_fmx, 32
 			dw kw_goto_iffalse_n, if243_1
 			dw kw_ltov, 32, var_bml_fmx
@@ -2859,14 +4481,22 @@ if243_1:
 ; ============================================================
 
 p_bml_flags:
+
+			; Bml.cls 912: Dim t As String Max 8
+
+			; Bml.cls 913: t = PT() : Flags = 0
 			dw p_bml_pt_c
 			dw kw_strcpy, var_bml_flags_t, var_bml_pt_pt
 			dw kw_ztov, var_bml_flags_flags
+
+			; Bml.cls 914: If InStr(t, "m") > 0 Then Flags = 1
 			dw kw_strinstr, lit_1, var_bml_flags_t, str83, tmp0
 			dw kw_scpgtvl, tmp0, 0
 			dw kw_goto_iffalse_n, if244_1
 			dw kw_ltov, 1, var_bml_flags_flags
 if244_1:
+
+			; Bml.cls 915: If InStr(t, "p") > 0 Then Flags = Flags + 2
 			dw kw_strinstr, lit_1, var_bml_flags_t, str84, tmp0
 			dw kw_scpgtvl, tmp0, 0
 			dw kw_goto_iffalse_n, if245_1
@@ -2879,7 +4509,11 @@ if245_1:
 ; ============================================================
 
 p_bml_newfield:
+
+			; Bml.cls 921: NewField = -1
 			dw kw_ltov, -1, var_bml_newfield_newfield
+
+			; Bml.cls 922: If vb = 0 Or nf >= fmx Then Exit Function
 			dw kw_cpeqvl, var_bml_vb, 0
 			dw kw_ftov, tmp0
 			dw kw_scpgevv, var_bml_nf, var_bml_fmx
@@ -2888,6 +4522,8 @@ p_bml_newfield:
 			dw kw_goto_ifzero_n, tmp0, if246_1
 			dw p_bml_newfield_r
 if246_1:
+
+			; Bml.cls 923: If fq And k < 4 Then frm = frm + 1 : fq = 0
 			dw kw_scpltvl, var_bml_newfield_k, 4
 			dw kw_ftov, tmp1
 			dw kw_andvv, var_bml_fq, tmp1, tmp0
@@ -2895,6 +4531,8 @@ if246_1:
 			dw kw_inc, var_bml_frm
 			dw kw_ztov, var_bml_fq
 if247_1:
+
+			; Bml.cls 924: fk(nf) = k : fg(nf) = frm : fo(nf) = 0 : fm(nf) = 0 : ff(nf) = 0 : fw(nf) = 0 : fr(nf) = 1
 			dw kw_aset, arr_bml_fk, var_bml_nf, var_bml_newfield_k
 			dw kw_aset, arr_bml_fg, var_bml_nf, var_bml_frm
 			dw kw_asetl, arr_bml_fo, var_bml_nf, 0
@@ -2902,9 +4540,15 @@ if247_1:
 			dw kw_asetl, arr_bml_ff, var_bml_nf, 0
 			dw kw_asetl, arr_bml_fw, var_bml_nf, 0
 			dw kw_asetl, arr_bml_fr, var_bml_nf, 1
+
+			; Bml.cls 925: fp(nf) = ps : fn(nf) = pn
 			dw kw_aset, arr_bml_fp, var_bml_nf, var_bml_ps
 			dw kw_aset, arr_bml_fn, var_bml_nf, var_bml_pn
+
+			; Bml.cls 926: NewField = nf
 			dw kw_vtov, var_bml_nf, var_bml_newfield_newfield
+
+			; Bml.cls 927: nf = nf + 1
 			dw kw_inc, var_bml_nf
 			dw p_bml_newfield_r
 
@@ -2913,44 +4557,72 @@ if247_1:
 ; ============================================================
 
 p_bml_field:
+
+			; Bml.cls 933: Dim f As Integer, j As Integer, wd As Integer
+
+			; Bml.cls 934: ps = na : pn = nn
 			dw kw_vtov, var_bml_field_na, var_bml_ps
 			dw kw_vtov, var_bml_field_nn, var_bml_pn
+
+			; Bml.cls 935: f = NewField(k)
 			dw p_bml_newfield_c, var_bml_field_k
 			dw kw_vtov, var_bml_newfield_newfield, var_bml_field_f
+
+			; Bml.cls 936: wd = mx
 			dw kw_vtov, var_bml_field_mx, var_bml_field_wd
+
+			; Bml.cls 937: If wd > w - 2 Then wd = w - 2
 			dw kw_addl, var_bml_w, -2, tmp1
 			dw kw_scpgtvv, var_bml_field_wd, tmp1
 			dw kw_goto_iffalse_n, if248_1
 			dw kw_addl, var_bml_w, -2, var_bml_field_wd
 if248_1:
+
+			; Bml.cls 938: If wd < 1 Then wd = 1
 			dw kw_scpltvl, var_bml_field_wd, 1
 			dw kw_goto_iffalse_n, if249_1
 			dw kw_ltov, 1, var_bml_field_wd
 if249_1:
+
+			; Bml.cls 939: If rw < 1 Then rw = 1
 			dw kw_scpltvl, var_bml_field_rw, 1
 			dw kw_goto_iffalse_n, if250_1
 			dw kw_ltov, 1, var_bml_field_rw
 if250_1:
+
+			; Bml.cls 940: If rw > 8 Then rw = 8
 			dw kw_scpgtvl, var_bml_field_rw, 8
 			dw kw_goto_iffalse_n, if251_1
 			dw kw_ltov, 8, var_bml_field_rw
 if251_1:
+
+			; Bml.cls 941: If f < 0 Then                                  ' (no forms: shown only)
 			dw kw_scpltvl, var_bml_field_f, 0
 			dw kw_goto_iffalse_n, if252_1
+
+			; Bml.cls 942: For j = 1 To rw
 			dw kw_ltov, 1, var_bml_field_j
 			dw kw_vtov, var_bml_field_rw, for253_l
 			dw kw_forupv_n, var_bml_field_j, for253_l, for253_e
 for253_t:
+
+			; Bml.cls 943: If k = 3 Then
 			dw kw_cpeqvl, var_bml_field_k, 3
 			dw kw_goto_iffalse_n, if254_1
+
+			; Bml.cls 944: ln = "[ " + v + " v]"
 			dw kw_strcpy, stmp0, str81
 			dw kw_strcat, stmp0, var_bml_field_v
 			dw kw_strcpy, var_bml_ln, stmp0
 			dw kw_strcat, var_bml_ln, str85
+
+			; Bml.cls 945: ElseIf j = 1 Then
 			dw if254_e_go
 if254_1:
 			dw kw_cpeqvl, var_bml_field_j, 1
 			dw kw_goto_iffalse_n, if254_2
+
+			; Bml.cls 946: ln = "|" + Left$(v + String$(wd, "_"), wd) + "|"
 			dw kw_strasc, str86, tmp3
 			dw kw_strstring, stmp2, var_bml_field_wd, tmp3
 			dw kw_strcpy, stmp1, var_bml_field_v
@@ -2960,34 +4632,56 @@ if254_1:
 			dw kw_strcat, stmp0, stmp1
 			dw kw_strcpy, var_bml_ln, stmp0
 			dw kw_strcat, var_bml_ln, str7
+
+			; Bml.cls 947: Else
 			dw if254_e_go
 if254_2:
+
+			; Bml.cls 948: ln = "|" + String$(wd, "_") + "|"
 			dw kw_strasc, str86, tmp2
 			dw kw_strstring, stmp1, var_bml_field_wd, tmp2
 			dw kw_strcpy, stmp0, str7
 			dw kw_strcat, stmp0, stmp1
 			dw kw_strcpy, var_bml_ln, stmp0
 			dw kw_strcat, var_bml_ln, str7
+
+			; Bml.cls 949: End If
 if254_e:
+
+			; Bml.cls 950: Emit 0
 			dw p_bml_emit_c, lit_0
+
+			; Bml.cls 951: Next
 			dw kw_next1v_n, var_bml_field_j, for253_l, for253_t
 for253_e:
+
+			; Bml.cls 952: Exit Sub
 			dw p_bml_field_r
+
+			; Bml.cls 953: End If
 if252_1:
+
+			; Bml.cls 954: fm(f) = mx : ff(f) = fl : fy(f) = nl : fw(f) = wd : fr(f) = rw
 			dw kw_aset, arr_bml_fm, var_bml_field_f, var_bml_field_mx
 			dw kw_aset, arr_bml_ff, var_bml_field_f, var_bml_field_fl
 			dw kw_aset, arr_bml_fy, var_bml_field_f, var_bml_nl
 			dw kw_aset, arr_bml_fw, var_bml_field_f, var_bml_field_wd
 			dw kw_aset, arr_bml_fr, var_bml_field_f, var_bml_field_rw
+
+			; Bml.cls 955: If k = 3 Then fo(f) = oq
 			dw kw_cpeqvl, var_bml_field_k, 3
 			dw kw_goto_iffalse_n, if255_1
 			dw kw_aset, arr_bml_fo, var_bml_field_f, var_bml_oq
 if255_1:
+
+			; Bml.cls 956: If k = 2 Then fm(f) = mx * rw
 			dw kw_cpeqvl, var_bml_field_k, 2
 			dw kw_goto_iffalse_n, if256_1
 			dw kw_mulvv, var_bml_field_mx, var_bml_field_rw, tmp1
 			dw kw_aset, arr_bml_fm, var_bml_field_f, tmp1
 if256_1:
+
+			; Bml.cls 957: If fm(f) > 126 Or fm(f) < 1 Then fm(f) = 126
 			dw kw_aget, arr_bml_fm, var_bml_field_f, tmp0
 			dw kw_scpgtvl, tmp0, 126
 			dw kw_ftov, tmp0
@@ -2998,33 +4692,53 @@ if256_1:
 			dw kw_goto_ifzero_n, tmp0, if257_1
 			dw kw_asetl, arr_bml_fm, var_bml_field_f, 126
 if257_1:
+
+			; Bml.cls 958: If k = 3 Then fm(f) = 126
 			dw kw_cpeqvl, var_bml_field_k, 3
 			dw kw_goto_iffalse_n, if258_1
 			dw kw_asetl, arr_bml_fm, var_bml_field_f, 126
 if258_1:
+
+			; Bml.cls 959: Store f, v
 			dw p_bml_store_c, var_bml_field_f, var_bml_field_v
+
+			; Bml.cls 960: us = 0 : un = 0
 			dw kw_ztov, var_bml_us
 			dw kw_ztov, var_bml_un
+
+			; Bml.cls 961: AddLink nl, 1, wd
 			dw p_bml_addlink_c, var_bml_nl, lit_1, var_bml_field_wd
+
+			; Bml.cls 962: If k = 3 Then kn(nk - 1) = 1
 			dw kw_cpeqvl, var_bml_field_k, 3
 			dw kw_goto_iffalse_n, if259_1
 			dw kw_addl, var_bml_nk, -1, tmp0
 			dw kw_asetl, arr_bml_kn, tmp0, 1
 if259_1:
+
+			; Bml.cls 963: If nk > 0 Then kt(nk - 1) = f + 1
 			dw kw_scpgtvl, var_bml_nk, 0
 			dw kw_goto_iffalse_n, if260_1
 			dw kw_addl, var_bml_nk, -1, tmp0
 			dw kw_addl, var_bml_field_f, 1, tmp1
 			dw kw_aset, arr_bml_kt, tmp0, tmp1
 if260_1:
+
+			; Bml.cls 964: For j = 1 To rw
 			dw kw_ltov, 1, var_bml_field_j
 			dw kw_vtov, var_bml_field_rw, for261_l
 			dw kw_forupv_n, var_bml_field_j, for261_l, for261_e
 for261_t:
+
+			; Bml.cls 965: ln = "" : Emit 0
 			dw kw_strcpy, var_bml_ln, str2
 			dw p_bml_emit_c, lit_0
+
+			; Bml.cls 966: Next
 			dw kw_next1v_n, var_bml_field_j, for261_l, for261_t
 for261_e:
+
+			; Bml.cls 967: Show f
 			dw p_bml_show_c, var_bml_field_f
 			dw p_bml_field_r
 
@@ -3033,8 +4747,14 @@ for261_e:
 ; ============================================================
 
 p_bml_store:
+
+			; Bml.cls 972: Dim a As Integer, j As Integer
+
+			; Bml.cls 973: a = vb + f * VSZ
 			dw kw_mulvl, var_bml_store_f, 128, tmp1
 			dw kw_add, var_bml_vb, tmp1, var_bml_store_a
+
+			; Bml.cls 974: If Len(v) > fm(f) Then v = Left$(v, fm(f))
 			dw kw_strlen, var_bml_store_v, tmp0
 			dw kw_aget, arr_bml_fm, var_bml_store_f, tmp1
 			dw kw_scpgtvv, tmp0, tmp1
@@ -3043,16 +4763,24 @@ p_bml_store:
 			dw kw_strleft, stmp0, var_bml_store_v, tmp1
 			dw kw_strcpy, var_bml_store_v, stmp0
 if262_1:
+
+			; Bml.cls 975: Poke a, Len(v)
 			dw kw_strlen, var_bml_store_v, tmp1
 			dw kw_vtovptr8, tmp1, var_bml_store_a
+
+			; Bml.cls 976: For j = 1 To Len(v)
 			dw kw_ltov, 1, var_bml_store_j
 			dw kw_strlen, var_bml_store_v, for263_l
 			dw kw_forupv_n, var_bml_store_j, for263_l, for263_e
 for263_t:
+
+			; Bml.cls 977: Poke a + j, Asc(Mid$(v, j, 1))
 			dw kw_add, var_bml_store_a, var_bml_store_j, tmp0
 			dw kw_strmid, stmp1, var_bml_store_v, var_bml_store_j, lit_1
 			dw kw_strasc, stmp1, tmp1
 			dw kw_vtovptr8, tmp1, tmp0
+
+			; Bml.cls 978: Next
 			dw kw_next1v_n, var_bml_store_j, for263_l, for263_t
 for263_e:
 			dw p_bml_store_r
@@ -3062,8 +4790,14 @@ for263_e:
 ; ============================================================
 
 p_bml_show:
+
+			; Bml.cls 984: Dim v As String Max 126, j As Integer, t As String Max 80, q As Integer
+
+			; Bml.cls 985: v = Value(f)
 			dw p_bml_value_c, var_bml_show_f
 			dw kw_strcpy, var_bml_show_v, var_bml_value_value
+
+			; Bml.cls 986: If ff(f) And 2 Then v = String$(Len(v), "*")
 			dw kw_aget, arr_bml_ff, var_bml_show_f, tmp0
 			dw kw_andvl, tmp0, 2, tmp0
 			dw kw_goto_ifzero_n, tmp0, if264_1
@@ -3072,21 +4806,31 @@ p_bml_show:
 			dw kw_strstring, stmp0, tmp0, tmp1
 			dw kw_strcpy, var_bml_show_v, stmp0
 if264_1:
+
+			; Bml.cls 987: If fk(f) = 3 Then
 			dw kw_aget, arr_bml_fk, var_bml_show_f, tmp0
 			dw kw_cpeqvl, tmp0, 3
 			dw kw_goto_iffalse_n, if265_1
+
+			; Bml.cls 988: t = "[ " + Choice(f) + " v]"
 			dw p_bml_choice_c, var_bml_show_f
 			dw kw_strcpy, stmp1, var_bml_choice_choice
 			dw kw_strcpy, stmp0, str81
 			dw kw_strcat, stmp0, stmp1
 			dw kw_strcpy, var_bml_show_t, stmp0
 			dw kw_strcat, var_bml_show_t, str85
+
+			; Bml.cls 989: Patch fy(f), 0, t
 			dw kw_aget, arr_bml_fy, var_bml_show_f, tmp0
 			dw p_bml_patch_c, tmp0, lit_0, var_bml_show_t
+
+			; Bml.cls 990: For q = 0 To nk - 1                          ' (its link as long as it is)
 			dw kw_ztov, var_bml_show_q
 			dw kw_addl, var_bml_nk, -1, for266_l
 			dw kw_forupv_n, var_bml_show_q, for266_l, if265_e
 for266_t:
+
+			; Bml.cls 991: If kt(q) = f + 1 Then kn(q) = Len(t) - 1
 			dw kw_aget, arr_bml_kt, var_bml_show_q, tmp0
 			dw kw_addl, var_bml_show_f, 1, tmp1
 			dw kw_cpeqvv, tmp0, tmp1
@@ -3095,21 +4839,31 @@ for266_t:
 			dw kw_dec, tmp1
 			dw kw_aset, arr_bml_kn, var_bml_show_q, tmp1
 if267_1:
+
+			; Bml.cls 992: Next
 			dw kw_next1v_n, var_bml_show_q, for266_l, for266_t
 for266_e:
+
+			; Bml.cls 993: Else
 			dw if265_e_go
 if265_1:
+
+			; Bml.cls 994: For j = 0 To fr(f) - 1
 			dw kw_ztov, var_bml_show_j
 			dw kw_aget, arr_bml_fr, var_bml_show_f, tmp0
 			dw kw_addl, tmp0, -1, for268_l
 			dw kw_forupv_n, var_bml_show_j, for268_l, for268_e
 for268_t:
+
+			; Bml.cls 995: t = Mid$(v, j * fw(f) + 1, fw(f))
 			dw kw_aget, arr_bml_fw, var_bml_show_f, tmp2
 			dw kw_mulvv, var_bml_show_j, tmp2, tmp1
 			dw kw_inc, tmp1
 			dw kw_aget, arr_bml_fw, var_bml_show_f, tmp2
 			dw kw_strmid, stmp0, var_bml_show_v, tmp1, tmp2
 			dw kw_strcpy, var_bml_show_t, stmp0
+
+			; Bml.cls 996: Patch fy(f) + j, 0, "|" + t + String$(fw(f) - Len(t), "_") + "|"
 			dw kw_aget, arr_bml_fy, var_bml_show_f, tmp0
 			dw kw_add, tmp0, var_bml_show_j, tmp0
 			dw kw_strcpy, stmp2, str7
@@ -3122,8 +4876,12 @@ for268_t:
 			dw kw_strcat, stmp2, stmp3
 			dw kw_strcat, stmp2, str7
 			dw p_bml_patch_c, tmp0, lit_0, stmp2
+
+			; Bml.cls 997: Next
 			dw kw_next1v_n, var_bml_show_j, for268_l, for268_t
 for268_e:
+
+			; Bml.cls 998: End If
 if265_e:
 			dw p_bml_show_r
 
@@ -3132,21 +4890,37 @@ if265_e:
 ; ============================================================
 
 p_bml_patch:
+
+			; Bml.cls 1003: Dim a As Integer, j As Integer, o As Integer
+
+			; Bml.cls 1004: If i >= nl Then Exit Sub
 			dw kw_scpgevv, var_bml_patch_i, var_bml_nl
 			dw kw_goto_iffalse_n, if269_1
 			dw p_bml_patch_r
 if269_1:
+
+			; Bml.cls 1005: a = Sel(i)                                     ' (its block here)
 			dw p_bml_sel_c, var_bml_patch_i
 			dw kw_vtov, var_bml_sel_sel, var_bml_patch_a
+
+			; Bml.cls 1006: o = wr : wr = -1
 			dw kw_vtov, var_bml_wr, var_bml_patch_o
 			dw kw_ltov, -1, var_bml_wr
+
+			; Bml.cls 1007: a = Sel(i)                                     ' (... and marked written)
 			dw p_bml_sel_c, var_bml_patch_i
 			dw kw_vtov, var_bml_sel_sel, var_bml_patch_a
+
+			; Bml.cls 1008: wr = o
 			dw kw_vtov, var_bml_patch_o, var_bml_wr
+
+			; Bml.cls 1009: For j = c To w - 1
 			dw kw_vtov, var_bml_patch_c, var_bml_patch_j
 			dw kw_addl, var_bml_w, -1, for270_l
 			dw kw_forupv_n, var_bml_patch_j, for270_l, for270_e
 for270_t:
+
+			; Bml.cls 1010: If j - c < Len(s) Then Poke a + j, Asc(Mid$(s, j - c + 1, 1)) Else Poke a + j, 32
 			dw kw_subvv, var_bml_patch_j, var_bml_patch_c, tmp0
 			dw kw_strlen, var_bml_patch_s, tmp1
 			dw kw_scpltvv, tmp0, tmp1
@@ -3162,6 +4936,8 @@ if271_1:
 			dw kw_add, var_bml_patch_a, var_bml_patch_j, tmp0
 			dw kw_ltovptr8, 32, tmp0
 if271_e:
+
+			; Bml.cls 1011: Next
 			dw kw_next1v_n, var_bml_patch_j, for270_l, for270_t
 for270_e:
 			dw p_bml_patch_r
@@ -3171,21 +4947,35 @@ for270_e:
 ; ============================================================
 
 p_bml_choice:
+
+			; Bml.cls 1016: Dim j As Integer, n As Integer, v As String Max 126
+
+			; Bml.cls 1017: v = Value(f) : n = Options(f)
 			dw p_bml_value_c, var_bml_choice_f
 			dw kw_strcpy, var_bml_choice_v, var_bml_value_value
 			dw p_bml_options_c, var_bml_choice_f
 			dw kw_vtov, var_bml_options_options, var_bml_choice_n
+
+			; Bml.cls 1018: Choice = ""
 			dw kw_strcpy, var_bml_choice_choice, str2
+
+			; Bml.cls 1019: If n = 0 Then Exit Function
 			dw kw_cpeqvl, var_bml_choice_n, 0
 			dw kw_goto_iffalse_n, if272_1
 			dw p_bml_choice_r
 if272_1:
+
+			; Bml.cls 1020: Choice = OptionText(f, 0)
 			dw p_bml_optiontext_c, var_bml_choice_f, lit_0
 			dw kw_strcpy, var_bml_choice_choice, var_bml_optiontext_optiontext
+
+			; Bml.cls 1021: For j = 0 To n - 1
 			dw kw_ztov, var_bml_choice_j
 			dw kw_addl, var_bml_choice_n, -1, for273_l
 			dw kw_forupv_n, var_bml_choice_j, for273_l, for273_e
 for273_t:
+
+			; Bml.cls 1022: If OptionCode(f, j) = v Then Choice = OptionText(f, j) : Exit Function
 			dw p_bml_optioncode_c, var_bml_choice_f, var_bml_choice_j
 			dw kw_strcpy, stmp1, var_bml_optioncode_optioncode
 			dw kw_strcmpeq, stmp1, var_bml_choice_v
@@ -3194,6 +4984,8 @@ for273_t:
 			dw kw_strcpy, var_bml_choice_choice, var_bml_optiontext_optiontext
 			dw p_bml_choice_r
 if274_1:
+
+			; Bml.cls 1023: Next
 			dw kw_next1v_n, var_bml_choice_j, for273_l, for273_t
 for273_e:
 			dw p_bml_choice_r
@@ -3203,7 +4995,11 @@ for273_e:
 ; ============================================================
 
 p_bml_linkkind:
+
+			; Bml.cls 1027: LinkKind = 0
 			dw kw_ztov, var_bml_linkkind_linkkind
+
+			; Bml.cls 1028: If kt(i) > 0 Then LinkKind = fk(kt(i) - 1)
 			dw kw_aget, arr_bml_kt, var_bml_linkkind_i, tmp0
 			dw kw_scpgtvl, tmp0, 0
 			dw kw_goto_iffalse_n, if275_1
@@ -3218,6 +5014,8 @@ if275_1:
 ; ============================================================
 
 p_bml_linkfield:
+
+			; Bml.cls 1031: LinkField = kt(i) - 1
 			dw kw_aget, arr_bml_kt, var_bml_linkfield_i, tmp0
 			dw kw_addl, tmp0, -1, var_bml_linkfield_linkfield
 			dw p_bml_linkfield_r
@@ -3227,6 +5025,8 @@ p_bml_linkfield:
 ; ============================================================
 
 p_bml_fieldname:
+
+			; Bml.cls 1037: FieldName = Txt(fp(f), fn(f))
 			dw kw_aget, arr_bml_fp, var_bml_fieldname_f, tmp1
 			dw kw_aget, arr_bml_fn, var_bml_fieldname_f, tmp2
 			dw p_bml_txt_c, tmp1, tmp2
@@ -3238,6 +5038,8 @@ p_bml_fieldname:
 ; ============================================================
 
 p_bml_fieldmax:
+
+			; Bml.cls 1040: FieldMax = fm(f)
 			dw kw_aget, arr_bml_fm, var_bml_fieldmax_f, var_bml_fieldmax_fieldmax
 			dw p_bml_fieldmax_r
 
@@ -3246,6 +5048,8 @@ p_bml_fieldmax:
 ; ============================================================
 
 p_bml_masked:
+
+			; Bml.cls 1043: Masked = ((ff(f) And 2) <> 0)
 			dw kw_aget, arr_bml_ff, var_bml_masked_f, tmp2
 			dw kw_andvl, tmp2, 2, tmp2
 			dw kw_cpnevl, tmp2, 0
@@ -3257,19 +5061,33 @@ p_bml_masked:
 ; ============================================================
 
 p_bml_value:
+
+			; Bml.cls 1046: Dim a As Integer, j As Integer, v As String Max 126
+
+			; Bml.cls 1047: a = vb + f * VSZ
 			dw kw_mulvl, var_bml_value_f, 128, tmp2
 			dw kw_add, var_bml_vb, tmp2, var_bml_value_a
+
+			; Bml.cls 1048: v = ""
 			dw kw_strcpy, var_bml_value_v, str2
+
+			; Bml.cls 1049: For j = 1 To Peek(a)
 			dw kw_ltov, 1, var_bml_value_j
 			dw kw_vptrtov8, var_bml_value_a, for276_l
 			dw kw_forupv_n, var_bml_value_j, for276_l, for276_e
 for276_t:
+
+			; Bml.cls 1050: v = v + Chr$(Peek(a + j))
 			dw kw_add, var_bml_value_a, var_bml_value_j, tmp2
 			dw kw_vptrtov8, tmp2, tmp2
 			dw kw_strchr, stmp2, tmp2
 			dw kw_strcat, var_bml_value_v, stmp2
+
+			; Bml.cls 1051: Next
 			dw kw_next1v_n, var_bml_value_j, for276_l, for276_t
 for276_e:
+
+			; Bml.cls 1052: Value = v
 			dw kw_strcpy, var_bml_value_value, var_bml_value_v
 			dw p_bml_value_r
 
@@ -3278,7 +5096,11 @@ for276_e:
 ; ============================================================
 
 p_bml_setvalue:
+
+			; Bml.cls 1055: Store f, v
 			dw p_bml_store_c, var_bml_setvalue_f, var_bml_setvalue_v
+
+			; Bml.cls 1056: Show f
 			dw p_bml_show_c, var_bml_setvalue_f
 			dw p_bml_setvalue_r
 
@@ -3287,7 +5109,13 @@ p_bml_setvalue:
 ; ============================================================
 
 p_bml_options:
+
+			; Bml.cls 1061: Dim n As Integer, c0 As Integer, p0 As Integer, q0 As Integer
+
+			; Bml.cls 1062: Options = 0
 			dw kw_ztov, var_bml_options_options
+
+			; Bml.cls 1063: If fk(f) <> 3 Or fo(f) = 0 Then Exit Function
 			dw kw_aget, arr_bml_fk, var_bml_options_f, tmp1
 			dw kw_cpnevl, tmp1, 3
 			dw kw_ftov, tmp1
@@ -3298,26 +5126,42 @@ p_bml_options:
 			dw kw_goto_ifzero_n, tmp1, if277_1
 			dw p_bml_options_r
 if277_1:
+
+			; Bml.cls 1064: c0 = cp : p0 = ps : q0 = pn                    ' (Render's place kept: this is called while it runs)
 			dw kw_vtov, var_bml_cp, var_bml_options_c0
 			dw kw_vtov, var_bml_ps, var_bml_options_p0
 			dw kw_vtov, var_bml_pn, var_bml_options_q0
+
+			; Bml.cls 1065: cp = fo(f) : n = 0
 			dw kw_aget, arr_bml_fo, var_bml_options_f, var_bml_cp
 			dw kw_ztov, var_bml_options_n
+
+			; Bml.cls 1066: Do While NextP()
 do278_t:
 			dw p_bml_nextp_c
 			dw kw_goto_ifzero_n, var_bml_nextp_nextp, do278_e
+
+			; Bml.cls 1067: If NextP() = 0 Then Exit Do
 			dw p_bml_nextp_c
 			dw kw_vtov, var_bml_nextp_nextp, tmp1
 			dw kw_cpeqvl, tmp1, 0
 			dw kw_goto_iffalse_n, if279_1
 			dw do278_e_go
 if279_1:
+
+			; Bml.cls 1068: n = n + 1
 			dw kw_inc, var_bml_options_n
+
+			; Bml.cls 1069: Loop
 			dw do278_t_go
 do278_e:
+
+			; Bml.cls 1070: cp = c0 : ps = p0 : pn = q0
 			dw kw_vtov, var_bml_options_c0, var_bml_cp
 			dw kw_vtov, var_bml_options_p0, var_bml_ps
 			dw kw_vtov, var_bml_options_q0, var_bml_pn
+
+			; Bml.cls 1071: Options = n
 			dw kw_vtov, var_bml_options_n, var_bml_options_options
 			dw p_bml_options_r
 
@@ -3326,6 +5170,8 @@ do278_e:
 ; ============================================================
 
 p_bml_optioncode:
+
+			; Bml.cls 1074: OptionCode = Opt(f, j, 0)
 			dw p_bml_opt_c, var_bml_optioncode_f, var_bml_optioncode_j, lit_0
 			dw kw_strcpy, var_bml_optioncode_optioncode, var_bml_opt_opt
 			dw p_bml_optioncode_r
@@ -3335,6 +5181,8 @@ p_bml_optioncode:
 ; ============================================================
 
 p_bml_optiontext:
+
+			; Bml.cls 1077: OptionText = Opt(f, j, 1)
 			dw p_bml_opt_c, var_bml_optiontext_f, var_bml_optiontext_j, lit_1
 			dw kw_strcpy, var_bml_optiontext_optiontext, var_bml_opt_opt
 			dw p_bml_optiontext_r
@@ -3344,15 +5192,27 @@ p_bml_optiontext:
 ; ============================================================
 
 p_bml_opt:
+
+			; Bml.cls 1080: Dim n As Integer, c0 As Integer, p0 As Integer, q0 As Integer
+
+			; Bml.cls 1081: Opt = ""
 			dw kw_strcpy, var_bml_opt_opt, str2
+
+			; Bml.cls 1082: c0 = cp : p0 = ps : q0 = pn
 			dw kw_vtov, var_bml_cp, var_bml_opt_c0
 			dw kw_vtov, var_bml_ps, var_bml_opt_p0
 			dw kw_vtov, var_bml_pn, var_bml_opt_q0
+
+			; Bml.cls 1083: cp = fo(f) : n = 0
 			dw kw_aget, arr_bml_fo, var_bml_opt_f, var_bml_cp
 			dw kw_ztov, var_bml_opt_n
+
+			; Bml.cls 1084: Do While NextP()
 do280_t:
 			dw p_bml_nextp_c
 			dw kw_goto_ifzero_n, var_bml_nextp_nextp, do280_e
+
+			; Bml.cls 1085: If n = j * 2 + which Then Opt = PT() : Exit Do
 			dw kw_2x, var_bml_opt_j, tmp2
 			dw kw_add, tmp2, var_bml_opt_which, tmp2
 			dw kw_cpeqvv, var_bml_opt_n, tmp2
@@ -3361,9 +5221,15 @@ do280_t:
 			dw kw_strcpy, var_bml_opt_opt, var_bml_pt_pt
 			dw do280_e_go
 if281_1:
+
+			; Bml.cls 1086: n = n + 1
 			dw kw_inc, var_bml_opt_n
+
+			; Bml.cls 1087: Loop
 			dw do280_t_go
 do280_e:
+
+			; Bml.cls 1088: cp = c0 : ps = p0 : pn = q0
 			dw kw_vtov, var_bml_opt_c0, var_bml_cp
 			dw kw_vtov, var_bml_opt_p0, var_bml_ps
 			dw kw_vtov, var_bml_opt_q0, var_bml_pn
@@ -3374,31 +5240,51 @@ do280_e:
 ; ============================================================
 
 p_bml_pick:
+
+			; Bml.cls 1092: Dim j As Integer, n As Integer, v As String Max 126
+
+			; Bml.cls 1093: n = Options(f)
 			dw p_bml_options_c, var_bml_pick_f
 			dw kw_vtov, var_bml_options_options, var_bml_pick_n
+
+			; Bml.cls 1094: If n = 0 Then Exit Sub
 			dw kw_cpeqvl, var_bml_pick_n, 0
 			dw kw_goto_iffalse_n, if282_1
 			dw p_bml_pick_r
 if282_1:
+
+			; Bml.cls 1095: v = Value(f)
 			dw p_bml_value_c, var_bml_pick_f
 			dw kw_strcpy, var_bml_pick_v, var_bml_value_value
+
+			; Bml.cls 1096: For j = 0 To n - 1
 			dw kw_ztov, var_bml_pick_j
 			dw kw_addl, var_bml_pick_n, -1, for283_l
 			dw kw_forupv_n, var_bml_pick_j, for283_l, for283_e
 for283_t:
+
+			; Bml.cls 1097: If OptionCode(f, j) = v Then Exit For
 			dw p_bml_optioncode_c, var_bml_pick_f, var_bml_pick_j
 			dw kw_strcpy, stmp0, var_bml_optioncode_optioncode
 			dw kw_strcmpeq, stmp0, var_bml_pick_v
 			dw kw_goto_iffalse_n, if284_1
 			dw for283_e_go
 if284_1:
+
+			; Bml.cls 1098: Next
 			dw kw_next1v_n, var_bml_pick_j, for283_l, for283_t
 for283_e:
+
+			; Bml.cls 1099: j = j + 1
 			dw kw_inc, var_bml_pick_j
+
+			; Bml.cls 1100: If j >= n Then j = 0
 			dw kw_scpgevv, var_bml_pick_j, var_bml_pick_n
 			dw kw_goto_iffalse_n, if285_1
 			dw kw_ztov, var_bml_pick_j
 if285_1:
+
+			; Bml.cls 1101: SetValue f, OptionCode(f, j)
 			dw p_bml_optioncode_c, var_bml_pick_f, var_bml_pick_j
 			dw kw_strcpy, stmp1, var_bml_optioncode_optioncode
 			dw p_bml_setvalue_c, var_bml_pick_f, stmp1
@@ -3409,19 +5295,31 @@ if285_1:
 ; ============================================================
 
 p_bml_missing:
+
+			; Bml.cls 1106: Dim f As Integer, g As Integer
+
+			; Bml.cls 1107: Missing = -1
 			dw kw_ltov, -1, var_bml_missing_missing
+
+			; Bml.cls 1108: If kt(i) = 0 Then Exit Function
 			dw kw_aget, arr_bml_kt, var_bml_missing_i, tmp0
 			dw kw_cpeqvl, tmp0, 0
 			dw kw_goto_iffalse_n, if286_1
 			dw p_bml_missing_r
 if286_1:
+
+			; Bml.cls 1109: g = fg(kt(i) - 1)
 			dw kw_aget, arr_bml_kt, var_bml_missing_i, tmp0
 			dw kw_dec, tmp0
 			dw kw_aget, arr_bml_fg, tmp0, var_bml_missing_g
+
+			; Bml.cls 1110: For f = 0 To nf - 1
 			dw kw_ztov, var_bml_missing_f
 			dw kw_addl, var_bml_nf, -1, for287_l
 			dw kw_forupv_n, var_bml_missing_f, for287_l, for287_e
 for287_t:
+
+			; Bml.cls 1111: If fg(f) = g And fk(f) < 4 And (ff(f) And 1) <> 0 Then
 			dw kw_aget, arr_bml_fg, var_bml_missing_f, tmp0
 			dw kw_cpeqvv, tmp0, var_bml_missing_g
 			dw kw_ftov, tmp0
@@ -3435,6 +5333,8 @@ for287_t:
 			dw kw_ftov, tmp1
 			dw kw_andvv, tmp0, tmp1, tmp0
 			dw kw_goto_ifzero_n, tmp0, if288_1
+
+			; Bml.cls 1112: If Peek(vb + f * VSZ) = 0 Then Missing = f : Exit Function
 			dw kw_mulvl, var_bml_missing_f, 128, tmp1
 			dw kw_add, var_bml_vb, tmp1, tmp0
 			dw kw_vptrtov8, tmp0, tmp0
@@ -3443,7 +5343,11 @@ for287_t:
 			dw kw_vtov, var_bml_missing_f, var_bml_missing_missing
 			dw p_bml_missing_r
 if289_1:
+
+			; Bml.cls 1113: End If
 if288_1:
+
+			; Bml.cls 1114: Next
 			dw kw_next1v_n, var_bml_missing_f, for287_l, for287_t
 for287_e:
 			dw p_bml_missing_r
@@ -3453,11 +5357,19 @@ for287_e:
 ; ============================================================
 
 p_bml_fieldlink:
+
+			; Bml.cls 1119: Dim q As Integer
+
+			; Bml.cls 1120: FieldLink = -1
 			dw kw_ltov, -1, var_bml_fieldlink_fieldlink
+
+			; Bml.cls 1121: For q = 0 To nk - 1
 			dw kw_ztov, var_bml_fieldlink_q
 			dw kw_addl, var_bml_nk, -1, for290_l
 			dw kw_forupv_n, var_bml_fieldlink_q, for290_l, for290_e
 for290_t:
+
+			; Bml.cls 1122: If kt(q) = f + 1 Then FieldLink = q : Exit Function
 			dw kw_aget, arr_bml_kt, var_bml_fieldlink_q, tmp0
 			dw kw_addl, var_bml_fieldlink_f, 1, tmp1
 			dw kw_cpeqvv, tmp0, tmp1
@@ -3465,6 +5377,8 @@ for290_t:
 			dw kw_vtov, var_bml_fieldlink_q, var_bml_fieldlink_fieldlink
 			dw p_bml_fieldlink_r
 if291_1:
+
+			; Bml.cls 1123: Next
 			dw kw_next1v_n, var_bml_fieldlink_q, for290_l, for290_t
 for290_e:
 			dw p_bml_fieldlink_r
@@ -3474,21 +5388,35 @@ for290_e:
 ; ============================================================
 
 p_bml_query:
+
+			; Bml.cls 1129: Dim f As Integer, g As Integer, ok As Integer
+
+			; Bml.cls 1130: Query = ""
 			dw kw_strcpy, var_bml_query_query, str2
+
+			; Bml.cls 1131: If kt(i) = 0 Then Exit Function
 			dw kw_aget, arr_bml_kt, var_bml_query_i, tmp1
 			dw kw_cpeqvl, tmp1, 0
 			dw kw_goto_iffalse_n, if292_1
 			dw p_bml_query_r
 if292_1:
+
+			; Bml.cls 1132: g = fg(kt(i) - 1)
 			dw kw_aget, arr_bml_kt, var_bml_query_i, tmp1
 			dw kw_dec, tmp1
 			dw kw_aget, arr_bml_fg, tmp1, var_bml_query_g
+
+			; Bml.cls 1133: qq = "" : ok = -1
 			dw kw_strcpy, var_bml_qq, str2
 			dw kw_ltov, -1, var_bml_query_ok
+
+			; Bml.cls 1134: For f = 0 To nf - 1
 			dw kw_ztov, var_bml_query_f
 			dw kw_addl, var_bml_nf, -1, for293_l
 			dw kw_forupv_n, var_bml_query_f, for293_l, for293_e
 for293_t:
+
+			; Bml.cls 1135: If fg(f) = g And fk(f) < 4 Then
 			dw kw_aget, arr_bml_fg, var_bml_query_f, tmp1
 			dw kw_cpeqvv, tmp1, var_bml_query_g
 			dw kw_ftov, tmp1
@@ -3497,6 +5425,8 @@ for293_t:
 			dw kw_ftov, tmp2
 			dw kw_andvv, tmp1, tmp2, tmp1
 			dw kw_goto_ifzero_n, tmp1, if294_1
+
+			; Bml.cls 1136: If Add(fp(f), fn(f), f) = 0 Then ok = 0
 			dw kw_aget, arr_bml_fp, var_bml_query_f, tmp1
 			dw kw_aget, arr_bml_fn, var_bml_query_f, tmp2
 			dw p_bml_add_c, tmp1, tmp2, var_bml_query_f
@@ -3505,9 +5435,15 @@ for293_t:
 			dw kw_goto_iffalse_n, if295_1
 			dw kw_ztov, var_bml_query_ok
 if295_1:
+
+			; Bml.cls 1137: End If
 if294_1:
+
+			; Bml.cls 1138: Next
 			dw kw_next1v_n, var_bml_query_f, for293_l, for293_t
 for293_e:
+
+			; Bml.cls 1139: If Add(0, 0, kt(i) - 1) = 0 Then ok = 0
 			dw kw_aget, arr_bml_kt, var_bml_query_i, tmp3
 			dw kw_dec, tmp3
 			dw p_bml_add_c, lit_0, lit_0, tmp3
@@ -3516,6 +5452,8 @@ for293_e:
 			dw kw_goto_iffalse_n, if296_1
 			dw kw_ztov, var_bml_query_ok
 if296_1:
+
+			; Bml.cls 1140: If ok Then Query = qq
 			dw kw_goto_ifzero_n, var_bml_query_ok, if297_1
 			dw kw_strcpy, var_bml_query_query, var_bml_qq
 if297_1:
@@ -3526,65 +5464,107 @@ if297_1:
 ; ============================================================
 
 p_bml_add:
+
+			; Bml.cls 1146: Dim j As Integer, v As Integer
+
+			; Bml.cls 1147: Add = 0
 			dw kw_ztov, var_bml_add_add
+
+			; Bml.cls 1148: If qq <> "" Then qq = qq + "&"
 			dw kw_strcmpne, var_bml_qq, str2
 			dw kw_goto_iffalse_n, if298_1
 			dw kw_strcat, var_bml_qq, str26
 if298_1:
+
+			; Bml.cls 1149: If a = 0 Then
 			dw kw_cpeqvl, var_bml_add_a, 0
 			dw kw_goto_iffalse_n, if299_1
+
+			; Bml.cls 1150: qq = qq + "action="
 			dw kw_strcat, var_bml_qq, str87
+
+			; Bml.cls 1151: a = fp(f) : n = fn(f)
 			dw kw_aget, arr_bml_fp, var_bml_add_f, var_bml_add_a
 			dw kw_aget, arr_bml_fn, var_bml_add_f, var_bml_add_n
+
+			; Bml.cls 1152: For j = 0 To n - 1                           ' (the button's text, \ escapes taken off)
 			dw kw_ztov, var_bml_add_j
 			dw kw_addl, var_bml_add_n, -1, for300_l
 			dw kw_forupv_n, var_bml_add_j, for300_l, if299_e
 for300_t:
+
+			; Bml.cls 1153: v = Peek(a + j)
 			dw kw_add, var_bml_add_a, var_bml_add_j, tmp1
 			dw kw_vptrtov8, tmp1, var_bml_add_v
+
+			; Bml.cls 1154: If v = 92 Then j = j + 1 : v = Peek(a + j)
 			dw kw_cpeqvl, var_bml_add_v, 92
 			dw kw_goto_iffalse_n, if301_1
 			dw kw_inc, var_bml_add_j
 			dw kw_add, var_bml_add_a, var_bml_add_j, tmp1
 			dw kw_vptrtov8, tmp1, var_bml_add_v
 if301_1:
+
+			; Bml.cls 1155: If Enc(v) = 0 Then Exit Function
 			dw p_bml_enc_c, var_bml_add_v
 			dw kw_vtov, var_bml_enc_enc, tmp1
 			dw kw_cpeqvl, tmp1, 0
 			dw kw_goto_iffalse_n, if302_1
 			dw p_bml_add_r
 if302_1:
+
+			; Bml.cls 1156: Next
 			dw kw_next1v_n, var_bml_add_j, for300_l, for300_t
 for300_e:
+
+			; Bml.cls 1157: Else
 			dw if299_e_go
 if299_1:
+
+			; Bml.cls 1158: For j = 0 To n - 1
 			dw kw_ztov, var_bml_add_j
 			dw kw_addl, var_bml_add_n, -1, for303_l
 			dw kw_forupv_n, var_bml_add_j, for303_l, for303_e
 for303_t:
+
+			; Bml.cls 1159: v = Peek(a + j)
 			dw kw_add, var_bml_add_a, var_bml_add_j, tmp1
 			dw kw_vptrtov8, tmp1, var_bml_add_v
+
+			; Bml.cls 1160: If v = 92 Then j = j + 1 : v = Peek(a + j)
 			dw kw_cpeqvl, var_bml_add_v, 92
 			dw kw_goto_iffalse_n, if304_1
 			dw kw_inc, var_bml_add_j
 			dw kw_add, var_bml_add_a, var_bml_add_j, tmp1
 			dw kw_vptrtov8, tmp1, var_bml_add_v
 if304_1:
+
+			; Bml.cls 1161: If Enc(v) = 0 Then Exit Function
 			dw p_bml_enc_c, var_bml_add_v
 			dw kw_vtov, var_bml_enc_enc, tmp1
 			dw kw_cpeqvl, tmp1, 0
 			dw kw_goto_iffalse_n, if305_1
 			dw p_bml_add_r
 if305_1:
+
+			; Bml.cls 1162: Next
 			dw kw_next1v_n, var_bml_add_j, for303_l, for303_t
 for303_e:
+
+			; Bml.cls 1163: qq = qq + "="
 			dw kw_strcat, var_bml_qq, str88
+
+			; Bml.cls 1164: a = vb + f * VSZ
 			dw kw_mulvl, var_bml_add_f, 128, tmp2
 			dw kw_add, var_bml_vb, tmp2, var_bml_add_a
+
+			; Bml.cls 1165: For j = 1 To Peek(a)
 			dw kw_ltov, 1, var_bml_add_j
 			dw kw_vptrtov8, var_bml_add_a, for306_l
 			dw kw_forupv_n, var_bml_add_j, for306_l, for306_e
 for306_t:
+
+			; Bml.cls 1166: If Enc(Peek(a + j)) = 0 Then Exit Function
 			dw kw_add, var_bml_add_a, var_bml_add_j, tmp1
 			dw kw_vptrtov8, tmp1, tmp1
 			dw p_bml_enc_c, tmp1
@@ -3593,9 +5573,15 @@ for306_t:
 			dw kw_goto_iffalse_n, if307_1
 			dw p_bml_add_r
 if307_1:
+
+			; Bml.cls 1167: Next
 			dw kw_next1v_n, var_bml_add_j, for306_l, for306_t
 for306_e:
+
+			; Bml.cls 1168: End If
 if299_e:
+
+			; Bml.cls 1169: Add = -1
 			dw kw_ltov, -1, var_bml_add_add
 			dw p_bml_add_r
 
@@ -3604,12 +5590,18 @@ if299_e:
 ; ============================================================
 
 p_bml_enc:
+
+			; Bml.cls 1174: Enc = 0
 			dw kw_ztov, var_bml_enc_enc
+
+			; Bml.cls 1175: If Len(qq) > 250 Then Exit Function
 			dw kw_strlen, var_bml_qq, tmp1
 			dw kw_scpgtvl, tmp1, 250
 			dw kw_goto_iffalse_n, if308_1
 			dw p_bml_enc_r
 if308_1:
+
+			; Bml.cls 1176: If (c >= 48 And c <= 57) Or (c >= 65 And c <= 90) Or (c >= 97 And c <= 122) Or c = 45 Or c = 95 Or c = 46 Or c = 126 Then
 			dw kw_scpgevl, var_bml_enc_c, 48
 			dw kw_ftov, tmp1
 			dw kw_scplevl, var_bml_enc_c, 57
@@ -3640,10 +5632,16 @@ if308_1:
 			dw kw_ftov, tmp2
 			dw kw_orvv, tmp1, tmp2, tmp1
 			dw kw_goto_ifzero_n, tmp1, if309_1
+
+			; Bml.cls 1177: qq = qq + Chr$(c)
 			dw kw_strchr, stmp2, var_bml_enc_c
 			dw kw_strcat, var_bml_qq, stmp2
+
+			; Bml.cls 1178: Else
 			dw if309_e_go
 if309_1:
+
+			; Bml.cls 1179: qq = qq + "%" + Right$("0" + Hex$(c), 2)
 			dw kw_strcpy, stmp1, var_bml_qq
 			dw kw_strcat, stmp1, str89
 			dw kw_strhex, stmp3, var_bml_enc_c
@@ -3652,7 +5650,11 @@ if309_1:
 			dw kw_strright, stmp2, stmp2, lit_2
 			dw kw_strcpy, var_bml_qq, stmp1
 			dw kw_strcat, var_bml_qq, stmp2
+
+			; Bml.cls 1180: End If
 if309_e:
+
+			; Bml.cls 1181: Enc = -1
 			dw kw_ltov, -1, var_bml_enc_enc
 			dw p_bml_enc_r
 
@@ -3661,7 +5663,11 @@ if309_e:
 ; ============================================================
 
 p_mouse_present:
+
+			; Mouse.cls 14: ok = 0
 			dw kw_ztov, var_mouse_ok
+
+			; Mouse.cls 15: Present = ok
 			dw kw_vtov, var_mouse_ok, var_mouse_present_present
 			dw p_mouse_present_r
 
@@ -3670,9 +5676,13 @@ p_mouse_present:
 ; ============================================================
 
 p_mouse_poll:
+
+			; Mouse.cls 20: dx = 0 : dy = 0 : bt = 0
 			dw kw_ztov, var_mouse_dx
 			dw kw_ztov, var_mouse_dy
 			dw kw_ztov, var_mouse_bt
+
+			; Mouse.cls 21: If ok = 0 Then Exit Sub
 			dw kw_cpeqvl, var_mouse_ok, 0
 			dw kw_goto_iffalse_n, if310_1
 			dw p_mouse_poll_r
@@ -3684,6 +5694,8 @@ if310_1:
 ; ============================================================
 
 p_mouse_movex:
+
+			; Mouse.cls 32: MoveX = dx
 			dw kw_vtov, var_mouse_dx, var_mouse_movex_movex
 			dw p_mouse_movex_r
 
@@ -3692,6 +5704,8 @@ p_mouse_movex:
 ; ============================================================
 
 p_mouse_movey:
+
+			; Mouse.cls 35: MoveY = dy
 			dw kw_vtov, var_mouse_dy, var_mouse_movey_movey
 			dw p_mouse_movey_r
 
@@ -3700,6 +5714,8 @@ p_mouse_movey:
 ; ============================================================
 
 p_mouse_buttons:
+
+			; Mouse.cls 38: Buttons = (bt \ 16) And 7
 			dw kw_divvl, var_mouse_bt, 16, tmp0
 			dw kw_andvl, tmp0, 7, var_mouse_buttons_buttons
 			dw p_mouse_buttons_r
@@ -3709,8 +5725,12 @@ p_mouse_buttons:
 ; ============================================================
 
 p_http_present:
+
+			; Http.cls 41: b(0) = 20 : b(1) = 0
 			dw kw_ltolptr8, 20, arr_http_b
 			dw kw_ltolptr8, 0, arr_http_b+1
+
+			; Http.cls 42: Present = (Bdos(131, VarPtr(b)) <> 255)
 			dw p_http_bdos_c, lit_131, vp_arr_http_b
 			dw kw_vtov, var_http_bdos_bdos, tmp0
 			dw kw_cpnevl, tmp0, 255
@@ -3722,10 +5742,14 @@ p_http_present:
 ; ============================================================
 
 p_http_time:
+
+			; Http.cls 46: b(0) = 20 : b(1) = 3 : b(6) = 0 : b(7) = 0
 			dw kw_ltolptr8, 20, arr_http_b
 			dw kw_ltolptr8, 3, arr_http_b+1
 			dw kw_ltolptr8, 0, arr_http_b+6
 			dw kw_ltolptr8, 0, arr_http_b+7
+
+			; Http.cls 47: If Bdos(131, VarPtr(b)) <> 0 Then Time = 0 : Exit Function
 			dw p_http_bdos_c, lit_131, vp_arr_http_b
 			dw kw_vtov, var_http_bdos_bdos, tmp0
 			dw kw_cpnevl, tmp0, 0
@@ -3733,6 +5757,8 @@ p_http_time:
 			dw kw_ztov, var_http_time_time
 			dw p_http_time_r
 if311_1:
+
+			; Http.cls 48: Time = b(6) + b(7) * 256
 			dw kw_lptrtov8, arr_http_b+6, tmp0
 			dw kw_lptrtov8, arr_http_b+7, tmp1
 			dw kw_mulvl, tmp1, 256, tmp1
@@ -3744,6 +5770,8 @@ if311_1:
 ; ============================================================
 
 p_http_code:
+
+			; Http.cls 52: Code = cd
 			dw kw_vtov, var_http_cd, var_http_code_code
 			dw p_http_code_r
 
@@ -3752,6 +5780,8 @@ p_http_code:
 ; ============================================================
 
 p_http_cut:
+
+			; Http.cls 55: Cut = ct
 			dw kw_vtov, var_http_ct, var_http_cut_cut
 			dw p_http_cut_r
 
@@ -3760,6 +5790,8 @@ p_http_cut:
 ; ============================================================
 
 p_http_message:
+
+			; Http.cls 58: Message = msg
 			dw kw_strcpy, var_http_message_message, var_http_msg
 			dw p_http_message_r
 
@@ -3768,15 +5800,27 @@ p_http_message:
 ; ============================================================
 
 p_http_get:
+
+			; Http.cls 64: Dim n As Integer, k As Integer
+
+			; Http.cls 65: cd = 0 : msg = "" : nxt = "" : ct = False
 			dw kw_ztov, var_http_cd
 			dw kw_strcpy, var_http_msg, str2
 			dw kw_strcpy, var_http_nxt, str2
 			dw kw_ztov, var_http_ct
+
+			; Http.cls 66: fin = u
 			dw kw_strcpy, var_http_fin, var_http_get_u
+
+			; Http.cls 71: For k = 0 To 3
 			dw kw_ztov, var_http_get_k
 for312_t:
+
+			; Http.cls 72: n = Get1(buf, mx)
 			dw p_http_get1_c, var_http_get_buf, var_http_get_mx
 			dw kw_vtov, var_http_get1_get1, var_http_get_n
+
+			; Http.cls 73: If n < 0 Or cd < 300 Or cd > 308 Or nxt = "" Then Exit For
 			dw kw_scpltvl, var_http_get_n, 0
 			dw kw_ftov, tmp0
 			dw kw_scpltvl, var_http_cd, 300
@@ -3791,9 +5835,15 @@ for312_t:
 			dw kw_goto_ifzero_n, tmp0, if313_1
 			dw for312_e_go
 if313_1:
+
+			; Http.cls 74: fin = nxt                                      ' (a redirect: Get1 left its address in nxt)
 			dw kw_strcpy, var_http_fin, var_http_nxt
+
+			; Http.cls 75: Next
 			dw kw_next1l_n, var_http_get_k, 3, for312_t
 for312_e:
+
+			; Http.cls 76: Get = n
 			dw kw_vtov, var_http_get_n, var_http_get_get
 			dw p_http_get_r
 
@@ -3802,8 +5852,16 @@ for312_e:
 ; ============================================================
 
 p_http_get1:
+
+			; Http.cls 82: Dim h As String Max 64, pj As Integer, pn As Integer, j As Integer, pt As Integer, n As Integer
+
+			; Http.cls 83: Dim t0 As Integer, he As Integer, c As Integer, k As Integer, r As Integer
+
+			; Http.cls 84: Get1 = -1 : cd = 0
 			dw kw_ltov, -1, var_http_get1_get1
 			dw kw_ztov, var_http_cd
+
+			; Http.cls 85: If UCase$(Left$(fin, 7)) <> "HTTP://" Then msg = "Not an http address" : Exit Function
 			dw kw_strleft, stmp0, var_http_fin, lit_7
 			dw kw_strucase, stmp0, stmp0
 			dw kw_strcmpne, stmp0, str42
@@ -3811,13 +5869,21 @@ p_http_get1:
 			dw kw_strcpy, var_http_msg, str91
 			dw p_http_get1_r
 if314_1:
+
+			; Http.cls 86: j = 8
 			dw kw_ltov, 8, var_http_get1_j
+
+			; Http.cls 87: Do While j <= Len(fin)                           ' the host: up to the first / ? or #
 do315_t:
 			dw kw_strlen, var_http_fin, tmp1
 			dw kw_scplevv, var_http_get1_j, tmp1
 			dw kw_goto_iffalse_n, do315_e
+
+			; Http.cls 88: c = Asc(Mid$(fin, j, 1))
 			dw kw_strmid, stmp0, var_http_fin, var_http_get1_j, lit_1
 			dw kw_strasc, stmp0, var_http_get1_c
+
+			; Http.cls 89: If c = 47 Or c = 63 Or c = 35 Then Exit Do
 			dw kw_cpeqvl, var_http_get1_c, 47
 			dw kw_ftov, tmp0
 			dw kw_cpeqvl, var_http_get1_c, 63
@@ -3829,29 +5895,51 @@ do315_t:
 			dw kw_goto_ifzero_n, tmp0, if316_1
 			dw do315_e_go
 if316_1:
+
+			; Http.cls 90: j = j + 1
 			dw kw_inc, var_http_get1_j
+
+			; Http.cls 91: Loop
 			dw do315_t_go
 do315_e:
+
+			; Http.cls 92: h = Mid$(fin, 8, j - 8)
 			dw kw_addl, var_http_get1_j, -8, tmp2
 			dw kw_strmid, stmp0, var_http_fin, lit_8, tmp2
 			dw kw_strcpy, var_http_get1_h, stmp0
+
+			; Http.cls 93: pj = j : pn = 0                                  ' the path: from there to the # (if any)
 			dw kw_vtov, var_http_get1_j, var_http_get1_pj
 			dw kw_ztov, var_http_get1_pn
+
+			; Http.cls 94: Do While j <= Len(fin)
 do317_t:
 			dw kw_strlen, var_http_fin, tmp1
 			dw kw_scplevv, var_http_get1_j, tmp1
 			dw kw_goto_iffalse_n, do317_e
+
+			; Http.cls 95: If Mid$(fin, j, 1) = "#" Then Exit Do
 			dw kw_strmid, stmp0, var_http_fin, var_http_get1_j, lit_1
 			dw kw_strcmpeq, stmp0, str24
 			dw kw_goto_iffalse_n, if318_1
 			dw do317_e_go
 if318_1:
+
+			; Http.cls 96: j = j + 1 : pn = pn + 1
 			dw kw_inc, var_http_get1_j
 			dw kw_inc, var_http_get1_pn
+
+			; Http.cls 97: Loop
 			dw do317_t_go
 do317_e:
+
+			; Http.cls 98: pt = 80
 			dw kw_ltov, 80, var_http_get1_pt
+
+			; Http.cls 99: j = InStr(h, ":")
 			dw kw_strinstr, lit_1, var_http_get1_h, str8, var_http_get1_j
+
+			; Http.cls 100: If j > 0 Then pt = Val(Mid$(h, j + 1)) : h = Left$(h, j - 1)
 			dw kw_scpgtvl, var_http_get1_j, 0
 			dw kw_goto_iffalse_n, if319_1
 			dw kw_addl, var_http_get1_j, 1, tmp1
@@ -3861,13 +5949,19 @@ do317_e:
 			dw kw_strleft, stmp0, var_http_get1_h, tmp1
 			dw kw_strcpy, var_http_get1_h, stmp0
 if319_1:
+
+			; Http.cls 101: If h = "" Then msg = "No host" : Exit Function
 			dw kw_strcmpeq, var_http_get1_h, str2
 			dw kw_goto_iffalse_n, if320_1
 			dw kw_strcpy, var_http_msg, str92
 			dw p_http_get1_r
 if320_1:
+
+			; Http.cls 102: org = "http://" + h
 			dw kw_strcpy, var_http_org, str50
 			dw kw_strcat, var_http_org, var_http_get1_h
+
+			; Http.cls 103: If pt <> 80 Then org = org + ":" + Trim$(Str$(CLng(pt) And 65535))
 			dw kw_cpnevl, var_http_get1_pt, 80
 			dw kw_goto_iffalse_n, if321_1
 			dw kw_strcpy, stmp0, var_http_org
@@ -3879,6 +5973,8 @@ if320_1:
 			dw kw_strcpy, var_http_org, stmp0
 			dw kw_strcat, var_http_org, stmp1
 if321_1:
+
+			; Http.cls 104: If Not Present() Then msg = "No network (NET M4)" : Exit Function
 			dw p_http_present_c
 			dw kw_vtov, var_http_present_present, tmp0
 			dw kw_notv, tmp0, tmp0
@@ -3886,30 +5982,50 @@ if321_1:
 			dw kw_strcpy, var_http_msg, str93
 			dw p_http_get1_r
 if322_1:
+
+			; Http.cls 105: If Not Lookup(h) Then Exit Function
 			dw p_http_lookup_c, var_http_get1_h
 			dw kw_vtov, var_http_lookup_lookup, tmp0
 			dw kw_notv, tmp0, tmp0
 			dw kw_goto_ifzero_n, tmp0, if323_1
 			dw p_http_get1_r
 if323_1:
+
+			; Http.cls 106: b(0) = 23                                        ' a socket, connected (each call here is a far
 			dw kw_ltolptr8, 23, arr_http_b
+
+			; Http.cls 107: sk = Bdos(131, VarPtr(b))                        ' call into CyborgOS: as few as can be)
 			dw p_http_bdos_c, lit_131, vp_arr_http_b
 			dw kw_vtov, var_http_bdos_bdos, var_http_sk
+
+			; Http.cls 108: If sk = 255 Then msg = "No socket free" : Exit Function
 			dw kw_cpeqvl, var_http_sk, 255
 			dw kw_goto_iffalse_n, if324_1
 			dw kw_strcpy, var_http_msg, str94
 			dw p_http_get1_r
 if324_1:
+
+			; Http.cls 109: b(0) = 24 : b(1) = sk
 			dw kw_ltolptr8, 24, arr_http_b
 			dw kw_vtolptr8, var_http_sk, arr_http_b+1
+
+			; Http.cls 110: For j = 0 To 3
 			dw kw_ztov, var_http_get1_j
 for325_t:
+
+			; Http.cls 111: b(2 + j) = ip(j)
 			dw kw_addl, var_http_get1_j, 2, tmp0
 			dw kw_aget8, arr_http_ip, var_http_get1_j, tmp1
 			dw kw_aset8, arr_http_b, tmp0, tmp1
+
+			; Http.cls 112: Next
 			dw kw_next1l_n, var_http_get1_j, 3, for325_t
 for325_e:
+
+			; Http.cls 113: Wd 6, pt
 			dw p_http_wd_c, lit_6, var_http_get1_pt
+
+			; Http.cls 114: If Bdos(131, VarPtr(b)) <> 0 Then msg = "Can't connect" : Shut : Exit Function
 			dw p_http_bdos_c, lit_131, vp_arr_http_b
 			dw kw_vtov, var_http_bdos_bdos, tmp0
 			dw kw_cpnevl, tmp0, 0
@@ -3918,15 +6034,25 @@ for325_e:
 			dw p_http_shut_c
 			dw p_http_get1_r
 if326_1:
+
+			; Http.cls 115: t0 = Time()
 			dw p_http_time_c
 			dw kw_vtov, var_http_time_time, var_http_get1_t0
+
+			; Http.cls 116: Do
 do327_t:
+
+			; Http.cls 117: r = State()
 			dw p_http_state_c
 			dw kw_vtov, var_http_state_state, var_http_get1_r
+
+			; Http.cls 118: If r <> 1 Then Exit Do
 			dw kw_cpnevl, var_http_get1_r, 1
 			dw kw_goto_iffalse_n, if328_1
 			dw do327_e_go
 if328_1:
+
+			; Http.cls 119: If Time() - t0 > 3000 Then Exit Do             ' (10 seconds)
 			dw p_http_time_c
 			dw kw_vtov, var_http_time_time, tmp0
 			dw kw_subvv, tmp0, var_http_get1_t0, tmp0
@@ -3934,8 +6060,12 @@ if328_1:
 			dw kw_goto_iffalse_n, do327_t
 			dw do327_e_go
 if329_1:
+
+			; Http.cls 120: Loop
 			dw do327_t_go
 do327_e:
+
+			; Http.cls 121: If r <> 0 Then msg = "Can't connect to " + h + ":" + Trim$(Str$(CLng(pt) And 65535)) : Shut : Exit Function
 			dw kw_cpnevl, var_http_get1_r, 0
 			dw kw_goto_iffalse_n, if330_1
 			dw kw_strcpy, stmp0, str96
@@ -3950,10 +6080,18 @@ do327_e:
 			dw p_http_shut_c
 			dw p_http_get1_r
 if330_1:
+
+			; Http.cls 122: n = 0                                            ' the request, in buf: GET, its path ("/" when
 			dw kw_ztov, var_http_get1_n
+
+			; Http.cls 123: rq = "GET "                                      ' it has none), the rest - sent in one go
 			dw kw_strcpy, var_http_rq, str97
+
+			; Http.cls 124: Move VarPtr(rq), buf, 4 : n = 4
 			dw p_http_move_c, vp_var_http_rq, var_http_get1_buf, lit_4
 			dw kw_ltov, 4, var_http_get1_n
+
+			; Http.cls 125: If pn = 0 Or Mid$(fin, pj, 1) <> "/" Then Poke buf + n, 47 : n = n + 1
 			dw kw_cpeqvl, var_http_get1_pn, 0
 			dw kw_ftov, tmp0
 			dw kw_strmid, stmp1, var_http_fin, var_http_get1_pj, lit_1
@@ -3965,11 +6103,15 @@ if330_1:
 			dw kw_ltovptr8, 47, tmp0
 			dw kw_inc, var_http_get1_n
 if331_1:
+
+			; Http.cls 126: Move VarPtr(fin) + pj - 1, buf + n, pn : n = n + pn
 			dw kw_add, vp_var_http_fin, var_http_get1_pj, tmp0
 			dw kw_dec, tmp0
 			dw kw_add, var_http_get1_buf, var_http_get1_n, tmp1
 			dw p_http_move_c, tmp0, tmp1, var_http_get1_pn
 			dw kw_add, var_http_get1_n, var_http_get1_pn, var_http_get1_n
+
+			; Http.cls 127: rq = " HTTP/1.0" + Chr$(13) + Chr$(10) + "Host: " + Mid$(org, 8) + Chr$(13) + Chr$(10)
 			dw kw_strcpy, stmp0, str98
 			dw kw_strcat, stmp0, str99
 			dw kw_strcat, stmp0, str100
@@ -3979,6 +6121,8 @@ if331_1:
 			dw kw_strcat, stmp0, str99
 			dw kw_strcpy, var_http_rq, stmp0
 			dw kw_strcat, var_http_rq, str100
+
+			; Http.cls 128: rq = rq + "User-Agent: CyborgOS" + Chr$(13) + Chr$(10) + "Connection: close" + Chr$(13) + Chr$(10) + Chr$(13) + Chr$(10)
 			dw kw_strcpy, stmp0, var_http_rq
 			dw kw_strcat, stmp0, str102
 			dw kw_strcat, stmp0, str99
@@ -3989,29 +6133,47 @@ if331_1:
 			dw kw_strcat, stmp0, str99
 			dw kw_strcpy, var_http_rq, stmp0
 			dw kw_strcat, var_http_rq, str100
+
+			; Http.cls 129: Move VarPtr(rq), buf + n, Len(rq) : n = n + Len(rq)
 			dw kw_add, var_http_get1_buf, var_http_get1_n, tmp1
 			dw kw_strlen, var_http_rq, tmp2
 			dw p_http_move_c, vp_var_http_rq, tmp1, tmp2
 			dw kw_strlen, var_http_rq, tmp1
 			dw kw_add, var_http_get1_n, tmp1, var_http_get1_n
+
+			; Http.cls 130: SendA buf, n
 			dw p_http_senda_c, var_http_get1_buf, var_http_get1_n
+
+			; Http.cls 131: If msg <> "" Then Shut : Exit Function
 			dw kw_strcmpne, var_http_msg, str2
 			dw kw_goto_iffalse_n, if332_1
 			dw p_http_shut_c
 			dw p_http_get1_r
 if332_1:
+
+			; Http.cls 132: n = 0 : he = -1 : cl = -1 : t0 = 0               ' the answer: until it closes (or its length)
 			dw kw_ztov, var_http_get1_n
 			dw kw_ltov, -1, var_http_get1_he
 			dw kw_l_mov, llit_m1, var_http_cl
 			dw kw_ztov, var_http_get1_t0
+
+			; Http.cls 133: Do
 do333_t:
+
+			; Http.cls 134: k = mx - n
 			dw kw_subvv, var_http_get1_mx, var_http_get1_n, var_http_get1_k
+
+			; Http.cls 135: If k > 2048 Then k = 2048
 			dw kw_scpgtvl, var_http_get1_k, 2048
 			dw kw_goto_iffalse_n, if334_1
 			dw kw_ltov, 2048, var_http_get1_k
 if334_1:
+
+			; Http.cls 136: If k <= 0 Then                                 ' (full: cut, unless the length says it all came)
 			dw kw_scplevl, var_http_get1_k, 0
 			dw kw_goto_iffalse_n, if335_1
+
+			; Http.cls 137: ct = (he < 0 Or cl < 0 Or CLng(n - he) < cl)
 			dw kw_scpltvl, var_http_get1_he, 0
 			dw kw_ftov, tmp0
 			dw kw_l_cplt, var_http_cl, llit_0
@@ -4022,50 +6184,80 @@ if334_1:
 			dw kw_l_cplt, ltmp1, var_http_cl
 			dw kw_ftov, tmp1
 			dw kw_orvv, tmp0, tmp1, var_http_ct
+
+			; Http.cls 138: Exit Do
 			dw do333_e_go
+
+			; Http.cls 139: End If
 if335_1:
+
+			; Http.cls 140: b(0) = 26 : b(1) = sk
 			dw kw_ltolptr8, 26, arr_http_b
 			dw kw_vtolptr8, var_http_sk, arr_http_b+1
+
+			; Http.cls 141: Wd 2, buf + n : Wd 4, k : Wd 6, 0
 			dw kw_add, var_http_get1_buf, var_http_get1_n, tmp1
 			dw p_http_wd_c, lit_2, tmp1
 			dw p_http_wd_c, lit_4, var_http_get1_k
 			dw p_http_wd_c, lit_6, lit_0
+
+			; Http.cls 142: If Bdos(131, VarPtr(b)) <> 0 Then Exit Do
 			dw p_http_bdos_c, lit_131, vp_arr_http_b
 			dw kw_vtov, var_http_bdos_bdos, tmp0
 			dw kw_cpnevl, tmp0, 0
 			dw kw_goto_iffalse_n, if336_1
 			dw do333_e_go
 if336_1:
+
+			; Http.cls 143: k = b(6) + b(7) * 256
 			dw kw_lptrtov8, arr_http_b+6, tmp0
 			dw kw_lptrtov8, arr_http_b+7, tmp1
 			dw kw_mulvl, tmp1, 256, tmp1
 			dw kw_add, tmp0, tmp1, var_http_get1_k
+
+			; Http.cls 144: If k > 0 Then
 			dw kw_scpgtvl, var_http_get1_k, 0
 			dw kw_goto_iffalse_n, if337_1
+
+			; Http.cls 145: n = n + k : t0 = 0
 			dw kw_add, var_http_get1_n, var_http_get1_k, var_http_get1_n
 			dw kw_ztov, var_http_get1_t0
+
+			; Http.cls 146: If he < 0 Then he = Heads(buf, n)
 			dw kw_scpltvl, var_http_get1_he, 0
 			dw kw_goto_iffalse_n, if338_1
 			dw p_http_heads_c, var_http_get1_buf, var_http_get1_n
 			dw kw_vtov, var_http_heads_heads, var_http_get1_he
 if338_1:
+
+			; Http.cls 147: If he >= 0 And cl >= 0 Then
 			dw kw_scpgevl, var_http_get1_he, 0
 			dw kw_ftov, tmp0
 			dw kw_l_cpge, var_http_cl, llit_0
 			dw kw_ftov, tmp1
 			dw kw_andvv, tmp0, tmp1, tmp0
 			dw kw_goto_ifzero_n, tmp0, do333_t
+
+			; Http.cls 148: If n - he >= cl Then Exit Do
 			dw kw_subvv, var_http_get1_n, var_http_get1_he, tmp0
 			dw kw_l_itol, tmp0, ltmp0
 			dw kw_l_cpge, ltmp0, var_http_cl
 			dw kw_goto_iffalse_n, do333_t
 			dw do333_e_go
 if340_1:
+
+			; Http.cls 149: End If
 if339_1:
+
+			; Http.cls 150: Else
 			dw do333_t_go
 if337_1:
+
+			; Http.cls 151: r = State()                                  ' none: closed (and nothing left), or waited too long
 			dw p_http_state_c
 			dw kw_vtov, var_http_state_state, var_http_get1_r
+
+			; Http.cls 152: If (r = 3 Or r > 5) And e(2) = 0 And e(3) = 0 Then Exit Do
 			dw kw_cpeqvl, var_http_get1_r, 3
 			dw kw_ftov, tmp0
 			dw kw_scpgtvl, var_http_get1_r, 5
@@ -4082,10 +6274,16 @@ if337_1:
 			dw kw_goto_ifzero_n, tmp0, if341_1
 			dw do333_e_go
 if341_1:
+
+			; Http.cls 153: If t0 = 0 Then
 			dw kw_cpeqvl, var_http_get1_t0, 0
 			dw kw_goto_iffalse_n, if342_1
+
+			; Http.cls 154: t0 = Time()
 			dw p_http_time_c
 			dw kw_vtov, var_http_time_time, var_http_get1_t0
+
+			; Http.cls 155: ElseIf Time() - t0 > 3000 Then
 			dw do333_t_go
 if342_1:
 			dw p_http_time_c
@@ -4093,22 +6291,42 @@ if342_1:
 			dw kw_subvv, tmp0, var_http_get1_t0, tmp0
 			dw kw_scpgtvl, tmp0, 3000
 			dw kw_goto_iffalse_n, do333_t
+
+			; Http.cls 156: msg = "No answer (10 seconds)" : Exit Do
 			dw kw_strcpy, var_http_msg, str104
 			dw do333_e_go
+
+			; Http.cls 157: End If
 if342_2:
 if342_e:
+
+			; Http.cls 158: End If
 if337_e:
+
+			; Http.cls 159: Loop
 			dw do333_t_go
 do333_e:
+
+			; Http.cls 160: Shut
 			dw p_http_shut_c
+
+			; Http.cls 165: If he < 0 Then
 			dw kw_scpltvl, var_http_get1_he, 0
 			dw kw_goto_iffalse_n, if343_1
+
+			; Http.cls 166: If msg = "" Then msg = "Not an HTTP answer"
 			dw kw_strcmpeq, var_http_msg, str2
 			dw kw_goto_iffalse_n, if344_1
 			dw kw_strcpy, var_http_msg, str105
 if344_1:
+
+			; Http.cls 167: Exit Function
 			dw p_http_get1_r
+
+			; Http.cls 168: End If
 if343_1:
+
+			; Http.cls 169: If n - he > 0 Then Move buf + he, buf, n - he
 			dw kw_subvv, var_http_get1_n, var_http_get1_he, tmp0
 			dw kw_scpgtvl, tmp0, 0
 			dw kw_goto_iffalse_n, if345_1
@@ -4116,6 +6334,8 @@ if343_1:
 			dw kw_subvv, var_http_get1_n, var_http_get1_he, tmp2
 			dw p_http_move_c, tmp0, var_http_get1_buf, tmp2
 if345_1:
+
+			; Http.cls 170: Get1 = n - he
 			dw kw_subvv, var_http_get1_n, var_http_get1_he, var_http_get1_get1
 			dw p_http_get1_r
 
@@ -4124,29 +6344,49 @@ if345_1:
 ; ============================================================
 
 p_http_lookup:
+
+			; Http.cls 351: Dim j As Integer, k As Integer, v As Integer, c As Integer, t0 As Integer, r As Integer
+
+			; Http.cls 352: Lookup = -1
 			dw kw_ltov, -1, var_http_lookup_lookup
+
+			; Http.cls 353: k = 0 : v = 0 : r = -1                           ' 1.2.3.4
 			dw kw_ztov, var_http_lookup_k
 			dw kw_ztov, var_http_lookup_v
 			dw kw_ltov, -1, var_http_lookup_r
+
+			; Http.cls 354: For j = 1 To Len(h)
 			dw kw_ltov, 1, var_http_lookup_j
 			dw kw_strlen, var_http_lookup_h, for346_l
 			dw kw_forupv_n, var_http_lookup_j, for346_l, for346_e
 for346_t:
+
+			; Http.cls 355: c = Asc(Mid$(h, j, 1))
 			dw kw_strmid, stmp0, var_http_lookup_h, var_http_lookup_j, lit_1
 			dw kw_strasc, stmp0, var_http_lookup_c
+
+			; Http.cls 356: If c = 46 Then
 			dw kw_cpeqvl, var_http_lookup_c, 46
 			dw kw_goto_iffalse_n, if347_1
+
+			; Http.cls 357: If k > 2 Then r = 0
 			dw kw_scpgtvl, var_http_lookup_k, 2
 			dw kw_goto_iffalse_n, if348_1
 			dw kw_ztov, var_http_lookup_r
 if348_1:
+
+			; Http.cls 358: If k <= 3 Then ip(k) = v And 255
 			dw kw_scplevl, var_http_lookup_k, 3
 			dw kw_goto_iffalse_n, if349_1
 			dw kw_andvl, var_http_lookup_v, 255, tmp1
 			dw kw_aset8, arr_http_ip, var_http_lookup_k, tmp1
 if349_1:
+
+			; Http.cls 359: k = k + 1 : v = 0
 			dw kw_inc, var_http_lookup_k
 			dw kw_ztov, var_http_lookup_v
+
+			; Http.cls 360: ElseIf c >= 48 And c <= 57 Then
 			dw if347_e_go
 if347_1:
 			dw kw_scpgevl, var_http_lookup_c, 48
@@ -4155,16 +6395,28 @@ if347_1:
 			dw kw_ftov, tmp1
 			dw kw_andvv, tmp0, tmp1, tmp0
 			dw kw_goto_ifzero_n, tmp0, if347_2
+
+			; Http.cls 361: v = v * 10 + c - 48
 			dw kw_mulvl, var_http_lookup_v, 10, tmp0
 			dw kw_add, tmp0, var_http_lookup_c, tmp0
 			dw kw_addl, tmp0, -48, var_http_lookup_v
+
+			; Http.cls 362: Else
 			dw if347_e_go
 if347_2:
+
+			; Http.cls 363: r = 0 : Exit For
 			dw kw_ztov, var_http_lookup_r
 			dw for346_e_go
+
+			; Http.cls 364: End If
 if347_e:
+
+			; Http.cls 365: Next
 			dw kw_next1v_n, var_http_lookup_j, for346_l, for346_t
 for346_e:
+
+			; Http.cls 366: If r And k = 3 Then ip(3) = v And 255 : Exit Function
 			dw kw_cpeqvl, var_http_lookup_k, 3
 			dw kw_ftov, tmp1
 			dw kw_andvv, var_http_lookup_r, tmp1, tmp0
@@ -4173,47 +6425,83 @@ for346_e:
 			dw kw_vtolptr8, tmp1, arr_http_ip+3
 			dw p_http_lookup_r
 if350_1:
+
+			; Http.cls 367: If h = ch Then
 			dw kw_strcmpeq, var_http_lookup_h, var_http_ch
 			dw kw_goto_iffalse_n, if351_1
+
+			; Http.cls 368: For j = 0 To 3
 			dw kw_ztov, var_http_lookup_j
 for352_t:
+
+			; Http.cls 369: ip(j) = cip(j)
 			dw kw_aget8, arr_http_cip, var_http_lookup_j, tmp1
 			dw kw_aset8, arr_http_ip, var_http_lookup_j, tmp1
+
+			; Http.cls 370: Next
 			dw kw_next1l_n, var_http_lookup_j, 3, for352_t
 for352_e:
+
+			; Http.cls 371: Exit Function
 			dw p_http_lookup_r
+
+			; Http.cls 372: End If
 if351_1:
+
+			; Http.cls 373: b(0) = 21 : Wd 2, VarPtr(h) : b(4) = Len(h)
 			dw kw_ltolptr8, 21, arr_http_b
 			dw p_http_wd_c, lit_2, vp_var_http_lookup_h
 			dw kw_strlen, var_http_lookup_h, tmp1
 			dw kw_vtolptr8, tmp1, arr_http_b+4
+
+			; Http.cls 374: If Bdos(131, VarPtr(b)) <> 1 Then
 			dw p_http_bdos_c, lit_131, vp_arr_http_b
 			dw kw_vtov, var_http_bdos_bdos, tmp0
 			dw kw_cpnevl, tmp0, 1
 			dw kw_goto_iffalse_n, if353_1
+
+			; Http.cls 375: msg = "Can't look up " + h
 			dw kw_strcpy, var_http_msg, str106
 			dw kw_strcat, var_http_msg, var_http_lookup_h
+
+			; Http.cls 376: If Not Present() Then msg = "The network is off (NET M4 on the CPC, NET ESP on the Next)"
 			dw p_http_present_c
 			dw kw_vtov, var_http_present_present, tmp0
 			dw kw_notv, tmp0, tmp0
 			dw kw_goto_ifzero_n, tmp0, if354_1
 			dw kw_strcpy, var_http_msg, str107
 if354_1:
+
+			; Http.cls 377: Lookup = 0 : Exit Function
 			dw kw_ztov, var_http_lookup_lookup
 			dw p_http_lookup_r
+
+			; Http.cls 378: End If
 if353_1:
+
+			; Http.cls 379: t0 = Time()
 			dw p_http_time_c
 			dw kw_vtov, var_http_time_time, var_http_lookup_t0
+
+			; Http.cls 380: Do
 do355_t:
+
+			; Http.cls 381: b(0) = 22 : b(1) = 255 : Wd 2, VarPtr(e)
 			dw kw_ltolptr8, 22, arr_http_b
 			dw kw_ltolptr8, 255, arr_http_b+1
 			dw p_http_wd_c, lit_2, vp_arr_http_e
+
+			; Http.cls 382: r = Bdos(131, VarPtr(b))
 			dw p_http_bdos_c, lit_131, vp_arr_http_b
 			dw kw_vtov, var_http_bdos_bdos, var_http_lookup_r
+
+			; Http.cls 383: If r <> 5 Then Exit Do
 			dw kw_cpnevl, var_http_lookup_r, 5
 			dw kw_goto_iffalse_n, if356_1
 			dw do355_e_go
 if356_1:
+
+			; Http.cls 384: If Time() - t0 > 3000 Then Exit Do
 			dw p_http_time_c
 			dw kw_vtov, var_http_time_time, tmp0
 			dw kw_subvv, tmp0, var_http_lookup_t0, tmp0
@@ -4221,8 +6509,12 @@ if356_1:
 			dw kw_goto_iffalse_n, do355_t
 			dw do355_e_go
 if357_1:
+
+			; Http.cls 385: Loop
 			dw do355_t_go
 do355_e:
+
+			; Http.cls 386: If r <> 0 Then msg = "No such host: " + h : Lookup = 0 : Exit Function
 			dw kw_cpnevl, var_http_lookup_r, 0
 			dw kw_goto_iffalse_n, if358_1
 			dw kw_strcpy, var_http_msg, str108
@@ -4230,15 +6522,23 @@ do355_e:
 			dw kw_ztov, var_http_lookup_lookup
 			dw p_http_lookup_r
 if358_1:
+
+			; Http.cls 387: For j = 0 To 3
 			dw kw_ztov, var_http_lookup_j
 for359_t:
+
+			; Http.cls 388: ip(j) = e(4 + j) : cip(j) = ip(j)
 			dw kw_addl, var_http_lookup_j, 4, tmp1
 			dw kw_aget8, arr_http_e, tmp1, tmp1
 			dw kw_aset8, arr_http_ip, var_http_lookup_j, tmp1
 			dw kw_aget8, arr_http_ip, var_http_lookup_j, tmp1
 			dw kw_aset8, arr_http_cip, var_http_lookup_j, tmp1
+
+			; Http.cls 389: Next
 			dw kw_next1l_n, var_http_lookup_j, 3, for359_t
 for359_e:
+
+			; Http.cls 390: ch = h
 			dw kw_strcpy, var_http_ch, var_http_lookup_h
 			dw p_http_lookup_r
 
@@ -4247,9 +6547,13 @@ for359_e:
 ; ============================================================
 
 p_http_state:
+
+			; Http.cls 395: b(0) = 22 : b(1) = sk : Wd 2, VarPtr(e)
 			dw kw_ltolptr8, 22, arr_http_b
 			dw kw_vtolptr8, var_http_sk, arr_http_b+1
 			dw p_http_wd_c, lit_2, vp_arr_http_e
+
+			; Http.cls 396: State = Bdos(131, VarPtr(b))
 			dw p_http_bdos_c, lit_131, vp_arr_http_b
 			dw kw_vtov, var_http_bdos_bdos, var_http_state_state
 			dw p_http_state_r
@@ -4259,28 +6563,46 @@ p_http_state:
 ; ============================================================
 
 p_http_senda:
+
+			; Http.cls 402: Dim k As Integer, t0 As Integer, f As Integer
+
+			; Http.cls 403: If msg <> "" Then Exit Sub
 			dw kw_strcmpne, var_http_msg, str2
 			dw kw_goto_iffalse_n, if360_1
 			dw p_http_senda_r
 if360_1:
+
+			; Http.cls 404: f = -1
 			dw kw_ltov, -1, var_http_senda_f
+
+			; Http.cls 405: Do While n > 0
 do361_t:
 			dw kw_scpgtvl, var_http_senda_n, 0
 			dw kw_goto_iffalse_n, do361_e
+
+			; Http.cls 406: k = n : If k > 240 Then k = 240
 			dw kw_vtov, var_http_senda_n, var_http_senda_k
 			dw kw_scpgtvl, var_http_senda_k, 240
 			dw kw_goto_iffalse_n, if362_1
 			dw kw_ltov, 240, var_http_senda_k
 if362_1:
+
+			; Http.cls 407: If Not f Then
 			dw kw_notv, var_http_senda_f, tmp0
 			dw kw_goto_ifzero_n, tmp0, if363_1
+
+			; Http.cls 408: t0 = Time()
 			dw p_http_time_c
 			dw kw_vtov, var_http_time_time, var_http_senda_t0
+
+			; Http.cls 409: Do While State() = 2                         ' (the one before still going)
 do364_t:
 			dw p_http_state_c
 			dw kw_vtov, var_http_state_state, tmp0
 			dw kw_cpeqvl, tmp0, 2
 			dw kw_goto_iffalse_n, do364_e
+
+			; Http.cls 410: If Time() - t0 > 3000 Then msg = "Can't send" : Exit Sub
 			dw p_http_time_c
 			dw kw_vtov, var_http_time_time, tmp0
 			dw kw_subvv, tmp0, var_http_senda_t0, tmp0
@@ -4289,14 +6611,26 @@ do364_t:
 			dw kw_strcpy, var_http_msg, str109
 			dw p_http_senda_r
 if365_1:
+
+			; Http.cls 411: Loop
 			dw do364_t_go
 do364_e:
+
+			; Http.cls 412: End If
 if363_1:
+
+			; Http.cls 413: f = 0
 			dw kw_ztov, var_http_senda_f
+
+			; Http.cls 414: b(0) = 25 : b(1) = sk
 			dw kw_ltolptr8, 25, arr_http_b
 			dw kw_vtolptr8, var_http_sk, arr_http_b+1
+
+			; Http.cls 415: Wd 2, a : Wd 4, k
 			dw p_http_wd_c, lit_2, var_http_senda_a
 			dw p_http_wd_c, lit_4, var_http_senda_k
+
+			; Http.cls 416: If Bdos(131, VarPtr(b)) <> 0 Then msg = "Can't send" : Exit Sub
 			dw p_http_bdos_c, lit_131, vp_arr_http_b
 			dw kw_vtov, var_http_bdos_bdos, tmp0
 			dw kw_cpnevl, tmp0, 0
@@ -4304,8 +6638,12 @@ if363_1:
 			dw kw_strcpy, var_http_msg, str109
 			dw p_http_senda_r
 if366_1:
+
+			; Http.cls 417: a = a + k : n = n - k
 			dw kw_add, var_http_senda_a, var_http_senda_k, var_http_senda_a
 			dw kw_subvv, var_http_senda_n, var_http_senda_k, var_http_senda_n
+
+			; Http.cls 418: Loop
 			dw do361_t_go
 do361_e:
 			dw p_http_senda_r
@@ -4315,8 +6653,14 @@ do361_e:
 ; ============================================================
 
 p_http_shut:
+
+			; Http.cls 422: Dim r As Integer
+
+			; Http.cls 423: b(0) = 27 : b(1) = sk
 			dw kw_ltolptr8, 27, arr_http_b
 			dw kw_vtolptr8, var_http_sk, arr_http_b+1
+
+			; Http.cls 424: r = Bdos(131, VarPtr(b))
 			dw p_http_bdos_c, lit_131, vp_arr_http_b
 			dw kw_vtov, var_http_bdos_bdos, var_http_shut_r
 			dw p_http_shut_r
@@ -4326,12 +6670,20 @@ p_http_shut:
 ; ============================================================
 
 p_http_heads:
+
+			; Http.cls 435: Dim c As Integer, a As Integer
+
+			; Http.cls 436: Heads = Scan(buf, n)
 			dw p_http_scan_c, var_http_heads_buf, var_http_heads_n
 			dw kw_vtov, var_http_scan_scan, var_http_heads_heads
+
+			; Http.cls 437: If Heads < 0 Then Exit Function
 			dw kw_scpltvl, var_http_heads_heads, 0
 			dw kw_goto_iffalse_n, if367_1
 			dw p_http_heads_r
 if367_1:
+
+			; Http.cls 438: cd = (Peek(buf + 9) - 48) * 100 + (Peek(buf + 10) - 48) * 10 + Peek(buf + 11) - 48
 			dw kw_addl, var_http_heads_buf, 9, tmp0
 			dw kw_vptrtov8, tmp0, tmp0
 			dw kw_addl, tmp0, -48, tmp0
@@ -4345,14 +6697,26 @@ if367_1:
 			dw kw_vptrtov8, tmp1, tmp1
 			dw kw_add, tmp0, tmp1, tmp0
 			dw kw_addl, tmp0, -48, var_http_cd
+
+			; Http.cls 439: cl = -1 : nxt = ""
 			dw kw_l_mov, llit_m1, var_http_cl
 			dw kw_strcpy, var_http_nxt, str2
+
+			; Http.cls 440: If ca <> 0 Then
 			dw kw_cpnevl, var_http_ca, 0
 			dw kw_goto_iffalse_n, if368_1
+
+			; Http.cls 441: cl = 0 : a = ca
 			dw kw_l_mov, llit_0, var_http_cl
 			dw kw_vtov, var_http_ca, var_http_heads_a
+
+			; Http.cls 442: Do
 do369_t:
+
+			; Http.cls 443: c = Peek(a)
 			dw kw_vptrtov8, var_http_heads_a, var_http_heads_c
+
+			; Http.cls 444: If c < 48 Or c > 57 Then Exit Do
 			dw kw_scpltvl, var_http_heads_c, 48
 			dw kw_ftov, tmp0
 			dw kw_scpgtvl, var_http_heads_c, 57
@@ -4361,19 +6725,35 @@ do369_t:
 			dw kw_goto_ifzero_n, tmp0, if370_1
 			dw do369_e_go
 if370_1:
+
+			; Http.cls 445: cl = cl * 10 + c - 48 : a = a + 1
 			dw kw_l_mul, var_http_cl, llit_10, ltmp0
 			dw kw_l_itol, var_http_heads_c, ltmp1
 			dw kw_l_add, ltmp0, ltmp1, ltmp0
 			dw kw_l_sub, ltmp0, llit_48, var_http_cl
 			dw kw_inc, var_http_heads_a
+
+			; Http.cls 446: Loop
 			dw do369_t_go
 do369_e:
+
+			; Http.cls 447: End If
 if368_1:
+
+			; Http.cls 448: If la <> 0 Then
 			dw kw_cpnevl, var_http_la, 0
 			dw kw_goto_iffalse_n, if371_1
+
+			; Http.cls 449: a = la
 			dw kw_vtov, var_http_la, var_http_heads_a
+
+			; Http.cls 450: Do
 do372_t:
+
+			; Http.cls 451: c = Peek(a)
 			dw kw_vptrtov8, var_http_heads_a, var_http_heads_c
+
+			; Http.cls 452: If c < 33 Or Len(nxt) >= 255 Then Exit Do
 			dw kw_scpltvl, var_http_heads_c, 33
 			dw kw_ftov, tmp0
 			dw kw_strlen, var_http_nxt, tmp1
@@ -4383,11 +6763,17 @@ do372_t:
 			dw kw_goto_ifzero_n, tmp0, if373_1
 			dw do372_e_go
 if373_1:
+
+			; Http.cls 453: nxt = nxt + Chr$(c) : a = a + 1
 			dw kw_strchr, stmp1, var_http_heads_c
 			dw kw_strcat, var_http_nxt, stmp1
 			dw kw_inc, var_http_heads_a
+
+			; Http.cls 454: Loop
 			dw do372_t_go
 do372_e:
+
+			; Http.cls 455: If Left$(nxt, 1) = "/" Then nxt = org + nxt     ' (a redirect to /path: this host's)
 			dw kw_strleft, stmp0, var_http_nxt, lit_1
 			dw kw_strcmpeq, stmp0, str51
 			dw kw_goto_iffalse_n, if374_1
@@ -4395,6 +6781,8 @@ do372_e:
 			dw kw_strcat, stmp0, var_http_nxt
 			dw kw_strcpy, var_http_nxt, stmp0
 if374_1:
+
+			; Http.cls 456: End If
 if371_1:
 			dw p_http_heads_r
 
@@ -4403,6 +6791,8 @@ if371_1:
 ; ============================================================
 
 p_http_scan:
+
+			; Http.cls 462: #asm
 			dw asm_4_462_n
 			dw p_http_scan_r
 
@@ -4411,6 +6801,8 @@ p_http_scan:
 ; ============================================================
 
 p_http_move:
+
+			; Http.cls 556: #asm
 			dw asm_4_556_n
 			dw p_http_move_r
 
@@ -4419,6 +6811,8 @@ p_http_move:
 ; ============================================================
 
 p_http_wd:
+
+			; Http.cls 570: b(i) = v And 255 : b(i + 1) = ((v And &HFF00) \ 256) And 255
 			dw kw_andvl, var_http_wd_v, 255, tmp1
 			dw kw_aset8, arr_http_b, var_http_wd_i, tmp1
 			dw kw_addl, var_http_wd_i, 1, tmp0
@@ -4433,6 +6827,8 @@ p_http_wd:
 ; ============================================================
 
 p_http_bdos:
+
+			; Http.cls 575: #asm
 			dw asm_4_575_n
 			dw p_http_bdos_r
 
@@ -4441,8 +6837,12 @@ p_http_bdos:
 ; ============================================================
 
 p_cybsys_ask:
+
+			; CybSys.cls 19: b(0) = op : b(1) = v
 			dw kw_vtolptr8, var_cybsys_ask_op, arr_cybsys_b
 			dw kw_vtolptr8, var_cybsys_ask_v, arr_cybsys_b+1
+
+			; CybSys.cls 20: Ask = Bdos(131, VarPtr(b))
 			dw p_cybsys_bdos_c, lit_131, vp_arr_cybsys_b
 			dw kw_vtov, var_cybsys_bdos_bdos, var_cybsys_ask_ask
 			dw p_cybsys_ask_r
@@ -4452,6 +6852,8 @@ p_cybsys_ask:
 ; ============================================================
 
 p_cybsys_setword:
+
+			; CybSys.cls 197: b(i) = v And 255 : b(i + 1) = ((v And &HFF00) \ 256) And 255   ' (And first: #8000 on, negative)
 			dw kw_andvl, var_cybsys_setword_v, 255, tmp1
 			dw kw_aset8, arr_cybsys_b, var_cybsys_setword_i, tmp1
 			dw kw_addl, var_cybsys_setword_i, 1, tmp0
@@ -4466,28 +6868,48 @@ p_cybsys_setword:
 ; ============================================================
 
 p_cybsys_tail:
+
+			; CybSys.cls 340: Dim k As Integer, n As Integer, m As Integer, c As Integer
+
+			; CybSys.cls 341: Tail = Trim$(System.CommandLine())
 			dw fn_system_commandline, var_system_commandline_commandline
 			dw kw_strcpy, stmp0, var_system_commandline_commandline
 			dw kw_strtrim, stmp0, stmp0
 			dw kw_strcpy, var_cybsys_tail_tail, stmp0
+
+			; CybSys.cls 342: m = Len(Tail)
 			dw kw_strlen, var_cybsys_tail_tail, var_cybsys_tail_m
+
+			; CybSys.cls 343: n = Peek(&HF68F)
 			dw kw_lptrtov8, -2417, var_cybsys_tail_n
+
+			; CybSys.cls 344: If n > 70 Then n = 70
 			dw kw_scpgtvl, var_cybsys_tail_n, 70
 			dw kw_goto_iffalse_n, if397_1
 			dw kw_ltov, 70, var_cybsys_tail_n
 if397_1:
+
+			; CybSys.cls 345: Do While n > 0                                 ' (the line's end: spaces after it left out)
 do398_t:
 			dw kw_scpgtvl, var_cybsys_tail_n, 0
 			dw kw_goto_iffalse_n, do398_e
+
+			; CybSys.cls 346: If Peek(&HF68F + n) <> 32 Then Exit Do
 			dw kw_addl, var_cybsys_tail_n, -2417, tmp0
 			dw kw_vptrtov8, tmp0, tmp0
 			dw kw_cpnevl, tmp0, 32
 			dw kw_goto_iffalse_n, if399_1
 			dw do398_e_go
 if399_1:
+
+			; CybSys.cls 347: n = n - 1
 			dw kw_dec, var_cybsys_tail_n
+
+			; CybSys.cls 348: Loop
 			dw do398_t_go
 do398_e:
+
+			; CybSys.cls 349: If n < m Or m = 0 Then Exit Function
 			dw kw_scpltvv, var_cybsys_tail_n, var_cybsys_tail_m
 			dw kw_ftov, tmp0
 			dw kw_cpeqvl, var_cybsys_tail_m, 0
@@ -4496,14 +6918,20 @@ do398_e:
 			dw kw_goto_ifzero_n, tmp0, if400_1
 			dw p_cybsys_tail_r
 if400_1:
+
+			; CybSys.cls 350: For k = 1 To m                                 ' its last m characters: the tail, in capitals?
 			dw kw_ltov, 1, var_cybsys_tail_k
 			dw kw_vtov, var_cybsys_tail_m, for401_l
 			dw kw_forupv_n, var_cybsys_tail_k, for401_l, for401_e
 for401_t:
+
+			; CybSys.cls 351: c = Peek(&HF68F + n - m + k)
 			dw kw_addl, var_cybsys_tail_n, -2417, tmp0
 			dw kw_subvv, tmp0, var_cybsys_tail_m, tmp0
 			dw kw_add, tmp0, var_cybsys_tail_k, tmp0
 			dw kw_vptrtov8, tmp0, var_cybsys_tail_c
+
+			; CybSys.cls 352: If c >= 97 And c <= 122 Then c = c - 32
 			dw kw_scpgevl, var_cybsys_tail_c, 97
 			dw kw_ftov, tmp0
 			dw kw_scplevl, var_cybsys_tail_c, 122
@@ -4512,25 +6940,37 @@ for401_t:
 			dw kw_goto_ifzero_n, tmp0, if402_1
 			dw kw_addl, var_cybsys_tail_c, -32, var_cybsys_tail_c
 if402_1:
+
+			; CybSys.cls 353: If c <> Asc(Mid$(Tail, k, 1)) Then Exit Function
 			dw kw_strmid, stmp1, var_cybsys_tail_tail, var_cybsys_tail_k, lit_1
 			dw kw_strasc, stmp1, tmp1
 			dw kw_cpnevv, var_cybsys_tail_c, tmp1
 			dw kw_goto_iffalse_n, if403_1
 			dw p_cybsys_tail_r
 if403_1:
+
+			; CybSys.cls 354: Next
 			dw kw_next1v_n, var_cybsys_tail_k, for401_l, for401_t
 for401_e:
+
+			; CybSys.cls 355: Tail = ""
 			dw kw_strcpy, var_cybsys_tail_tail, str2
+
+			; CybSys.cls 356: For k = 1 To m
 			dw kw_ltov, 1, var_cybsys_tail_k
 			dw kw_vtov, var_cybsys_tail_m, for404_l
 			dw kw_forupv_n, var_cybsys_tail_k, for404_l, for404_e
 for404_t:
+
+			; CybSys.cls 357: Tail = Tail + Chr$(Peek(&HF68F + n - m + k))
 			dw kw_addl, var_cybsys_tail_n, -2417, tmp1
 			dw kw_subvv, tmp1, var_cybsys_tail_m, tmp1
 			dw kw_add, tmp1, var_cybsys_tail_k, tmp1
 			dw kw_vptrtov8, tmp1, tmp1
 			dw kw_strchr, stmp1, tmp1
 			dw kw_strcat, var_cybsys_tail_tail, stmp1
+
+			; CybSys.cls 358: Next
 			dw kw_next1v_n, var_cybsys_tail_k, for404_l, for404_t
 for404_e:
 			dw p_cybsys_tail_r
@@ -4540,7 +6980,9 @@ for404_e:
 ; ============================================================
 
 p_cybsys_bdos:
-			dw asm_5_351_n
+
+			; CybSys.cls 363: #asm
+			dw asm_5_363_n
 			dw p_cybsys_bdos_r
 
 ; ============================================================
@@ -4717,15 +7159,12 @@ do398_t_go:			ld sp, do398_t
 
 p_at_c:		; call at (normal)
 			pop hl			; y
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_at_y), de
+			ld de, var_at_y		; (the block of 2 parameters)
+			ldi
+			ldi
 			pop hl			; x
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_at_x), de
+			ldi
+			ldi
 			ld (p_at_rs), sp
 			ld sp, p_at
 			jp ntc_xn
@@ -4746,17 +7185,11 @@ p_drawall_r:		; end of drawall
 p_drawpage_c:		; call drawpage (normal)
 			ld hl, 0
 			ld (var_drawpage_j), hl
-			ld hl, 0
 			ld (var_drawpage_n), hl
-			ld hl, 0
 			ld (var_drawpage_a), hl
-			ld hl, 0
 			ld (var_drawpage_c), hl
-			ld hl, 0
 			ld (var_drawpage_y), hl
-			ld hl, 0
 			ld (var_drawpage_b0), hl
-			ld hl, 0
 			ld (var_drawpage_b1), hl
 			ld (p_drawpage_rs), sp
 			ld sp, p_drawpage
@@ -4775,15 +7208,12 @@ p_drawstatus_r:		; end of drawstatus
 			jp ntc_xn
 p_putmem_c:		; call putmem (normal)
 			pop hl			; a
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_putmem_a), de
+			ld de, var_putmem_a		; (the block of 2 parameters)
+			ldi
+			ldi
 			pop hl			; n
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_putmem_n), de
+			ldi
+			ldi
 			ld (p_putmem_rs), sp
 			ld sp, p_putmem
 			jp ntc_xn
@@ -4792,15 +7222,12 @@ p_putmem_r:		; end of putmem
 			jp ntc_xn
 p_puttrim_c:		; call puttrim (normal)
 			pop hl			; a
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_puttrim_a), de
+			ld de, var_puttrim_a		; (the block of 2 parameters)
+			ldi
+			ldi
 			pop hl			; n
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_puttrim_n), de
+			ldi
+			ldi
 			ld (p_puttrim_rs), sp
 			ld sp, p_puttrim
 			jp ntc_xn
@@ -4824,7 +7251,6 @@ p_ptron_r:		; end of ptron
 p_mousepoll_c:		; call mousepoll (normal)
 			ld hl, 0
 			ld (var_mousepoll_b), hl
-			ld hl, 0
 			ld (var_mousepoll_mv), hl
 			ld (p_mousepoll_rs), sp
 			ld sp, p_mousepoll
@@ -4835,7 +7261,6 @@ p_mousepoll_r:		; end of mousepoll
 p_click_c:		; call click (normal)
 			ld hl, 0
 			ld (var_click_j), hl
-			ld hl, 0
 			ld (var_click_y), hl
 			ld (p_click_rs), sp
 			ld sp, p_click
@@ -4892,7 +7317,6 @@ p_marks_r:		; end of marks
 p_linkmark_c:		; call linkmark (normal)
 			ld hl, 0
 			ld (var_linkmark_y), hl
-			ld hl, 0
 			ld (var_linkmark_c), hl
 			ld (p_linkmark_rs), sp
 			ld sp, p_linkmark
@@ -4924,7 +7348,6 @@ p_redraw_r:		; end of redraw
 p_openlink_c:		; call openlink (normal)
 			ld hl, 0
 			ld (var_openlink_f), hl
-			ld hl, 0
 			ld (var_openlink_kd), hl
 			ld (p_openlink_rs), sp
 			ld sp, p_openlink
@@ -4935,7 +7358,6 @@ p_openlink_r:		; end of openlink
 p_submit_c:		; call submit (normal)
 			ld hl, 0
 			ld (var_submit_f), hl
-			ld hl, 0
 			ld (var_submit_j), hl
 			ld (p_submit_rs), sp
 			ld sp, p_submit
@@ -5027,20 +7449,15 @@ p_edit_si0:
 			ld (de), a
 p_edit_si0_e:
 			pop hl			; mx
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_edit_mx), de
+			ld de, var_edit_mx		; (the block of 2 parameters)
+			ldi
+			ldi
 			pop hl			; mk
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_edit_mk), de
+			ldi
+			ldi
 			ld hl, 0
 			ld (var_edit_c), hl
-			ld hl, 0
 			ld (var_edit_n), hl
-			ld hl, 0
 			ld (var_edit_v), hl
 			ld (p_edit_rs), sp
 			ld sp, p_edit
@@ -5064,18 +7481,14 @@ p_web_fetch_si0:
 			ld (de), a
 p_web_fetch_si0_e:
 			pop hl			; buf
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_web_fetch_buf), de
+			ld de, var_web_fetch_buf		; (the block of 2 parameters)
+			ldi
+			ldi
 			pop hl			; max
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_web_fetch_max), de
+			ldi
+			ldi
 			ld hl, 0
 			ld (var_web_fetch_fetch), hl
-			ld hl, 0
 			ld (var_web_fetch_n), hl
 			ld (p_web_fetch_rs), sp
 			ld sp, p_web_fetch
@@ -5163,7 +7576,6 @@ p_web_origin_si0_e:
 			ld (var_web_origin_origin), a
 			ld hl, 0
 			ld (var_web_origin_j), hl
-			ld hl, 0
 			ld (var_web_origin_k), hl
 			ld (p_web_origin_rs), sp
 			ld sp, p_web_origin
@@ -5352,7 +7764,6 @@ p_web_loadfile_si0:
 p_web_loadfile_si0_e:
 			ld hl, 0
 			ld (var_web_loadfile_n), hl
-			ld hl, 0
 			ld (var_web_loadfile_j), hl
 			ld (p_web_loadfile_rs), sp
 			ld sp, p_web_loadfile
@@ -5362,23 +7773,17 @@ p_web_loadfile_r:		; end of loadfile
 			jp ntc_xn
 p_bml_init_c:		; call init (normal)
 			pop hl			; buf
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_bml_init_buf), de
+			ld de, var_bml_init_buf		; (the block of 3 parameters)
+			ldi
+			ldi
 			pop hl			; n
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_bml_init_n), de
+			ldi
+			ldi
 			pop hl			; cols
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_bml_init_cols), de
+			ldi
+			ldi
 			ld hl, 0
 			ld (var_bml_init_init), hl
-			ld hl, 0
 			ld (var_bml_init_k), hl
 			ld (p_bml_init_rs), sp
 			ld sp, p_bml_init
@@ -5407,27 +7812,19 @@ p_bml_pg_si1:
 			ld (de), a
 p_bml_pg_si1_e:
 			pop hl			; b
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_bml_pg_b), de
+			ld de, var_bml_pg_b		; (the block of 3 parameters)
+			ldi
+			ldi
 			pop hl			; n
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_bml_pg_n), de
+			ldi
+			ldi
 			pop hl			; mx
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_bml_pg_mx), de
+			ldi
+			ldi
 			ld hl, 0
 			ld (var_bml_pg_pg), hl
-			ld hl, 0
 			ld (var_bml_pg_j), hl
-			ld hl, 0
 			ld (var_bml_pg_r), hl
-			ld hl, 0
 			ld (var_bml_pg_c), hl
 			ld (p_bml_pg_rs), sp
 			ld sp, p_bml_pg
@@ -5460,18 +7857,14 @@ p_bml_pgw_r:		; end of pgw
 			jp ntc_xn
 p_bml_render_c:		; call render (normal)
 			pop hl			; a
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_bml_render_a), de
+			ld de, var_bml_render_a		; (the block of 2 parameters)
+			ldi
+			ldi
 			pop hl			; n
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_bml_render_n), de
+			ldi
+			ldi
 			ld hl, 0
 			ld (var_bml_render_render), hl
-			ld hl, 0
 			ld (var_bml_render_c), hl
 			ld (p_bml_render_rs), sp
 			ld sp, p_bml_render
@@ -5487,15 +7880,11 @@ p_bml_cmd_c:		; call cmd (normal)
 			ld (var_bml_cmd_c), de
 			ld hl, 0
 			ld (var_bml_cmd_k), hl
-			ld hl, 0
 			ld (var_bml_cmd_j), hl
-			ld hl, 0
 			ld (var_bml_cmd_cw), hl
 			xor a
 			ld (var_bml_cmd_s), a
-			ld hl, 0
 			ld (var_bml_cmd_a), hl
-			ld hl, 0
 			ld (var_bml_cmd_g), hl
 			ld (p_bml_cmd_rs), sp
 			ld sp, p_bml_cmd
@@ -5506,7 +7895,6 @@ p_bml_cmd_r:		; end of cmd
 p_bml_newline_c:		; call newline (normal)
 			ld hl, 0
 			ld (var_bml_newline_newline), hl
-			ld hl, 0
 			ld (var_bml_newline_a), hl
 			ld (p_bml_newline_rs), sp
 			ld sp, p_bml_newline
@@ -5516,15 +7904,12 @@ p_bml_newline_r:		; end of newline
 			jp ntc_xn
 p_bml_put_c:		; call put (normal)
 			pop hl			; a
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_bml_put_a), de
+			ld de, var_bml_put_a		; (the block of 2 parameters)
+			ldi
+			ldi
 			pop hl			; n
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_bml_put_n), de
+			ldi
+			ldi
 			ld (p_bml_put_rs), sp
 			ld sp, p_bml_put
 			jp ntc_xn
@@ -5551,20 +7936,16 @@ p_bml_pt_r:		; end of pt
 			jp ntc_xn
 p_bml_txt_c:		; call txt (normal)
 			pop hl			; a
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_bml_txt_a), de
+			ld de, var_bml_txt_a		; (the block of 2 parameters)
+			ldi
+			ldi
 			pop hl			; n
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_bml_txt_n), de
+			ldi
+			ldi
 			xor a
 			ld (var_bml_txt_txt), a
 			ld hl, 0
 			ld (var_bml_txt_j), hl
-			ld hl, 0
 			ld (var_bml_txt_c), hl
 			ld (p_bml_txt_rs), sp
 			ld sp, p_bml_txt
@@ -5588,27 +7969,19 @@ p_bml_flow_si0:
 			ld (de), a
 p_bml_flow_si0_e:
 			pop hl			; al
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_bml_flow_al), de
+			ld de, var_bml_flow_al		; (the block of 3 parameters)
+			ldi
+			ldi
 			pop hl			; lk
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_bml_flow_lk), de
+			ldi
+			ldi
 			pop hl			; ul
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_bml_flow_ul), de
+			ldi
+			ldi
 			ld hl, 0
 			ld (var_bml_flow_ind), hl
-			ld hl, 0
 			ld (var_bml_flow_av), hl
-			ld hl, 0
 			ld (var_bml_flow_c), hl
-			ld hl, 0
 			ld (var_bml_flow_a), hl
 			ld (p_bml_flow_rs), sp
 			ld sp, p_bml_flow
@@ -5632,25 +8005,18 @@ p_bml_wrap_r:		; end of wrap
 			jp ntc_xn
 p_bml_lay_c:		; call lay (normal)
 			pop hl			; a
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_bml_lay_a), de
+			ld de, var_bml_lay_a		; (the block of 4 parameters)
+			ldi
+			ldi
 			pop hl			; c
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_bml_lay_c), de
+			ldi
+			ldi
 			pop hl			; pp
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_bml_lay_pp), de
+			ldi
+			ldi
 			pop hl			; ind
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_bml_lay_ind), de
+			ldi
+			ldi
 			ld (p_bml_lay_rs), sp
 			ld sp, p_bml_lay
 			jp ntc_xn
@@ -5659,20 +8025,15 @@ p_bml_lay_r:		; end of lay
 			jp ntc_xn
 p_bml_addlink_c:		; call addlink (normal)
 			pop hl			; i
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_bml_addlink_i), de
+			ld de, var_bml_addlink_i		; (the block of 3 parameters)
+			ldi
+			ldi
 			pop hl			; c
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_bml_addlink_c), de
+			ldi
+			ldi
 			pop hl			; n
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_bml_addlink_n), de
+			ldi
+			ldi
 			ld (p_bml_addlink_rs), sp
 			ld sp, p_bml_addlink
 			jp ntc_xn
@@ -5687,7 +8048,6 @@ p_bml_emit_c:		; call emit (normal)
 			ld (var_bml_emit_c), de
 			ld hl, 0
 			ld (var_bml_emit_a), hl
-			ld hl, 0
 			ld (var_bml_emit_n), hl
 			ld (p_bml_emit_rs), sp
 			ld sp, p_bml_emit
@@ -5697,25 +8057,18 @@ p_bml_emit_r:		; end of emit
 			jp ntc_xn
 p_bml_fill_c:		; call fill (normal)
 			pop hl			; a
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_bml_fill_a), de
+			ld de, var_bml_fill_a		; (the block of 4 parameters)
+			ldi
+			ldi
 			pop hl			; c
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_bml_fill_c), de
+			ldi
+			ldi
 			pop hl			; p
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_bml_fill_p), de
+			ldi
+			ldi
 			pop hl			; n
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_bml_fill_n), de
+			ldi
+			ldi
 			ld (p_bml_fill_rs), sp
 			ld sp, p_bml_fill
 			jp ntc_xn
@@ -5730,11 +8083,8 @@ p_bml_sel_c:		; call sel (normal)
 			ld (var_bml_sel_i), de
 			ld hl, 0
 			ld (var_bml_sel_sel), hl
-			ld hl, 0
 			ld (var_bml_sel_k), hl
-			ld hl, 0
 			ld (var_bml_sel_j), hl
-			ld hl, 0
 			ld (var_bml_sel_o), hl
 			ld (p_bml_sel_rs), sp
 			ld sp, p_bml_sel
@@ -5758,20 +8108,15 @@ p_bml_self_r:		; end of self
 			jp ntc_xn
 p_bml_blk_c:		; call blk (normal)
 			pop hl			; k
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_bml_blk_k), de
+			ld de, var_bml_blk_k		; (the block of 3 parameters)
+			ldi
+			ldi
 			pop hl			; o
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_bml_blk_o), de
+			ldi
+			ldi
 			pop hl			; b
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_bml_blk_b), de
+			ldi
+			ldi
 			ld hl, 0
 			ld (var_bml_blk_r), hl
 			ld (p_bml_blk_rs), sp
@@ -5879,15 +8224,12 @@ p_bml_linkurl_r:		; end of linkurl
 			jp ntc_xn
 p_bml_forms_c:		; call forms (normal)
 			pop hl			; buf
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_bml_forms_buf), de
+			ld de, var_bml_forms_buf		; (the block of 2 parameters)
+			ldi
+			ldi
 			pop hl			; n
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_bml_forms_n), de
+			ldi
+			ldi
 			ld (p_bml_forms_rs), sp
 			ld sp, p_bml_forms
 			jp ntc_xn
@@ -5921,30 +8263,21 @@ p_bml_newfield_r:		; end of newfield
 			jp ntc_xn
 p_bml_field_c:		; call field (normal)
 			pop hl			; k
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_bml_field_k), de
+			ld de, var_bml_field_k		; (the block of 5 parameters)
+			ldi
+			ldi
 			pop hl			; na
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_bml_field_na), de
+			ldi
+			ldi
 			pop hl			; nn
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_bml_field_nn), de
+			ldi
+			ldi
 			pop hl			; mx
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_bml_field_mx), de
+			ldi
+			ldi
 			pop hl			; fl
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_bml_field_fl), de
+			ldi
+			ldi
 			pop hl			; v
 			ld de, var_bml_field_v
 			ld b, 126
@@ -5966,9 +8299,7 @@ p_bml_field_si5_e:
 			ld (var_bml_field_rw), de
 			ld hl, 0
 			ld (var_bml_field_f), hl
-			ld hl, 0
 			ld (var_bml_field_j), hl
-			ld hl, 0
 			ld (var_bml_field_wd), hl
 			ld (p_bml_field_rs), sp
 			ld sp, p_bml_field
@@ -5998,7 +8329,6 @@ p_bml_store_si1:
 p_bml_store_si1_e:
 			ld hl, 0
 			ld (var_bml_store_a), hl
-			ld hl, 0
 			ld (var_bml_store_j), hl
 			ld (p_bml_store_rs), sp
 			ld sp, p_bml_store
@@ -6018,7 +8348,6 @@ p_bml_show_c:		; call show (normal)
 			ld (var_bml_show_j), hl
 			xor a
 			ld (var_bml_show_t), a
-			ld hl, 0
 			ld (var_bml_show_q), hl
 			ld (p_bml_show_rs), sp
 			ld sp, p_bml_show
@@ -6028,15 +8357,12 @@ p_bml_show_r:		; end of show
 			jp ntc_xn
 p_bml_patch_c:		; call patch (normal)
 			pop hl			; i
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_bml_patch_i), de
+			ld de, var_bml_patch_i		; (the block of 2 parameters)
+			ldi
+			ldi
 			pop hl			; c
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_bml_patch_c), de
+			ldi
+			ldi
 			pop hl			; s
 			ld de, var_bml_patch_s
 			ld b, 80
@@ -6053,9 +8379,7 @@ p_bml_patch_si2:
 p_bml_patch_si2_e:
 			ld hl, 0
 			ld (var_bml_patch_a), hl
-			ld hl, 0
 			ld (var_bml_patch_j), hl
-			ld hl, 0
 			ld (var_bml_patch_o), hl
 			ld (p_bml_patch_rs), sp
 			ld sp, p_bml_patch
@@ -6073,7 +8397,6 @@ p_bml_choice_c:		; call choice (normal)
 			ld (var_bml_choice_choice), a
 			ld hl, 0
 			ld (var_bml_choice_j), hl
-			ld hl, 0
 			ld (var_bml_choice_n), hl
 			xor a
 			ld (var_bml_choice_v), a
@@ -6163,7 +8486,6 @@ p_bml_value_c:		; call value (normal)
 			ld (var_bml_value_value), a
 			ld hl, 0
 			ld (var_bml_value_a), hl
-			ld hl, 0
 			ld (var_bml_value_j), hl
 			xor a
 			ld (var_bml_value_v), a
@@ -6207,13 +8529,9 @@ p_bml_options_c:		; call options (normal)
 			ld (var_bml_options_f), de
 			ld hl, 0
 			ld (var_bml_options_options), hl
-			ld hl, 0
 			ld (var_bml_options_n), hl
-			ld hl, 0
 			ld (var_bml_options_c0), hl
-			ld hl, 0
 			ld (var_bml_options_p0), hl
-			ld hl, 0
 			ld (var_bml_options_q0), hl
 			ld (p_bml_options_rs), sp
 			ld sp, p_bml_options
@@ -6223,15 +8541,12 @@ p_bml_options_r:		; end of options
 			jp ntc_xn
 p_bml_optioncode_c:		; call optioncode (normal)
 			pop hl			; f
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_bml_optioncode_f), de
+			ld de, var_bml_optioncode_f		; (the block of 2 parameters)
+			ldi
+			ldi
 			pop hl			; j
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_bml_optioncode_j), de
+			ldi
+			ldi
 			xor a
 			ld (var_bml_optioncode_optioncode), a
 			ld (p_bml_optioncode_rs), sp
@@ -6242,15 +8557,12 @@ p_bml_optioncode_r:		; end of optioncode
 			jp ntc_xn
 p_bml_optiontext_c:		; call optiontext (normal)
 			pop hl			; f
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_bml_optiontext_f), de
+			ld de, var_bml_optiontext_f		; (the block of 2 parameters)
+			ldi
+			ldi
 			pop hl			; j
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_bml_optiontext_j), de
+			ldi
+			ldi
 			xor a
 			ld (var_bml_optiontext_optiontext), a
 			ld (p_bml_optiontext_rs), sp
@@ -6261,29 +8573,21 @@ p_bml_optiontext_r:		; end of optiontext
 			jp ntc_xn
 p_bml_opt_c:		; call opt (normal)
 			pop hl			; f
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_bml_opt_f), de
+			ld de, var_bml_opt_f		; (the block of 3 parameters)
+			ldi
+			ldi
 			pop hl			; j
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_bml_opt_j), de
+			ldi
+			ldi
 			pop hl			; which
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_bml_opt_which), de
+			ldi
+			ldi
 			xor a
 			ld (var_bml_opt_opt), a
 			ld hl, 0
 			ld (var_bml_opt_n), hl
-			ld hl, 0
 			ld (var_bml_opt_c0), hl
-			ld hl, 0
 			ld (var_bml_opt_p0), hl
-			ld hl, 0
 			ld (var_bml_opt_q0), hl
 			ld (p_bml_opt_rs), sp
 			ld sp, p_bml_opt
@@ -6299,7 +8603,6 @@ p_bml_pick_c:		; call pick (normal)
 			ld (var_bml_pick_f), de
 			ld hl, 0
 			ld (var_bml_pick_j), hl
-			ld hl, 0
 			ld (var_bml_pick_n), hl
 			xor a
 			ld (var_bml_pick_v), a
@@ -6317,9 +8620,7 @@ p_bml_missing_c:		; call missing (normal)
 			ld (var_bml_missing_i), de
 			ld hl, 0
 			ld (var_bml_missing_missing), hl
-			ld hl, 0
 			ld (var_bml_missing_f), hl
-			ld hl, 0
 			ld (var_bml_missing_g), hl
 			ld (p_bml_missing_rs), sp
 			ld sp, p_bml_missing
@@ -6335,7 +8636,6 @@ p_bml_fieldlink_c:		; call fieldlink (normal)
 			ld (var_bml_fieldlink_f), de
 			ld hl, 0
 			ld (var_bml_fieldlink_fieldlink), hl
-			ld hl, 0
 			ld (var_bml_fieldlink_q), hl
 			ld (p_bml_fieldlink_rs), sp
 			ld sp, p_bml_fieldlink
@@ -6353,9 +8653,7 @@ p_bml_query_c:		; call query (normal)
 			ld (var_bml_query_query), a
 			ld hl, 0
 			ld (var_bml_query_f), hl
-			ld hl, 0
 			ld (var_bml_query_g), hl
-			ld hl, 0
 			ld (var_bml_query_ok), hl
 			ld (p_bml_query_rs), sp
 			ld sp, p_bml_query
@@ -6365,25 +8663,18 @@ p_bml_query_r:		; end of query
 			jp ntc_xn
 p_bml_add_c:		; call add (normal)
 			pop hl			; a
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_bml_add_a), de
+			ld de, var_bml_add_a		; (the block of 3 parameters)
+			ldi
+			ldi
 			pop hl			; n
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_bml_add_n), de
+			ldi
+			ldi
 			pop hl			; f
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_bml_add_f), de
+			ldi
+			ldi
 			ld hl, 0
 			ld (var_bml_add_add), hl
-			ld hl, 0
 			ld (var_bml_add_j), hl
-			ld hl, 0
 			ld (var_bml_add_v), hl
 			ld (p_bml_add_rs), sp
 			ld sp, p_bml_add
@@ -6509,20 +8800,15 @@ p_http_get_si0:
 			ld (de), a
 p_http_get_si0_e:
 			pop hl			; buf
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_http_get_buf), de
+			ld de, var_http_get_buf		; (the block of 2 parameters)
+			ldi
+			ldi
 			pop hl			; mx
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_http_get_mx), de
+			ldi
+			ldi
 			ld hl, 0
 			ld (var_http_get_get), hl
-			ld hl, 0
 			ld (var_http_get_n), hl
-			ld hl, 0
 			ld (var_http_get_k), hl
 			ld (p_http_get_rs), sp
 			ld sp, p_http_get
@@ -6532,38 +8818,25 @@ p_http_get_r:		; end of get
 			jp ntc_xn
 p_http_get1_c:		; call get1 (normal)
 			pop hl			; buf
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_http_get1_buf), de
+			ld de, var_http_get1_buf		; (the block of 2 parameters)
+			ldi
+			ldi
 			pop hl			; mx
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_http_get1_mx), de
+			ldi
+			ldi
 			ld hl, 0
 			ld (var_http_get1_get1), hl
 			xor a
 			ld (var_http_get1_h), a
-			ld hl, 0
 			ld (var_http_get1_pj), hl
-			ld hl, 0
 			ld (var_http_get1_pn), hl
-			ld hl, 0
 			ld (var_http_get1_j), hl
-			ld hl, 0
 			ld (var_http_get1_pt), hl
-			ld hl, 0
 			ld (var_http_get1_n), hl
-			ld hl, 0
 			ld (var_http_get1_t0), hl
-			ld hl, 0
 			ld (var_http_get1_he), hl
-			ld hl, 0
 			ld (var_http_get1_c), hl
-			ld hl, 0
 			ld (var_http_get1_k), hl
-			ld hl, 0
 			ld (var_http_get1_r), hl
 			ld (p_http_get1_rs), sp
 			ld sp, p_http_get1
@@ -6588,17 +8861,11 @@ p_http_lookup_si0:
 p_http_lookup_si0_e:
 			ld hl, 0
 			ld (var_http_lookup_lookup), hl
-			ld hl, 0
 			ld (var_http_lookup_j), hl
-			ld hl, 0
 			ld (var_http_lookup_k), hl
-			ld hl, 0
 			ld (var_http_lookup_v), hl
-			ld hl, 0
 			ld (var_http_lookup_c), hl
-			ld hl, 0
 			ld (var_http_lookup_t0), hl
-			ld hl, 0
 			ld (var_http_lookup_r), hl
 			ld (p_http_lookup_rs), sp
 			ld sp, p_http_lookup
@@ -6617,20 +8884,15 @@ p_http_state_r:		; end of state
 			jp ntc_xn
 p_http_senda_c:		; call senda (normal)
 			pop hl			; a
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_http_senda_a), de
+			ld de, var_http_senda_a		; (the block of 2 parameters)
+			ldi
+			ldi
 			pop hl			; n
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_http_senda_n), de
+			ldi
+			ldi
 			ld hl, 0
 			ld (var_http_senda_k), hl
-			ld hl, 0
 			ld (var_http_senda_t0), hl
-			ld hl, 0
 			ld (var_http_senda_f), hl
 			ld (p_http_senda_rs), sp
 			ld sp, p_http_senda
@@ -6649,20 +8911,15 @@ p_http_shut_r:		; end of shut
 			jp ntc_xn
 p_http_heads_c:		; call heads (normal)
 			pop hl			; buf
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_http_heads_buf), de
+			ld de, var_http_heads_buf		; (the block of 2 parameters)
+			ldi
+			ldi
 			pop hl			; n
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_http_heads_n), de
+			ldi
+			ldi
 			ld hl, 0
 			ld (var_http_heads_heads), hl
-			ld hl, 0
 			ld (var_http_heads_c), hl
-			ld hl, 0
 			ld (var_http_heads_a), hl
 			ld (p_http_heads_rs), sp
 			ld sp, p_http_heads
@@ -6672,15 +8929,12 @@ p_http_heads_r:		; end of heads
 			jp ntc_xn
 p_http_scan_c:		; call scan (normal)
 			pop hl			; a
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_http_scan_a), de
+			ld de, var_http_scan_a		; (the block of 2 parameters)
+			ldi
+			ldi
 			pop hl			; n
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_http_scan_n), de
+			ldi
+			ldi
 			ld hl, 0
 			ld (var_http_scan_scan), hl
 			ld (p_http_scan_rs), sp
@@ -6691,20 +8945,15 @@ p_http_scan_r:		; end of scan
 			jp ntc_xn
 p_http_move_c:		; call move (normal)
 			pop hl			; a
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_http_move_a), de
+			ld de, var_http_move_a		; (the block of 3 parameters)
+			ldi
+			ldi
 			pop hl			; d
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_http_move_d), de
+			ldi
+			ldi
 			pop hl			; n
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_http_move_n), de
+			ldi
+			ldi
 			ld (p_http_move_rs), sp
 			ld sp, p_http_move
 			jp ntc_xn
@@ -6713,15 +8962,12 @@ p_http_move_r:		; end of move
 			jp ntc_xn
 p_http_wd_c:		; call wd (normal)
 			pop hl			; i
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_http_wd_i), de
+			ld de, var_http_wd_i		; (the block of 2 parameters)
+			ldi
+			ldi
 			pop hl			; v
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_http_wd_v), de
+			ldi
+			ldi
 			ld (p_http_wd_rs), sp
 			ld sp, p_http_wd
 			jp ntc_xn
@@ -6730,15 +8976,12 @@ p_http_wd_r:		; end of wd
 			jp ntc_xn
 p_http_bdos_c:		; call bdos (normal)
 			pop hl			; f
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_http_bdos_f), de
+			ld de, var_http_bdos_f		; (the block of 2 parameters)
+			ldi
+			ldi
 			pop hl			; d
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_http_bdos_d), de
+			ldi
+			ldi
 			ld hl, 0
 			ld (var_http_bdos_bdos), hl
 			ld (p_http_bdos_rs), sp
@@ -6749,15 +8992,12 @@ p_http_bdos_r:		; end of bdos
 			jp ntc_xn
 p_cybsys_ask_c:		; call ask (normal)
 			pop hl			; op
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_cybsys_ask_op), de
+			ld de, var_cybsys_ask_op		; (the block of 2 parameters)
+			ldi
+			ldi
 			pop hl			; v
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_cybsys_ask_v), de
+			ldi
+			ldi
 			ld hl, 0
 			ld (var_cybsys_ask_ask), hl
 			ld (p_cybsys_ask_rs), sp
@@ -6768,15 +9008,12 @@ p_cybsys_ask_r:		; end of ask
 			jp ntc_xn
 p_cybsys_setword_c:		; call setword (normal)
 			pop hl			; i
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_cybsys_setword_i), de
+			ld de, var_cybsys_setword_i		; (the block of 2 parameters)
+			ldi
+			ldi
 			pop hl			; v
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_cybsys_setword_v), de
+			ldi
+			ldi
 			ld (p_cybsys_setword_rs), sp
 			ld sp, p_cybsys_setword
 			jp ntc_xn
@@ -6788,11 +9025,8 @@ p_cybsys_tail_c:		; call tail (normal)
 			ld (var_cybsys_tail_tail), a
 			ld hl, 0
 			ld (var_cybsys_tail_k), hl
-			ld hl, 0
 			ld (var_cybsys_tail_n), hl
-			ld hl, 0
 			ld (var_cybsys_tail_m), hl
-			ld hl, 0
 			ld (var_cybsys_tail_c), hl
 			ld (p_cybsys_tail_rs), sp
 			ld sp, p_cybsys_tail
@@ -6802,15 +9036,12 @@ p_cybsys_tail_r:		; end of tail
 			jp ntc_xn
 p_cybsys_bdos_c:		; call bdos (normal)
 			pop hl			; f
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_cybsys_bdos_f), de
+			ld de, var_cybsys_bdos_f		; (the block of 2 parameters)
+			ldi
+			ldi
 			pop hl			; d
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_cybsys_bdos_d), de
+			ldi
+			ldi
 			ld hl, 0
 			ld (var_cybsys_bdos_bdos), hl
 			ld (p_cybsys_bdos_rs), sp
@@ -6825,601 +9056,601 @@ p_cybsys_bdos_r:		; end of bdos
 ; ============================================================
 
 asm_0_162_n:		; #asm, YING.bas line 162 (normal)
-            ld (var_hsp), sp
-            ld sp, (ntc_csp)
-            ld hl, (var_putmem_a)
-            ld bc, (var_putmem_n)
-asm_0_162_n_pm_lp:
-            ld a, b
-            or c
-            jr z, asm_0_162_n_pm_done
-            push hl
-            push bc
-            ld e, (hl)
-            ld c, 6
-            ei                      ; (CP/M's BDOS: interrupts on)
-            call 5
-            di                      ; (off before SP is the thread again)
-            pop bc
-            pop hl
-            inc hl
-            dec bc
-            jr asm_0_162_n_pm_lp
-asm_0_162_n_pm_done:
-            ld sp, (var_hsp)
+            ld (var_hsp), sp		; YING.bas 163
+            ld sp, (ntc_csp)		; YING.bas 164
+            ld hl, (var_putmem_a)		; YING.bas 165
+            ld bc, (var_putmem_n)		; YING.bas 166
+asm_0_162_n_pm_lp:		; YING.bas 167
+            ld a, b		; YING.bas 168
+            or c		; YING.bas 169
+            jr z, asm_0_162_n_pm_done		; YING.bas 170
+            push hl		; YING.bas 171
+            push bc		; YING.bas 172
+            ld e, (hl)		; YING.bas 173
+            ld c, 6		; YING.bas 174
+            ei                      ; (CP/M's BDOS: interrupts on) [175]
+            call 5		; YING.bas 176
+            di                      ; (off before SP is the thread again) [177]
+            pop bc		; YING.bas 178
+            pop hl		; YING.bas 179
+            inc hl		; YING.bas 180
+            dec bc		; YING.bas 181
+            jr asm_0_162_n_pm_lp		; YING.bas 182
+asm_0_162_n_pm_done:		; YING.bas 183
+            ld sp, (var_hsp)		; YING.bas 184
 			ret			; end of #asm
 
 asm_0_191_n:		; #asm, YING.bas line 191 (normal)
-            ld (var_hsp), sp
-            ld sp, (ntc_csp)
-            ld hl, (var_puttrim_a)
-            ld bc, (var_puttrim_n)
-            add hl, bc
-asm_0_191_n_pt_end:                             ; its length without the spaces at its end
-            ld a, b
-            or c
-            jr z, asm_0_191_n_pt_go
-            dec hl
-            ld a, (hl)
-            cp 32
-            jr nz, asm_0_191_n_pt_go
-            dec bc
-            jr asm_0_191_n_pt_end
-asm_0_191_n_pt_go:
-            ld hl, (var_puttrim_a)
-asm_0_191_n_pt_lp:
-            ld a, b
-            or c
-            jr z, asm_0_191_n_pt_k
-            push hl
-            push bc
-            ld e, (hl)
-            ld c, 6
-            ei
-            call 5
-            di
-            pop bc
-            pop hl
-            inc hl
-            dec bc
-            jr asm_0_191_n_pt_lp
-asm_0_191_n_pt_k:
-            ld e, 27                ; ESC K
-            ld c, 6
-            ei
-            call 5
-            ld e, 75
-            ld c, 6
-            call 5
-            di
-            ld sp, (var_hsp)
+            ld (var_hsp), sp		; YING.bas 192
+            ld sp, (ntc_csp)		; YING.bas 193
+            ld hl, (var_puttrim_a)		; YING.bas 194
+            ld bc, (var_puttrim_n)		; YING.bas 195
+            add hl, bc		; YING.bas 196
+asm_0_191_n_pt_end:                             ; its length without the spaces at its end [197]
+            ld a, b		; YING.bas 198
+            or c		; YING.bas 199
+            jr z, asm_0_191_n_pt_go		; YING.bas 200
+            dec hl		; YING.bas 201
+            ld a, (hl)		; YING.bas 202
+            cp 32		; YING.bas 203
+            jr nz, asm_0_191_n_pt_go		; YING.bas 204
+            dec bc		; YING.bas 205
+            jr asm_0_191_n_pt_end		; YING.bas 206
+asm_0_191_n_pt_go:		; YING.bas 207
+            ld hl, (var_puttrim_a)		; YING.bas 208
+asm_0_191_n_pt_lp:		; YING.bas 209
+            ld a, b		; YING.bas 210
+            or c		; YING.bas 211
+            jr z, asm_0_191_n_pt_k		; YING.bas 212
+            push hl		; YING.bas 213
+            push bc		; YING.bas 214
+            ld e, (hl)		; YING.bas 215
+            ld c, 6		; YING.bas 216
+            ei		; YING.bas 217
+            call 5		; YING.bas 218
+            di		; YING.bas 219
+            pop bc		; YING.bas 220
+            pop hl		; YING.bas 221
+            inc hl		; YING.bas 222
+            dec bc		; YING.bas 223
+            jr asm_0_191_n_pt_lp		; YING.bas 224
+asm_0_191_n_pt_k:		; YING.bas 225
+            ld e, 27                ; ESC K [226]
+            ld c, 6		; YING.bas 227
+            ei		; YING.bas 228
+            call 5		; YING.bas 229
+            ld e, 75		; YING.bas 230
+            ld c, 6		; YING.bas 231
+            call 5		; YING.bas 232
+            di		; YING.bas 233
+            ld sp, (var_hsp)		; YING.bas 234
 			ret			; end of #asm
 
 asm_2_357_n:		; #asm, Bml.cls line 357 (normal)
-            ld (var_bml_hsp), sp          ; (Z80: a character a keyword loop in BASIC was the browser's time)
-            ld sp, (ntc_csp)
-            ld hl, (var_bml_ps)
-            ld de, (var_bml_pn)
-            add hl, de
-            ld (asm_2_357_n_pu_e), hl
-            ld hl, (var_bml_ps)
-            ld de, (var_bml_put_a)
-            ld c, 0
-asm_2_357_n_pu_lp:
-            push de
-            ld de, (asm_2_357_n_pu_e)
-            or a
-            sbc hl, de
-            add hl, de
-            pop de
-            jr nc, asm_2_357_n_pu_done          ; (the parameter's end)
-            ld a, (var_bml_put_n)
-            cp c
-            jr c, asm_2_357_n_pu_done
-            jr z, asm_2_357_n_pu_done           ; (n characters)
-            ld a, (hl)
-            cp 92
-            jr nz, asm_2_357_n_pu_ch
-            inc hl
-            ld a, (hl)
-asm_2_357_n_pu_ch:
-            ld (de), a
-            inc de
-            inc hl
-            inc c
-            jr asm_2_357_n_pu_lp
-asm_2_357_n_pu_e:       dw 0
-asm_2_357_n_pu_done:
-            ld b, 0
-            ld (var_bml_pl), bc
-            ld sp, (var_bml_hsp)
+            ld (var_bml_hsp), sp          ; (Z80: a character a keyword loop in BASIC was the browser's time) [358]
+            ld sp, (ntc_csp)		; Bml.cls 359
+            ld hl, (var_bml_ps)		; Bml.cls 360
+            ld de, (var_bml_pn)		; Bml.cls 361
+            add hl, de		; Bml.cls 362
+            ld (asm_2_357_n_pu_e), hl		; Bml.cls 363
+            ld hl, (var_bml_ps)		; Bml.cls 364
+            ld de, (var_bml_put_a)		; Bml.cls 365
+            ld c, 0		; Bml.cls 366
+asm_2_357_n_pu_lp:		; Bml.cls 367
+            push de		; Bml.cls 368
+            ld de, (asm_2_357_n_pu_e)		; Bml.cls 369
+            or a		; Bml.cls 370
+            sbc hl, de		; Bml.cls 371
+            add hl, de		; Bml.cls 372
+            pop de		; Bml.cls 373
+            jr nc, asm_2_357_n_pu_done          ; (the parameter's end) [374]
+            ld a, (var_bml_put_n)		; Bml.cls 375
+            cp c		; Bml.cls 376
+            jr c, asm_2_357_n_pu_done		; Bml.cls 377
+            jr z, asm_2_357_n_pu_done           ; (n characters) [378]
+            ld a, (hl)		; Bml.cls 379
+            cp 92		; Bml.cls 380
+            jr nz, asm_2_357_n_pu_ch		; Bml.cls 381
+            inc hl		; Bml.cls 382
+            ld a, (hl)		; Bml.cls 383
+asm_2_357_n_pu_ch:		; Bml.cls 384
+            ld (de), a		; Bml.cls 385
+            inc de		; Bml.cls 386
+            inc hl		; Bml.cls 387
+            inc c		; Bml.cls 388
+            jr asm_2_357_n_pu_lp		; Bml.cls 389
+asm_2_357_n_pu_e:       dw 0		; Bml.cls 390
+asm_2_357_n_pu_done:		; Bml.cls 391
+            ld b, 0		; Bml.cls 392
+            ld (var_bml_pl), bc		; Bml.cls 393
+            ld sp, (var_bml_hsp)		; Bml.cls 394
 			ret			; end of #asm
 
 asm_2_401_n:		; #asm, Bml.cls line 401 (normal)
-            ld hl, 0
-            ld (var_bml_nextp_nextp), hl
-            ld hl, (var_bml_cp)
-            ld de, (var_bml_pe)
-asm_2_401_n_np_s:                               ; to its opening quote - a : first: the command's end
-            or a
-            sbc hl, de
-            add hl, de
-            jr nc, asm_2_401_n_np_out
-            ld a, (hl)
-            cp 58
-            jr z, asm_2_401_n_np_out
-            inc hl
-            cp 34
-            jr nz, asm_2_401_n_np_s
-            or a
-            sbc hl, de
-            add hl, de
-            jr nc, asm_2_401_n_np_out
-            ld (var_bml_ps), hl
-asm_2_401_n_np_q:                               ; to its closing quote (\x: x)
-            or a
-            sbc hl, de
-            add hl, de
-            jr nc, asm_2_401_n_np_e
-            ld a, (hl)
-            cp 34
-            jr z, asm_2_401_n_np_e
-            cp 92
-            jr nz, asm_2_401_n_np_q1
-            inc hl
-asm_2_401_n_np_q1:
-            inc hl
-            jr asm_2_401_n_np_q
-asm_2_401_n_np_e:
-            ld (var_bml_cp), hl
-            ld bc, (var_bml_ps)
-            or a
-            sbc hl, bc
-            ld (var_bml_pn), hl
-            ld hl, (var_bml_cp)
-            inc hl
-            ld (var_bml_cp), hl
-            ld hl, -1
-            ld (var_bml_nextp_nextp), hl
-            jr asm_2_401_n_np_done
-asm_2_401_n_np_out:
-            ld (var_bml_cp), hl
-asm_2_401_n_np_done:
+            ld hl, 0		; Bml.cls 402
+            ld (var_bml_nextp_nextp), hl		; Bml.cls 403
+            ld hl, (var_bml_cp)		; Bml.cls 404
+            ld de, (var_bml_pe)		; Bml.cls 405
+asm_2_401_n_np_s:                               ; to its opening quote - a : first: the command's end [406]
+            or a		; Bml.cls 407
+            sbc hl, de		; Bml.cls 408
+            add hl, de		; Bml.cls 409
+            jr nc, asm_2_401_n_np_out		; Bml.cls 410
+            ld a, (hl)		; Bml.cls 411
+            cp 58		; Bml.cls 412
+            jr z, asm_2_401_n_np_out		; Bml.cls 413
+            inc hl		; Bml.cls 414
+            cp 34		; Bml.cls 415
+            jr nz, asm_2_401_n_np_s		; Bml.cls 416
+            or a		; Bml.cls 417
+            sbc hl, de		; Bml.cls 418
+            add hl, de		; Bml.cls 419
+            jr nc, asm_2_401_n_np_out		; Bml.cls 420
+            ld (var_bml_ps), hl		; Bml.cls 421
+asm_2_401_n_np_q:                               ; to its closing quote (\x: x) [422]
+            or a		; Bml.cls 423
+            sbc hl, de		; Bml.cls 424
+            add hl, de		; Bml.cls 425
+            jr nc, asm_2_401_n_np_e		; Bml.cls 426
+            ld a, (hl)		; Bml.cls 427
+            cp 34		; Bml.cls 428
+            jr z, asm_2_401_n_np_e		; Bml.cls 429
+            cp 92		; Bml.cls 430
+            jr nz, asm_2_401_n_np_q1		; Bml.cls 431
+            inc hl		; Bml.cls 432
+asm_2_401_n_np_q1:		; Bml.cls 433
+            inc hl		; Bml.cls 434
+            jr asm_2_401_n_np_q		; Bml.cls 435
+asm_2_401_n_np_e:		; Bml.cls 436
+            ld (var_bml_cp), hl		; Bml.cls 437
+            ld bc, (var_bml_ps)		; Bml.cls 438
+            or a		; Bml.cls 439
+            sbc hl, bc		; Bml.cls 440
+            ld (var_bml_pn), hl		; Bml.cls 441
+            ld hl, (var_bml_cp)		; Bml.cls 442
+            inc hl		; Bml.cls 443
+            ld (var_bml_cp), hl		; Bml.cls 444
+            ld hl, -1		; Bml.cls 445
+            ld (var_bml_nextp_nextp), hl		; Bml.cls 446
+            jr asm_2_401_n_np_done		; Bml.cls 447
+asm_2_401_n_np_out:		; Bml.cls 448
+            ld (var_bml_cp), hl		; Bml.cls 449
+asm_2_401_n_np_done:		; Bml.cls 450
 			ret			; end of #asm
 
 asm_2_516_n:		; #asm, Bml.cls line 516 (normal)
-            ld hl, 0
-            ld (var_bml_wrap_wrap), hl
-            ld hl, (var_bml_fj)
-            ld de, (var_bml_fe)
-asm_2_516_n_wr_sp:                              ; the spaces before the line
-            or a
-            sbc hl, de
-            add hl, de
-            jp nc, asm_2_516_n_wr_end
-            ld a, (hl)
-            cp 33
-            jr nc, asm_2_516_n_wr_go
-            inc hl
-            jr asm_2_516_n_wr_sp
-asm_2_516_n_wr_go:
-            ld (var_bml_fls), hl
-            ld (var_bml_fle), hl
-            ld bc, 0
-            ld (var_bml_fll), bc
-asm_2_516_n_wr_word:                            ; HL: where the next word may start
-            ld (asm_2_516_n_wr_j), hl
-asm_2_516_n_wr_ws:
-            or a
-            sbc hl, de
-            add hl, de
-            jr nc, asm_2_516_n_wr_fin
-            ld a, (hl)
-            cp 33
-            jr nc, asm_2_516_n_wr_we0
-            inc hl
-            jr asm_2_516_n_wr_ws
-asm_2_516_n_wr_we0:
-            ld (asm_2_516_n_wr_vws), hl
-            ld bc, 0                ; its length
-asm_2_516_n_wr_we:
-            or a
-            sbc hl, de
-            add hl, de
-            jr nc, asm_2_516_n_wr_wd
-            ld a, (hl)
-            cp 33
-            jr c, asm_2_516_n_wr_wd
-            cp 92
-            jr nz, asm_2_516_n_wr_we1
-            inc hl
-asm_2_516_n_wr_we1:
-            inc hl
-            inc bc
-            jr asm_2_516_n_wr_we
-asm_2_516_n_wr_wd:
-            ld (asm_2_516_n_wr_vwe), hl
-            ld hl, (var_bml_fll)
-            ld a, h
-            or l
-            jr z, asm_2_516_n_wr_w1
-            inc bc                  ; (the space before it)
-asm_2_516_n_wr_w1:
-            add hl, bc              ; the line with it
-            ex de, hl
-            ld hl, (var_bml_wrap_av)
-            or a
-            sbc hl, de
-            jr c, asm_2_516_n_wr_over
-            ld (var_bml_fll), de          ; it fits
-            ld hl, (asm_2_516_n_wr_vwe)
-            ld (var_bml_fle), hl
-            ld de, (var_bml_fe)
-            jr asm_2_516_n_wr_word
-asm_2_516_n_wr_over:
-            ld hl, (var_bml_fll)
-            ld a, h
-            or l
-            jr nz, asm_2_516_n_wr_fin           ; (the line ends before it)
-            ld hl, (asm_2_516_n_wr_vws)         ; longer than a line: as much as fits
-            ld bc, 0
-asm_2_516_n_wr_cut:
-            ld de, (var_bml_wrap_av)
-            ld a, c
-            sub e
-            ld a, b
-            sbc a, d
-            jr nc, asm_2_516_n_wr_cut2
-            ld a, (hl)
-            cp 92
-            jr nz, asm_2_516_n_wr_cut1
-            inc hl
-asm_2_516_n_wr_cut1:
-            inc hl
-            inc bc
-            jr asm_2_516_n_wr_cut
-asm_2_516_n_wr_cut2:
-            ld (var_bml_fll), bc
-            ld (var_bml_fle), hl
-            ld (asm_2_516_n_wr_j), hl
-asm_2_516_n_wr_fin:
-            ld hl, (asm_2_516_n_wr_j)
-            ld (var_bml_fj), hl
-            ld hl, -1
-            ld (var_bml_wrap_wrap), hl
-            jr asm_2_516_n_wr_out
-asm_2_516_n_wr_end:
-            ld (var_bml_fj), hl
-            jr asm_2_516_n_wr_out
-asm_2_516_n_wr_j:       dw 0
-asm_2_516_n_wr_vws:     dw 0
-asm_2_516_n_wr_vwe:     dw 0
-asm_2_516_n_wr_out:
+            ld hl, 0		; Bml.cls 517
+            ld (var_bml_wrap_wrap), hl		; Bml.cls 518
+            ld hl, (var_bml_fj)		; Bml.cls 519
+            ld de, (var_bml_fe)		; Bml.cls 520
+asm_2_516_n_wr_sp:                              ; the spaces before the line [521]
+            or a		; Bml.cls 522
+            sbc hl, de		; Bml.cls 523
+            add hl, de		; Bml.cls 524
+            jp nc, asm_2_516_n_wr_end		; Bml.cls 525
+            ld a, (hl)		; Bml.cls 526
+            cp 33		; Bml.cls 527
+            jr nc, asm_2_516_n_wr_go		; Bml.cls 528
+            inc hl		; Bml.cls 529
+            jr asm_2_516_n_wr_sp		; Bml.cls 530
+asm_2_516_n_wr_go:		; Bml.cls 531
+            ld (var_bml_fls), hl		; Bml.cls 532
+            ld (var_bml_fle), hl		; Bml.cls 533
+            ld bc, 0		; Bml.cls 534
+            ld (var_bml_fll), bc		; Bml.cls 535
+asm_2_516_n_wr_word:                            ; HL: where the next word may start [536]
+            ld (asm_2_516_n_wr_j), hl		; Bml.cls 537
+asm_2_516_n_wr_ws:		; Bml.cls 538
+            or a		; Bml.cls 539
+            sbc hl, de		; Bml.cls 540
+            add hl, de		; Bml.cls 541
+            jr nc, asm_2_516_n_wr_fin		; Bml.cls 542
+            ld a, (hl)		; Bml.cls 543
+            cp 33		; Bml.cls 544
+            jr nc, asm_2_516_n_wr_we0		; Bml.cls 545
+            inc hl		; Bml.cls 546
+            jr asm_2_516_n_wr_ws		; Bml.cls 547
+asm_2_516_n_wr_we0:		; Bml.cls 548
+            ld (asm_2_516_n_wr_vws), hl		; Bml.cls 549
+            ld bc, 0                ; its length [550]
+asm_2_516_n_wr_we:		; Bml.cls 551
+            or a		; Bml.cls 552
+            sbc hl, de		; Bml.cls 553
+            add hl, de		; Bml.cls 554
+            jr nc, asm_2_516_n_wr_wd		; Bml.cls 555
+            ld a, (hl)		; Bml.cls 556
+            cp 33		; Bml.cls 557
+            jr c, asm_2_516_n_wr_wd		; Bml.cls 558
+            cp 92		; Bml.cls 559
+            jr nz, asm_2_516_n_wr_we1		; Bml.cls 560
+            inc hl		; Bml.cls 561
+asm_2_516_n_wr_we1:		; Bml.cls 562
+            inc hl		; Bml.cls 563
+            inc bc		; Bml.cls 564
+            jr asm_2_516_n_wr_we		; Bml.cls 565
+asm_2_516_n_wr_wd:		; Bml.cls 566
+            ld (asm_2_516_n_wr_vwe), hl		; Bml.cls 567
+            ld hl, (var_bml_fll)		; Bml.cls 568
+            ld a, h		; Bml.cls 569
+            or l		; Bml.cls 570
+            jr z, asm_2_516_n_wr_w1		; Bml.cls 571
+            inc bc                  ; (the space before it) [572]
+asm_2_516_n_wr_w1:		; Bml.cls 573
+            add hl, bc              ; the line with it [574]
+            ex de, hl		; Bml.cls 575
+            ld hl, (var_bml_wrap_av)		; Bml.cls 576
+            or a		; Bml.cls 577
+            sbc hl, de		; Bml.cls 578
+            jr c, asm_2_516_n_wr_over		; Bml.cls 579
+            ld (var_bml_fll), de          ; it fits [580]
+            ld hl, (asm_2_516_n_wr_vwe)		; Bml.cls 581
+            ld (var_bml_fle), hl		; Bml.cls 582
+            ld de, (var_bml_fe)		; Bml.cls 583
+            jr asm_2_516_n_wr_word		; Bml.cls 584
+asm_2_516_n_wr_over:		; Bml.cls 585
+            ld hl, (var_bml_fll)		; Bml.cls 586
+            ld a, h		; Bml.cls 587
+            or l		; Bml.cls 588
+            jr nz, asm_2_516_n_wr_fin           ; (the line ends before it) [589]
+            ld hl, (asm_2_516_n_wr_vws)         ; longer than a line: as much as fits [590]
+            ld bc, 0		; Bml.cls 591
+asm_2_516_n_wr_cut:		; Bml.cls 592
+            ld de, (var_bml_wrap_av)		; Bml.cls 593
+            ld a, c		; Bml.cls 594
+            sub e		; Bml.cls 595
+            ld a, b		; Bml.cls 596
+            sbc a, d		; Bml.cls 597
+            jr nc, asm_2_516_n_wr_cut2		; Bml.cls 598
+            ld a, (hl)		; Bml.cls 599
+            cp 92		; Bml.cls 600
+            jr nz, asm_2_516_n_wr_cut1		; Bml.cls 601
+            inc hl		; Bml.cls 602
+asm_2_516_n_wr_cut1:		; Bml.cls 603
+            inc hl		; Bml.cls 604
+            inc bc		; Bml.cls 605
+            jr asm_2_516_n_wr_cut		; Bml.cls 606
+asm_2_516_n_wr_cut2:		; Bml.cls 607
+            ld (var_bml_fll), bc		; Bml.cls 608
+            ld (var_bml_fle), hl		; Bml.cls 609
+            ld (asm_2_516_n_wr_j), hl		; Bml.cls 610
+asm_2_516_n_wr_fin:		; Bml.cls 611
+            ld hl, (asm_2_516_n_wr_j)		; Bml.cls 612
+            ld (var_bml_fj), hl		; Bml.cls 613
+            ld hl, -1		; Bml.cls 614
+            ld (var_bml_wrap_wrap), hl		; Bml.cls 615
+            jr asm_2_516_n_wr_out		; Bml.cls 616
+asm_2_516_n_wr_end:		; Bml.cls 617
+            ld (var_bml_fj), hl		; Bml.cls 618
+            jr asm_2_516_n_wr_out		; Bml.cls 619
+asm_2_516_n_wr_j:       dw 0		; Bml.cls 620
+asm_2_516_n_wr_vws:     dw 0		; Bml.cls 621
+asm_2_516_n_wr_vwe:     dw 0		; Bml.cls 622
+asm_2_516_n_wr_out:		; Bml.cls 623
 			ret			; end of #asm
 
 asm_2_630_n:		; #asm, Bml.cls line 630 (normal)
-            ld hl, (var_bml_lay_a)
-            ld a, (var_bml_w)
-            ld b, a
-asm_2_630_n_ly_f:
-            ld (hl), 32
-            inc hl
-            djnz asm_2_630_n_ly_f
-            ld hl, (var_bml_lay_a)
-            ld de, (var_bml_lay_c)
-            add hl, de
-            ex de, hl
-            ld a, (var_bml_lay_ind)
-            or a
-            jr z, asm_2_630_n_ly_w
-            ld c, a
-            ld b, 0
-            ld hl, (var_bml_lay_pp)
-            ldir
-asm_2_630_n_ly_w:
-            ld hl, (var_bml_fls)
-            ld c, 0                 ; (1: a space to come)
-asm_2_630_n_ly_lp:
-            ld a, (var_bml_fle)
-            ld b, a
-            ld a, l
-            sub b
-            ld a, (var_bml_fle + 1)
-            ld b, a
-            ld a, h
-            sbc a, b
-            jr nc, asm_2_630_n_ly_done
-            ld a, (hl)
-            cp 33
-            jr nc, asm_2_630_n_ly_ch
-            ld c, 1
-            inc hl
-            jr asm_2_630_n_ly_lp
-asm_2_630_n_ly_ch:
-            dec c
-            jr nz, asm_2_630_n_ly_ch1
-            ld b, a
-            ld a, 32
-            ld (de), a
-            inc de
-            ld a, b
-asm_2_630_n_ly_ch1:
-            ld c, 0
-            cp 92
-            jr nz, asm_2_630_n_ly_ch2
-            inc hl
-            ld a, (hl)
-asm_2_630_n_ly_ch2:
-            ld (de), a
-            inc de
-            inc hl
-            jr asm_2_630_n_ly_lp
-asm_2_630_n_ly_done:
+            ld hl, (var_bml_lay_a)		; Bml.cls 631
+            ld a, (var_bml_w)		; Bml.cls 632
+            ld b, a		; Bml.cls 633
+asm_2_630_n_ly_f:		; Bml.cls 634
+            ld (hl), 32		; Bml.cls 635
+            inc hl		; Bml.cls 636
+            djnz asm_2_630_n_ly_f		; Bml.cls 637
+            ld hl, (var_bml_lay_a)		; Bml.cls 638
+            ld de, (var_bml_lay_c)		; Bml.cls 639
+            add hl, de		; Bml.cls 640
+            ex de, hl		; Bml.cls 641
+            ld a, (var_bml_lay_ind)		; Bml.cls 642
+            or a		; Bml.cls 643
+            jr z, asm_2_630_n_ly_w		; Bml.cls 644
+            ld c, a		; Bml.cls 645
+            ld b, 0		; Bml.cls 646
+            ld hl, (var_bml_lay_pp)		; Bml.cls 647
+            ldir		; Bml.cls 648
+asm_2_630_n_ly_w:		; Bml.cls 649
+            ld hl, (var_bml_fls)		; Bml.cls 650
+            ld c, 0                 ; (1: a space to come) [651]
+asm_2_630_n_ly_lp:		; Bml.cls 652
+            ld a, (var_bml_fle)		; Bml.cls 653
+            ld b, a		; Bml.cls 654
+            ld a, l		; Bml.cls 655
+            sub b		; Bml.cls 656
+            ld a, (var_bml_fle + 1)		; Bml.cls 657
+            ld b, a		; Bml.cls 658
+            ld a, h		; Bml.cls 659
+            sbc a, b		; Bml.cls 660
+            jr nc, asm_2_630_n_ly_done		; Bml.cls 661
+            ld a, (hl)		; Bml.cls 662
+            cp 33		; Bml.cls 663
+            jr nc, asm_2_630_n_ly_ch		; Bml.cls 664
+            ld c, 1		; Bml.cls 665
+            inc hl		; Bml.cls 666
+            jr asm_2_630_n_ly_lp		; Bml.cls 667
+asm_2_630_n_ly_ch:		; Bml.cls 668
+            dec c		; Bml.cls 669
+            jr nz, asm_2_630_n_ly_ch1		; Bml.cls 670
+            ld b, a		; Bml.cls 671
+            ld a, 32		; Bml.cls 672
+            ld (de), a		; Bml.cls 673
+            inc de		; Bml.cls 674
+            ld a, b		; Bml.cls 675
+asm_2_630_n_ly_ch1:		; Bml.cls 676
+            ld c, 0		; Bml.cls 677
+            cp 92		; Bml.cls 678
+            jr nz, asm_2_630_n_ly_ch2		; Bml.cls 679
+            inc hl		; Bml.cls 680
+            ld a, (hl)		; Bml.cls 681
+asm_2_630_n_ly_ch2:		; Bml.cls 682
+            ld (de), a		; Bml.cls 683
+            inc de		; Bml.cls 684
+            inc hl		; Bml.cls 685
+            jr asm_2_630_n_ly_lp		; Bml.cls 686
+asm_2_630_n_ly_done:		; Bml.cls 687
 			ret			; end of #asm
 
 asm_2_714_n:		; #asm, Bml.cls line 714 (normal)
-            ld hl, (var_bml_fill_a)
-            ld a, (var_bml_w)
-            ld b, a
-asm_2_714_n_fi_f:
-            ld (hl), 32
-            inc hl
-            djnz asm_2_714_n_fi_f
-            ld bc, (var_bml_fill_n)
-            bit 7, b
-            jr nz, asm_2_714_n_fi_done
-            ld a, b
-            or c
-            jr z, asm_2_714_n_fi_done
-            ld hl, (var_bml_fill_a)
-            ld de, (var_bml_fill_c)
-            add hl, de
-            ex de, hl
-            ld hl, (var_bml_fill_p)
-            ldir
-asm_2_714_n_fi_done:
+            ld hl, (var_bml_fill_a)		; Bml.cls 715
+            ld a, (var_bml_w)		; Bml.cls 716
+            ld b, a		; Bml.cls 717
+asm_2_714_n_fi_f:		; Bml.cls 718
+            ld (hl), 32		; Bml.cls 719
+            inc hl		; Bml.cls 720
+            djnz asm_2_714_n_fi_f		; Bml.cls 721
+            ld bc, (var_bml_fill_n)		; Bml.cls 722
+            bit 7, b		; Bml.cls 723
+            jr nz, asm_2_714_n_fi_done		; Bml.cls 724
+            ld a, b		; Bml.cls 725
+            or c		; Bml.cls 726
+            jr z, asm_2_714_n_fi_done		; Bml.cls 727
+            ld hl, (var_bml_fill_a)		; Bml.cls 728
+            ld de, (var_bml_fill_c)		; Bml.cls 729
+            add hl, de		; Bml.cls 730
+            ex de, hl		; Bml.cls 731
+            ld hl, (var_bml_fill_p)		; Bml.cls 732
+            ldir		; Bml.cls 733
+asm_2_714_n_fi_done:		; Bml.cls 734
 			ret			; end of #asm
 
 asm_2_772_n:		; #asm, Bml.cls line 772 (normal)
-            ld hl, 0
-            ld (var_bml_self_self), hl
-            ld hl, (var_bml_self_i)
-            srl h
-            rr l
-            srl h
-            rr l
-            srl h
-            rr l
-            srl h
-            rr l
-            ex de, hl               ; DE = its block
-            ld hl, arr_bml_cbk
-            ld a, (var_bml_nb)
-            ld b, a
-            ld c, 0
-asm_2_772_n_sf_lp:
-            ld a, (hl)
-            cp e
-            jr nz, asm_2_772_n_sf_nx
-            inc hl
-            ld a, (hl)
-            dec hl
-            cp d
-            jr z, asm_2_772_n_sf_hit
-asm_2_772_n_sf_nx:
-            inc hl
-            inc hl
-            inc c
-            djnz asm_2_772_n_sf_lp
-            jr asm_2_772_n_sf_end
-asm_2_772_n_sf_hit:                             ; C = the buffer
-            ld hl, (var_bml_tick)
-            inc hl
-            ld (var_bml_tick), hl
-            ex de, hl
-            ld l, c
-            ld h, 0
-            add hl, hl
-            ld (asm_2_772_n_sf_o2), hl
-            ld bc, arr_bml_clu
-            add hl, bc
-            ld (hl), e
-            inc hl
-            ld (hl), d
-            ld a, (var_bml_wr)
-            or a
-            jr z, asm_2_772_n_sf_ad
-            ld hl, (asm_2_772_n_sf_o2)
-            ld bc, arr_bml_cdy
-            add hl, bc
-            ld (hl), 255
-            inc hl
-            ld (hl), 255
-asm_2_772_n_sf_ad:
-            ld hl, (asm_2_772_n_sf_o2)
-            ld a, l
-            add a, a
-            add a, a
-            ld h, a
-            ld l, 0                 ; the buffer * 2048
-            ld a, (var_bml_self_i)
-            and 15
-            ld e, 0
-            srl a
-            rr e
-            ld d, a                 ; + the line * 128
-            add hl, de
-            ld de, (var_bml_cb)
-            add hl, de
-            ld (var_bml_self_self), hl
-            jr asm_2_772_n_sf_end
-asm_2_772_n_sf_o2:      dw 0
-asm_2_772_n_sf_end:
+            ld hl, 0		; Bml.cls 773
+            ld (var_bml_self_self), hl		; Bml.cls 774
+            ld hl, (var_bml_self_i)		; Bml.cls 775
+            srl h		; Bml.cls 776
+            rr l		; Bml.cls 777
+            srl h		; Bml.cls 778
+            rr l		; Bml.cls 779
+            srl h		; Bml.cls 780
+            rr l		; Bml.cls 781
+            srl h		; Bml.cls 782
+            rr l		; Bml.cls 783
+            ex de, hl               ; DE = its block [784]
+            ld hl, arr_bml_cbk		; Bml.cls 785
+            ld a, (var_bml_nb)		; Bml.cls 786
+            ld b, a		; Bml.cls 787
+            ld c, 0		; Bml.cls 788
+asm_2_772_n_sf_lp:		; Bml.cls 789
+            ld a, (hl)		; Bml.cls 790
+            cp e		; Bml.cls 791
+            jr nz, asm_2_772_n_sf_nx		; Bml.cls 792
+            inc hl		; Bml.cls 793
+            ld a, (hl)		; Bml.cls 794
+            dec hl		; Bml.cls 795
+            cp d		; Bml.cls 796
+            jr z, asm_2_772_n_sf_hit		; Bml.cls 797
+asm_2_772_n_sf_nx:		; Bml.cls 798
+            inc hl		; Bml.cls 799
+            inc hl		; Bml.cls 800
+            inc c		; Bml.cls 801
+            djnz asm_2_772_n_sf_lp		; Bml.cls 802
+            jr asm_2_772_n_sf_end		; Bml.cls 803
+asm_2_772_n_sf_hit:                             ; C = the buffer [804]
+            ld hl, (var_bml_tick)		; Bml.cls 805
+            inc hl		; Bml.cls 806
+            ld (var_bml_tick), hl		; Bml.cls 807
+            ex de, hl		; Bml.cls 808
+            ld l, c		; Bml.cls 809
+            ld h, 0		; Bml.cls 810
+            add hl, hl		; Bml.cls 811
+            ld (asm_2_772_n_sf_o2), hl		; Bml.cls 812
+            ld bc, arr_bml_clu		; Bml.cls 813
+            add hl, bc		; Bml.cls 814
+            ld (hl), e		; Bml.cls 815
+            inc hl		; Bml.cls 816
+            ld (hl), d		; Bml.cls 817
+            ld a, (var_bml_wr)		; Bml.cls 818
+            or a		; Bml.cls 819
+            jr z, asm_2_772_n_sf_ad		; Bml.cls 820
+            ld hl, (asm_2_772_n_sf_o2)		; Bml.cls 821
+            ld bc, arr_bml_cdy		; Bml.cls 822
+            add hl, bc		; Bml.cls 823
+            ld (hl), 255		; Bml.cls 824
+            inc hl		; Bml.cls 825
+            ld (hl), 255		; Bml.cls 826
+asm_2_772_n_sf_ad:		; Bml.cls 827
+            ld hl, (asm_2_772_n_sf_o2)		; Bml.cls 828
+            ld a, l		; Bml.cls 829
+            add a, a		; Bml.cls 830
+            add a, a		; Bml.cls 831
+            ld h, a		; Bml.cls 832
+            ld l, 0                 ; the buffer * 2048 [833]
+            ld a, (var_bml_self_i)		; Bml.cls 834
+            and 15		; Bml.cls 835
+            ld e, 0		; Bml.cls 836
+            srl a		; Bml.cls 837
+            rr e		; Bml.cls 838
+            ld d, a                 ; + the line * 128 [839]
+            add hl, de		; Bml.cls 840
+            ld de, (var_bml_cb)		; Bml.cls 841
+            add hl, de		; Bml.cls 842
+            ld (var_bml_self_self), hl		; Bml.cls 843
+            jr asm_2_772_n_sf_end		; Bml.cls 844
+asm_2_772_n_sf_o2:      dw 0		; Bml.cls 845
+asm_2_772_n_sf_end:		; Bml.cls 846
 			ret			; end of #asm
 
 asm_4_462_n:		; #asm, Http.cls line 462 (normal)
-            ld (var_http_hsp), sp          ; (a stack for its calls: SP is the threaded code's)
-            ld sp, (ntc_csp)
-            ld hl, 0
-            ld (var_http_ca), hl
-            ld (var_http_la), hl
-            dec hl
-            ld (var_http_scan_scan), hl
-            ld hl, (var_http_scan_a)
-            ld bc, (var_http_scan_n)
-asm_4_462_n_hs_line:                            ; HL a line's start, BC the bytes left
-            push hl
-            push bc
-            ld de, asm_4_462_n_hs_p1
-            call asm_4_462_n_hs_cmp
-            jr nz, asm_4_462_n_hs_l1
-            ld (var_http_ca), hl
-asm_4_462_n_hs_l1:
-            pop bc
-            pop hl
-            push hl
-            push bc
-            ld de, asm_4_462_n_hs_p2
-            call asm_4_462_n_hs_cmp
-            jr nz, asm_4_462_n_hs_l2
-            ld (var_http_la), hl
-asm_4_462_n_hs_l2:
-            pop bc
-            pop hl
-asm_4_462_n_hs_eol:                             ; to the line's end: past its LF
-            ld a, b
-            or c
-            jr z, asm_4_462_n_hs_done           ; (not all there yet)
-            ld a, (hl)
-            inc hl
-            dec bc
-            cp 10
-            jr nz, asm_4_462_n_hs_eol
-            ld a, b                 ; the next line: CR LF - the headers' end?
-            or a
-            jr nz, asm_4_462_n_hs_two
-            ld a, c
-            cp 2
-            jr c, asm_4_462_n_hs_done
-asm_4_462_n_hs_two:
-            ld a, (hl)
-            cp 13
-            jr nz, asm_4_462_n_hs_line
-            inc hl
-            ld a, (hl)
-            dec hl
-            cp 10
-            jr nz, asm_4_462_n_hs_line
-            inc hl
-            inc hl
-            ld de, (var_http_scan_a)
-            or a
-            sbc hl, de
-            ld (var_http_scan_scan), hl
-            jr asm_4_462_n_hs_done
+            ld (var_http_hsp), sp          ; (a stack for its calls: SP is the threaded code's) [463]
+            ld sp, (ntc_csp)		; Http.cls 464
+            ld hl, 0		; Http.cls 465
+            ld (var_http_ca), hl		; Http.cls 466
+            ld (var_http_la), hl		; Http.cls 467
+            dec hl		; Http.cls 468
+            ld (var_http_scan_scan), hl		; Http.cls 469
+            ld hl, (var_http_scan_a)		; Http.cls 470
+            ld bc, (var_http_scan_n)		; Http.cls 471
+asm_4_462_n_hs_line:                            ; HL a line's start, BC the bytes left [472]
+            push hl		; Http.cls 473
+            push bc		; Http.cls 474
+            ld de, asm_4_462_n_hs_p1		; Http.cls 475
+            call asm_4_462_n_hs_cmp		; Http.cls 476
+            jr nz, asm_4_462_n_hs_l1		; Http.cls 477
+            ld (var_http_ca), hl		; Http.cls 478
+asm_4_462_n_hs_l1:		; Http.cls 479
+            pop bc		; Http.cls 480
+            pop hl		; Http.cls 481
+            push hl		; Http.cls 482
+            push bc		; Http.cls 483
+            ld de, asm_4_462_n_hs_p2		; Http.cls 484
+            call asm_4_462_n_hs_cmp		; Http.cls 485
+            jr nz, asm_4_462_n_hs_l2		; Http.cls 486
+            ld (var_http_la), hl		; Http.cls 487
+asm_4_462_n_hs_l2:		; Http.cls 488
+            pop bc		; Http.cls 489
+            pop hl		; Http.cls 490
+asm_4_462_n_hs_eol:                             ; to the line's end: past its LF [491]
+            ld a, b		; Http.cls 492
+            or c		; Http.cls 493
+            jr z, asm_4_462_n_hs_done           ; (not all there yet) [494]
+            ld a, (hl)		; Http.cls 495
+            inc hl		; Http.cls 496
+            dec bc		; Http.cls 497
+            cp 10		; Http.cls 498
+            jr nz, asm_4_462_n_hs_eol		; Http.cls 499
+            ld a, b                 ; the next line: CR LF - the headers' end? [500]
+            or a		; Http.cls 501
+            jr nz, asm_4_462_n_hs_two		; Http.cls 502
+            ld a, c		; Http.cls 503
+            cp 2		; Http.cls 504
+            jr c, asm_4_462_n_hs_done		; Http.cls 505
+asm_4_462_n_hs_two:		; Http.cls 506
+            ld a, (hl)		; Http.cls 507
+            cp 13		; Http.cls 508
+            jr nz, asm_4_462_n_hs_line		; Http.cls 509
+            inc hl		; Http.cls 510
+            ld a, (hl)		; Http.cls 511
+            dec hl		; Http.cls 512
+            cp 10		; Http.cls 513
+            jr nz, asm_4_462_n_hs_line		; Http.cls 514
+            inc hl		; Http.cls 515
+            inc hl		; Http.cls 516
+            ld de, (var_http_scan_a)		; Http.cls 517
+            or a		; Http.cls 518
+            sbc hl, de		; Http.cls 519
+            ld (var_http_scan_scan), hl		; Http.cls 520
+            jr asm_4_462_n_hs_done		; Http.cls 521
 ; hs_cmp - Z when the text at HL starts with DE's word (its length first; the text's letters
 ; made small: OR #20), HL then past it and the spaces after it
-asm_4_462_n_hs_cmp:
-            ld a, (de)
-            ld b, a
-            inc de
-asm_4_462_n_hs_c1:
-            ld a, (hl)
-            or #20
-            ex de, hl
-            cp (hl)
-            ex de, hl
-            ret nz
-            inc hl
-            inc de
-            djnz asm_4_462_n_hs_c1
-asm_4_462_n_hs_c2:
-            ld a, (hl)
-            cp 32
-            jr nz, asm_4_462_n_hs_c3
-            inc hl
-            jr asm_4_462_n_hs_c2
-asm_4_462_n_hs_c3:
-            xor a
-            ret
-asm_4_462_n_hs_p1:      db 15, "content-length:"
-asm_4_462_n_hs_p2:      db 9, "location:"
-asm_4_462_n_hs_done:
-            ld sp, (var_http_hsp)
+asm_4_462_n_hs_cmp:		; Http.cls 524
+            ld a, (de)		; Http.cls 525
+            ld b, a		; Http.cls 526
+            inc de		; Http.cls 527
+asm_4_462_n_hs_c1:		; Http.cls 528
+            ld a, (hl)		; Http.cls 529
+            or #20		; Http.cls 530
+            ex de, hl		; Http.cls 531
+            cp (hl)		; Http.cls 532
+            ex de, hl		; Http.cls 533
+            ret nz		; Http.cls 534
+            inc hl		; Http.cls 535
+            inc de		; Http.cls 536
+            djnz asm_4_462_n_hs_c1		; Http.cls 537
+asm_4_462_n_hs_c2:		; Http.cls 538
+            ld a, (hl)		; Http.cls 539
+            cp 32		; Http.cls 540
+            jr nz, asm_4_462_n_hs_c3		; Http.cls 541
+            inc hl		; Http.cls 542
+            jr asm_4_462_n_hs_c2		; Http.cls 543
+asm_4_462_n_hs_c3:		; Http.cls 544
+            xor a		; Http.cls 545
+            ret		; Http.cls 546
+asm_4_462_n_hs_p1:      db 15, "content-length:"		; Http.cls 547
+asm_4_462_n_hs_p2:      db 9, "location:"		; Http.cls 548
+asm_4_462_n_hs_done:		; Http.cls 549
+            ld sp, (var_http_hsp)		; Http.cls 550
 			ret			; end of #asm
 
 asm_4_556_n:		; #asm, Http.cls line 556 (normal)
-            ld hl, (var_http_move_a)
-            ld de, (var_http_move_d)
-            ld bc, (var_http_move_n)
-            ld a, b
-            or c
-            jr z, asm_4_556_n_nm_none
-            ldir
-asm_4_556_n_nm_none:
+            ld hl, (var_http_move_a)		; Http.cls 557
+            ld de, (var_http_move_d)		; Http.cls 558
+            ld bc, (var_http_move_n)		; Http.cls 559
+            ld a, b		; Http.cls 560
+            or c		; Http.cls 561
+            jr z, asm_4_556_n_nm_none		; Http.cls 562
+            ldir		; Http.cls 563
+asm_4_556_n_nm_none:		; Http.cls 564
 			ret			; end of #asm
 
 asm_4_575_n:		; #asm, Http.cls line 575 (normal)
-            ld (var_http_hsp), sp
-            ld sp, (ntc_csp)
-            ld a, (var_http_bdos_f)
-            ld c, a
-            ld de, (var_http_bdos_d)
-            ei                      ; (CP/M's BDOS: interrupts on)
-            call 5
-            di                      ; (off before SP is the threaded code again: it comes back with them on)
-            ld l, a
-            ld h, 0
-            ld (var_http_bdos_bdos), hl
-            ld sp, (var_http_hsp)
+            ld (var_http_hsp), sp		; Http.cls 576
+            ld sp, (ntc_csp)		; Http.cls 577
+            ld a, (var_http_bdos_f)		; Http.cls 578
+            ld c, a		; Http.cls 579
+            ld de, (var_http_bdos_d)		; Http.cls 580
+            ei                      ; (CP/M's BDOS: interrupts on) [581]
+            call 5		; Http.cls 582
+            di                      ; (off before SP is the threaded code again: it comes back with them on) [583]
+            ld l, a		; Http.cls 584
+            ld h, 0		; Http.cls 585
+            ld (var_http_bdos_bdos), hl		; Http.cls 586
+            ld sp, (var_http_hsp)		; Http.cls 587
 			ret			; end of #asm
 
-asm_5_351_n:		; #asm, CybSys.cls line 351 (normal)
-            ld (var_cybsys_hsp), sp
-            ld sp, (ntc_csp)
-            ld a, (var_cybsys_bdos_f)
-            ld c, a
-            ld de, (var_cybsys_bdos_d)
-            ei                      ; (CP/M's BDOS: interrupts on)
-            call 5
-            di                      ; (off before SP is the threaded code again: it comes back with them on)
-            ld l, a
-            ld h, 0
-            ld (var_cybsys_bdos_bdos), hl
-            ld sp, (var_cybsys_hsp)
+asm_5_363_n:		; #asm, CybSys.cls line 363 (normal)
+            ld (var_cybsys_hsp), sp		; CybSys.cls 364
+            ld sp, (ntc_csp)		; CybSys.cls 365
+            ld a, (var_cybsys_bdos_f)		; CybSys.cls 366
+            ld c, a		; CybSys.cls 367
+            ld de, (var_cybsys_bdos_d)		; CybSys.cls 368
+            ei                      ; (CP/M's BDOS: interrupts on) [369]
+            call 5		; CybSys.cls 370
+            di                      ; (off before SP is the threaded code again: it comes back with them on) [371]
+            ld l, a		; CybSys.cls 372
+            ld h, 0		; CybSys.cls 373
+            ld (var_cybsys_bdos_bdos), hl		; CybSys.cls 374
+            ld sp, (var_cybsys_hsp)		; CybSys.cls 375
 			ret			; end of #asm
 
 fn_system_commandline:		; function commandline (asm keyword), System.cls line 68
-            pop hl
-            jp ntc_cmdget
+            pop hl		; System.cls 69
+            jp ntc_cmdget		; System.cls 70
 			ret			; end of #asm
 
 fn_filesystem_load:		; function load (asm keyword), FileSystem.cls line 81
-            pop hl
-            ld (fs_a1), hl
-            pop hl
-            ld e, (hl)
-            inc hl
-            ld d, (hl)
-            ld (fs_a2), de
-            pop hl
-            ld e, (hl)
-            inc hl
-            ld d, (hl)
-            ld (fs_a3), de
-            pop hl
-            ld (fs_res), hl
-            ld hl, fs_load
-            jp fs_go
+            pop hl		; FileSystem.cls 82
+            ld (fs_a1), hl		; FileSystem.cls 83
+            pop hl		; FileSystem.cls 84
+            ld e, (hl)		; FileSystem.cls 85
+            inc hl		; FileSystem.cls 86
+            ld d, (hl)		; FileSystem.cls 87
+            ld (fs_a2), de		; FileSystem.cls 88
+            pop hl		; FileSystem.cls 89
+            ld e, (hl)		; FileSystem.cls 90
+            inc hl		; FileSystem.cls 91
+            ld d, (hl)		; FileSystem.cls 92
+            ld (fs_a3), de		; FileSystem.cls 93
+            pop hl		; FileSystem.cls 94
+            ld (fs_res), hl		; FileSystem.cls 95
+            ld hl, fs_load		; FileSystem.cls 96
+            jp fs_go		; FileSystem.cls 97
 			ret			; end of #asm
 
 fn_filesystem_exists:		; function exists (asm keyword), FileSystem.cls line 136
-            pop hl
-            ld (fs_a1), hl
-            pop hl
-            ld (fs_res), hl
-            ld hl, fs_exists
-            jp fs_go
+            pop hl		; FileSystem.cls 137
+            ld (fs_a1), hl		; FileSystem.cls 138
+            pop hl		; FileSystem.cls 139
+            ld (fs_res), hl		; FileSystem.cls 140
+            ld hl, fs_exists		; FileSystem.cls 141
+            jp fs_go		; FileSystem.cls 142
 			ret			; end of #asm
 
 
@@ -7448,8 +9679,8 @@ var_py:			dw 0
 var_st:			ds 121
 var_qt:			dw 0
 p_at_rs:			dw 0
-var_at_y:			dw 0
-var_at_x:			dw 0
+var_at_y:			dw 0, 0		; parameters, one block
+var_at_x		equ var_at_y + 2
 p_drawall_rs:			dw 0
 var_drawall_j:			dw 0
 			db 80			; capacity
@@ -7483,12 +9714,12 @@ var_linkat_linkat:			ds 121
 			db 255			; capacity
 var_cu:			ds 256
 p_putmem_rs:			dw 0
-var_putmem_a:			dw 0
-var_putmem_n:			dw 0
+var_putmem_a:			dw 0, 0		; parameters, one block
+var_putmem_n		equ var_putmem_a + 2
 var_hsp:			dw 0
 p_puttrim_rs:			dw 0
-var_puttrim_a:			dw 0
-var_puttrim_n:			dw 0
+var_puttrim_a:			dw 0, 0		; parameters, one block
+var_puttrim_n		equ var_puttrim_a + 2
 p_ptroff_rs:			dw 0
 var_pv:			dw 0
 p_ptron_rs:			dw 0
@@ -7560,9 +9791,9 @@ var_linkat_kd:			dw 0
 p_back_rs:			dw 0
 var_hn:			dw 0
 p_go_rs:			dw 0
+var_go_push:			dw 0
 			db 255			; capacity
 var_go_u:			ds 256
-var_go_push:			dw 0
 			db 255			; capacity
 var_web_clean_clean:			ds 256
 var_i:			dw 0
@@ -7575,18 +9806,18 @@ p_tool_rs:			dw 0
 var_tool_j:			dw 0
 var_tool___sel80:			dw 0
 p_edit_rs:			dw 0
+var_edit_mx:			dw 0, 0		; parameters, one block
+var_edit_mk		equ var_edit_mx + 2
 			db 80			; capacity
 var_edit_p:			ds 81
-var_edit_mx:			dw 0
-var_edit_mk:			dw 0
 var_edit_c:			dw 0
 var_edit_n:			dw 0
 var_edit_v:			dw 0
 p_web_fetch_rs:			dw 0
+var_web_fetch_buf:			dw 0, 0		; parameters, one block
+var_web_fetch_max		equ var_web_fetch_buf + 2
 			db 255			; capacity
 var_web_fetch_u:			ds 256
-var_web_fetch_buf:			dw 0
-var_web_fetch_max:			dw 0
 var_web_fetch_n:			dw 0
 var_web_sb:			dw 0
 var_web_smx:			dw 0
@@ -7651,9 +9882,9 @@ p_web_name_rs:			dw 0
 			db 4			; capacity
 var_web_name_n:			ds 5
 p_web_edge_rs:			dw 0
+var_web_edge_j:			dw 0
 			db 80			; capacity
 var_web_edge_u:			ds 81
-var_web_edge_j:			dw 0
 			db 1			; capacity
 var_web_edge_c:			ds 2
 p_web_loadfile_rs:			dw 0
@@ -7663,9 +9894,9 @@ var_web_loadfile_n:			dw 0
 var_web_loadfile_j:			dw 0
 for140_l:			dw 0
 p_bml_init_rs:			dw 0
-var_bml_init_buf:			dw 0
-var_bml_init_n:			dw 0
-var_bml_init_cols:			dw 0
+var_bml_init_buf:			dw 0, 0, 0		; parameters, one block
+var_bml_init_n		equ var_bml_init_buf + 2
+var_bml_init_cols		equ var_bml_init_buf + 4
 var_bml_init_k:			dw 0
 var_bml_cb:			dw 0
 var_bml_w:			dw 0
@@ -7677,11 +9908,11 @@ var_bml_sto:			dw 0
 var_bml_ml:			dw 0
 p_bml_pg_rs:			dw 0
 var_bml_pg_k:			dw 0
+var_bml_pg_b:			dw 0, 0, 0		; parameters, one block
+var_bml_pg_n		equ var_bml_pg_b + 2
+var_bml_pg_mx		equ var_bml_pg_b + 4
 			db 160			; capacity
 var_bml_pg_s:			ds 161
-var_bml_pg_b:			dw 0
-var_bml_pg_n:			dw 0
-var_bml_pg_mx:			dw 0
 var_bml_pg_j:			dw 0
 var_bml_pg_r:			dw 0
 var_bml_pg_c:			dw 0
@@ -7695,8 +9926,8 @@ var_bml_pgw_s:			ds 7
 var_bml_pgw_j:			dw 0
 for157_l:			dw 0
 p_bml_render_rs:			dw 0
-var_bml_render_a:			dw 0
-var_bml_render_n:			dw 0
+var_bml_render_a:			dw 0, 0		; parameters, one block
+var_bml_render_n		equ var_bml_render_a + 2
 var_bml_render_c:			dw 0
 			db 80			; capacity
 var_bml_tt:			ds 81
@@ -7737,24 +9968,24 @@ p_bml_newline_rs:			dw 0
 var_bml_newline_a:			dw 0
 var_bml_sel_sel:			dw 0
 p_bml_put_rs:			dw 0
-var_bml_put_a:			dw 0
-var_bml_put_n:			dw 0
+var_bml_put_a:			dw 0, 0		; parameters, one block
+var_bml_put_n		equ var_bml_put_a + 2
 var_bml_hsp:			dw 0
 p_bml_nextp_rs:			dw 0
 p_bml_pt_rs:			dw 0
 			db 255			; capacity
 var_bml_txt_txt:			ds 256
 p_bml_txt_rs:			dw 0
-var_bml_txt_a:			dw 0
-var_bml_txt_n:			dw 0
+var_bml_txt_a:			dw 0, 0		; parameters, one block
+var_bml_txt_n		equ var_bml_txt_a + 2
 var_bml_txt_j:			dw 0
 var_bml_txt_c:			dw 0
 p_bml_flow_rs:			dw 0
+var_bml_flow_al:			dw 0, 0, 0		; parameters, one block
+var_bml_flow_lk		equ var_bml_flow_al + 2
+var_bml_flow_ul		equ var_bml_flow_al + 4
 			db 4			; capacity
 var_bml_flow_pre:			ds 5
-var_bml_flow_al:			dw 0
-var_bml_flow_lk:			dw 0
-var_bml_flow_ul:			dw 0
 var_bml_flow_ind:			dw 0
 var_bml_flow_av:			dw 0
 var_bml_flow_c:			dw 0
@@ -7768,23 +9999,23 @@ var_bml_wrap_av:			dw 0
 var_bml_fls:			dw 0
 var_bml_fle:			dw 0
 p_bml_lay_rs:			dw 0
-var_bml_lay_a:			dw 0
-var_bml_lay_c:			dw 0
-var_bml_lay_pp:			dw 0
-var_bml_lay_ind:			dw 0
+var_bml_lay_a:			dw 0, 0, 0, 0		; parameters, one block
+var_bml_lay_c		equ var_bml_lay_a + 2
+var_bml_lay_pp		equ var_bml_lay_a + 4
+var_bml_lay_ind		equ var_bml_lay_a + 6
 p_bml_addlink_rs:			dw 0
-var_bml_addlink_i:			dw 0
-var_bml_addlink_c:			dw 0
-var_bml_addlink_n:			dw 0
+var_bml_addlink_i:			dw 0, 0, 0		; parameters, one block
+var_bml_addlink_c		equ var_bml_addlink_i + 2
+var_bml_addlink_n		equ var_bml_addlink_i + 4
 p_bml_emit_rs:			dw 0
 var_bml_emit_c:			dw 0
 var_bml_emit_a:			dw 0
 var_bml_emit_n:			dw 0
 p_bml_fill_rs:			dw 0
-var_bml_fill_a:			dw 0
-var_bml_fill_c:			dw 0
-var_bml_fill_p:			dw 0
-var_bml_fill_n:			dw 0
+var_bml_fill_a:			dw 0, 0, 0, 0		; parameters, one block
+var_bml_fill_c		equ var_bml_fill_a + 2
+var_bml_fill_p		equ var_bml_fill_a + 4
+var_bml_fill_n		equ var_bml_fill_a + 6
 p_bml_sel_rs:			dw 0
 var_bml_sel_i:			dw 0
 var_bml_sel_k:			dw 0
@@ -7797,9 +10028,9 @@ var_bml_tick:			dw 0
 p_bml_self_rs:			dw 0
 var_bml_self_i:			dw 0
 p_bml_blk_rs:			dw 0
-var_bml_blk_k:			dw 0
-var_bml_blk_o:			dw 0
-var_bml_blk_b:			dw 0
+var_bml_blk_k:			dw 0, 0, 0		; parameters, one block
+var_bml_blk_o		equ var_bml_blk_k + 2
+var_bml_blk_b		equ var_bml_blk_k + 4
 var_bml_blk_r:			dw 0
 p_bml_lines_rs:			dw 0
 p_bml_title_rs:			dw 0
@@ -7815,8 +10046,8 @@ var_bml_linklen_i:			dw 0
 p_bml_linkurl_rs:			dw 0
 var_bml_linkurl_i:			dw 0
 p_bml_forms_rs:			dw 0
-var_bml_forms_buf:			dw 0
-var_bml_forms_n:			dw 0
+var_bml_forms_buf:			dw 0, 0		; parameters, one block
+var_bml_forms_n		equ var_bml_forms_buf + 2
 var_bml_vb:			dw 0
 var_bml_fmx:			dw 0
 p_bml_flags_rs:			dw 0
@@ -7825,14 +10056,14 @@ var_bml_flags_t:			ds 9
 p_bml_newfield_rs:			dw 0
 var_bml_newfield_k:			dw 0
 p_bml_field_rs:			dw 0
-var_bml_field_k:			dw 0
-var_bml_field_na:			dw 0
-var_bml_field_nn:			dw 0
-var_bml_field_mx:			dw 0
-var_bml_field_fl:			dw 0
+var_bml_field_k:			dw 0, 0, 0, 0, 0		; parameters, one block
+var_bml_field_na		equ var_bml_field_k + 2
+var_bml_field_nn		equ var_bml_field_k + 4
+var_bml_field_mx		equ var_bml_field_k + 6
+var_bml_field_fl		equ var_bml_field_k + 8
+var_bml_field_rw:			dw 0
 			db 126			; capacity
 var_bml_field_v:			ds 127
-var_bml_field_rw:			dw 0
 var_bml_field_f:			dw 0
 var_bml_field_j:			dw 0
 var_bml_field_wd:			dw 0
@@ -7858,8 +10089,8 @@ var_bml_choice_choice:			ds 81
 for266_l:			dw 0
 for268_l:			dw 0
 p_bml_patch_rs:			dw 0
-var_bml_patch_i:			dw 0
-var_bml_patch_c:			dw 0
+var_bml_patch_i:			dw 0, 0		; parameters, one block
+var_bml_patch_c		equ var_bml_patch_i + 2
 			db 80			; capacity
 var_bml_patch_s:			ds 81
 var_bml_patch_a:			dw 0
@@ -7906,17 +10137,17 @@ var_bml_options_c0:			dw 0
 var_bml_options_p0:			dw 0
 var_bml_options_q0:			dw 0
 p_bml_optioncode_rs:			dw 0
-var_bml_optioncode_f:			dw 0
-var_bml_optioncode_j:			dw 0
+var_bml_optioncode_f:			dw 0, 0		; parameters, one block
+var_bml_optioncode_j		equ var_bml_optioncode_f + 2
 			db 80			; capacity
 var_bml_opt_opt:			ds 81
 p_bml_optiontext_rs:			dw 0
-var_bml_optiontext_f:			dw 0
-var_bml_optiontext_j:			dw 0
+var_bml_optiontext_f:			dw 0, 0		; parameters, one block
+var_bml_optiontext_j		equ var_bml_optiontext_f + 2
 p_bml_opt_rs:			dw 0
-var_bml_opt_f:			dw 0
-var_bml_opt_j:			dw 0
-var_bml_opt_which:			dw 0
+var_bml_opt_f:			dw 0, 0, 0		; parameters, one block
+var_bml_opt_j		equ var_bml_opt_f + 2
+var_bml_opt_which		equ var_bml_opt_f + 4
 var_bml_opt_n:			dw 0
 var_bml_opt_c0:			dw 0
 var_bml_opt_p0:			dw 0
@@ -7947,9 +10178,9 @@ var_bml_qq:			ds 256
 for293_l:			dw 0
 var_bml_add_add:			dw 0
 p_bml_add_rs:			dw 0
-var_bml_add_a:			dw 0
-var_bml_add_n:			dw 0
-var_bml_add_f:			dw 0
+var_bml_add_a:			dw 0, 0, 0		; parameters, one block
+var_bml_add_n		equ var_bml_add_a + 2
+var_bml_add_f		equ var_bml_add_a + 4
 var_bml_add_j:			dw 0
 var_bml_add_v:			dw 0
 for300_l:			dw 0
@@ -7980,10 +10211,10 @@ p_http_message_rs:			dw 0
 			db 60			; capacity
 var_http_msg:			ds 61
 p_http_get_rs:			dw 0
+var_http_get_buf:			dw 0, 0		; parameters, one block
+var_http_get_mx		equ var_http_get_buf + 2
 			db 255			; capacity
 var_http_get_u:			ds 256
-var_http_get_buf:			dw 0
-var_http_get_mx:			dw 0
 var_http_get_n:			dw 0
 var_http_get_k:			dw 0
 			db 255			; capacity
@@ -7992,8 +10223,8 @@ var_http_nxt:			ds 256
 var_http_fin:			ds 256
 var_http_get1_get1:			dw 0
 p_http_get1_rs:			dw 0
-var_http_get1_buf:			dw 0
-var_http_get1_mx:			dw 0
+var_http_get1_buf:			dw 0, 0		; parameters, one block
+var_http_get1_mx		equ var_http_get1_buf + 2
 			db 64			; capacity
 var_http_get1_h:			ds 65
 var_http_get1_pj:			dw 0
@@ -8029,42 +10260,42 @@ for346_l:			dw 0
 var_http_ch:			ds 65
 p_http_state_rs:			dw 0
 p_http_senda_rs:			dw 0
-var_http_senda_a:			dw 0
-var_http_senda_n:			dw 0
+var_http_senda_a:			dw 0, 0		; parameters, one block
+var_http_senda_n		equ var_http_senda_a + 2
 var_http_senda_k:			dw 0
 var_http_senda_t0:			dw 0
 var_http_senda_f:			dw 0
 p_http_shut_rs:			dw 0
 var_http_shut_r:			dw 0
 p_http_heads_rs:			dw 0
-var_http_heads_buf:			dw 0
-var_http_heads_n:			dw 0
+var_http_heads_buf:			dw 0, 0		; parameters, one block
+var_http_heads_n		equ var_http_heads_buf + 2
 var_http_heads_c:			dw 0
 var_http_heads_a:			dw 0
 var_http_scan_scan:			dw 0
 var_http_ca:			dw 0
 var_http_la:			dw 0
 p_http_scan_rs:			dw 0
-var_http_scan_a:			dw 0
-var_http_scan_n:			dw 0
+var_http_scan_a:			dw 0, 0		; parameters, one block
+var_http_scan_n		equ var_http_scan_a + 2
 var_http_hsp:			dw 0
 p_http_move_rs:			dw 0
-var_http_move_a:			dw 0
-var_http_move_d:			dw 0
-var_http_move_n:			dw 0
+var_http_move_a:			dw 0, 0, 0		; parameters, one block
+var_http_move_d		equ var_http_move_a + 2
+var_http_move_n		equ var_http_move_a + 4
 p_http_wd_rs:			dw 0
-var_http_wd_i:			dw 0
-var_http_wd_v:			dw 0
+var_http_wd_i:			dw 0, 0		; parameters, one block
+var_http_wd_v		equ var_http_wd_i + 2
 p_http_bdos_rs:			dw 0
-var_http_bdos_f:			dw 0
-var_http_bdos_d:			dw 0
+var_http_bdos_f:			dw 0, 0		; parameters, one block
+var_http_bdos_d		equ var_http_bdos_f + 2
 p_cybsys_ask_rs:			dw 0
-var_cybsys_ask_op:			dw 0
-var_cybsys_ask_v:			dw 0
+var_cybsys_ask_op:			dw 0, 0		; parameters, one block
+var_cybsys_ask_v		equ var_cybsys_ask_op + 2
 var_cybsys_bdos_bdos:			dw 0
 p_cybsys_setword_rs:			dw 0
-var_cybsys_setword_i:			dw 0
-var_cybsys_setword_v:			dw 0
+var_cybsys_setword_i:			dw 0, 0		; parameters, one block
+var_cybsys_setword_v		equ var_cybsys_setword_i + 2
 p_cybsys_tail_rs:			dw 0
 var_cybsys_tail_k:			dw 0
 var_cybsys_tail_n:			dw 0
@@ -8075,8 +10306,8 @@ var_system_commandline_commandline:			ds 256
 for401_l:			dw 0
 for404_l:			dw 0
 p_cybsys_bdos_rs:			dw 0
-var_cybsys_bdos_f:			dw 0
-var_cybsys_bdos_d:			dw 0
+var_cybsys_bdos_f:			dw 0, 0		; parameters, one block
+var_cybsys_bdos_d		equ var_cybsys_bdos_f + 2
 var_cybsys_hsp:			dw 0
 tmp0:			dw 0
 tmp1:			dw 0
@@ -8343,9 +10574,11 @@ ntc_stop_back:
 ntc_xn:
 			ld (ntc_ip), sp
 			ld sp, (ntc_csp)
+	IF NTC_INTS					; (;@ints 0: a platform that never lets interrupts in - the Next's dot commands)
 			ei
 			nop					; an interrupt can be taken here
 			di
+	ENDIF
 			ld sp, (ntc_ip)
 			ret
 
@@ -12047,6 +14280,7 @@ ntc_mt1:
 
 
 ntc_end:				; the end of the program (and of its file)
+			DISPLAY "NTC memory: program ", /H, ntc_start, "-", /H, ntc_end - 1, " arrays ", /H, ntc_bss, "-", /H, ntc_free - 1, " stack ntc_cpmstack down (the platform's)"
 ; arrays: after the program, not in its file - kw_bssinit checks they fit and clears them
 ntc_bssfrom	equ ntc_end + 256		; (after the real stack: ntc_cpmstack)
 ntc_bss		equ ntc_bssfrom

@@ -12,7 +12,11 @@ NTC_MEMBANKS	equ 64		; Option Memory: the most 64K banks the Memory class looks 
 NTC_ROMENABLE	equ 0		; Option RomEnable (cpcfw, cpcmin): the start code starts the ROMs
 NTC_ROMLIB	equ 0		; 1 = the library is the keyword ROM (Library: ROM; ntcRomAsm builds it)
 NTC_WINHOLE	equ 0		; 1 = the program is built round an Option Reserve range over the window #4000-#7FFF
+NTC_WINPAGED	equ 0		; 1 = page 0 code may sit under the window (Option Memory Paged, not Reserved): the Memory class never hands out page 1 (main RAM's own #4000-#7FFF) when the code reaches past #4000
 NTC_BUFSIZE	equ 2048		; the library's buffer (ntc_buf: FileSystem, Memory.Copy): Option Buffer
+NTC_ISLN	equ 1		; interrupt classes (Option Class Interrupt): the slots ntc_isl has (8 bytes each)
+NTC_INTS	equ 1		; 0 = the platform never lets interrupts in (;@ints 0: ntc_xn's safe point has no ei)
+NTC_PLATRSV	equ 0		; 1 = the platform's fixed areas (;@reserved) are Reserved in the memory map: the build goes round them (the old top-of-RAM asserts are off)
 NTC_CPMGFX	equ 1		; 1 = CP/M: Graphics draws on an Amstrad CPC's screen (2.2: #C000, Plus: block 1 from common memory)
 
 ntc_start:
@@ -31,11 +35,15 @@ ntc_start:
 
 main_thread:
 			dw kw_bssinit, ntc_bss, ntc_bss_size		; the arrays: do they fit, clear them
+
+			; TYPE.bas 11: a = UCase$(Trim$(System.CommandLine()))
 			dw fn_system_commandline, var_system_commandline_commandline
 			dw kw_strcpy, stmp0, var_system_commandline_commandline
 			dw kw_strtrim, stmp0, stmp0
 			dw kw_strucase, stmp0, stmp0
 			dw kw_strcpy, var_a, stmp0
+
+			; TYPE.bas 12: If a = "" Or InStr(a, " ") > 0 Then Print "TYPE [v:]name" : End
 			dw kw_strcmpeq, var_a, str0
 			dw kw_ftov, tmp0
 			dw kw_strinstr, lit_1, var_a, str1, tmp1
@@ -47,24 +55,38 @@ main_thread:
 			dw kw_printnl
 			dw kw_stop
 if1_1:
+
+			; TYPE.bas 13: If Mid$(a, 2, 1) = ":" Then
 			dw kw_strmid, stmp0, var_a, lit_2, lit_1
 			dw kw_strcmpeq, stmp0, str3
 			dw kw_goto_iffalse_n, if2_1
+
+			; TYPE.bas 14: v = Left$(a, 2) : f = Mid$(a, 3)
 			dw kw_strleft, stmp0, var_a, lit_2
 			dw kw_strcpy, var_v, stmp0
 			dw kw_strmid, stmp0, var_a, lit_3, lit_255
 			dw kw_strcpy, var_f, stmp0
+
+			; TYPE.bas 15: Else
 			dw if2_e_go
 if2_1:
+
+			; TYPE.bas 16: v = FileSystem.CurrentVolume() + ":" : f = a
 			dw fn_filesystem_currentvolume, var_filesystem_currentvolume_currentvolume
 			dw kw_strcpy, stmp0, var_filesystem_currentvolume_currentvolume
 			dw kw_strcpy, var_v, stmp0
 			dw kw_strcat, var_v, str3
 			dw kw_strcpy, var_f, var_a
+
+			; TYPE.bas 17: End If
 if2_e:
+
+			; TYPE.bas 18: h = FileSystem.Open(v + f, FileSystem.ForRead)
 			dw kw_strcpy, stmp0, var_v
 			dw kw_strcat, stmp0, var_f
 			dw fn_filesystem_open, stmp0, lit_1, var_h
+
+			; TYPE.bas 19: If h < 0 Then Print v; f; ": not found" : End
 			dw kw_scpltvl, var_h, 0
 			dw kw_goto_iffalse_n, if3_1
 			dw kw_printstrvar, var_v
@@ -73,17 +95,27 @@ if2_e:
 			dw kw_printnl
 			dw kw_stop
 if3_1:
+
+			; TYPE.bas 20: Do While Not FileSystem.Eof(h)
 do4_t:
 			dw fn_filesystem_eof, var_h, var_filesystem_eof_eof
 			dw kw_vtov, var_filesystem_eof_eof, tmp0
 			dw kw_notv, tmp0, tmp0
 			dw kw_goto_ifzero_n, tmp0, do4_e
+
+			; TYPE.bas 21: ln = FileSystem.ReadLine(h) : Wrap ln
 			dw fn_filesystem_readline, var_h, var_filesystem_readline_readline
 			dw kw_strcpy, var_ln, var_filesystem_readline_readline
 			dw p_wrap_c, var_ln
+
+			; TYPE.bas 22: Loop
 			dw do4_t_go
 do4_e:
+
+			; TYPE.bas 23: r = FileSystem.Close(h)
 			dw fn_filesystem_close, var_h, var_r
+
+			; TYPE.bas 24: End
 			dw kw_stop
 
 ; ============================================================
@@ -91,11 +123,19 @@ do4_e:
 ; ============================================================
 
 p_wrap:
+
+			; TYPE.bas 29: Dim k As Integer, ind As Integer
+
+			; TYPE.bas 30: If cw = 0 Then
 			dw kw_cpeqvl, var_cw, 0
 			dw kw_goto_iffalse_n, if5_1
+
+			; TYPE.bas 31: pb(0) = &H1A : cw = Bdos(49, VarPtr(pb))      ' (CP/M 3's #1A: the width - 1)
 			dw kw_ltolptr8, 26, arr_pb
 			dw p_bdos_c, lit_49, vp_arr_pb
 			dw kw_vtov, var_bdos_bdos, var_cw
+
+			; TYPE.bas 32: If cw < 12 Or cw > 200 Then cw = 79
 			dw kw_scpltvl, var_cw, 12
 			dw kw_ftov, tmp0
 			dw kw_scpgtvl, var_cw, 200
@@ -104,74 +144,124 @@ p_wrap:
 			dw kw_goto_ifzero_n, tmp0, if6_1
 			dw kw_ltov, 79, var_cw
 if6_1:
+
+			; TYPE.bas 33: End If
 if5_1:
+
+			; TYPE.bas 34: ind = 0
 			dw kw_ztov, var_wrap_ind
+
+			; TYPE.bas 35: Do While ind < Len(t)
 do7_t:
 			dw kw_strlen, var_wrap_t, tmp1
 			dw kw_scpltvv, var_wrap_ind, tmp1
 			dw kw_goto_iffalse_n, do7_e
+
+			; TYPE.bas 36: If Mid$(t, ind + 1, 1) <> " " Then Exit Do
 			dw kw_addl, var_wrap_ind, 1, tmp1
 			dw kw_strmid, stmp0, var_wrap_t, tmp1, lit_1
 			dw kw_strcmpne, stmp0, str1
 			dw kw_goto_iffalse_n, if8_1
 			dw do7_e_go
 if8_1:
+
+			; TYPE.bas 37: ind = ind + 1
 			dw kw_inc, var_wrap_ind
+
+			; TYPE.bas 38: Loop
 			dw do7_t_go
 do7_e:
+
+			; TYPE.bas 39: If ind > cw \ 2 Then ind = 0
 			dw kw_divvl, var_cw, 2, tmp1
 			dw kw_scpgtvv, var_wrap_ind, tmp1
 			dw kw_goto_iffalse_n, if9_1
 			dw kw_ztov, var_wrap_ind
 if9_1:
+
+			; TYPE.bas 40: Do While Len(t) > cw
 do10_t:
 			dw kw_strlen, var_wrap_t, tmp0
 			dw kw_scpgtvv, tmp0, var_cw
 			dw kw_goto_iffalse_n, do10_e
+
+			; TYPE.bas 41: k = cw + 1
 			dw kw_addl, var_cw, 1, var_wrap_k
+
+			; TYPE.bas 42: Do While k > ind + 1
 do11_t:
 			dw kw_addl, var_wrap_ind, 1, tmp1
 			dw kw_scpgtvv, var_wrap_k, tmp1
 			dw kw_goto_iffalse_n, do11_e
+
+			; TYPE.bas 43: If Mid$(t, k, 1) = " " Then Exit Do
 			dw kw_strmid, stmp0, var_wrap_t, var_wrap_k, lit_1
 			dw kw_strcmpeq, stmp0, str1
 			dw kw_goto_iffalse_n, if12_1
 			dw do11_e_go
 if12_1:
+
+			; TYPE.bas 44: k = k - 1
 			dw kw_dec, var_wrap_k
+
+			; TYPE.bas 45: Loop
 			dw do11_t_go
 do11_e:
+
+			; TYPE.bas 46: If k <= ind + 1 Then
 			dw kw_addl, var_wrap_ind, 1, tmp1
 			dw kw_scplevv, var_wrap_k, tmp1
 			dw kw_goto_iffalse_n, if13_1
+
+			; TYPE.bas 47: Out1 Left$(t, cw) : t = Mid$(t, cw + 1)
 			dw kw_strleft, stmp0, var_wrap_t, var_cw
 			dw p_out1_c, stmp0
 			dw kw_addl, var_cw, 1, tmp1
 			dw kw_strmid, var_wrap_t, var_wrap_t, tmp1, lit_255
+
+			; TYPE.bas 48: Else
 			dw if13_e_go
 if13_1:
+
+			; TYPE.bas 49: Out1 Left$(t, k - 1) : t = Mid$(t, k + 1)
 			dw kw_addl, var_wrap_k, -1, tmp1
 			dw kw_strleft, stmp0, var_wrap_t, tmp1
 			dw p_out1_c, stmp0
 			dw kw_addl, var_wrap_k, 1, tmp1
 			dw kw_strmid, var_wrap_t, var_wrap_t, tmp1, lit_255
+
+			; TYPE.bas 50: End If
 if13_e:
+
+			; TYPE.bas 51: Do While Left$(t, 1) = " "
 do14_t:
 			dw kw_strleft, stmp0, var_wrap_t, lit_1
 			dw kw_strcmpeq, stmp0, str1
 			dw kw_goto_iffalse_n, do14_e
+
+			; TYPE.bas 52: t = Mid$(t, 2)
 			dw kw_strmid, var_wrap_t, var_wrap_t, lit_2, lit_255
+
+			; TYPE.bas 53: Loop
 			dw do14_t_go
 do14_e:
+
+			; TYPE.bas 54: If t = "" Then Exit Sub
 			dw kw_strcmpeq, var_wrap_t, str0
 			dw kw_goto_iffalse_n, if15_1
 			dw p_wrap_r
 if15_1:
+
+			; TYPE.bas 55: t = Space$(ind) + t
 			dw kw_strspace, stmp0, var_wrap_ind
 			dw kw_strcat, stmp0, var_wrap_t
 			dw kw_strcpy, var_wrap_t, stmp0
+
+			; TYPE.bas 56: Loop
 			dw do10_t_go
 do10_e:
+
+			; TYPE.bas 57: Out1 t
 			dw p_out1_c, var_wrap_t
 			dw p_wrap_r
 
@@ -180,11 +270,19 @@ do10_e:
 ; ============================================================
 
 p_out1:
+
+			; TYPE.bas 63: Dim k As Integer
+
+			; TYPE.bas 64: If pr = 0 Then
 			dw kw_cpeqvl, var_pr, 0
 			dw kw_goto_iffalse_n, if16_1
+
+			; TYPE.bas 65: pb(0) = &H1C : pr = Bdos(49, VarPtr(pb))     ' (CP/M 3's #1C: the page length)
 			dw kw_ltolptr8, 28, arr_pb
 			dw p_bdos_c, lit_49, vp_arr_pb
 			dw kw_vtov, var_bdos_bdos, var_pr
+
+			; TYPE.bas 66: If pr < 4 Or pr > 100 Then pr = 24
 			dw kw_scpltvl, var_pr, 4
 			dw kw_ftov, tmp0
 			dw kw_scpgtvl, var_pr, 100
@@ -193,23 +291,39 @@ p_out1:
 			dw kw_goto_ifzero_n, tmp0, if17_1
 			dw kw_ltov, 24, var_pr
 if17_1:
+
+			; TYPE.bas 67: End If
 if16_1:
+
+			; TYPE.bas 68: If nl >= pr - 1 Then
 			dw kw_addl, var_pr, -1, tmp1
 			dw kw_scpgevv, var_nl, tmp1
 			dw kw_goto_iffalse_n, if18_1
+
+			; TYPE.bas 69: Print "-- more (space, Enter, Q) --";
 			dw kw_printstrvar, str5
+
+			; TYPE.bas 70: Do
 do19_t:
+
+			; TYPE.bas 71: k = Bdos(6, &HFF)
 			dw p_bdos_c, lit_6, lit_255
 			dw kw_vtov, var_bdos_bdos, var_out1_k
+
+			; TYPE.bas 72: Loop While k = 0
 			dw kw_cpeqvl, var_out1_k, 0
 			dw kw_goto_iftrue_n, do19_t
 do19_e:
+
+			; TYPE.bas 73: Print String$(28, 8); Space$(28); String$(28, 8);   ' (the prompt rubbed out: BS, spaces, BS)
 			dw kw_strstring, stmp0, lit_28, lit_8
 			dw kw_printstrvar, stmp0
 			dw kw_strspace, stmp0, lit_28
 			dw kw_printstrvar, stmp0
 			dw kw_strstring, stmp0, lit_28, lit_8
 			dw kw_printstrvar, stmp0
+
+			; TYPE.bas 74: If k = 81 Or k = 113 Or k = 27 Or k = 3 Then End
 			dw kw_cpeqvl, var_out1_k, 81
 			dw kw_ftov, tmp0
 			dw kw_cpeqvl, var_out1_k, 113
@@ -224,6 +338,8 @@ do19_e:
 			dw kw_goto_ifzero_n, tmp0, if20_1
 			dw kw_stop
 if20_1:
+
+			; TYPE.bas 75: If k = 13 Then nl = pr - 2 Else nl = 0
 			dw kw_cpeqvl, var_out1_k, 13
 			dw kw_goto_iffalse_n, if21_1
 			dw kw_addl, var_pr, -2, var_nl
@@ -231,9 +347,15 @@ if20_1:
 if21_1:
 			dw kw_ztov, var_nl
 if21_e:
+
+			; TYPE.bas 76: End If
 if18_1:
+
+			; TYPE.bas 77: Print t
 			dw kw_printstrvar, var_out1_t
 			dw kw_printnl
+
+			; TYPE.bas 78: nl = nl + 1
 			dw kw_inc, var_nl
 			dw p_out1_r
 
@@ -242,6 +364,8 @@ if18_1:
 ; ============================================================
 
 p_bdos:
+
+			; TYPE.bas 83: #asm
 			dw asm_0_83_n
 			dw p_bdos_r
 
@@ -292,7 +416,6 @@ p_wrap_si0:
 p_wrap_si0_e:
 			ld hl, 0
 			ld (var_wrap_k), hl
-			ld hl, 0
 			ld (var_wrap_ind), hl
 			ld (p_wrap_rs), sp
 			ld sp, p_wrap
@@ -325,15 +448,12 @@ p_out1_r:		; end of out1
 			jp ntc_xn
 p_bdos_c:		; call bdos (normal)
 			pop hl			; fn
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_bdos_fn), de
+			ld de, var_bdos_fn		; (the block of 2 parameters)
+			ldi
+			ldi
 			pop hl			; dd
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_bdos_dd), de
+			ldi
+			ldi
 			ld hl, 0
 			ld (var_bdos_bdos), hl
 			ld (p_bdos_rs), sp
@@ -348,80 +468,80 @@ p_bdos_r:		; end of bdos
 ; ============================================================
 
 asm_0_83_n:		; #asm, TYPE.bas line 83 (normal)
-            ld (var_hsp), sp
-            ld sp, (ntc_csp)
-            ld a, (var_bdos_fn)
-            ld c, a
-            ld de, (var_bdos_dd)
-            ei                      ; (CP/M's BDOS: interrupts on)
-            call 5
-            di                      ; (off before SP is the threaded code again: it comes back with them on)
-            ld l, a
-            ld h, 0
-            ld (var_bdos_bdos), hl
-            ld sp, (var_hsp)
+            ld (var_hsp), sp		; TYPE.bas 84
+            ld sp, (ntc_csp)		; TYPE.bas 85
+            ld a, (var_bdos_fn)		; TYPE.bas 86
+            ld c, a		; TYPE.bas 87
+            ld de, (var_bdos_dd)		; TYPE.bas 88
+            ei                      ; (CP/M's BDOS: interrupts on) [89]
+            call 5		; TYPE.bas 90
+            di                      ; (off before SP is the threaded code again: it comes back with them on) [91]
+            ld l, a		; TYPE.bas 92
+            ld h, 0		; TYPE.bas 93
+            ld (var_bdos_bdos), hl		; TYPE.bas 94
+            ld sp, (var_hsp)		; TYPE.bas 95
 			ret			; end of #asm
 
 fn_system_commandline:		; function commandline (asm keyword), System.cls line 68
-            pop hl
-            jp ntc_cmdget
+            pop hl		; System.cls 69
+            jp ntc_cmdget		; System.cls 70
 			ret			; end of #asm
 
 fn_filesystem_open:		; function open (asm keyword), FileSystem.cls line 175
-            pop hl
-            ld (fs_a1), hl
-            pop hl
-            ld e, (hl)
-            inc hl
-            ld d, (hl)
-            ld (fs_a2), de
-            pop hl
-            ld (fs_res), hl
-            ld hl, fs_open
-            jp fs_go
+            pop hl		; FileSystem.cls 176
+            ld (fs_a1), hl		; FileSystem.cls 177
+            pop hl		; FileSystem.cls 178
+            ld e, (hl)		; FileSystem.cls 179
+            inc hl		; FileSystem.cls 180
+            ld d, (hl)		; FileSystem.cls 181
+            ld (fs_a2), de		; FileSystem.cls 182
+            pop hl		; FileSystem.cls 183
+            ld (fs_res), hl		; FileSystem.cls 184
+            ld hl, fs_open		; FileSystem.cls 185
+            jp fs_go		; FileSystem.cls 186
 			ret			; end of #asm
 
 fn_filesystem_close:		; function close (asm keyword), FileSystem.cls line 191
-            pop hl
-            ld e, (hl)
-            inc hl
-            ld d, (hl)
-            ld (fs_a1), de
-            pop hl
-            ld (fs_res), hl
-            ld hl, fs_closeh
-            jp fs_go
+            pop hl		; FileSystem.cls 192
+            ld e, (hl)		; FileSystem.cls 193
+            inc hl		; FileSystem.cls 194
+            ld d, (hl)		; FileSystem.cls 195
+            ld (fs_a1), de		; FileSystem.cls 196
+            pop hl		; FileSystem.cls 197
+            ld (fs_res), hl		; FileSystem.cls 198
+            ld hl, fs_closeh		; FileSystem.cls 199
+            jp fs_go		; FileSystem.cls 200
 			ret			; end of #asm
 
 fn_filesystem_eof:		; function eof (asm keyword), FileSystem.cls line 307
-            pop hl
-            ld e, (hl)
-            inc hl
-            ld d, (hl)
-            ld (fs_a1), de
-            pop hl
-            ld (fs_res), hl
-            ld hl, fs_eof
-            jp fs_go
+            pop hl		; FileSystem.cls 308
+            ld e, (hl)		; FileSystem.cls 309
+            inc hl		; FileSystem.cls 310
+            ld d, (hl)		; FileSystem.cls 311
+            ld (fs_a1), de		; FileSystem.cls 312
+            pop hl		; FileSystem.cls 313
+            ld (fs_res), hl		; FileSystem.cls 314
+            ld hl, fs_eof		; FileSystem.cls 315
+            jp fs_go		; FileSystem.cls 316
 			ret			; end of #asm
 
 fn_filesystem_readline:		; function readline (asm keyword), FileSystem.cls line 322
-            pop hl
-            ld e, (hl)
-            inc hl
-            ld d, (hl)
-            ld (fs_a1), de
-            pop hl
-            ld (fs_res), hl
-            ld hl, fs_readln
-            jp fs_go0
+            pop hl		; FileSystem.cls 323
+            ld e, (hl)		; FileSystem.cls 324
+            inc hl		; FileSystem.cls 325
+            ld d, (hl)		; FileSystem.cls 326
+            ld (fs_a1), de		; FileSystem.cls 327
+            pop hl		; FileSystem.cls 328
+            ld (fs_res), hl		; FileSystem.cls 329
+            ld hl, fs_readln		; FileSystem.cls 330
+            jp fs_go0		; FileSystem.cls 331
 			ret			; end of #asm
 
 fn_filesystem_currentvolume:		; function currentvolume (asm keyword), FileSystem.cls line 399
-            pop hl
-            ld (fs_res), hl
-            ld hl, fs_curvol
-            jp fs_go0
+            pop hl		; FileSystem.cls 400
+            ld (fs_res), hl		; FileSystem.cls 401
+            ld hl, fs_curvol		; FileSystem.cls 402
+            jp fs_go0		; FileSystem.cls 403
 			ret			; end of #asm
 
 
@@ -460,8 +580,8 @@ var_out1_k:			dw 0
 var_pr:			dw 0
 var_nl:			dw 0
 p_bdos_rs:			dw 0
-var_bdos_fn:			dw 0
-var_bdos_dd:			dw 0
+var_bdos_fn:			dw 0, 0		; parameters, one block
+var_bdos_dd		equ var_bdos_fn + 2
 var_hsp:			dw 0
 tmp0:			dw 0
 tmp1:			dw 0
@@ -543,9 +663,11 @@ ntc_stop_back:
 ntc_xn:
 			ld (ntc_ip), sp
 			ld sp, (ntc_csp)
+	IF NTC_INTS					; (;@ints 0: a platform that never lets interrupts in - the Next's dot commands)
 			ei
 			nop					; an interrupt can be taken here
 			di
+	ENDIF
 			ld sp, (ntc_ip)
 			ret
 
@@ -2693,6 +2815,7 @@ ntc_mt1:
 
 
 ntc_end:				; the end of the program (and of its file)
+			DISPLAY "NTC memory: program ", /H, ntc_start, "-", /H, ntc_end - 1, " arrays ", /H, ntc_bss, "-", /H, ntc_free - 1, " stack ntc_cpmstack down (the platform's)"
 ; arrays: after the program, not in its file - kw_bssinit checks they fit and clears them
 ntc_bssfrom	equ ntc_end + 256		; (after the real stack: ntc_cpmstack)
 ntc_bss		equ ntc_bssfrom

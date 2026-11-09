@@ -24,6 +24,7 @@ Option NoTurbo                    ' normal mode only (interrupt classes, the clo
 Option RomEnable All              ' every background ROM (the disc ROM in 7 - AMSDOS, UniDOS ... - and any
                                   ' others: an IDE / SD interface's, the M4's), for files
 Option Memory Paged &H4000, &H4000     ' the window the slots' banks are reached through (built round)
+Option Memory Reserved &H4000, &H4000  ' <--- NEW  the hypervisor itself stays out of the window (its code runs while a slot is paged in; NTC 20261107-6 no longer reserves Paged)
 Option Buffer Size 128            ' Memory.Copy's buffer: 128 bytes a go (PRIMAL's copy buffer) - FileSystem,
                                   ' which needs 2K, isn't used (Hyp.FileCall)
 #If NTC_LIBRARY_ROM Then

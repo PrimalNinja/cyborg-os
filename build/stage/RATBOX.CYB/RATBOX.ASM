@@ -12,7 +12,11 @@ NTC_MEMBANKS	equ 64		; Option Memory: the most 64K banks the Memory class looks 
 NTC_ROMENABLE	equ 0		; Option RomEnable (cpcfw, cpcmin): the start code starts the ROMs
 NTC_ROMLIB	equ 0		; 1 = the library is the keyword ROM (Library: ROM; ntcRomAsm builds it)
 NTC_WINHOLE	equ 0		; 1 = the program is built round an Option Reserve range over the window #4000-#7FFF
+NTC_WINPAGED	equ 0		; 1 = page 0 code may sit under the window (Option Memory Paged, not Reserved): the Memory class never hands out page 1 (main RAM's own #4000-#7FFF) when the code reaches past #4000
 NTC_BUFSIZE	equ 2048		; the library's buffer (ntc_buf: FileSystem, Memory.Copy): Option Buffer
+NTC_ISLN	equ 1		; interrupt classes (Option Class Interrupt): the slots ntc_isl has (8 bytes each)
+NTC_INTS	equ 1		; 0 = the platform never lets interrupts in (;@ints 0: ntc_xn's safe point has no ei)
+NTC_PLATRSV	equ 0		; 1 = the platform's fixed areas (;@reserved) are Reserved in the memory map: the build goes round them (the old top-of-RAM asserts are off)
 NTC_CPMGFX	equ 1		; 1 = CP/M: Graphics draws on an Amstrad CPC's screen (2.2: #C000, Plus: block 1 from common memory)
 
 ntc_start:
@@ -31,47 +35,75 @@ ntc_start:
 
 main_thread:
 			dw kw_bssinit, ntc_bss, ntc_bss_size		; the arrays: do they fit, clear them
+
+			; RATBOX.bas 38: Randomize CybSys.Clock()
 			dw p_cybsys_clock_c
 			dw kw_seedv, var_cybsys_clock_clock
+
+			; RATBOX.bas 39: cr = Peek(&HF688) : If cr < 20 Then cr = 24
 			dw kw_lptrtov8, -2424, var_cr
 			dw kw_scpltvl, var_cr, 20
 			dw kw_goto_iffalse_n, if1_1
 			dw kw_ltov, 24, var_cr
 if1_1:
+
+			; RATBOX.bas 40: W = 78 : H = cr - 3 : MY = (4 + H) \ 2       ' (the room: columns 1-W, rows 3-H; MY its middle row)
 			dw kw_ltov, 78, var_w
 			dw kw_addl, var_cr, -3, var_h
 			dw kw_addl, var_h, 4, tmp0
 			dw kw_divvl, tmp0, 2, var_my
+
+			; RATBOX.bas 41: cn(0) = "BED" : cx(0) = 3 : cy(0) = 4
 			dw kw_strcpyn, arr_cn, str0, 8
 			dw kw_ltov, 3, arr_cx
 			dw kw_ltov, 4, arr_cy
+
+			; RATBOX.bas 42: cn(1) = "FOOD" : cx(1) = W - 8 : cy(1) = 4
 			dw kw_strcpyn, arr_cn+9, str1, 8
 			dw kw_addl, var_w, -8, arr_cx+2
 			dw kw_ltov, 4, arr_cy+2
+
+			; RATBOX.bas 43: cn(2) = "PLAY" : cx(2) = 3 : cy(2) = H - 1
 			dw kw_strcpyn, arr_cn+18, str2, 8
 			dw kw_ltov, 3, arr_cx+4
 			dw kw_addl, var_h, -1, arr_cy+4
+
+			; RATBOX.bas 44: cn(3) = "TV" : cx(3) = W - 5 : cy(3) = H - 1
 			dw kw_strcpyn, arr_cn+27, str3, 8
 			dw kw_addl, var_w, -5, arr_cx+6
 			dw kw_addl, var_h, -1, arr_cy+6
+
+			; RATBOX.bas 45: cn(4) = "NAUGHTY" : cx(4) = W \ 2 - 3 : cy(4) = 4
 			dw kw_strcpyn, arr_cn+36, str4, 8
 			dw kw_divvl, var_w, 2, tmp0
 			dw kw_addl, tmp0, -3, arr_cx+8
 			dw kw_ltov, 4, arr_cy+8
+
+			; RATBOX.bas 46: cn(5) = "[RING]" : cx(5) = W \ 2 - 3 : cy(5) = H - 1
 			dw kw_strcpyn, arr_cn+45, str5, 8
 			dw kw_divvl, var_w, 2, tmp0
 			dw kw_addl, tmp0, -3, arr_cx+10
 			dw kw_addl, var_h, -1, arr_cy+10
+
+			; RATBOX.bas 47: cn(6) = "GRAVES" : cx(6) = 3 : cy(6) = MY - 2
 			dw kw_strcpyn, arr_cn+54, str6, 8
 			dw kw_ltov, 3, arr_cx+12
 			dw kw_addl, var_my, -2, arr_cy+12
+
+			; RATBOX.bas 48: cn(7) = "PEN" : cx(7) = W - 9 : cy(7) = MY - 2
 			dw kw_strcpyn, arr_cn+63, str7, 8
 			dw kw_addl, var_w, -9, arr_cx+14
 			dw kw_addl, var_my, -2, arr_cy+14
+
+			; RATBOX.bas 49: For k = 1 To 30                               ' (RAT and the model may be starting still: 9 seconds)
 			dw kw_ltov, 1, var_k
 for2_t:
+
+			; RATBOX.bas 50: rp = CybSys.PortCall("RAT", "LUNS RATBOX")
 			dw p_cybsys_portcall_c, str8, str9
 			dw kw_strcpy, var_rp, var_cybsys_portcall_portcall
+
+			; RATBOX.bas 51: If CybSys.PortStatus() = 0 And Val(rp) >= 2 Then Exit For
 			dw p_cybsys_portstatus_c
 			dw kw_vtov, var_cybsys_portstatus_portstatus, tmp0
 			dw kw_cpeqvl, tmp0, 0
@@ -83,18 +115,28 @@ for2_t:
 			dw kw_goto_ifzero_n, tmp0, if3_1
 			dw for2_e_go
 if3_1:
+
+			; RATBOX.bas 52: t0 = CybSys.Clock()
 			dw p_cybsys_clock_c
 			dw kw_vtov, var_cybsys_clock_clock, var_t0
+
+			; RATBOX.bas 53: Do While CybSys.Clock() - t0 < 90
 do4_t:
 			dw p_cybsys_clock_c
 			dw kw_vtov, var_cybsys_clock_clock, tmp0
 			dw kw_subvv, tmp0, var_t0, tmp0
 			dw kw_scpltvl, tmp0, 90
 			dw kw_goto_iffalse_n, do4_e
+
+			; RATBOX.bas 54: Loop
 			dw do4_t_go
 do4_e:
+
+			; RATBOX.bas 55: Next
 			dw kw_next1l_n, var_k, 30, for2_t
 for2_e:
+
+			; RATBOX.bas 56: If CybSys.PortStatus() <> 0 Or Val(rp) < 2 Then Print "No RAT or no RATBOX model (RUN 2 MODEL RATBOX, RUN 3 RAT)" : End
 			dw p_cybsys_portstatus_c
 			dw kw_vtov, var_cybsys_portstatus_portstatus, tmp0
 			dw kw_cpnevl, tmp0, 0
@@ -108,67 +150,115 @@ for2_e:
 			dw kw_printnl
 			dw kw_stop
 if5_1:
+
+			; RATBOX.bas 57: topr = Val(rp) - 1                            ' (LUN 0 is the model's own: rat i is LUN i + 1)
 			dw kw_strval, var_rp, tmp0
 			dw kw_addl, tmp0, -1, var_topr
+
+			; RATBOX.bas 58: If topr > MAXR Then topr = MAXR               ' (the arrays hold MAXR: a model with more LUNs - up to 249 - ran past them)
 			dw kw_scpgtvl, var_topr, 100
 			dw kw_goto_iffalse_n, if6_1
 			dw kw_ltov, 100, var_topr
 if6_1:
+
+			; RATBOX.bas 59: If topr > MAXR Then topr = MAXR
 			dw kw_scpgtvl, var_topr, 100
 			dw kw_goto_iffalse_n, if7_1
 			dw kw_ltov, 100, var_topr
 if7_1:
+
+			; RATBOX.bas 60: a = Trim$(CybSys.Tail())
 			dw p_cybsys_tail_c
 			dw kw_strcpy, stmp0, var_cybsys_tail_tail
 			dw kw_strtrim, var_a, stmp0
+
+			; RATBOX.bas 61: nm = -1 : nf = -1
 			dw kw_ltov, -1, var_nm
 			dw kw_ltov, -1, var_nf
+
+			; RATBOX.bas 62: If a <> "" Then
 			dw kw_strcmpne, var_a, str11
 			dw kw_goto_iffalse_n, if8_1
+
+			; RATBOX.bas 63: k = InStr(a, " ")
 			dw kw_strinstr, lit_1, var_a, str12, var_k
+
+			; RATBOX.bas 64: If k = 0 Then
 			dw kw_cpeqvl, var_k, 0
 			dw kw_goto_iffalse_n, if9_1
+
+			; RATBOX.bas 65: mx = Val(a)                               ' (RATBOX n: the box as saved, n tenths)
 			dw kw_l_val, var_a, var_mx
+
+			; RATBOX.bas 66: Else
 			dw if9_e_go
 if9_1:
+
+			; RATBOX.bas 67: nm = Val(a)
 			dw kw_strval, var_a, var_nm
+
+			; RATBOX.bas 68: a = Trim$(Mid$(a, k + 1)) : nf = Val(a)
 			dw kw_addl, var_k, 1, tmp1
 			dw kw_strmid, stmp0, var_a, tmp1, lit_255
 			dw kw_strtrim, var_a, stmp0
 			dw kw_strval, var_a, var_nf
+
+			; RATBOX.bas 69: k = InStr(a, " ")
 			dw kw_strinstr, lit_1, var_a, str12, var_k
+
+			; RATBOX.bas 70: If k > 0 Then mx = Val(Mid$(a, k + 1))
 			dw kw_scpgtvl, var_k, 0
 			dw kw_goto_iffalse_n, if10_1
 			dw kw_addl, var_k, 1, tmp1
 			dw kw_strmid, stmp0, var_a, tmp1, lit_255
 			dw kw_l_val, stmp0, var_mx
 if10_1:
+
+			; RATBOX.bas 71: End If
 if9_e:
+
+			; RATBOX.bas 72: End If
 if8_1:
+
+			; RATBOX.bas 73: If nm < 0 Or nf < 0 Then
 			dw kw_scpltvl, var_nm, 0
 			dw kw_ftov, tmp0
 			dw kw_scpltvl, var_nf, 0
 			dw kw_ftov, tmp1
 			dw kw_orvv, tmp0, tmp1, tmp0
 			dw kw_goto_ifzero_n, tmp0, if11_1
+
+			; RATBOX.bas 74: If Load() = 0 Then
 			dw p_load_c
 			dw kw_vtov, var_load_load, tmp0
 			dw kw_cpeqvl, tmp0, 0
 			dw kw_goto_iffalse_n, if12_1
+
+			; RATBOX.bas 75: Print "RATBOX: up to"; topr; "rats (the model's LUNs)"
 			dw kw_printstrvar, str13
 			dw kw_printint, var_topr
 			dw kw_printstrvar, str14
 			dw kw_printnl
+
+			; RATBOX.bas 76: a = "" : Input "How many males"; a : nm = Val(a)
 			dw kw_strcpy, var_a, str11
 			dw kw_printstrvar, str15
 			dw kw_inputstr, var_a
 			dw kw_strval, var_a, var_nm
+
+			; RATBOX.bas 77: a = "" : Input "How many females"; a : nf = Val(a)
 			dw kw_strcpy, var_a, str11
 			dw kw_printstrvar, str16
 			dw kw_inputstr, var_a
 			dw kw_strval, var_a, var_nf
+
+			; RATBOX.bas 78: End If
 if12_1:
+
+			; RATBOX.bas 79: End If
 if11_1:
+
+			; RATBOX.bas 80: If nm >= 0 And nf >= 0 Then NewBox
 			dw kw_scpgevl, var_nm, 0
 			dw kw_ftov, tmp0
 			dw kw_scpgevl, var_nf, 0
@@ -177,22 +267,40 @@ if11_1:
 			dw kw_goto_ifzero_n, tmp0, if13_1
 			dw p_newbox_c
 if13_1:
+
+			; RATBOX.bas 81: Room
 			dw p_room_c
+
+			; RATBOX.bas 82: Do
 do14_t:
+
+			; RATBOX.bas 83: t0 = CybSys.Clock()
 			dw p_cybsys_clock_c
 			dw kw_vtov, var_cybsys_clock_clock, var_t0
+
+			; RATBOX.bas 84: tk = tk + 1
 			dw kw_l_add, var_tk, llit_1, var_tk
+
+			; RATBOX.bas 85: Live
 			dw p_live_c
+
+			; RATBOX.bas 86: nd = 0
 			dw kw_ztov, var_nd
+
+			; RATBOX.bas 87: For k = 0 To nr - 1                         ' (two decisions a tick at most: each asks RAT)
 			dw kw_ztov, var_k
 			dw kw_addl, var_nr, -1, for15_l
 			dw kw_forupv_n, var_k, for15_l, for15_e
 for15_t:
+
+			; RATBOX.bas 88: i = (k + tk) Mod nr
 			dw kw_l_itol, var_k, ltmp0
 			dw kw_l_add, ltmp0, var_tk, ltmp0
 			dw kw_l_itol, var_nr, ltmp1
 			dw kw_l_mod, ltmp0, ltmp1, ltmp0
 			dw kw_l_ltoi, ltmp0, var_i
+
+			; RATBOX.bas 89: If st(i) = 0 And nd < 2 Then Decide i : nd = nd + 1
 			dw kw_aget, arr_st, var_i, tmp0
 			dw kw_cpeqvl, tmp0, 0
 			dw kw_ftov, tmp0
@@ -203,31 +311,51 @@ for15_t:
 			dw p_decide_c, var_i
 			dw kw_inc, var_nd
 if16_1:
+
+			; RATBOX.bas 90: Next
 			dw kw_next1v_n, var_k, for15_l, for15_t
 for15_e:
+
+			; RATBOX.bas 91: If nd < 0 Then Exit Do
 			dw kw_scpltvl, var_nd, 0
 			dw kw_goto_iffalse_n, if17_1
 			dw do14_e_go
 if17_1:
+
+			; RATBOX.bas 92: For i = 0 To nr - 1
 			dw kw_ztov, var_i
 			dw kw_addl, var_nr, -1, for18_l
 			dw kw_forupv_n, var_i, for18_l, for18_e
 for18_t:
+
+			; RATBOX.bas 93: If st(i) > 0 Then Act i
 			dw kw_aget, arr_st, var_i, tmp0
 			dw kw_scpgtvl, tmp0, 0
 			dw kw_goto_iffalse_n, if19_1
 			dw p_act_c, var_i
 if19_1:
+
+			; RATBOX.bas 94: Next
 			dw kw_next1v_n, var_i, for18_l, for18_t
 for18_e:
+
+			; RATBOX.bas 95: Show
 			dw p_show_c
+
+			; RATBOX.bas 96: Do
 do20_t:
+
+			; RATBOX.bas 97: ch = Inkey
 			dw kw_inkey, tmp0
 			dw kw_vtov, tmp0, var_ch
+
+			; RATBOX.bas 98: If ch <> 0 Then Keys
 			dw kw_cpnevl, var_ch, 0
 			dw kw_goto_iffalse_n, if21_1
 			dw p_keys_c
 if21_1:
+
+			; RATBOX.bas 99: Loop While CybSys.Clock() - t0 < 30 And ch <> 81 And ch <> 113
 			dw p_cybsys_clock_c
 			dw kw_vtov, var_cybsys_clock_clock, tmp0
 			dw kw_subvv, tmp0, var_t0, tmp0
@@ -241,6 +369,8 @@ if21_1:
 			dw kw_andvv, tmp0, tmp1, tmp0
 			dw kw_goto_ifnzero_n, tmp0, do20_t
 do20_e:
+
+			; RATBOX.bas 100: If ch = 81 Or ch = 113 Then Exit Do
 			dw kw_cpeqvl, var_ch, 81
 			dw kw_ftov, tmp0
 			dw kw_cpeqvl, var_ch, 113
@@ -249,6 +379,8 @@ do20_e:
 			dw kw_goto_ifzero_n, tmp0, if22_1
 			dw do14_e_go
 if22_1:
+
+			; RATBOX.bas 101: If mx > 0 And tk >= mx Then Exit Do
 			dw kw_l_cpgt, var_mx, llit_0
 			dw kw_ftov, tmp0
 			dw kw_l_cpge, var_tk, var_mx
@@ -257,6 +389,8 @@ if22_1:
 			dw kw_goto_ifzero_n, tmp0, if23_1
 			dw do14_e_go
 if23_1:
+
+			; RATBOX.bas 102: If Alive() = 0 Then ms = "All the rats have died." : Show : Exit Do
 			dw p_alive_c
 			dw kw_vtov, var_alive_alive, tmp0
 			dw kw_cpeqvl, tmp0, 0
@@ -265,11 +399,19 @@ if23_1:
 			dw p_show_c
 			dw do14_e_go
 if24_1:
+
+			; RATBOX.bas 103: Loop
 			dw do14_t_go
 do14_e:
+
+			; RATBOX.bas 104: Save
 			dw p_save_c
+
+			; RATBOX.bas 105: Locate 1, cr
 			dw kw_ltov, 1, tmp0
 			dw kw_locatevv, tmp0, var_cr
+
+			; RATBOX.bas 106: Print "RATBOX: saved (RATBOX.SAV) - "; Trim$(Str$(Alive())); " rats, "; Trim$(Str$(born)); " born, "; Trim$(Str$(died)); " died"
 			dw p_alive_c
 			dw kw_vtov, var_alive_alive, tmp0
 			dw kw_strstr, stmp0, tmp0
@@ -286,6 +428,8 @@ do14_e:
 			dw kw_printstrvar, stmp0
 			dw kw_printstrvar, str21
 			dw kw_printnl
+
+			; RATBOX.bas 107: End
 			dw kw_stop
 
 ; ============================================================
@@ -293,25 +437,37 @@ do14_e:
 ; ============================================================
 
 p_newbox:
+
+			; RATBOX.bas 111: nr = nm + nf
 			dw kw_add, var_nm, var_nf, var_nr
+
+			; RATBOX.bas 112: If nr > topr Then nr = topr
 			dw kw_scpgtvv, var_nr, var_topr
 			dw kw_goto_iffalse_n, if25_1
 			dw kw_vtov, var_topr, var_nr
 if25_1:
+
+			; RATBOX.bas 113: For i = 0 To nr - 1
 			dw kw_ztov, var_i
 			dw kw_addl, var_nr, -1, for26_l
 			dw kw_forupv_n, var_i, for26_l, for26_e
 for26_t:
+
+			; RATBOX.bas 114: NewRat i, 3 + Rnd(10), 4 + Rnd(H - 6)
 			dw kw_rndl, 10, tmp2
 			dw kw_addl, tmp2, 3, tmp1
 			dw kw_addl, var_h, -6, tmp3
 			dw kw_rndv, tmp3, tmp3
 			dw kw_addl, tmp3, 4, tmp2
 			dw p_newrat_c, var_i, tmp1, tmp2
+
+			; RATBOX.bas 115: age(i) = 5 + Rnd(3) : st(i) = 0
 			dw kw_rndl, 3, tmp2
 			dw kw_addl, tmp2, 5, tmp1
 			dw kw_aset, arr_age, var_i, tmp1
 			dw kw_asetl, arr_st, var_i, 0
+
+			; RATBOX.bas 116: If i < nm Then sx(i) = 0 Else sx(i) = 1
 			dw kw_scpltvv, var_i, var_nm
 			dw kw_goto_iffalse_n, if27_1
 			dw kw_aset8, arr_sx, var_i, lit_0
@@ -319,6 +475,8 @@ for26_t:
 if27_1:
 			dw kw_aset8, arr_sx, var_i, lit_1
 if27_e:
+
+			; RATBOX.bas 117: rp = CybSys.PortCall("RAT", "!RATBOX #" + Trim$(Str$(i + 1)) + " R")
 			dw kw_addl, var_i, 1, tmp2
 			dw kw_strstr, stmp2, tmp2
 			dw kw_strtrim, stmp2, stmp2
@@ -327,31 +485,47 @@ if27_e:
 			dw kw_strcat, stmp1, str23
 			dw p_cybsys_portcall_c, str8, stmp1
 			dw kw_strcpy, var_rp, var_cybsys_portcall_portcall
+
+			; RATBOX.bas 118: Next
 			dw kw_next1v_n, var_i, for26_l, for26_t
 for26_e:
+
+			; RATBOX.bas 119: For i = 0 To nr - 1
 			dw kw_ztov, var_i
 			dw kw_addl, var_nr, -1, for28_l
 			dw kw_forupv_n, var_i, for28_l, for28_e
 for28_t:
+
+			; RATBOX.bas 120: For j = 0 To nr - 1
 			dw kw_ztov, var_j
 			dw kw_addl, var_nr, -1, for29_l
 			dw kw_forupv_n, var_j, for29_l, for29_e
 for29_t:
+
+			; RATBOX.bas 121: lk(i * MAXR + j) = 40 + Rnd(30)
 			dw kw_mulvl, var_i, 100, tmp0
 			dw kw_add, tmp0, var_j, tmp0
 			dw kw_rndl, 30, tmp2
 			dw kw_addl, tmp2, 40, tmp1
 			dw kw_aset8, arr_lk, tmp0, tmp1
+
+			; RATBOX.bas 122: Next
 			dw kw_next1v_n, var_j, for29_l, for29_t
 for29_e:
+
+			; RATBOX.bas 123: Next
 			dw kw_next1v_n, var_i, for28_l, for28_t
 for28_e:
+
+			; RATBOX.bas 124: bowl = 5 + nr : tvon = 0 : clean = 100 : np = 0 : ng = 0 : sel = 0
 			dw kw_addl, var_nr, 5, var_bowl
 			dw kw_ztov, var_tvon
 			dw kw_ltov, 100, var_clean
 			dw kw_ztov, var_np
 			dw kw_ztov, var_ng
 			dw kw_ztov, var_sel
+
+			; RATBOX.bas 125: ms = "A new box:" + Str$(nm) + " males," + Str$(nf) + " females."
 			dw kw_strstr, stmp1, var_nm
 			dw kw_strcpy, stmp0, str24
 			dw kw_strcat, stmp0, stmp1
@@ -367,12 +541,16 @@ for28_e:
 ; ============================================================
 
 p_newrat:
+
+			; RATBOX.bas 129: rx(i) = x : ry(i) = y : ox(i) = x : oy(i) = y : tx(i) = x : ty(i) = y
 			dw kw_aset, arr_rx, var_newrat_i, var_newrat_x
 			dw kw_aset, arr_ry, var_newrat_i, var_newrat_y
 			dw kw_aset, arr_ox, var_newrat_i, var_newrat_x
 			dw kw_aset, arr_oy, var_newrat_i, var_newrat_y
 			dw kw_aset, arr_tx, var_newrat_i, var_newrat_x
 			dw kw_aset, arr_ty, var_newrat_i, var_newrat_y
+
+			; RATBOX.bas 130: fd(i) = 70 : en(i) = 80 : fn(i) = 60 : hp(i) = 100 : sk(i) = 0 : pg(i) = 0 : mt(i) = -1 : mo(i) = -1 : fa(i) = -1 : fv(i) = -1
 			dw kw_asetl, arr_fd, var_newrat_i, 70
 			dw kw_asetl, arr_en, var_newrat_i, 80
 			dw kw_asetl, arr_fn, var_newrat_i, 60
@@ -383,6 +561,8 @@ p_newrat:
 			dw kw_asetl, arr_mo, var_newrat_i, -1
 			dw kw_asetl, arr_fa, var_newrat_i, -1
 			dw kw_asetl, arr_fv, var_newrat_i, -1
+
+			; RATBOX.bas 131: la(i) = "" : rp2(i) = 0 : g(i) = 0 : dt(i) = 0
 			dw kw_sset, arr_la, var_newrat_i, str11, 9
 			dw kw_aset8, arr_rp2, var_newrat_i, lit_0
 			dw kw_asetl, arr_g, var_newrat_i, 0
@@ -394,18 +574,30 @@ p_newrat:
 ; ============================================================
 
 p_alive:
+
+			; RATBOX.bas 135: Dim n As Integer, q As Integer
+
+			; RATBOX.bas 136: n = 0
 			dw kw_ztov, var_alive_n
+
+			; RATBOX.bas 137: For q = 0 To nr - 1
 			dw kw_ztov, var_alive_q
 			dw kw_addl, var_nr, -1, for30_l
 			dw kw_forupv_n, var_alive_q, for30_l, for30_e
 for30_t:
+
+			; RATBOX.bas 138: If st(q) >= 0 Then n = n + 1
 			dw kw_aget, arr_st, var_alive_q, tmp1
 			dw kw_scpgevl, tmp1, 0
 			dw kw_goto_iffalse_n, if31_1
 			dw kw_inc, var_alive_n
 if31_1:
+
+			; RATBOX.bas 139: Next
 			dw kw_next1v_n, var_alive_q, for30_l, for30_t
 for30_e:
+
+			; RATBOX.bas 140: Alive = n
 			dw kw_vtov, var_alive_n, var_alive_alive
 			dw p_alive_r
 
@@ -414,14 +606,20 @@ for30_e:
 ; ============================================================
 
 p_lim:
+
+			; RATBOX.bas 144: If v < 0 Then v = 0
 			dw kw_scpltvl, var_lim_v, 0
 			dw kw_goto_iffalse_n, if32_1
 			dw kw_ztov, var_lim_v
 if32_1:
+
+			; RATBOX.bas 145: If v > 100 Then v = 100
 			dw kw_scpgtvl, var_lim_v, 100
 			dw kw_goto_iffalse_n, if33_1
 			dw kw_ltov, 100, var_lim_v
 if33_1:
+
+			; RATBOX.bas 146: Lim = v
 			dw kw_vtov, var_lim_v, var_lim_lim
 			dw p_lim_r
 
@@ -430,13 +628,21 @@ if33_1:
 ; ============================================================
 
 p_live:
+
+			; RATBOX.bas 151: Dim n As Integer, crowd As Integer, q As Integer
+
+			; RATBOX.bas 152: n = Alive()
 			dw p_alive_c
 			dw kw_vtov, var_alive_alive, var_live_n
+
+			; RATBOX.bas 153: crowd = 0 : If n > CAP Then crowd = 1
 			dw kw_ztov, var_live_crowd
 			dw kw_scpgtvl, var_live_n, 20
 			dw kw_goto_iffalse_n, if34_1
 			dw kw_ltov, 1, var_live_crowd
 if34_1:
+
+			; RATBOX.bas 154: If tk Mod 100 = 0 Then clean = Lim(clean - np * 2 - crowd * 3)
 			dw kw_l_mod, var_tk, llit_100, ltmp0
 			dw kw_l_cpeq, ltmp0, llit_0
 			dw kw_goto_iffalse_n, if35_1
@@ -447,21 +653,31 @@ if34_1:
 			dw p_lim_c, tmp0
 			dw kw_vtov, var_lim_lim, var_clean
 if35_1:
+
+			; RATBOX.bas 155: For i = 0 To nr - 1
 			dw kw_ztov, var_i
 			dw kw_addl, var_nr, -1, for36_l
 			dw kw_forupv_n, var_i, for36_l, for36_e
 for36_t:
+
+			; RATBOX.bas 156: If st(i) >= 0 Then
 			dw kw_aget, arr_st, var_i, tmp0
 			dw kw_scpgevl, tmp0, 0
 			dw kw_goto_iffalse_n, if37_1
+
+			; RATBOX.bas 157: If tk Mod DAY = i Mod DAY Then
 			dw kw_l_mod, var_tk, llit_300, ltmp0
 			dw kw_modvl, var_i, 300, tmp1
 			dw kw_l_itol, tmp1, ltmp1
 			dw kw_l_cpeq, ltmp0, ltmp1
 			dw kw_goto_iffalse_n, if38_1
+
+			; RATBOX.bas 158: age(i) = age(i) + 1
 			dw kw_aget, arr_age, var_i, tmp1
 			dw kw_inc, tmp1
 			dw kw_aset, arr_age, var_i, tmp1
+
+			; RATBOX.bas 159: If st(i) = 6 And age(i) >= 3 Then st(i) = 0 : rx(i) = cx(7) - 2 : ms = Who(i) + " is weaned and leaves the pen."
 			dw kw_aget, arr_st, var_i, tmp0
 			dw kw_cpeqvl, tmp0, 6
 			dw kw_ftov, tmp0
@@ -478,14 +694,22 @@ for36_t:
 			dw kw_strcpy, var_ms, stmp0
 			dw kw_strcat, var_ms, str27
 if39_1:
+
+			; RATBOX.bas 160: End If
 if38_1:
+
+			; RATBOX.bas 161: q = 60 - crowd * 20
 			dw kw_mulvl, var_live_crowd, 20, tmp1
 			dw kw_sublv, 60, tmp1, var_live_q
+
+			; RATBOX.bas 162: If st(i) = 3 Then q = q * 2
 			dw kw_aget, arr_st, var_i, tmp0
 			dw kw_cpeqvl, tmp0, 3
 			dw kw_goto_iffalse_n, if40_1
 			dw kw_2x, var_live_q, var_live_q
 if40_1:
+
+			; RATBOX.bas 163: If tk Mod q = i Mod q Then fd(i) = fd(i) - 1
 			dw kw_l_itol, var_live_q, ltmp1
 			dw kw_l_mod, var_tk, ltmp1, ltmp0
 			dw kw_modvv, var_i, var_live_q, tmp1
@@ -496,6 +720,8 @@ if40_1:
 			dw kw_dec, tmp1
 			dw kw_aset, arr_fd, var_i, tmp1
 if41_1:
+
+			; RATBOX.bas 164: If st(i) <> 3 And tk Mod 80 = i Mod 80 Then en(i) = en(i) - 1
 			dw kw_aget, arr_st, var_i, tmp0
 			dw kw_cpnevl, tmp0, 3
 			dw kw_ftov, tmp0
@@ -510,6 +736,8 @@ if41_1:
 			dw kw_dec, tmp1
 			dw kw_aset, arr_en, var_i, tmp1
 if42_1:
+
+			; RATBOX.bas 165: If st(i) <> 6 And tk Mod 50 = i Mod 50 Then fn(i) = fn(i) - 1
 			dw kw_aget, arr_st, var_i, tmp0
 			dw kw_cpnevl, tmp0, 6
 			dw kw_ftov, tmp0
@@ -524,6 +752,8 @@ if42_1:
 			dw kw_dec, tmp1
 			dw kw_aset, arr_fn, var_i, tmp1
 if43_1:
+
+			; RATBOX.bas 166: If tk Mod 50 = i Mod 50 And sk(i) = 0 And (clean < 40 Or fd(i) = 0) Then
 			dw kw_l_mod, var_tk, llit_50, ltmp0
 			dw kw_modvl, var_i, 50, tmp1
 			dw kw_l_itol, tmp1, ltmp1
@@ -541,6 +771,8 @@ if43_1:
 			dw kw_orvv, tmp1, tmp2, tmp1
 			dw kw_andvv, tmp0, tmp1, tmp0
 			dw kw_goto_ifzero_n, tmp0, if44_1
+
+			; RATBOX.bas 167: If Rnd(4 - crowd) = 0 Then sk(i) = 1 : ms = Who(i) + " is ill! (M: medicine)"
 			dw kw_sublv, 4, var_live_crowd, tmp0
 			dw kw_rndv, tmp0, tmp0
 			dw kw_cpeqvl, tmp0, 0
@@ -551,7 +783,11 @@ if43_1:
 			dw kw_strcpy, var_ms, stmp0
 			dw kw_strcat, var_ms, str28
 if45_1:
+
+			; RATBOX.bas 168: End If
 if44_1:
+
+			; RATBOX.bas 169: If sk(i) And tk Mod 20 = i Mod 20 Then hp(i) = hp(i) - 1
 			dw kw_aget8, arr_sk, var_i, tmp0
 			dw kw_l_mod, var_tk, llit_20, ltmp1
 			dw kw_modvl, var_i, 20, tmp2
@@ -564,6 +800,8 @@ if44_1:
 			dw kw_dec, tmp1
 			dw kw_aset, arr_hp, var_i, tmp1
 if46_1:
+
+			; RATBOX.bas 170: If (fd(i) = 0 Or en(i) = 0) And tk Mod 30 = i Mod 30 Then hp(i) = hp(i) - 1
 			dw kw_aget, arr_fd, var_i, tmp0
 			dw kw_cpeqvl, tmp0, 0
 			dw kw_ftov, tmp0
@@ -582,6 +820,8 @@ if46_1:
 			dw kw_dec, tmp1
 			dw kw_aset, arr_hp, var_i, tmp1
 if47_1:
+
+			; RATBOX.bas 171: If sk(i) = 0 And fd(i) > 50 And en(i) > 50 And fn(i) > 40 And tk Mod 60 = i Mod 60 Then hp(i) = hp(i) + 1
 			dw kw_aget8, arr_sk, var_i, tmp0
 			dw kw_cpeqvl, tmp0, 0
 			dw kw_ftov, tmp0
@@ -608,6 +848,8 @@ if47_1:
 			dw kw_inc, tmp1
 			dw kw_aset, arr_hp, var_i, tmp1
 if48_1:
+
+			; RATBOX.bas 172: If age(i) >= 40 And tk Mod 100 = i Mod 100 Then hp(i) = hp(i) - 1    ' (old age)
 			dw kw_aget, arr_age, var_i, tmp0
 			dw kw_scpgevl, tmp0, 40
 			dw kw_ftov, tmp0
@@ -622,6 +864,8 @@ if48_1:
 			dw kw_dec, tmp1
 			dw kw_aset, arr_hp, var_i, tmp1
 if49_1:
+
+			; RATBOX.bas 173: If crowd And tk Mod 200 = i Mod 200 Then                          ' (crowded: tempers fray)
 			dw kw_l_mod, var_tk, llit_200, ltmp1
 			dw kw_modvl, var_i, 200, tmp2
 			dw kw_l_itol, tmp2, ltmp2
@@ -629,7 +873,11 @@ if49_1:
 			dw kw_ftov, tmp1
 			dw kw_andvv, var_live_crowd, tmp1, tmp0
 			dw kw_goto_ifzero_n, tmp0, if50_1
+
+			; RATBOX.bas 174: q = Rnd(nr)
 			dw kw_rndv, var_nr, var_live_q
+
+			; RATBOX.bas 175: If q <> i Then lk(i * MAXR + q) = Lim(lk(i * MAXR + q) - 3)
 			dw kw_cpnevv, var_live_q, var_i
 			dw kw_goto_iffalse_n, if51_1
 			dw kw_mulvl, var_i, 100, tmp0
@@ -641,28 +889,44 @@ if49_1:
 			dw p_lim_c, tmp1
 			dw kw_aset8, arr_lk, tmp0, var_lim_lim
 if51_1:
+
+			; RATBOX.bas 176: End If
 if50_1:
+
+			; RATBOX.bas 177: If pg(i) > 0 Then                       ' (expecting: pg ticks to go; after a litter, pg < 0: resting)
 			dw kw_aget, arr_pg, var_i, tmp0
 			dw kw_scpgtvl, tmp0, 0
 			dw kw_goto_iffalse_n, if52_1
+
+			; RATBOX.bas 178: pg(i) = pg(i) - 1
 			dw kw_aget, arr_pg, var_i, tmp1
 			dw kw_dec, tmp1
 			dw kw_aset, arr_pg, var_i, tmp1
+
+			; RATBOX.bas 179: If pg(i) = 0 Then Birth i
 			dw kw_aget, arr_pg, var_i, tmp0
 			dw kw_cpeqvl, tmp0, 0
 			dw kw_goto_iffalse_n, if52_e
 			dw p_birth_c, var_i
 if53_1:
+
+			; RATBOX.bas 180: ElseIf pg(i) < 0 Then
 			dw if52_e_go
 if52_1:
 			dw kw_aget, arr_pg, var_i, tmp0
 			dw kw_scpltvl, tmp0, 0
 			dw kw_goto_iffalse_n, if52_2
+
+			; RATBOX.bas 181: pg(i) = pg(i) + 1
 			dw kw_aget, arr_pg, var_i, tmp1
 			dw kw_inc, tmp1
 			dw kw_aset, arr_pg, var_i, tmp1
+
+			; RATBOX.bas 182: End If
 if52_2:
 if52_e:
+
+			; RATBOX.bas 183: fd(i) = Lim(fd(i)) : en(i) = Lim(en(i)) : fn(i) = Lim(fn(i)) : hp(i) = Lim(hp(i))
 			dw kw_aget, arr_fd, var_i, tmp1
 			dw p_lim_c, tmp1
 			dw kw_aset, arr_fd, var_i, var_lim_lim
@@ -675,6 +939,8 @@ if52_e:
 			dw kw_aget, arr_hp, var_i, tmp1
 			dw p_lim_c, tmp1
 			dw kw_aset, arr_hp, var_i, var_lim_lim
+
+			; RATBOX.bas 184: If en(i) = 0 And st(i) > 0 And st(i) < 3 Then st(i) = 3 : g(i) = 0
 			dw kw_aget, arr_en, var_i, tmp0
 			dw kw_cpeqvl, tmp0, 0
 			dw kw_ftov, tmp0
@@ -690,12 +956,18 @@ if52_e:
 			dw kw_asetl, arr_st, var_i, 3
 			dw kw_asetl, arr_g, var_i, 0
 if54_1:
+
+			; RATBOX.bas 185: If hp(i) = 0 Then Dies i
 			dw kw_aget, arr_hp, var_i, tmp0
 			dw kw_cpeqvl, tmp0, 0
 			dw kw_goto_iffalse_n, if55_1
 			dw p_dies_c, var_i
 if55_1:
+
+			; RATBOX.bas 186: End If
 if37_1:
+
+			; RATBOX.bas 187: Next
 			dw kw_next1v_n, var_i, for36_l, for36_t
 for36_e:
 			dw p_live_r
@@ -705,6 +977,8 @@ for36_e:
 ; ============================================================
 
 p_who:
+
+			; RATBOX.bas 191: If sx(i) = 0 Then Who = "#" + Trim$(Str$(i + 1)) + " (M)" Else Who = "#" + Trim$(Str$(i + 1)) + " (F)"
 			dw kw_aget8, arr_sx, var_who_i, tmp1
 			dw kw_cpeqvl, tmp1, 0
 			dw kw_goto_iffalse_n, if56_1
@@ -732,12 +1006,18 @@ if56_e:
 ; ============================================================
 
 p_dies:
+
+			; RATBOX.bas 196: st(i) = -1 : died = died + 1
 			dw kw_asetl, arr_st, var_dies_i, -1
 			dw kw_inc, var_died
+
+			; RATBOX.bas 197: Locate rx(i), ry(i) : Print " ";
 			dw kw_aget, arr_rx, var_dies_i, tmp0
 			dw kw_aget, arr_ry, var_dies_i, tmp1
 			dw kw_locatevv, tmp0, tmp1
 			dw kw_printstrvar, str12
+
+			; RATBOX.bas 198: If ng < 30 Then gx(ng) = 3 + (ng Mod 6) : gy(ng) = MY - 1 + ng \ 6 : ng = ng + 1
 			dw kw_scpltvl, var_ng, 30
 			dw kw_goto_iffalse_n, if57_1
 			dw kw_modvl, var_ng, 6, tmp2
@@ -749,6 +1029,8 @@ p_dies:
 			dw kw_aset, arr_gy, var_ng, tmp1
 			dw kw_inc, var_ng
 if57_1:
+
+			; RATBOX.bas 199: ms = Who(i) + " has died, aged" + Str$(age(i)) + " days."
 			dw p_who_c, var_dies_i
 			dw kw_strcpy, stmp0, var_who_who
 			dw kw_strcat, stmp0, str32
@@ -757,6 +1039,8 @@ if57_1:
 			dw kw_strcat, stmp0, stmp1
 			dw kw_strcpy, var_ms, stmp0
 			dw kw_strcat, var_ms, str33
+
+			; RATBOX.bas 200: If sel = i Then NextSel 1
 			dw kw_cpeqvv, var_sel, var_dies_i
 			dw kw_goto_iffalse_n, if58_1
 			dw p_nextsel_c, lit_1
@@ -768,7 +1052,13 @@ if58_1:
 ; ============================================================
 
 p_birth:
+
+			; RATBOX.bas 205: Dim n As Integer, q As Integer, b As Integer, f2 As Integer
+
+			; RATBOX.bas 206: f2 = fa(i)
 			dw kw_aget, arr_fa, var_birth_i, var_birth_f2
+
+			; RATBOX.bas 207: If f2 < 0 Or f2 >= nr Then f2 = i
 			dw kw_scpltvl, var_birth_f2, 0
 			dw kw_ftov, tmp0
 			dw kw_scpgevv, var_birth_f2, var_nr
@@ -777,29 +1067,45 @@ p_birth:
 			dw kw_goto_ifzero_n, tmp0, if59_1
 			dw kw_vtov, var_birth_i, var_birth_f2
 if59_1:
+
+			; RATBOX.bas 208: n = 1 + Rnd(3)
 			dw kw_rndl, 3, tmp1
 			dw kw_addl, tmp1, 1, var_birth_n
+
+			; RATBOX.bas 209: b = 0
 			dw kw_ztov, var_birth_b
+
+			; RATBOX.bas 210: For q = 1 To n
 			dw kw_ltov, 1, var_birth_q
 			dw kw_vtov, var_birth_n, for60_l
 			dw kw_forupv_n, var_birth_q, for60_l, for60_e
 for60_t:
+
+			; RATBOX.bas 211: k = Free()
 			dw p_free_c
 			dw kw_vtov, var_free_free, var_k
+
+			; RATBOX.bas 212: If k >= 0 Then
 			dw kw_scpgevl, var_k, 0
 			dw kw_goto_iffalse_n, if61_1
+
+			; RATBOX.bas 213: NewRat k, cx(7) + Rnd(7), MY - 1 + Rnd(3)
 			dw kw_rndl, 7, tmp2
 			dw kw_add, arr_cx+14, tmp2, tmp1
 			dw kw_addl, var_my, -1, tmp2
 			dw kw_rndl, 3, tmp3
 			dw kw_add, tmp2, tmp3, tmp2
 			dw p_newrat_c, var_k, tmp1, tmp2
+
+			; RATBOX.bas 214: st(k) = 6 : age(k) = 0 : sx(k) = Rnd(2) : mo(k) = i : fd(k) = 60
 			dw kw_asetl, arr_st, var_k, 6
 			dw kw_asetl, arr_age, var_k, 0
 			dw kw_rndl, 2, tmp1
 			dw kw_aset8, arr_sx, var_k, tmp1
 			dw kw_aset, arr_mo, var_k, var_birth_i
 			dw kw_asetl, arr_fd, var_k, 60
+
+			; RATBOX.bas 215: rp = CybSys.PortCall("RAT", "!RATBOX #" + Trim$(Str$(k + 1)) + " B " + Trim$(Str$(i + 1)) + " " + Trim$(Str$(f2 + 1)))
 			dw kw_addl, var_k, 1, tmp2
 			dw kw_strstr, stmp2, tmp2
 			dw kw_strtrim, stmp2, stmp2
@@ -817,31 +1123,49 @@ for60_t:
 			dw kw_strcat, stmp1, stmp2
 			dw p_cybsys_portcall_c, str8, stmp1
 			dw kw_strcpy, var_rp, var_cybsys_portcall_portcall
+
+			; RATBOX.bas 216: For j = 0 To nr - 1
 			dw kw_ztov, var_j
 			dw kw_addl, var_nr, -1, for62_l
 			dw kw_forupv_n, var_j, for62_l, for62_e
 for62_t:
+
+			; RATBOX.bas 217: lk(k * MAXR + j) = 50 : lk(j * MAXR + k) = 50
 			dw kw_mulvl, var_k, 100, tmp0
 			dw kw_add, tmp0, var_j, tmp0
 			dw kw_aset8, arr_lk, tmp0, lit_50
 			dw kw_mulvl, var_j, 100, tmp0
 			dw kw_add, tmp0, var_k, tmp0
 			dw kw_aset8, arr_lk, tmp0, lit_50
+
+			; RATBOX.bas 218: Next
 			dw kw_next1v_n, var_j, for62_l, for62_t
 for62_e:
+
+			; RATBOX.bas 219: lk(k * MAXR + i) = 90 : lk(i * MAXR + k) = 90
 			dw kw_mulvl, var_k, 100, tmp0
 			dw kw_add, tmp0, var_birth_i, tmp0
 			dw kw_aset8, arr_lk, tmp0, lit_90
 			dw kw_mulvl, var_birth_i, 100, tmp0
 			dw kw_add, tmp0, var_k, tmp0
 			dw kw_aset8, arr_lk, tmp0, lit_90
+
+			; RATBOX.bas 220: b = b + 1 : born = born + 1
 			dw kw_inc, var_birth_b
 			dw kw_inc, var_born
+
+			; RATBOX.bas 221: End If
 if61_1:
+
+			; RATBOX.bas 222: Next
 			dw kw_next1v_n, var_birth_q, for60_l, for60_t
 for60_e:
+
+			; RATBOX.bas 223: fa(i) = -1 : pg(i) = -DAY * 3               ' (three days before she mates again)
 			dw kw_asetl, arr_fa, var_birth_i, -1
 			dw kw_asetl, arr_pg, var_birth_i, -900
+
+			; RATBOX.bas 224: If b = 0 Then ms = Who(i) + " lost her litter: the box is full." Else ms = Who(i) + " gave birth to" + Str$(b) + " in the pen."
 			dw kw_cpeqvl, var_birth_b, 0
 			dw kw_goto_iffalse_n, if63_1
 			dw p_who_c, var_birth_i
@@ -865,19 +1189,31 @@ if63_e:
 ; ============================================================
 
 p_free:
+
+			; RATBOX.bas 229: Dim q As Integer
+
+			; RATBOX.bas 230: Free = -1
 			dw kw_ltov, -1, var_free_free
+
+			; RATBOX.bas 231: For q = 0 To nr - 1
 			dw kw_ztov, var_free_q
 			dw kw_addl, var_nr, -1, for64_l
 			dw kw_forupv_n, var_free_q, for64_l, for64_e
 for64_t:
+
+			; RATBOX.bas 232: If st(q) < 0 Then Free = q : Exit Function
 			dw kw_aget, arr_st, var_free_q, tmp0
 			dw kw_scpltvl, tmp0, 0
 			dw kw_goto_iffalse_n, if65_1
 			dw kw_vtov, var_free_q, var_free_free
 			dw p_free_r
 if65_1:
+
+			; RATBOX.bas 233: Next
 			dw kw_next1v_n, var_free_q, for64_l, for64_t
 for64_e:
+
+			; RATBOX.bas 234: If nr < topr Then Free = nr : nr = nr + 1
 			dw kw_scpltvv, var_nr, var_topr
 			dw kw_goto_iffalse_n, if66_1
 			dw kw_vtov, var_nr, var_free_free
@@ -890,12 +1226,20 @@ if66_1:
 ; ============================================================
 
 p_best:
+
+			; RATBOX.bas 240: Dim q As Integer, b As Integer, v As Integer
+
+			; RATBOX.bas 241: Best = -1 : b = -1
 			dw kw_ltov, -1, var_best_best
 			dw kw_ltov, -1, var_best_b
+
+			; RATBOX.bas 242: For q = 0 To nr - 1
 			dw kw_ztov, var_best_q
 			dw kw_addl, var_nr, -1, for67_l
 			dw kw_forupv_n, var_best_q, for67_l, for67_e
 for67_t:
+
+			; RATBOX.bas 243: If q <> i And st(q) >= 0 And st(q) <> 6 And st(q) <> 4 And st(q) <> 5 And age(q) >= 3 Then
 			dw kw_cpnevv, var_best_q, var_best_i
 			dw kw_ftov, tmp0
 			dw kw_aget, arr_st, var_best_q, tmp1
@@ -919,9 +1263,13 @@ for67_t:
 			dw kw_ftov, tmp1
 			dw kw_andvv, tmp0, tmp1, tmp0
 			dw kw_goto_ifzero_n, tmp0, if68_1
+
+			; RATBOX.bas 244: v = lk(i * MAXR + q)
 			dw kw_mulvl, var_best_i, 100, tmp0
 			dw kw_add, tmp0, var_best_q, tmp0
 			dw kw_aget8, arr_lk, tmp0, var_best_v
+
+			; RATBOX.bas 245: If kind = 0 And sx(q) <> sx(i) And age(q) >= 5 And pg(q) = 0 And pg(i) = 0 And hp(q) > 50 And v >= 40 And st(q) <> 3 Then
 			dw kw_cpeqvl, var_best_kind, 0
 			dw kw_ftov, tmp0
 			dw kw_aget8, arr_sx, var_best_q, tmp1
@@ -954,11 +1302,15 @@ for67_t:
 			dw kw_ftov, tmp1
 			dw kw_andvv, tmp0, tmp1, tmp0
 			dw kw_goto_ifzero_n, tmp0, if69_1
+
+			; RATBOX.bas 246: If v > b Then b = v : Best = q
 			dw kw_scpgtvv, var_best_v, var_best_b
 			dw kw_goto_iffalse_n, if69_e
 			dw kw_vtov, var_best_v, var_best_b
 			dw kw_vtov, var_best_q, var_best_best
 if70_1:
+
+			; RATBOX.bas 247: ElseIf kind = 1 And v >= 60 And st(q) <> 3 Then
 			dw if69_e_go
 if69_1:
 			dw kw_cpeqvl, var_best_kind, 1
@@ -971,11 +1323,15 @@ if69_1:
 			dw kw_ftov, tmp1
 			dw kw_andvv, tmp0, tmp1, tmp0
 			dw kw_goto_ifzero_n, tmp0, if69_2
+
+			; RATBOX.bas 248: If v > b Then b = v : Best = q
 			dw kw_scpgtvv, var_best_v, var_best_b
 			dw kw_goto_iffalse_n, if69_e
 			dw kw_vtov, var_best_v, var_best_b
 			dw kw_vtov, var_best_q, var_best_best
 if71_1:
+
+			; RATBOX.bas 249: ElseIf kind = 2 And sx(q) = 0 And age(q) >= 5 And v < 30 Then
 			dw if69_e_go
 if69_2:
 			dw kw_cpeqvl, var_best_kind, 2
@@ -992,15 +1348,23 @@ if69_2:
 			dw kw_ftov, tmp1
 			dw kw_andvv, tmp0, tmp1, tmp0
 			dw kw_goto_ifzero_n, tmp0, if69_3
+
+			; RATBOX.bas 250: If 100 - v > b Then b = 100 - v : Best = q
 			dw kw_sublv, 100, var_best_v, tmp0
 			dw kw_scpgtvv, tmp0, var_best_b
 			dw kw_goto_iffalse_n, if72_1
 			dw kw_sublv, 100, var_best_v, var_best_b
 			dw kw_vtov, var_best_q, var_best_best
 if72_1:
+
+			; RATBOX.bas 251: End If
 if69_3:
 if69_e:
+
+			; RATBOX.bas 252: End If
 if68_1:
+
+			; RATBOX.bas 253: Next
 			dw kw_next1v_n, var_best_q, for67_l, for67_t
 for67_e:
 			dw p_best_r
@@ -1010,11 +1374,19 @@ for67_e:
 ; ============================================================
 
 p_babies:
+
+			; RATBOX.bas 258: Dim q As Integer, n As Integer
+
+			; RATBOX.bas 259: n = 0
 			dw kw_ztov, var_babies_n
+
+			; RATBOX.bas 260: For q = 0 To nr - 1
 			dw kw_ztov, var_babies_q
 			dw kw_addl, var_nr, -1, for73_l
 			dw kw_forupv_n, var_babies_q, for73_l, for73_e
 for73_t:
+
+			; RATBOX.bas 261: If st(q) = 6 And mo(q) = i Then n = n + 1
 			dw kw_aget, arr_st, var_babies_q, tmp0
 			dw kw_cpeqvl, tmp0, 6
 			dw kw_ftov, tmp0
@@ -1025,8 +1397,12 @@ for73_t:
 			dw kw_goto_ifzero_n, tmp0, if74_1
 			dw kw_inc, var_babies_n
 if74_1:
+
+			; RATBOX.bas 262: Next
 			dw kw_next1v_n, var_babies_q, for73_l, for73_t
 for73_e:
+
+			; RATBOX.bas 263: Babies = n
 			dw kw_vtov, var_babies_n, var_babies_babies
 			dw p_babies_r
 
@@ -1035,6 +1411,10 @@ for73_e:
 ; ============================================================
 
 p_decide:
+
+			; RATBOX.bas 268: Dim q As Integer
+
+			; RATBOX.bas 269: a = "RATBOX:" + Trim$(Str$(i + 1)) + " bed:" + Trim$(Str$(en(i))) + " play:" + Trim$(Str$(fn(i))) + " wander"
 			dw kw_addl, var_decide_i, 1, tmp1
 			dw kw_strstr, stmp1, tmp1
 			dw kw_strtrim, stmp1, stmp1
@@ -1052,6 +1432,8 @@ p_decide:
 			dw kw_strcat, stmp0, stmp1
 			dw kw_strcpy, var_a, stmp0
 			dw kw_strcat, var_a, str41
+
+			; RATBOX.bas 270: If bowl > 0 Then a = a + " food:" + Trim$(Str$(fd(i)))
 			dw kw_scpgtvl, var_bowl, 0
 			dw kw_goto_iffalse_n, if75_1
 			dw kw_strcpy, stmp0, var_a
@@ -1062,9 +1444,13 @@ p_decide:
 			dw kw_strcpy, var_a, stmp0
 			dw kw_strcat, var_a, stmp1
 if75_1:
+
+			; RATBOX.bas 271: If tvon Then a = a + " tv"
 			dw kw_goto_ifzero_n, var_tvon, if76_1
 			dw kw_strcat, var_a, str43
 if76_1:
+
+			; RATBOX.bas 272: If age(i) >= 5 And hp(i) > 50 And fd(i) > 30 And pg(i) = 0 And (Alive() <= CAP Or Rnd(3) = 0) Then
 			dw kw_aget, arr_age, var_decide_i, tmp0
 			dw kw_scpgevl, tmp0, 5
 			dw kw_ftov, tmp0
@@ -1090,19 +1476,27 @@ if76_1:
 			dw kw_orvv, tmp1, tmp2, tmp1
 			dw kw_andvv, tmp0, tmp1, tmp0
 			dw kw_goto_ifzero_n, tmp0, if77_1
+
+			; RATBOX.bas 273: If Best(i, 0) >= 0 Then a = a + " mate"  ' (crowded: less in the mood)
 			dw p_best_c, var_decide_i, lit_0
 			dw kw_vtov, var_best_best, tmp0
 			dw kw_scpgevl, tmp0, 0
 			dw kw_goto_iffalse_n, if78_1
 			dw kw_strcat, var_a, str44
 if78_1:
+
+			; RATBOX.bas 274: End If
 if77_1:
+
+			; RATBOX.bas 275: If Best(i, 1) >= 0 Then a = a + " groom"
 			dw p_best_c, var_decide_i, lit_1
 			dw kw_vtov, var_best_best, tmp0
 			dw kw_scpgevl, tmp0, 0
 			dw kw_goto_iffalse_n, if79_1
 			dw kw_strcat, var_a, str45
 if79_1:
+
+			; RATBOX.bas 276: If sx(i) = 0 And age(i) >= 5 Then
 			dw kw_aget8, arr_sx, var_decide_i, tmp0
 			dw kw_cpeqvl, tmp0, 0
 			dw kw_ftov, tmp0
@@ -1111,13 +1505,19 @@ if79_1:
 			dw kw_ftov, tmp1
 			dw kw_andvv, tmp0, tmp1, tmp0
 			dw kw_goto_ifzero_n, tmp0, if80_1
+
+			; RATBOX.bas 277: If Best(i, 2) >= 0 Then a = a + " fight"
 			dw p_best_c, var_decide_i, lit_2
 			dw kw_vtov, var_best_best, tmp0
 			dw kw_scpgevl, tmp0, 0
 			dw kw_goto_iffalse_n, if81_1
 			dw kw_strcat, var_a, str46
 if81_1:
+
+			; RATBOX.bas 278: End If
 if80_1:
+
+			; RATBOX.bas 279: If sx(i) = 1 And hp(i) > 40 And fd(i) > 40 Then
 			dw kw_aget8, arr_sx, var_decide_i, tmp0
 			dw kw_cpeqvl, tmp0, 1
 			dw kw_ftov, tmp0
@@ -1130,24 +1530,42 @@ if80_1:
 			dw kw_ftov, tmp1
 			dw kw_andvv, tmp0, tmp1, tmp0
 			dw kw_goto_ifzero_n, tmp0, if82_1
+
+			; RATBOX.bas 280: If Babies(i) > 0 Then a = a + " nurse"
 			dw p_babies_c, var_decide_i
 			dw kw_vtov, var_babies_babies, tmp0
 			dw kw_scpgtvl, tmp0, 0
 			dw kw_goto_iffalse_n, if83_1
 			dw kw_strcat, var_a, str47
 if83_1:
+
+			; RATBOX.bas 281: End If
 if82_1:
+
+			; RATBOX.bas 282: rp = CybSys.PortCall("RAT", a)
 			dw p_cybsys_portcall_c, str8, var_a
 			dw kw_strcpy, var_rp, var_cybsys_portcall_portcall
+
+			; RATBOX.bas 283: If CybSys.PortStatus() <> 0 Then
 			dw p_cybsys_portstatus_c
 			dw kw_vtov, var_cybsys_portstatus_portstatus, tmp0
 			dw kw_cpnevl, tmp0, 0
 			dw kw_goto_iffalse_n, if84_1
+
+			; RATBOX.bas 284: ms = "No RAT service (RUN 2 MODEL RATBOX, RUN 3 RAT)" : nd = -99
 			dw kw_strcpy, var_ms, str48
 			dw kw_ltov, -99, var_nd
+
+			; RATBOX.bas 285: Exit Sub
 			dw p_decide_r
+
+			; RATBOX.bas 286: End If
 if84_1:
+
+			; RATBOX.bas 287: j = InStr(rp, " ")
 			dw kw_strinstr, lit_1, var_rp, str12, var_j
+
+			; RATBOX.bas 288: If j > 0 Then gn = LCase$(Left$(rp, j - 1)) Else gn = LCase$(rp)
 			dw kw_scpgtvl, var_j, 0
 			dw kw_goto_iffalse_n, if85_1
 			dw kw_addl, var_j, -1, tmp1
@@ -1159,6 +1577,8 @@ if85_1:
 			dw kw_strlcase, stmp0, var_rp
 			dw kw_strcpy, var_gn, stmp0
 if85_e:
+
+			; RATBOX.bas 289: If gn = la(i) Then rp2(i) = rp2(i) + 1 Else rp2(i) = 0
 			dw kw_sget, arr_la, var_decide_i, stmp1, 9
 			dw kw_strcmpeq, var_gn, stmp1
 			dw kw_goto_iffalse_n, if86_1
@@ -1169,7 +1589,11 @@ if85_e:
 if86_1:
 			dw kw_aset8, arr_rp2, var_decide_i, lit_0
 if86_e:
+
+			; RATBOX.bas 290: la(i) = gn
 			dw kw_sset, arr_la, var_decide_i, var_gn, 9
+
+			; RATBOX.bas 291: If rp2(i) >= 2 Then rp = CybSys.PortCall("RAT", "!RATBOX #" + Trim$(Str$(i + 1)) + " X " + gn + " 2")   ' (bored of it)
 			dw kw_aget8, arr_rp2, var_decide_i, tmp0
 			dw kw_scpgevl, tmp0, 2
 			dw kw_goto_iffalse_n, if87_1
@@ -1184,35 +1608,61 @@ if86_e:
 			dw p_cybsys_portcall_c, str8, stmp1
 			dw kw_strcpy, var_rp, var_cybsys_portcall_portcall
 if87_1:
+
+			; RATBOX.bas 292: g(i) = -1 : mt(i) = -1
 			dw kw_asetl, arr_g, var_decide_i, -1
 			dw kw_asetl, arr_mt, var_decide_i, -1
+
+			; RATBOX.bas 293: If gn = "bed" Then
 			dw kw_strcmpeq, var_gn, str51
 			dw kw_goto_iffalse_n, if88_1
+
+			; RATBOX.bas 294: g(i) = 0
 			dw kw_asetl, arr_g, var_decide_i, 0
+
+			; RATBOX.bas 295: ElseIf gn = "food" Then
 			dw if88_e_go
 if88_1:
 			dw kw_strcmpeq, var_gn, str52
 			dw kw_goto_iffalse_n, if88_2
+
+			; RATBOX.bas 296: g(i) = 1
 			dw kw_asetl, arr_g, var_decide_i, 1
+
+			; RATBOX.bas 297: ElseIf gn = "play" Then
 			dw if88_e_go
 if88_2:
 			dw kw_strcmpeq, var_gn, str53
 			dw kw_goto_iffalse_n, if88_3
+
+			; RATBOX.bas 298: g(i) = 2
 			dw kw_asetl, arr_g, var_decide_i, 2
+
+			; RATBOX.bas 299: ElseIf gn = "tv" Then
 			dw if88_e_go
 if88_3:
 			dw kw_strcmpeq, var_gn, str54
 			dw kw_goto_iffalse_n, if88_4
+
+			; RATBOX.bas 300: g(i) = 3
 			dw kw_asetl, arr_g, var_decide_i, 3
+
+			; RATBOX.bas 301: ElseIf gn = "nurse" Then
 			dw if88_e_go
 if88_4:
 			dw kw_strcmpeq, var_gn, str55
 			dw kw_goto_iffalse_n, if88_5
+
+			; RATBOX.bas 302: g(i) = 7
 			dw kw_asetl, arr_g, var_decide_i, 7
+
+			; RATBOX.bas 303: ElseIf gn = "wander" Then
 			dw if88_e_go
 if88_5:
 			dw kw_strcmpeq, var_gn, str56
 			dw kw_goto_iffalse_n, if88_6
+
+			; RATBOX.bas 304: g(i) = 8 : tx(i) = 12 + Rnd(W - 24) : ty(i) = 5 + Rnd(H - 7)
 			dw kw_asetl, arr_g, var_decide_i, 8
 			dw kw_addl, var_w, -24, tmp2
 			dw kw_rndv, tmp2, tmp2
@@ -1222,22 +1672,36 @@ if88_5:
 			dw kw_rndv, tmp2, tmp2
 			dw kw_addl, tmp2, 5, tmp1
 			dw kw_aset, arr_ty, var_decide_i, tmp1
+
+			; RATBOX.bas 305: ElseIf gn = "mate" Then
 			dw if88_e_go
 if88_6:
 			dw kw_strcmpeq, var_gn, str57
 			dw kw_goto_iffalse_n, if88_7
+
+			; RATBOX.bas 306: q = Best(i, 0)
 			dw p_best_c, var_decide_i, lit_0
 			dw kw_vtov, var_best_best, var_decide_q
+
+			; RATBOX.bas 307: If q >= 0 Then Court i, q
 			dw kw_scpgevl, var_decide_q, 0
 			dw kw_goto_iffalse_n, if89_1
 			dw p_court_c, var_decide_i, var_decide_q
 if89_1:
+
+			; RATBOX.bas 308: Exit Sub
 			dw p_decide_r
+
+			; RATBOX.bas 309: ElseIf gn = "groom" Then
 if88_7:
 			dw kw_strcmpeq, var_gn, str58
 			dw kw_goto_iffalse_n, if88_8
+
+			; RATBOX.bas 310: q = Best(i, 1)
 			dw p_best_c, var_decide_i, lit_1
 			dw kw_vtov, var_best_best, var_decide_q
+
+			; RATBOX.bas 311: If q >= 0 Then g(i) = 9 : mt(i) = q : tx(i) = rx(q) : ty(i) = ry(q)
 			dw kw_scpgevl, var_decide_q, 0
 			dw kw_goto_iffalse_n, if88_e
 			dw kw_asetl, arr_g, var_decide_i, 9
@@ -1247,32 +1711,50 @@ if88_7:
 			dw kw_aget, arr_ry, var_decide_q, tmp1
 			dw kw_aset, arr_ty, var_decide_i, tmp1
 if90_1:
+
+			; RATBOX.bas 312: ElseIf gn = "fight" Then
 			dw if88_e_go
 if88_8:
 			dw kw_strcmpeq, var_gn, str59
 			dw kw_goto_iffalse_n, if88_9
+
+			; RATBOX.bas 313: q = Best(i, 2)
 			dw p_best_c, var_decide_i, lit_2
 			dw kw_vtov, var_best_best, var_decide_q
+
+			; RATBOX.bas 314: If q >= 0 Then Fight i, q, -1
 			dw kw_scpgevl, var_decide_q, 0
 			dw kw_goto_iffalse_n, if91_1
 			dw p_fight_c, var_decide_i, var_decide_q, lit_m1
 if91_1:
+
+			; RATBOX.bas 315: Exit Sub
 			dw p_decide_r
+
+			; RATBOX.bas 316: End If
 if88_9:
 if88_e:
+
+			; RATBOX.bas 317: If g(i) < 0 Then Exit Sub                   ' ("?": asked again)
 			dw kw_aget, arr_g, var_decide_i, tmp0
 			dw kw_scpltvl, tmp0, 0
 			dw kw_goto_iffalse_n, if92_1
 			dw p_decide_r
 if92_1:
+
+			; RATBOX.bas 318: If g(i) <= 7 Then                           ' (beside the place's name: below it at the top, above it at the bottom)
 			dw kw_aget, arr_g, var_decide_i, tmp0
 			dw kw_scplevl, tmp0, 7
 			dw kw_goto_iffalse_n, if93_1
+
+			; RATBOX.bas 319: tx(i) = cx(g(i)) + Rnd(3)
 			dw kw_aget, arr_g, var_decide_i, tmp1
 			dw kw_aget, arr_cx, tmp1, tmp1
 			dw kw_rndl, 3, tmp2
 			dw kw_add, tmp1, tmp2, tmp1
 			dw kw_aset, arr_tx, var_decide_i, tmp1
+
+			; RATBOX.bas 320: If cy(g(i)) > MY Then ty(i) = cy(g(i)) - 1 Else ty(i) = cy(g(i)) + 1
 			dw kw_aget, arr_g, var_decide_i, tmp0
 			dw kw_aget, arr_cy, tmp0, tmp0
 			dw kw_scpgtvv, tmp0, var_my
@@ -1288,7 +1770,11 @@ if94_1:
 			dw kw_inc, tmp1
 			dw kw_aset, arr_ty, var_decide_i, tmp1
 if94_e:
+
+			; RATBOX.bas 321: End If
 if93_1:
+
+			; RATBOX.bas 322: If g(i) = 7 Then tx(i) = cx(7) - 2 : ty(i) = MY - 1 + Rnd(3)
 			dw kw_aget, arr_g, var_decide_i, tmp0
 			dw kw_cpeqvl, tmp0, 7
 			dw kw_goto_iffalse_n, if95_1
@@ -1299,6 +1785,8 @@ if93_1:
 			dw kw_add, tmp1, tmp2, tmp1
 			dw kw_aset, arr_ty, var_decide_i, tmp1
 if95_1:
+
+			; RATBOX.bas 323: st(i) = 1
 			dw kw_asetl, arr_st, var_decide_i, 1
 			dw p_decide_r
 
@@ -1307,6 +1795,10 @@ if95_1:
 ; ============================================================
 
 p_court:
+
+			; RATBOX.bas 328: Dim f As Integer, m As Integer, c As Integer
+
+			; RATBOX.bas 329: If sx(i) = 1 Then f = i : m = q Else f = q : m = i
 			dw kw_aget8, arr_sx, var_court_i, tmp0
 			dw kw_cpeqvl, tmp0, 1
 			dw kw_goto_iffalse_n, if96_1
@@ -1317,10 +1809,14 @@ if96_1:
 			dw kw_vtov, var_court_q, var_court_f
 			dw kw_vtov, var_court_i, var_court_m
 if96_e:
+
+			; RATBOX.bas 330: For c = 0 To nr - 1
 			dw kw_ztov, var_court_c
 			dw kw_addl, var_nr, -1, for97_l
 			dw kw_forupv_n, var_court_c, for97_l, for97_e
 for97_t:
+
+			; RATBOX.bas 331: If c <> m And st(c) > 0 And st(c) <> 6 And st(c) <> 4 And st(c) <> 5 And sx(c) = 0 And age(c) >= 5 Then
 			dw kw_cpnevv, var_court_c, var_court_m
 			dw kw_ftov, tmp0
 			dw kw_aget, arr_st, var_court_c, tmp1
@@ -1348,6 +1844,8 @@ for97_t:
 			dw kw_ftov, tmp1
 			dw kw_andvv, tmp0, tmp1, tmp0
 			dw kw_goto_ifzero_n, tmp0, if98_1
+
+			; RATBOX.bas 332: If lk(c * MAXR + f) >= lk(m * MAXR + f) And lk(c * MAXR + m) < 50 Then
 			dw kw_mulvl, var_court_c, 100, tmp0
 			dw kw_add, tmp0, var_court_f, tmp0
 			dw kw_aget8, arr_lk, tmp0, tmp0
@@ -1363,6 +1861,8 @@ for97_t:
 			dw kw_ftov, tmp1
 			dw kw_andvv, tmp0, tmp1, tmp0
 			dw kw_goto_ifzero_n, tmp0, if99_1
+
+			; RATBOX.bas 333: ms = Who(c) + " and " + Who(m) + " fight over " + Who(f) + "!"
 			dw p_who_c, var_court_c
 			dw kw_strcpy, stmp0, var_who_who
 			dw kw_strcat, stmp0, str60
@@ -1375,12 +1875,24 @@ for97_t:
 			dw kw_strcat, stmp0, stmp1
 			dw kw_strcpy, var_ms, stmp0
 			dw kw_strcat, var_ms, str62
+
+			; RATBOX.bas 334: Fight m, c, f
 			dw p_fight_c, var_court_m, var_court_c, var_court_f
+
+			; RATBOX.bas 335: Exit Sub
 			dw p_court_r
+
+			; RATBOX.bas 336: End If
 if99_1:
+
+			; RATBOX.bas 337: End If
 if98_1:
+
+			; RATBOX.bas 338: Next
 			dw kw_next1v_n, var_court_c, for97_l, for97_t
 for97_e:
+
+			; RATBOX.bas 339: Pair m, f
 			dw p_pair_c, var_court_m, var_court_f
 			dw p_court_r
 
@@ -1389,6 +1901,8 @@ for97_e:
 ; ============================================================
 
 p_pair:
+
+			; RATBOX.bas 344: g(m) = 10 : mt(m) = f : tx(m) = rx(f) : ty(m) = ry(f) : st(m) = 1
 			dw kw_asetl, arr_g, var_pair_m, 10
 			dw kw_aset, arr_mt, var_pair_m, var_pair_f
 			dw kw_aget, arr_rx, var_pair_f, tmp1
@@ -1396,6 +1910,8 @@ p_pair:
 			dw kw_aget, arr_ry, var_pair_f, tmp1
 			dw kw_aset, arr_ty, var_pair_m, tmp1
 			dw kw_asetl, arr_st, var_pair_m, 1
+
+			; RATBOX.bas 345: g(f) = 10 : mt(f) = m : tx(f) = rx(f) : ty(f) = ry(f) : st(f) = 1
 			dw kw_asetl, arr_g, var_pair_f, 10
 			dw kw_aset, arr_mt, var_pair_f, var_pair_m
 			dw kw_aget, arr_rx, var_pair_f, tmp1
@@ -1403,6 +1919,8 @@ p_pair:
 			dw kw_aget, arr_ry, var_pair_f, tmp1
 			dw kw_aset, arr_ty, var_pair_f, tmp1
 			dw kw_asetl, arr_st, var_pair_f, 1
+
+			; RATBOX.bas 346: ms = Who(m) + " courts " + Who(f) + "."
 			dw p_who_c, var_pair_m
 			dw kw_strcpy, stmp0, var_who_who
 			dw kw_strcat, stmp0, str63
@@ -1418,6 +1936,8 @@ p_pair:
 ; ============================================================
 
 p_fight:
+
+			; RATBOX.bas 351: g(i) = 11 : mt(i) = q : tx(i) = cx(5) + 1 : ty(i) = cy(5) - 1 : st(i) = 1 : fv(i) = f
 			dw kw_asetl, arr_g, var_fight_i, 11
 			dw kw_aset, arr_mt, var_fight_i, var_fight_q
 			dw kw_addl, arr_cx+10, 1, tmp1
@@ -1426,6 +1946,8 @@ p_fight:
 			dw kw_aset, arr_ty, var_fight_i, tmp1
 			dw kw_asetl, arr_st, var_fight_i, 1
 			dw kw_aset, arr_fv, var_fight_i, var_fight_f
+
+			; RATBOX.bas 352: g(q) = 11 : mt(q) = i : tx(q) = cx(5) + 4 : ty(q) = cy(5) - 1 : st(q) = 1 : fv(q) = f
 			dw kw_asetl, arr_g, var_fight_q, 11
 			dw kw_aset, arr_mt, var_fight_q, var_fight_i
 			dw kw_addl, arr_cx+10, 4, tmp1
@@ -1434,6 +1956,8 @@ p_fight:
 			dw kw_aset, arr_ty, var_fight_q, tmp1
 			dw kw_asetl, arr_st, var_fight_q, 1
 			dw kw_aset, arr_fv, var_fight_q, var_fight_f
+
+			; RATBOX.bas 353: If ms = "" Or Left$(ms, 1) <> "#" Then ms = Who(i) + " picks a fight with " + Who(q) + "."
 			dw kw_strcmpeq, var_ms, str11
 			dw kw_ftov, tmp0
 			dw kw_strleft, stmp1, var_ms, lit_1
@@ -1457,14 +1981,22 @@ if100_1:
 ; ============================================================
 
 p_act:
+
+			; RATBOX.bas 358: Dim q As Integer
+
+			; RATBOX.bas 359: If st(i) = 1 Then
 			dw kw_aget, arr_st, var_act_i, tmp0
 			dw kw_cpeqvl, tmp0, 1
 			dw kw_goto_iffalse_n, if101_1
+
+			; RATBOX.bas 360: If tk Mod 2 = i Mod 2 Then
 			dw kw_l_mod, var_tk, llit_2, ltmp0
 			dw kw_modvl, var_act_i, 2, tmp1
 			dw kw_l_itol, tmp1, ltmp1
 			dw kw_l_cpeq, ltmp0, ltmp1
 			dw kw_goto_iffalse_n, if102_1
+
+			; RATBOX.bas 361: If rx(i) < tx(i) Then rx(i) = rx(i) + 1
 			dw kw_aget, arr_rx, var_act_i, tmp0
 			dw kw_aget, arr_tx, var_act_i, tmp1
 			dw kw_scpltvv, tmp0, tmp1
@@ -1473,6 +2005,8 @@ p_act:
 			dw kw_inc, tmp1
 			dw kw_aset, arr_rx, var_act_i, tmp1
 if103_1:
+
+			; RATBOX.bas 362: If rx(i) > tx(i) Then rx(i) = rx(i) - 1
 			dw kw_aget, arr_rx, var_act_i, tmp0
 			dw kw_aget, arr_tx, var_act_i, tmp1
 			dw kw_scpgtvv, tmp0, tmp1
@@ -1481,6 +2015,8 @@ if103_1:
 			dw kw_dec, tmp1
 			dw kw_aset, arr_rx, var_act_i, tmp1
 if104_1:
+
+			; RATBOX.bas 363: If ry(i) < ty(i) Then ry(i) = ry(i) + 1
 			dw kw_aget, arr_ry, var_act_i, tmp0
 			dw kw_aget, arr_ty, var_act_i, tmp1
 			dw kw_scpltvv, tmp0, tmp1
@@ -1489,6 +2025,8 @@ if104_1:
 			dw kw_inc, tmp1
 			dw kw_aset, arr_ry, var_act_i, tmp1
 if105_1:
+
+			; RATBOX.bas 364: If ry(i) > ty(i) Then ry(i) = ry(i) - 1
 			dw kw_aget, arr_ry, var_act_i, tmp0
 			dw kw_aget, arr_ty, var_act_i, tmp1
 			dw kw_scpgtvv, tmp0, tmp1
@@ -1497,7 +2035,11 @@ if105_1:
 			dw kw_dec, tmp1
 			dw kw_aset, arr_ry, var_act_i, tmp1
 if106_1:
+
+			; RATBOX.bas 365: End If
 if102_1:
+
+			; RATBOX.bas 366: If rx(i) = tx(i) And ry(i) = ty(i) Then Arrive i
 			dw kw_aget, arr_rx, var_act_i, tmp0
 			dw kw_aget, arr_tx, var_act_i, tmp1
 			dw kw_cpeqvv, tmp0, tmp1
@@ -1510,14 +2052,20 @@ if102_1:
 			dw kw_goto_ifzero_n, tmp0, if101_e
 			dw p_arrive_c, var_act_i
 if107_1:
+
+			; RATBOX.bas 367: ElseIf st(i) = 2 Then
 			dw if101_e_go
 if101_1:
 			dw kw_aget, arr_st, var_act_i, tmp0
 			dw kw_cpeqvl, tmp0, 2
 			dw kw_goto_iffalse_n, if101_2
+
+			; RATBOX.bas 368: dt(i) = dt(i) - 1
 			dw kw_aget, arr_dt, var_act_i, tmp1
 			dw kw_dec, tmp1
 			dw kw_aset, arr_dt, var_act_i, tmp1
+
+			; RATBOX.bas 369: If g(i) = 10 Or g(i) = 11 Then            ' (the other gone - the naughty bed, asleep: it's off)
 			dw kw_aget, arr_g, var_act_i, tmp0
 			dw kw_cpeqvl, tmp0, 10
 			dw kw_ftov, tmp0
@@ -1526,10 +2074,18 @@ if101_1:
 			dw kw_ftov, tmp1
 			dw kw_orvv, tmp0, tmp1, tmp0
 			dw kw_goto_ifzero_n, tmp0, if108_1
+
+			; RATBOX.bas 370: q = mt(i)
 			dw kw_aget, arr_mt, var_act_i, var_act_q
+
+			; RATBOX.bas 371: If q < 0 Then
 			dw kw_scpltvl, var_act_q, 0
 			dw kw_goto_iffalse_n, if109_1
+
+			; RATBOX.bas 372: dt(i) = 0
 			dw kw_asetl, arr_dt, var_act_i, 0
+
+			; RATBOX.bas 373: ElseIf st(q) <> 1 And st(q) <> 2 Then
 			dw if109_e_go
 if109_1:
 			dw kw_aget, arr_st, var_act_q, tmp0
@@ -1540,25 +2096,43 @@ if109_1:
 			dw kw_ftov, tmp1
 			dw kw_andvv, tmp0, tmp1, tmp0
 			dw kw_goto_ifzero_n, tmp0, if109_2
+
+			; RATBOX.bas 374: dt(i) = 0
 			dw kw_asetl, arr_dt, var_act_i, 0
+
+			; RATBOX.bas 375: End If
 if109_2:
 if109_e:
+
+			; RATBOX.bas 376: End If
 if108_1:
+
+			; RATBOX.bas 377: Select Case g(i)
 			dw kw_aget, arr_g, var_act_i, tmp0
 			dw kw_vtov, tmp0, var_act___sel110
+
+			; RATBOX.bas 378: Case 1
 			dw kw_cpeqvl, var_act___sel110, 1
 			dw kw_goto_iffalse_n, sel110_1
 sel110_b1:
+
+			; RATBOX.bas 379: If dt(i) Mod 10 = 0 Then
 			dw kw_aget, arr_dt, var_act_i, tmp0
 			dw kw_modvl, tmp0, 10, tmp0
 			dw kw_cpeqvl, tmp0, 0
 			dw kw_goto_iffalse_n, sel110_e
+
+			; RATBOX.bas 380: If bowl > 0 Then
 			dw kw_scpgtvl, var_bowl, 0
 			dw kw_goto_iffalse_n, if112_1
+
+			; RATBOX.bas 381: bowl = bowl - 1 : fd(i) = fd(i) + 25
 			dw kw_dec, var_bowl
 			dw kw_aget, arr_fd, var_act_i, tmp1
 			dw kw_addl, tmp1, 25, tmp1
 			dw kw_aset, arr_fd, var_act_i, tmp1
+
+			; RATBOX.bas 382: If np < 40 And Rnd(2) = 0 Then px(np) = 12 + Rnd(W - 24) : py(np) = 5 + Rnd(H - 7) : np = np + 1
 			dw kw_scpltvl, var_np, 40
 			dw kw_ftov, tmp0
 			dw kw_rndl, 2, tmp1
@@ -1576,7 +2150,11 @@ sel110_b1:
 			dw kw_aset, arr_py, var_np, tmp1
 			dw kw_inc, var_np
 if113_1:
+
+			; RATBOX.bas 383: End If
 if112_1:
+
+			; RATBOX.bas 384: If bowl = 0 Or fd(i) >= 95 Then dt(i) = 0
 			dw kw_cpeqvl, var_bowl, 0
 			dw kw_ftov, tmp0
 			dw kw_aget, arr_fd, var_act_i, tmp1
@@ -1586,12 +2164,18 @@ if112_1:
 			dw kw_goto_ifzero_n, tmp0, sel110_e
 			dw kw_asetl, arr_dt, var_act_i, 0
 if114_1:
+
+			; RATBOX.bas 385: End If
 if111_1:
+
+			; RATBOX.bas 386: Case 2
 			dw sel110_e_go
 sel110_1:
 			dw kw_cpeqvl, var_act___sel110, 2
 			dw kw_goto_iffalse_n, sel110_2
 sel110_b2:
+
+			; RATBOX.bas 387: fn(i) = fn(i) + 1 : If dt(i) Mod 8 = 0 Then en(i) = en(i) - 1
 			dw kw_aget, arr_fn, var_act_i, tmp1
 			dw kw_inc, tmp1
 			dw kw_aset, arr_fn, var_act_i, tmp1
@@ -1603,11 +2187,15 @@ sel110_b2:
 			dw kw_dec, tmp1
 			dw kw_aset, arr_en, var_act_i, tmp1
 if115_1:
+
+			; RATBOX.bas 388: Case 3
 			dw sel110_e_go
 sel110_2:
 			dw kw_cpeqvl, var_act___sel110, 3
 			dw kw_goto_iffalse_n, sel110_3
 sel110_b3:
+
+			; RATBOX.bas 389: If dt(i) Mod 2 = 0 Then fn(i) = fn(i) + 1
 			dw kw_aget, arr_dt, var_act_i, tmp0
 			dw kw_modvl, tmp0, 2, tmp0
 			dw kw_cpeqvl, tmp0, 0
@@ -1616,23 +2204,33 @@ sel110_b3:
 			dw kw_inc, tmp1
 			dw kw_aset, arr_fn, var_act_i, tmp1
 if116_1:
+
+			; RATBOX.bas 390: If tvon = 0 Then dt(i) = 0
 			dw kw_cpeqvl, var_tvon, 0
 			dw kw_goto_iffalse_n, sel110_e
 			dw kw_asetl, arr_dt, var_act_i, 0
 if117_1:
+
+			; RATBOX.bas 391: Case 7                                  ' (nursing: her babies fed)
 			dw sel110_e_go
 sel110_3:
 			dw kw_cpeqvl, var_act___sel110, 7
 			dw kw_goto_iffalse_n, sel110_4
 sel110_b4:
+
+			; RATBOX.bas 392: If dt(i) Mod 10 = 0 Then
 			dw kw_aget, arr_dt, var_act_i, tmp0
 			dw kw_modvl, tmp0, 10, tmp0
 			dw kw_cpeqvl, tmp0, 0
 			dw kw_goto_iffalse_n, sel110_e
+
+			; RATBOX.bas 393: For q = 0 To nr - 1
 			dw kw_ztov, var_act_q
 			dw kw_addl, var_nr, -1, for119_l
 			dw kw_forupv_n, var_act_q, for119_l, for119_e
 for119_t:
+
+			; RATBOX.bas 394: If st(q) = 6 And mo(q) = i Then fd(q) = Lim(fd(q) + 15)
 			dw kw_aget, arr_st, var_act_q, tmp0
 			dw kw_cpeqvl, tmp0, 6
 			dw kw_ftov, tmp0
@@ -1646,24 +2244,38 @@ for119_t:
 			dw p_lim_c, tmp1
 			dw kw_aset, arr_fd, var_act_q, var_lim_lim
 if120_1:
+
+			; RATBOX.bas 395: Next
 			dw kw_next1v_n, var_act_q, for119_l, for119_t
 for119_e:
+
+			; RATBOX.bas 396: fd(i) = fd(i) - 3 : en(i) = en(i) - 1
 			dw kw_aget, arr_fd, var_act_i, tmp1
 			dw kw_addl, tmp1, -3, tmp1
 			dw kw_aset, arr_fd, var_act_i, tmp1
 			dw kw_aget, arr_en, var_act_i, tmp1
 			dw kw_dec, tmp1
 			dw kw_aset, arr_en, var_act_i, tmp1
+
+			; RATBOX.bas 397: End If
 if118_1:
+
+			; RATBOX.bas 398: Case 9                                  ' (grooming a friend: both happier, closer)
 			dw sel110_e_go
 sel110_4:
 			dw kw_cpeqvl, var_act___sel110, 9
 			dw kw_goto_iffalse_n, sel110_5
 sel110_b5:
+
+			; RATBOX.bas 399: fn(i) = fn(i) + 1
 			dw kw_aget, arr_fn, var_act_i, tmp1
 			dw kw_inc, tmp1
 			dw kw_aset, arr_fn, var_act_i, tmp1
+
+			; RATBOX.bas 400: q = mt(i)
 			dw kw_aget, arr_mt, var_act_i, var_act_q
+
+			; RATBOX.bas 401: If q >= 0 And dt(i) Mod 10 = 0 Then
 			dw kw_scpgevl, var_act_q, 0
 			dw kw_ftov, tmp0
 			dw kw_aget, arr_dt, var_act_i, tmp1
@@ -1672,10 +2284,14 @@ sel110_b5:
 			dw kw_ftov, tmp1
 			dw kw_andvv, tmp0, tmp1, tmp0
 			dw kw_goto_ifzero_n, tmp0, sel110_e
+
+			; RATBOX.bas 402: fn(q) = Lim(fn(q) + 3)
 			dw kw_aget, arr_fn, var_act_q, tmp1
 			dw kw_addl, tmp1, 3, tmp1
 			dw p_lim_c, tmp1
 			dw kw_aset, arr_fn, var_act_q, var_lim_lim
+
+			; RATBOX.bas 403: lk(i * MAXR + q) = Lim(lk(i * MAXR + q) + 2) : lk(q * MAXR + i) = Lim(lk(q * MAXR + i) + 2)
 			dw kw_mulvl, var_act_i, 100, tmp0
 			dw kw_add, tmp0, var_act_q, tmp0
 			dw kw_mulvl, var_act_i, 100, tmp1
@@ -1692,13 +2308,21 @@ sel110_b5:
 			dw kw_addl, tmp1, 2, tmp1
 			dw p_lim_c, tmp1
 			dw kw_aset8, arr_lk, tmp0, var_lim_lim
+
+			; RATBOX.bas 404: End If
 if121_1:
+
+			; RATBOX.bas 405: Case 10                                 ' (mating)
 			dw sel110_e_go
 sel110_5:
 			dw kw_cpeqvl, var_act___sel110, 10
 			dw kw_goto_iffalse_n, sel110_6
 sel110_b6:
+
+			; RATBOX.bas 406: q = mt(i)
 			dw kw_aget, arr_mt, var_act_i, var_act_q
+
+			; RATBOX.bas 407: If dt(i) = 1 And sx(i) = 1 And q >= 0 Then
 			dw kw_aget, arr_dt, var_act_i, tmp0
 			dw kw_cpeqvl, tmp0, 1
 			dw kw_ftov, tmp0
@@ -1710,8 +2334,12 @@ sel110_b6:
 			dw kw_ftov, tmp1
 			dw kw_andvv, tmp0, tmp1, tmp0
 			dw kw_goto_ifzero_n, tmp0, sel110_e
+
+			; RATBOX.bas 408: pg(i) = DAY * 3 : fa(i) = q
 			dw kw_asetl, arr_pg, var_act_i, 900
 			dw kw_aset, arr_fa, var_act_i, var_act_q
+
+			; RATBOX.bas 409: lk(i * MAXR + q) = Lim(lk(i * MAXR + q) + 10) : lk(q * MAXR + i) = Lim(lk(q * MAXR + i) + 10)
 			dw kw_mulvl, var_act_i, 100, tmp0
 			dw kw_add, tmp0, var_act_q, tmp0
 			dw kw_mulvl, var_act_i, 100, tmp1
@@ -1728,6 +2356,8 @@ sel110_b6:
 			dw kw_addl, tmp1, 10, tmp1
 			dw p_lim_c, tmp1
 			dw kw_aset8, arr_lk, tmp0, var_lim_lim
+
+			; RATBOX.bas 410: ms = Who(i) + " is expecting (" + Who(q) + ")."
 			dw p_who_c, var_act_i
 			dw kw_strcpy, stmp0, var_who_who
 			dw kw_strcat, stmp0, str66
@@ -1736,12 +2366,18 @@ sel110_b6:
 			dw kw_strcat, stmp0, stmp1
 			dw kw_strcpy, var_ms, stmp0
 			dw kw_strcat, var_ms, str67
+
+			; RATBOX.bas 411: End If
 if122_1:
+
+			; RATBOX.bas 412: Case 11                                 ' (the fight)
 			dw sel110_e_go
 sel110_6:
 			dw kw_cpeqvl, var_act___sel110, 11
 			dw kw_goto_iffalse_n, sel110_7
 sel110_b7:
+
+			; RATBOX.bas 413: If dt(i) Mod 5 = 0 Then en(i) = en(i) - 1
 			dw kw_aget, arr_dt, var_act_i, tmp0
 			dw kw_modvl, tmp0, 5, tmp0
 			dw kw_cpeqvl, tmp0, 0
@@ -1750,13 +2386,19 @@ sel110_b7:
 			dw kw_dec, tmp1
 			dw kw_aset, arr_en, var_act_i, tmp1
 if123_1:
+
+			; RATBOX.bas 414: If dt(i) = 1 Then FightEnd i
 			dw kw_aget, arr_dt, var_act_i, tmp0
 			dw kw_cpeqvl, tmp0, 1
 			dw kw_goto_iffalse_n, if124_1
 			dw p_fightend_c, var_act_i
 if124_1:
+
+			; RATBOX.bas 415: End Select
 sel110_7:
 sel110_e:
+
+			; RATBOX.bas 416: fn(i) = Lim(fn(i)) : fd(i) = Lim(fd(i)) : en(i) = Lim(en(i))
 			dw kw_aget, arr_fn, var_act_i, tmp1
 			dw p_lim_c, tmp1
 			dw kw_aset, arr_fn, var_act_i, var_lim_lim
@@ -1766,17 +2408,23 @@ sel110_e:
 			dw kw_aget, arr_en, var_act_i, tmp1
 			dw p_lim_c, tmp1
 			dw kw_aset, arr_en, var_act_i, var_lim_lim
+
+			; RATBOX.bas 417: If dt(i) <= 0 Then st(i) = 0 : mt(i) = -1
 			dw kw_aget, arr_dt, var_act_i, tmp0
 			dw kw_scplevl, tmp0, 0
 			dw kw_goto_iffalse_n, if101_e
 			dw kw_asetl, arr_st, var_act_i, 0
 			dw kw_asetl, arr_mt, var_act_i, -1
 if125_1:
+
+			; RATBOX.bas 418: ElseIf st(i) = 3 Then
 			dw if101_e_go
 if101_2:
 			dw kw_aget, arr_st, var_act_i, tmp0
 			dw kw_cpeqvl, tmp0, 3
 			dw kw_goto_iffalse_n, if101_3
+
+			; RATBOX.bas 419: If tk Mod 2 = i Mod 2 Then en(i) = en(i) + 1
 			dw kw_l_mod, var_tk, llit_2, ltmp0
 			dw kw_modvl, var_act_i, 2, tmp1
 			dw kw_l_itol, tmp1, ltmp1
@@ -1786,20 +2434,28 @@ if101_2:
 			dw kw_inc, tmp1
 			dw kw_aset, arr_en, var_act_i, tmp1
 if126_1:
+
+			; RATBOX.bas 420: If en(i) >= 100 Then en(i) = 100 : st(i) = 0
 			dw kw_aget, arr_en, var_act_i, tmp0
 			dw kw_scpgevl, tmp0, 100
 			dw kw_goto_iffalse_n, if101_e
 			dw kw_asetl, arr_en, var_act_i, 100
 			dw kw_asetl, arr_st, var_act_i, 0
 if127_1:
+
+			; RATBOX.bas 421: ElseIf st(i) = 4 Then                       ' (on the naughty bed)
 			dw if101_e_go
 if101_3:
 			dw kw_aget, arr_st, var_act_i, tmp0
 			dw kw_cpeqvl, tmp0, 4
 			dw kw_goto_iffalse_n, if101_4
+
+			; RATBOX.bas 422: dt(i) = dt(i) - 1
 			dw kw_aget, arr_dt, var_act_i, tmp1
 			dw kw_dec, tmp1
 			dw kw_aset, arr_dt, var_act_i, tmp1
+
+			; RATBOX.bas 423: If dt(i) <= 0 Then st(i) = 0 : ms = Who(i) + " leaves the naughty bed."
 			dw kw_aget, arr_dt, var_act_i, tmp0
 			dw kw_scplevl, tmp0, 0
 			dw kw_goto_iffalse_n, if101_e
@@ -1809,16 +2465,22 @@ if101_3:
 			dw kw_strcpy, var_ms, stmp0
 			dw kw_strcat, var_ms, str68
 if128_1:
+
+			; RATBOX.bas 424: ElseIf st(i) = 6 Then                       ' (a baby in the pen: it wanders there)
 			dw if101_e_go
 if101_4:
 			dw kw_aget, arr_st, var_act_i, tmp0
 			dw kw_cpeqvl, tmp0, 6
 			dw kw_goto_iffalse_n, if101_5
+
+			; RATBOX.bas 425: If tk Mod 20 = i Mod 20 Then
 			dw kw_l_mod, var_tk, llit_20, ltmp0
 			dw kw_modvl, var_act_i, 20, tmp1
 			dw kw_l_itol, tmp1, ltmp1
 			dw kw_l_cpeq, ltmp0, ltmp1
 			dw kw_goto_iffalse_n, if129_1
+
+			; RATBOX.bas 426: rx(i) = cx(7) + Rnd(7) : ry(i) = MY - 1 + Rnd(3)
 			dw kw_rndl, 7, tmp2
 			dw kw_add, arr_cx+14, tmp2, tmp1
 			dw kw_aset, arr_rx, var_act_i, tmp1
@@ -1826,7 +2488,11 @@ if101_4:
 			dw kw_rndl, 3, tmp2
 			dw kw_add, tmp1, tmp2, tmp1
 			dw kw_aset, arr_ry, var_act_i, tmp1
+
+			; RATBOX.bas 427: End If
 if129_1:
+
+			; RATBOX.bas 428: End If
 if101_5:
 if101_e:
 			dw p_act_r
@@ -1836,18 +2502,28 @@ if101_e:
 ; ============================================================
 
 p_arrive:
+
+			; RATBOX.bas 433: Dim q As Integer
+
+			; RATBOX.bas 434: st(i) = 2 : dt(i) = 40
 			dw kw_asetl, arr_st, var_arrive_i, 2
 			dw kw_asetl, arr_dt, var_arrive_i, 40
+
+			; RATBOX.bas 435: If g(i) = 0 Then st(i) = 3
 			dw kw_aget, arr_g, var_arrive_i, tmp0
 			dw kw_cpeqvl, tmp0, 0
 			dw kw_goto_iffalse_n, if130_1
 			dw kw_asetl, arr_st, var_arrive_i, 3
 if130_1:
+
+			; RATBOX.bas 436: If g(i) = 8 Then dt(i) = 20
 			dw kw_aget, arr_g, var_arrive_i, tmp0
 			dw kw_cpeqvl, tmp0, 8
 			dw kw_goto_iffalse_n, if131_1
 			dw kw_asetl, arr_dt, var_arrive_i, 20
 if131_1:
+
+			; RATBOX.bas 437: If g(i) = 10 Or g(i) = 11 Then
 			dw kw_aget, arr_g, var_arrive_i, tmp0
 			dw kw_cpeqvl, tmp0, 10
 			dw kw_ftov, tmp0
@@ -1856,12 +2532,18 @@ if131_1:
 			dw kw_ftov, tmp1
 			dw kw_orvv, tmp0, tmp1, tmp0
 			dw kw_goto_ifzero_n, tmp0, if132_1
+
+			; RATBOX.bas 438: q = mt(i)
 			dw kw_aget, arr_mt, var_arrive_i, var_arrive_q
+
+			; RATBOX.bas 439: If q < 0 Then st(i) = 0 : Exit Sub
 			dw kw_scpltvl, var_arrive_q, 0
 			dw kw_goto_iffalse_n, if133_1
 			dw kw_asetl, arr_st, var_arrive_i, 0
 			dw p_arrive_r
 if133_1:
+
+			; RATBOX.bas 440: If st(q) = 2 And g(q) = g(i) And mt(q) = i Then
 			dw kw_aget, arr_st, var_arrive_q, tmp0
 			dw kw_cpeqvl, tmp0, 2
 			dw kw_ftov, tmp0
@@ -1875,16 +2557,28 @@ if133_1:
 			dw kw_ftov, tmp1
 			dw kw_andvv, tmp0, tmp1, tmp0
 			dw kw_goto_ifzero_n, tmp0, if134_1
+
+			; RATBOX.bas 441: If g(i) = 11 Then
 			dw kw_aget, arr_g, var_arrive_i, tmp0
 			dw kw_cpeqvl, tmp0, 11
 			dw kw_goto_iffalse_n, if135_1
+
+			; RATBOX.bas 442: dt(q) = 30 : dt(i) = 30
 			dw kw_asetl, arr_dt, var_arrive_q, 30
 			dw kw_asetl, arr_dt, var_arrive_i, 30
+
+			; RATBOX.bas 443: Else
 			dw if134_e_go
 if135_1:
+
+			; RATBOX.bas 444: dt(i) = 30 : dt(q) = 30
 			dw kw_asetl, arr_dt, var_arrive_i, 30
 			dw kw_asetl, arr_dt, var_arrive_q, 30
+
+			; RATBOX.bas 445: End If
 if135_e:
+
+			; RATBOX.bas 446: ElseIf st(q) = 1 And mt(q) = i Then
 			dw if134_e_go
 if134_1:
 			dw kw_aget, arr_st, var_arrive_q, tmp0
@@ -1895,12 +2589,22 @@ if134_1:
 			dw kw_ftov, tmp1
 			dw kw_andvv, tmp0, tmp1, tmp0
 			dw kw_goto_ifzero_n, tmp0, if134_2
+
+			; RATBOX.bas 447: st(i) = 2 : dt(i) = 9999                ' (waiting for the other: its arrival sets both)
 			dw kw_asetl, arr_st, var_arrive_i, 2
 			dw kw_asetl, arr_dt, var_arrive_i, 9999
+
+			; RATBOX.bas 448: Else
 			dw if134_e_go
 if134_2:
+
+			; RATBOX.bas 449: st(i) = 0                               ' (the other has gone)
 			dw kw_asetl, arr_st, var_arrive_i, 0
+
+			; RATBOX.bas 450: End If
 if134_e:
+
+			; RATBOX.bas 451: End If
 if132_1:
 			dw p_arrive_r
 
@@ -1909,11 +2613,19 @@ if132_1:
 ; ============================================================
 
 p_fightend:
+
+			; RATBOX.bas 457: Dim q As Integer, w As Integer, l As Integer, f As Integer
+
+			; RATBOX.bas 458: q = mt(i)
 			dw kw_aget, arr_mt, var_fightend_i, var_fightend_q
+
+			; RATBOX.bas 459: If q < 0 Then Exit Sub
 			dw kw_scpltvl, var_fightend_q, 0
 			dw kw_goto_iffalse_n, if136_1
 			dw p_fightend_r
 if136_1:
+
+			; RATBOX.bas 460: If st(q) <> 2 Or g(q) <> 11 Then Exit Sub
 			dw kw_aget, arr_st, var_fightend_q, tmp0
 			dw kw_cpnevl, tmp0, 2
 			dw kw_ftov, tmp0
@@ -1924,6 +2636,8 @@ if136_1:
 			dw kw_goto_ifzero_n, tmp0, if137_1
 			dw p_fightend_r
 if137_1:
+
+			; RATBOX.bas 461: If hp(i) + Rnd(40) >= hp(q) + Rnd(40) Then w = i : l = q Else w = q : l = i
 			dw kw_aget, arr_hp, var_fightend_i, tmp0
 			dw kw_rndl, 40, tmp1
 			dw kw_add, tmp0, tmp1, tmp0
@@ -1939,6 +2653,8 @@ if138_1:
 			dw kw_vtov, var_fightend_q, var_fightend_w
 			dw kw_vtov, var_fightend_i, var_fightend_l
 if138_e:
+
+			; RATBOX.bas 462: hp(l) = Lim(hp(l) - 25) : hp(w) = Lim(hp(w) - 5)
 			dw kw_aget, arr_hp, var_fightend_l, tmp1
 			dw kw_addl, tmp1, -25, tmp1
 			dw p_lim_c, tmp1
@@ -1947,6 +2663,8 @@ if138_e:
 			dw kw_addl, tmp1, -5, tmp1
 			dw p_lim_c, tmp1
 			dw kw_aset, arr_hp, var_fightend_w, var_lim_lim
+
+			; RATBOX.bas 463: lk(i * MAXR + q) = Lim(lk(i * MAXR + q) - 20) : lk(q * MAXR + i) = Lim(lk(q * MAXR + i) - 20)
 			dw kw_mulvl, var_fightend_i, 100, tmp0
 			dw kw_add, tmp0, var_fightend_q, tmp0
 			dw kw_mulvl, var_fightend_i, 100, tmp1
@@ -1963,11 +2681,15 @@ if138_e:
 			dw kw_addl, tmp1, -20, tmp1
 			dw p_lim_c, tmp1
 			dw kw_aset8, arr_lk, tmp0, var_lim_lim
+
+			; RATBOX.bas 464: st(l) = 0 : st(w) = 0 : mt(l) = -1 : mt(w) = -1 : dt(q) = 0
 			dw kw_asetl, arr_st, var_fightend_l, 0
 			dw kw_asetl, arr_st, var_fightend_w, 0
 			dw kw_asetl, arr_mt, var_fightend_l, -1
 			dw kw_asetl, arr_mt, var_fightend_w, -1
 			dw kw_asetl, arr_dt, var_fightend_q, 0
+
+			; RATBOX.bas 465: ms = Who(w) + " wins the fight with " + Who(l) + "."
 			dw p_who_c, var_fightend_w
 			dw kw_strcpy, stmp0, var_who_who
 			dw kw_strcat, stmp0, str69
@@ -1976,13 +2698,19 @@ if138_e:
 			dw kw_strcat, stmp0, stmp1
 			dw kw_strcpy, var_ms, stmp0
 			dw kw_strcat, var_ms, str64
+
+			; RATBOX.bas 466: f = fv(i)
 			dw kw_aget, arr_fv, var_fightend_i, var_fightend_f
+
+			; RATBOX.bas 467: If f >= 0 And f < nr Then
 			dw kw_scpgevl, var_fightend_f, 0
 			dw kw_ftov, tmp0
 			dw kw_scpltvv, var_fightend_f, var_nr
 			dw kw_ftov, tmp1
 			dw kw_andvv, tmp0, tmp1, tmp0
 			dw kw_goto_ifzero_n, tmp0, if139_1
+
+			; RATBOX.bas 468: If st(f) >= 0 And st(f) <> 6 And pg(f) = 0 Then Pair w, f
 			dw kw_aget, arr_st, var_fightend_f, tmp0
 			dw kw_scpgevl, tmp0, 0
 			dw kw_ftov, tmp0
@@ -1997,6 +2725,8 @@ if138_e:
 			dw kw_goto_ifzero_n, tmp0, if140_1
 			dw p_pair_c, var_fightend_w, var_fightend_f
 if140_1:
+
+			; RATBOX.bas 469: End If
 if139_1:
 			dw p_fightend_r
 
@@ -2005,16 +2735,24 @@ if139_1:
 ; ============================================================
 
 p_keys:
+
+			; RATBOX.bas 474: Select Case ch
 			dw kw_vtov, var_ch, var_keys___sel141
+
+			; RATBOX.bas 475: Case 70, 102                              ' F
 			dw kw_cpeqvl, var_keys___sel141, 70
 			dw kw_goto_iftrue_n, sel141_b1
 			dw kw_cpeqvl, var_keys___sel141, 102
 			dw kw_goto_iffalse_n, sel141_1
 sel141_b1:
+
+			; RATBOX.bas 476: bowl = 5 + Alive() : ms = "You fill the bowl."
 			dw p_alive_c
 			dw kw_vtov, var_alive_alive, tmp1
 			dw kw_addl, tmp1, 5, var_bowl
 			dw kw_strcpy, var_ms, str70
+
+			; RATBOX.bas 477: Case 84, 116                              ' T
 			dw sel141_e_go
 sel141_1:
 			dw kw_cpeqvl, var_keys___sel141, 84
@@ -2022,13 +2760,19 @@ sel141_1:
 			dw kw_cpeqvl, var_keys___sel141, 116
 			dw kw_goto_iffalse_n, sel141_2
 sel141_b2:
+
+			; RATBOX.bas 478: tvon = 1 - tvon
 			dw kw_sublv, 1, var_tvon, var_tvon
+
+			; RATBOX.bas 479: If tvon Then ms = "The TV is on." Else ms = "The TV is off."
 			dw kw_goto_ifzero_n, var_tvon, if142_1
 			dw kw_strcpy, var_ms, str71
 			dw sel141_e_go
 if142_1:
 			dw kw_strcpy, var_ms, str72
 if142_e:
+
+			; RATBOX.bas 480: Case 67, 99                               ' C
 			dw sel141_e_go
 sel141_2:
 			dw kw_cpeqvl, var_keys___sel141, 67
@@ -2036,19 +2780,29 @@ sel141_2:
 			dw kw_cpeqvl, var_keys___sel141, 99
 			dw kw_goto_iffalse_n, sel141_3
 sel141_b3:
+
+			; RATBOX.bas 481: For i = 0 To np - 1
 			dw kw_ztov, var_i
 			dw kw_addl, var_np, -1, for143_l
 			dw kw_forupv_n, var_i, for143_l, for143_e
 for143_t:
+
+			; RATBOX.bas 482: Locate px(i), py(i) : Print " ";
 			dw kw_aget, arr_px, var_i, tmp0
 			dw kw_aget, arr_py, var_i, tmp1
 			dw kw_locatevv, tmp0, tmp1
 			dw kw_printstrvar, str12
+
+			; RATBOX.bas 483: Next
 			dw kw_next1v_n, var_i, for143_l, for143_t
 for143_e:
+
+			; RATBOX.bas 484: np = 0 : clean = 100 : ms = "You clean up."
 			dw kw_ztov, var_np
 			dw kw_ltov, 100, var_clean
 			dw kw_strcpy, var_ms, str73
+
+			; RATBOX.bas 485: Case 77, 109                              ' M
 			dw sel141_e_go
 sel141_3:
 			dw kw_cpeqvl, var_keys___sel141, 77
@@ -2056,11 +2810,17 @@ sel141_3:
 			dw kw_cpeqvl, var_keys___sel141, 109
 			dw kw_goto_iffalse_n, sel141_4
 sel141_b4:
+
+			; RATBOX.bas 486: k = 0
 			dw kw_ztov, var_k
+
+			; RATBOX.bas 487: For i = 0 To nr - 1
 			dw kw_ztov, var_i
 			dw kw_addl, var_nr, -1, for144_l
 			dw kw_forupv_n, var_i, for144_l, for144_e
 for144_t:
+
+			; RATBOX.bas 488: If st(i) >= 0 And sk(i) Then sk(i) = 0 : hp(i) = Lim(hp(i) + 10) : k = k + 1
 			dw kw_aget, arr_st, var_i, tmp0
 			dw kw_scpgevl, tmp0, 0
 			dw kw_ftov, tmp0
@@ -2074,13 +2834,19 @@ for144_t:
 			dw kw_aset, arr_hp, var_i, var_lim_lim
 			dw kw_inc, var_k
 if145_1:
+
+			; RATBOX.bas 489: Next
 			dw kw_next1v_n, var_i, for144_l, for144_t
 for144_e:
+
+			; RATBOX.bas 490: ms = "Medicine:" + Str$(k) + " rats well again."
 			dw kw_strstr, stmp1, var_k
 			dw kw_strcpy, stmp0, str74
 			dw kw_strcat, stmp0, stmp1
 			dw kw_strcpy, var_ms, stmp0
 			dw kw_strcat, var_ms, str75
+
+			; RATBOX.bas 491: Case 46, 9                                ' . or Tab: the next rat
 			dw sel141_e_go
 sel141_4:
 			dw kw_cpeqvl, var_keys___sel141, 46
@@ -2088,13 +2854,21 @@ sel141_4:
 			dw kw_cpeqvl, var_keys___sel141, 9
 			dw kw_goto_iffalse_n, sel141_5
 sel141_b5:
+
+			; RATBOX.bas 492: NextSel 1
 			dw p_nextsel_c, lit_1
+
+			; RATBOX.bas 493: Case 44                                   ' ,
 			dw sel141_e_go
 sel141_5:
 			dw kw_cpeqvl, var_keys___sel141, 44
 			dw kw_goto_iffalse_n, sel141_6
 sel141_b6:
+
+			; RATBOX.bas 494: NextSel -1
 			dw p_nextsel_c, lit_m1
+
+			; RATBOX.bas 495: Case 78, 110                              ' N: the naughty bed
 			dw sel141_e_go
 sel141_6:
 			dw kw_cpeqvl, var_keys___sel141, 78
@@ -2102,6 +2876,8 @@ sel141_6:
 			dw kw_cpeqvl, var_keys___sel141, 110
 			dw kw_goto_iffalse_n, sel141_7
 sel141_b7:
+
+			; RATBOX.bas 496: If sel >= 0 And st(sel) >= 0 And st(sel) <> 6 Then
 			dw kw_scpgevl, var_sel, 0
 			dw kw_ftov, tmp0
 			dw kw_aget, arr_st, var_sel, tmp1
@@ -2113,6 +2889,8 @@ sel141_b7:
 			dw kw_ftov, tmp1
 			dw kw_andvv, tmp0, tmp1, tmp0
 			dw kw_goto_ifzero_n, tmp0, sel141_e
+
+			; RATBOX.bas 497: If la(sel) <> "" Then rp = CybSys.PortCall("RAT", "!RATBOX #" + Trim$(Str$(sel + 1)) + " X " + la(sel) + " 3")
 			dw kw_sget, arr_la, var_sel, stmp0, 9
 			dw kw_strcmpne, stmp0, str11
 			dw kw_goto_iffalse_n, if147_1
@@ -2128,9 +2906,13 @@ sel141_b7:
 			dw p_cybsys_portcall_c, str8, stmp1
 			dw kw_strcpy, var_rp, var_cybsys_portcall_portcall
 if147_1:
+
+			; RATBOX.bas 498: If mt(sel) >= 0 Then
 			dw kw_aget, arr_mt, var_sel, tmp0
 			dw kw_scpgevl, tmp0, 0
 			dw kw_goto_iffalse_n, if148_1
+
+			; RATBOX.bas 499: If mt(mt(sel)) = sel Then st(mt(sel)) = 0 : mt(mt(sel)) = -1
 			dw kw_aget, arr_mt, var_sel, tmp0
 			dw kw_aget, arr_mt, tmp0, tmp0
 			dw kw_cpeqvv, tmp0, var_sel
@@ -2140,15 +2922,23 @@ if147_1:
 			dw kw_aget, arr_mt, var_sel, tmp0
 			dw kw_asetl, arr_mt, tmp0, -1
 if149_1:
+
+			; RATBOX.bas 500: End If
 if148_1:
+
+			; RATBOX.bas 501: st(sel) = 4 : dt(sel) = 100 : mt(sel) = -1
 			dw kw_asetl, arr_st, var_sel, 4
 			dw kw_asetl, arr_dt, var_sel, 100
 			dw kw_asetl, arr_mt, var_sel, -1
+
+			; RATBOX.bas 502: rx(sel) = cx(4) + Rnd(7) : ry(sel) = cy(4) + 1
 			dw kw_rndl, 7, tmp2
 			dw kw_add, arr_cx+8, tmp2, tmp1
 			dw kw_aset, arr_rx, var_sel, tmp1
 			dw kw_addl, arr_cy+8, 1, tmp1
 			dw kw_aset, arr_ry, var_sel, tmp1
+
+			; RATBOX.bas 503: ms = Who(sel) + " goes to the naughty bed (less " + la(sel) + ")."
 			dw p_who_c, var_sel
 			dw kw_strcpy, stmp0, var_who_who
 			dw kw_strcat, stmp0, str77
@@ -2156,7 +2946,11 @@ if148_1:
 			dw kw_strcat, stmp0, stmp1
 			dw kw_strcpy, var_ms, stmp0
 			dw kw_strcat, var_ms, str67
+
+			; RATBOX.bas 504: End If
 if146_1:
+
+			; RATBOX.bas 505: Case 43, 45                               ' + -
 			dw sel141_e_go
 sel141_7:
 			dw kw_cpeqvl, var_keys___sel141, 43
@@ -2164,6 +2958,8 @@ sel141_7:
 			dw kw_cpeqvl, var_keys___sel141, 45
 			dw kw_goto_iffalse_n, sel141_8
 sel141_b8:
+
+			; RATBOX.bas 506: If sel >= 0 And la(sel) <> "" Then
 			dw kw_scpgevl, var_sel, 0
 			dw kw_ftov, tmp0
 			dw kw_sget, arr_la, var_sel, stmp1, 9
@@ -2171,6 +2967,8 @@ sel141_b8:
 			dw kw_ftov, tmp1
 			dw kw_andvv, tmp0, tmp1, tmp0
 			dw kw_goto_ifzero_n, tmp0, if150_1
+
+			; RATBOX.bas 507: If ch = 43 Then a = " P " Else a = " X "
 			dw kw_cpeqvl, var_ch, 43
 			dw kw_goto_iffalse_n, if151_1
 			dw kw_strcpy, var_a, str78
@@ -2178,6 +2976,8 @@ sel141_b8:
 if151_1:
 			dw kw_strcpy, var_a, str49
 if151_e:
+
+			; RATBOX.bas 508: rp = CybSys.PortCall("RAT", "!RATBOX #" + Trim$(Str$(sel + 1)) + a + la(sel) + " 3")
 			dw kw_addl, var_sel, 1, tmp2
 			dw kw_strstr, stmp2, tmp2
 			dw kw_strtrim, stmp2, stmp2
@@ -2189,6 +2989,8 @@ if151_e:
 			dw kw_strcat, stmp1, str76
 			dw p_cybsys_portcall_c, str8, stmp1
 			dw kw_strcpy, var_rp, var_cybsys_portcall_portcall
+
+			; RATBOX.bas 509: If ch = 43 Then ms = Who(sel) + " loves the praise: more " + la(sel) + "." Else ms = Who(sel) + " sulks: less " + la(sel) + "."
 			dw kw_cpeqvl, var_ch, 43
 			dw kw_goto_iffalse_n, if152_1
 			dw p_who_c, var_sel
@@ -2208,7 +3010,11 @@ if152_1:
 			dw kw_strcpy, var_ms, stmp0
 			dw kw_strcat, var_ms, str64
 if152_e:
+
+			; RATBOX.bas 510: End If
 if150_1:
+
+			; RATBOX.bas 511: End Select
 sel141_8:
 sel141_e:
 			dw p_keys_r
@@ -2218,18 +3024,28 @@ sel141_e:
 ; ============================================================
 
 p_nextsel:
+
+			; RATBOX.bas 515: Dim q As Integer
+
+			; RATBOX.bas 516: For q = 1 To nr
 			dw kw_ltov, 1, var_nextsel_q
 			dw kw_vtov, var_nr, for153_l
 			dw kw_forupv_n, var_nextsel_q, for153_l, for153_e
 for153_t:
+
+			; RATBOX.bas 517: sel = (sel + d + nr) Mod nr
 			dw kw_add, var_sel, var_nextsel_d, tmp0
 			dw kw_add, tmp0, var_nr, tmp0
 			dw kw_modvv, tmp0, var_nr, var_sel
+
+			; RATBOX.bas 518: If st(sel) >= 0 Then Exit Sub
 			dw kw_aget, arr_st, var_sel, tmp0
 			dw kw_scpgevl, tmp0, 0
 			dw kw_goto_iffalse_n, if154_1
 			dw p_nextsel_r
 if154_1:
+
+			; RATBOX.bas 519: Next
 			dw kw_next1v_n, var_nextsel_q, for153_l, for153_t
 for153_e:
 			dw p_nextsel_r
@@ -2239,10 +3055,16 @@ for153_e:
 ; ============================================================
 
 p_show:
+
+			; RATBOX.bas 524: Dim c As String Max 1, f As Integer, q As Integer
+
+			; RATBOX.bas 525: For i = 0 To nr - 1                         ' (where they were: cleared)
 			dw kw_ztov, var_i
 			dw kw_addl, var_nr, -1, for155_l
 			dw kw_forupv_n, var_i, for155_l, for155_e
 for155_t:
+
+			; RATBOX.bas 526: If st(i) >= 0 And (ox(i) <> rx(i) Or oy(i) <> ry(i)) Then Locate ox(i), oy(i) : Print " ";
 			dw kw_aget, arr_st, var_i, tmp0
 			dw kw_scpgevl, tmp0, 0
 			dw kw_ftov, tmp0
@@ -2262,23 +3084,35 @@ for155_t:
 			dw kw_locatevv, tmp0, tmp1
 			dw kw_printstrvar, str12
 if156_1:
+
+			; RATBOX.bas 527: Next
 			dw kw_next1v_n, var_i, for155_l, for155_t
 for155_e:
+
+			; RATBOX.bas 528: For q = 0 To 7
 			dw kw_ztov, var_show_q
 for157_t:
+
+			; RATBOX.bas 529: Locate cx(q), cy(q) : Print cn(q);
 			dw kw_aget, arr_cx, var_show_q, tmp0
 			dw kw_aget, arr_cy, var_show_q, tmp1
 			dw kw_locatevv, tmp0, tmp1
 			dw kw_sget, arr_cn, var_show_q, stmp0, 9
 			dw kw_printstrvar, stmp0
+
+			; RATBOX.bas 530: Next
 			dw kw_next1l_n, var_show_q, 7, for157_t
 for157_e:
+
+			; RATBOX.bas 531: Locate cx(1) + 4, cy(1) : Print Trim$(Str$(bowl)); " ";
 			dw kw_addl, arr_cx+2, 4, tmp0
 			dw kw_locatevv, tmp0, arr_cy+2
 			dw kw_strstr, stmp0, var_bowl
 			dw kw_strtrim, stmp0, stmp0
 			dw kw_printstrvar, stmp0
 			dw kw_printstrvar, str12
+
+			; RATBOX.bas 532: Locate cx(3) + 2, cy(3) : If tvon Then Print "*"; Else Print " ";
 			dw kw_addl, arr_cx+6, 2, tmp0
 			dw kw_locatevv, tmp0, arr_cy+6
 			dw kw_goto_ifzero_n, var_tvon, if158_1
@@ -2287,49 +3121,79 @@ for157_e:
 if158_1:
 			dw kw_printstrvar, str12
 if158_e:
+
+			; RATBOX.bas 533: For q = 0 To ng - 1
 			dw kw_ztov, var_show_q
 			dw kw_addl, var_ng, -1, for159_l
 			dw kw_forupv_n, var_show_q, for159_l, for159_e
 for159_t:
+
+			; RATBOX.bas 534: Locate gx(q), gy(q) : Print "+";
 			dw kw_aget, arr_gx, var_show_q, tmp0
 			dw kw_aget, arr_gy, var_show_q, tmp1
 			dw kw_locatevv, tmp0, tmp1
 			dw kw_printstrvar, str82
+
+			; RATBOX.bas 535: Next
 			dw kw_next1v_n, var_show_q, for159_l, for159_t
 for159_e:
+
+			; RATBOX.bas 536: For q = 0 To np - 1
 			dw kw_ztov, var_show_q
 			dw kw_addl, var_np, -1, for160_l
 			dw kw_forupv_n, var_show_q, for160_l, for160_e
 for160_t:
+
+			; RATBOX.bas 537: Locate px(q), py(q) : Print "%";
 			dw kw_aget, arr_px, var_show_q, tmp0
 			dw kw_aget, arr_py, var_show_q, tmp1
 			dw kw_locatevv, tmp0, tmp1
 			dw kw_printstrvar, str83
+
+			; RATBOX.bas 538: Next
 			dw kw_next1v_n, var_show_q, for160_l, for160_t
 for160_e:
+
+			; RATBOX.bas 539: f = 0
 			dw kw_ztov, var_show_f
+
+			; RATBOX.bas 540: For i = 0 To nr - 1
 			dw kw_ztov, var_i
 			dw kw_addl, var_nr, -1, for161_l
 			dw kw_forupv_n, var_i, for161_l, for161_e
 for161_t:
+
+			; RATBOX.bas 541: If st(i) >= 0 Then
 			dw kw_aget, arr_st, var_i, tmp0
 			dw kw_scpgevl, tmp0, 0
 			dw kw_goto_iffalse_n, if162_1
+
+			; RATBOX.bas 542: If age(i) < 3 Then
 			dw kw_aget, arr_age, var_i, tmp0
 			dw kw_scpltvl, tmp0, 3
 			dw kw_goto_iffalse_n, if163_1
+
+			; RATBOX.bas 543: c = "o"
 			dw kw_strcpy, var_show_c, str84
+
+			; RATBOX.bas 544: ElseIf age(i) >= 40 Then
 			dw if163_e_go
 if163_1:
 			dw kw_aget, arr_age, var_i, tmp0
 			dw kw_scpgevl, tmp0, 40
 			dw kw_goto_iffalse_n, if163_2
+
+			; RATBOX.bas 545: c = "&"
 			dw kw_strcpy, var_show_c, str85
+
+			; RATBOX.bas 546: ElseIf sx(i) = 0 Then
 			dw if163_e_go
 if163_2:
 			dw kw_aget8, arr_sx, var_i, tmp0
 			dw kw_cpeqvl, tmp0, 0
 			dw kw_goto_iffalse_n, if163_3
+
+			; RATBOX.bas 547: If age(i) < 5 Then c = "m" Else c = "M"
 			dw kw_aget, arr_age, var_i, tmp0
 			dw kw_scpltvl, tmp0, 5
 			dw kw_goto_iffalse_n, if164_1
@@ -2338,8 +3202,12 @@ if163_2:
 if164_1:
 			dw kw_strcpy, var_show_c, str87
 if164_e:
+
+			; RATBOX.bas 548: Else
 			dw if163_e_go
 if163_3:
+
+			; RATBOX.bas 549: If age(i) < 5 Then c = "f" Else c = "F"
 			dw kw_aget, arr_age, var_i, tmp0
 			dw kw_scpltvl, tmp0, 5
 			dw kw_goto_iffalse_n, if165_1
@@ -2348,7 +3216,11 @@ if163_3:
 if165_1:
 			dw kw_strcpy, var_show_c, str89
 if165_e:
+
+			; RATBOX.bas 550: End If
 if163_e:
+
+			; RATBOX.bas 551: If st(i) = 2 And g(i) = 11 Then c = "*"
 			dw kw_aget, arr_st, var_i, tmp0
 			dw kw_cpeqvl, tmp0, 2
 			dw kw_ftov, tmp0
@@ -2359,24 +3231,40 @@ if163_e:
 			dw kw_goto_ifzero_n, tmp0, if166_1
 			dw kw_strcpy, var_show_c, str81
 if166_1:
+
+			; RATBOX.bas 552: If i = sel Then c = "@"
 			dw kw_cpeqvv, var_i, var_sel
 			dw kw_goto_iffalse_n, if167_1
 			dw kw_strcpy, var_show_c, str90
 if167_1:
+
+			; RATBOX.bas 553: Locate rx(i), ry(i) : Print c;
 			dw kw_aget, arr_rx, var_i, tmp0
 			dw kw_aget, arr_ry, var_i, tmp1
 			dw kw_locatevv, tmp0, tmp1
 			dw kw_printstrvar, var_show_c
+
+			; RATBOX.bas 554: ox(i) = rx(i) : oy(i) = ry(i)
 			dw kw_aget, arr_rx, var_i, tmp1
 			dw kw_aset, arr_ox, var_i, tmp1
 			dw kw_aget, arr_ry, var_i, tmp1
 			dw kw_aset, arr_oy, var_i, tmp1
+
+			; RATBOX.bas 555: End If
 if162_1:
+
+			; RATBOX.bas 556: Next
 			dw kw_next1v_n, var_i, for161_l, for161_t
 for161_e:
+
+			; RATBOX.bas 557: q = Alive()
 			dw p_alive_c
 			dw kw_vtov, var_alive_alive, var_show_q
+
+			; RATBOX.bas 558: Locate 1, 1
 			dw kw_locatell, 1, 1
+
+			; RATBOX.bas 559: Print "RATBOX "; Trim$(Str$(q)); " rats  day "; Trim$(Str$(tk \ DAY)); "  bowl "; Trim$(Str$(bowl)); "  clean "; Trim$(Str$(clean));
 			dw kw_strstr, stmp0, var_show_q
 			dw kw_strtrim, stmp0, stmp0
 			dw kw_printstrvar, str91
@@ -2394,6 +3282,8 @@ for161_e:
 			dw kw_strtrim, stmp0, stmp0
 			dw kw_printstrvar, str94
 			dw kw_printstrvar, stmp0
+
+			; RATBOX.bas 560: If q > CAP Then Print "  CROWDED"; Else Print "         ";
 			dw kw_scpgtvl, var_show_q, 20
 			dw kw_goto_iffalse_n, if168_1
 			dw kw_printstrvar, str95
@@ -2401,6 +3291,8 @@ for161_e:
 if168_1:
 			dw kw_printstrvar, str96
 if168_e:
+
+			; RATBOX.bas 561: Print "  born "; Trim$(Str$(born)); " died "; Trim$(Str$(died)); "    "
 			dw kw_strstr, stmp0, var_born
 			dw kw_strtrim, stmp0, stmp0
 			dw kw_printstrvar, str97
@@ -2411,16 +3303,24 @@ if168_e:
 			dw kw_printstrvar, stmp0
 			dw kw_printstrvar, str99
 			dw kw_printnl
+
+			; RATBOX.bas 562: Locate 1, 2
 			dw kw_locatell, 1, 2
+
+			; RATBOX.bas 563: If sel >= 0 And sel < nr Then
 			dw kw_scpgevl, var_sel, 0
 			dw kw_ftov, tmp0
 			dw kw_scpltvv, var_sel, var_nr
 			dw kw_ftov, tmp1
 			dw kw_andvv, tmp0, tmp1, tmp0
 			dw kw_goto_ifzero_n, tmp0, if169_1
+
+			; RATBOX.bas 564: If st(sel) >= 0 Then
 			dw kw_aget, arr_st, var_sel, tmp0
 			dw kw_scpgevl, tmp0, 0
 			dw kw_goto_iffalse_n, if170_1
+
+			; RATBOX.bas 565: a = Who(sel) + " age" + Str$(age(sel)) + " Fd" + Str$(fd(sel)) + " En" + Str$(en(sel)) + " Fn" + Str$(fn(sel)) + " Hp" + Str$(hp(sel))
 			dw p_who_c, var_sel
 			dw kw_strcpy, stmp0, var_who_who
 			dw kw_strcat, stmp0, str100
@@ -2444,28 +3344,42 @@ if168_e:
 			dw kw_strstr, stmp1, tmp1
 			dw kw_strcpy, var_a, stmp0
 			dw kw_strcat, var_a, stmp1
+
+			; RATBOX.bas 566: If sk(sel) Then a = a + " ill"
 			dw kw_aget8, arr_sk, var_sel, tmp0
 			dw kw_goto_ifzero_n, tmp0, if171_1
 			dw kw_strcat, var_a, str105
 if171_1:
+
+			; RATBOX.bas 567: If pg(sel) > 0 Then a = a + " expecting"
 			dw kw_aget, arr_pg, var_sel, tmp0
 			dw kw_scpgtvl, tmp0, 0
 			dw kw_goto_iffalse_n, if172_1
 			dw kw_strcat, var_a, str106
 if172_1:
+
+			; RATBOX.bas 568: a = a + " - " + Doing(sel)
 			dw kw_strcpy, stmp0, var_a
 			dw kw_strcat, stmp0, str107
 			dw p_doing_c, var_sel
 			dw kw_strcpy, stmp1, var_doing_doing
 			dw kw_strcpy, var_a, stmp0
 			dw kw_strcat, var_a, stmp1
+
+			; RATBOX.bas 569: Print Left$(a + Space$(78), 78);
 			dw kw_strspace, stmp1, lit_78
 			dw kw_strcpy, stmp0, var_a
 			dw kw_strcat, stmp0, stmp1
 			dw kw_strleft, stmp0, stmp0, lit_78
 			dw kw_printstrvar, stmp0
+
+			; RATBOX.bas 570: End If
 if170_1:
+
+			; RATBOX.bas 571: End If
 if169_1:
+
+			; RATBOX.bas 572: Locate 1, H + 1 : Print Left$(ms + Space$(70), 70);
 			dw kw_addl, var_h, 1, tmp1
 			dw kw_ltov, 1, tmp0
 			dw kw_locatevv, tmp0, tmp1
@@ -2481,8 +3395,14 @@ if169_1:
 ; ============================================================
 
 p_doing:
+
+			; RATBOX.bas 576: Dim s As String Max 20
+
+			; RATBOX.bas 577: s = la(i)
 			dw kw_sget, arr_la, var_doing_i, stmp1, 9
 			dw kw_strcpy, var_doing_s, stmp1
+
+			; RATBOX.bas 578: If st(i) = 1 Then s = "going to " + s
 			dw kw_aget, arr_st, var_doing_i, tmp1
 			dw kw_cpeqvl, tmp1, 1
 			dw kw_goto_iffalse_n, if173_1
@@ -2490,26 +3410,36 @@ p_doing:
 			dw kw_strcat, stmp1, var_doing_s
 			dw kw_strcpy, var_doing_s, stmp1
 if173_1:
+
+			; RATBOX.bas 579: If st(i) = 3 Then s = "asleep"
 			dw kw_aget, arr_st, var_doing_i, tmp1
 			dw kw_cpeqvl, tmp1, 3
 			dw kw_goto_iffalse_n, if174_1
 			dw kw_strcpy, var_doing_s, str109
 if174_1:
+
+			; RATBOX.bas 580: If st(i) = 4 Then s = "on the naughty bed"
 			dw kw_aget, arr_st, var_doing_i, tmp1
 			dw kw_cpeqvl, tmp1, 4
 			dw kw_goto_iffalse_n, if175_1
 			dw kw_strcpy, var_doing_s, str110
 if175_1:
+
+			; RATBOX.bas 581: If st(i) = 6 Then s = "a baby in the pen"
 			dw kw_aget, arr_st, var_doing_i, tmp1
 			dw kw_cpeqvl, tmp1, 6
 			dw kw_goto_iffalse_n, if176_1
 			dw kw_strcpy, var_doing_s, str111
 if176_1:
+
+			; RATBOX.bas 582: If st(i) = 0 Then s = "thinking"
 			dw kw_aget, arr_st, var_doing_i, tmp1
 			dw kw_cpeqvl, tmp1, 0
 			dw kw_goto_iffalse_n, if177_1
 			dw kw_strcpy, var_doing_s, str112
 if177_1:
+
+			; RATBOX.bas 583: Doing = s
 			dw kw_strcpy, var_doing_doing, var_doing_s
 			dw p_doing_r
 
@@ -2518,7 +3448,13 @@ if177_1:
 ; ============================================================
 
 p_room:
+
+			; RATBOX.bas 588: Dim y As Integer
+
+			; RATBOX.bas 589: Cls
 			dw kw_cls
+
+			; RATBOX.bas 590: Locate 1, 3 : Print "+"; String$(W - 2, "-"); "+"
 			dw kw_locatell, 1, 3
 			dw kw_addl, var_w, -2, tmp0
 			dw kw_strasc, str113, tmp1
@@ -2527,17 +3463,25 @@ p_room:
 			dw kw_printstrvar, stmp0
 			dw kw_printstrvar, str82
 			dw kw_printnl
+
+			; RATBOX.bas 591: For y = 4 To H
 			dw kw_ltov, 4, var_room_y
 			dw kw_vtov, var_h, for178_l
 			dw kw_forupv_n, var_room_y, for178_l, for178_e
 for178_t:
+
+			; RATBOX.bas 592: Locate 1, y : Print "|"; : Locate W, y : Print "|";
 			dw kw_ltov, 1, tmp0
 			dw kw_locatevv, tmp0, var_room_y
 			dw kw_printstrvar, str114
 			dw kw_locatevv, var_w, var_room_y
 			dw kw_printstrvar, str114
+
+			; RATBOX.bas 593: Next
 			dw kw_next1v_n, var_room_y, for178_l, for178_t
 for178_e:
+
+			; RATBOX.bas 594: Locate 1, H : Print "+"; String$(W - 2, "-"); "+";
 			dw kw_ltov, 1, tmp0
 			dw kw_locatevv, tmp0, var_h
 			dw kw_addl, var_w, -2, tmp0
@@ -2546,18 +3490,26 @@ for178_e:
 			dw kw_printstrvar, str82
 			dw kw_printstrvar, stmp0
 			dw kw_printstrvar, str82
+
+			; RATBOX.bas 595: Locate 1, H + 2 : Print "F food T TV C clean M medicine . , choose N naughty + praise - scold Q quit";
 			dw kw_addl, var_h, 2, tmp1
 			dw kw_ltov, 1, tmp0
 			dw kw_locatevv, tmp0, tmp1
 			dw kw_printstrvar, str115
+
+			; RATBOX.bas 596: For y = 0 To nr - 1
 			dw kw_ztov, var_room_y
 			dw kw_addl, var_nr, -1, for179_l
 			dw kw_forupv_n, var_room_y, for179_l, for179_e
 for179_t:
+
+			; RATBOX.bas 597: ox(y) = rx(y) : oy(y) = ry(y)
 			dw kw_aget, arr_rx, var_room_y, tmp1
 			dw kw_aset, arr_ox, var_room_y, tmp1
 			dw kw_aget, arr_ry, var_room_y, tmp1
 			dw kw_aset, arr_oy, var_room_y, tmp1
+
+			; RATBOX.bas 598: Next
 			dw kw_next1v_n, var_room_y, for179_l, for179_t
 for179_e:
 			dw p_room_r
@@ -2567,19 +3519,33 @@ for179_e:
 ; ============================================================
 
 p_load:
+
+			; RATBOX.bas 603: Dim h As Integer
+
+			; RATBOX.bas 604: Load = 0
 			dw kw_ztov, var_load_load
+
+			; RATBOX.bas 605: h = FileSystem.Open("RATBOX.SAV", FileSystem.ForRead)
 			dw fn_filesystem_open, str116, lit_1, var_load_h
+
+			; RATBOX.bas 606: If h < 0 Then Exit Function
 			dw kw_scpltvl, var_load_h, 0
 			dw kw_goto_iffalse_n, if180_1
 			dw p_load_r
 if180_1:
+
+			; RATBOX.bas 607: nr = Val(FileSystem.ReadLine(h))
 			dw fn_filesystem_readline, var_load_h, var_filesystem_readline_readline
 			dw kw_strcpy, stmp0, var_filesystem_readline_readline
 			dw kw_strval, stmp0, var_nr
+
+			; RATBOX.bas 608: If nr > topr Then nr = topr
 			dw kw_scpgtvv, var_nr, var_topr
 			dw kw_goto_iffalse_n, if181_1
 			dw kw_vtov, var_topr, var_nr
 if181_1:
+
+			; RATBOX.bas 609: bowl = Val(FileSystem.ReadLine(h)) : tvon = Val(FileSystem.ReadLine(h)) : clean = Val(FileSystem.ReadLine(h))
 			dw fn_filesystem_readline, var_load_h, var_filesystem_readline_readline
 			dw kw_strcpy, stmp0, var_filesystem_readline_readline
 			dw kw_strval, stmp0, var_bowl
@@ -2589,6 +3555,8 @@ if181_1:
 			dw fn_filesystem_readline, var_load_h, var_filesystem_readline_readline
 			dw kw_strcpy, stmp0, var_filesystem_readline_readline
 			dw kw_strval, stmp0, var_clean
+
+			; RATBOX.bas 610: tk = Val(FileSystem.ReadLine(h)) : born = Val(FileSystem.ReadLine(h)) : died = Val(FileSystem.ReadLine(h))
 			dw fn_filesystem_readline, var_load_h, var_filesystem_readline_readline
 			dw kw_strcpy, stmp0, var_filesystem_readline_readline
 			dw kw_l_val, stmp0, var_tk
@@ -2598,6 +3566,8 @@ if181_1:
 			dw fn_filesystem_readline, var_load_h, var_filesystem_readline_readline
 			dw kw_strcpy, stmp0, var_filesystem_readline_readline
 			dw kw_strval, stmp0, var_died
+
+			; RATBOX.bas 611: ng = Val(FileSystem.ReadLine(h)) : If ng > 30 Then ng = 30
 			dw fn_filesystem_readline, var_load_h, var_filesystem_readline_readline
 			dw kw_strcpy, stmp0, var_filesystem_readline_readline
 			dw kw_strval, stmp0, var_ng
@@ -2605,10 +3575,14 @@ if181_1:
 			dw kw_goto_iffalse_n, if182_1
 			dw kw_ltov, 30, var_ng
 if182_1:
+
+			; RATBOX.bas 612: For i = 0 To ng - 1
 			dw kw_ztov, var_i
 			dw kw_addl, var_ng, -1, for183_l
 			dw kw_forupv_n, var_i, for183_l, for183_e
 for183_t:
+
+			; RATBOX.bas 613: gx(i) = 3 + (i Mod 6) : gy(i) = MY - 1 + i \ 6
 			dw kw_modvl, var_i, 6, tmp2
 			dw kw_addl, tmp2, 3, tmp1
 			dw kw_aset, arr_gx, var_i, tmp1
@@ -2616,14 +3590,22 @@ for183_t:
 			dw kw_divvl, var_i, 6, tmp2
 			dw kw_add, tmp1, tmp2, tmp1
 			dw kw_aset, arr_gy, var_i, tmp1
+
+			; RATBOX.bas 614: Next
 			dw kw_next1v_n, var_i, for183_l, for183_t
 for183_e:
+
+			; RATBOX.bas 615: For i = 0 To nr - 1
 			dw kw_ztov, var_i
 			dw kw_addl, var_nr, -1, for184_l
 			dw kw_forupv_n, var_i, for184_l, for184_e
 for184_t:
+
+			; RATBOX.bas 616: a = FileSystem.ReadLine(h)
 			dw fn_filesystem_readline, var_load_h, var_filesystem_readline_readline
 			dw kw_strcpy, var_a, var_filesystem_readline_readline
+
+			; RATBOX.bas 617: st(i) = Fld(0) : age(i) = Fld(1) : sx(i) = Fld(2) : fd(i) = Fld(3) : en(i) = Fld(4) : fn(i) = Fld(5)
 			dw p_fld_c, lit_0
 			dw kw_aset, arr_st, var_i, var_fld_fld
 			dw p_fld_c, lit_1
@@ -2636,6 +3618,8 @@ for184_t:
 			dw kw_aset, arr_en, var_i, var_fld_fld
 			dw p_fld_c, lit_5
 			dw kw_aset, arr_fn, var_i, var_fld_fld
+
+			; RATBOX.bas 618: hp(i) = Fld(6) : sk(i) = Fld(7) : pg(i) = Fld(8) : mo(i) = Fld(9) : rx(i) = Fld(10) : ry(i) = Fld(11)
 			dw p_fld_c, lit_6
 			dw kw_aset, arr_hp, var_i, var_fld_fld
 			dw p_fld_c, lit_7
@@ -2648,9 +3632,13 @@ for184_t:
 			dw kw_aset, arr_rx, var_i, var_fld_fld
 			dw p_fld_c, lit_11
 			dw kw_aset, arr_ry, var_i, var_fld_fld
+
+			; RATBOX.bas 619: mt(i) = -1 : la(i) = "" : g(i) = 0
 			dw kw_asetl, arr_mt, var_i, -1
 			dw kw_sset, arr_la, var_i, str11, 9
 			dw kw_asetl, arr_g, var_i, 0
+
+			; RATBOX.bas 620: If st(i) > 0 And st(i) <> 6 And st(i) <> 3 Then st(i) = 0
 			dw kw_aget, arr_st, var_i, tmp0
 			dw kw_scpgtvl, tmp0, 0
 			dw kw_ftov, tmp0
@@ -2665,6 +3653,8 @@ for184_t:
 			dw kw_goto_ifzero_n, tmp0, if185_1
 			dw kw_asetl, arr_st, var_i, 0
 if185_1:
+
+			; RATBOX.bas 621: If rx(i) < 1 Or rx(i) > W Or ry(i) < 3 Or ry(i) > H Then rx(i) = 3 : ry(i) = MY   ' (a bad file: in the room)
 			dw kw_aget, arr_rx, var_i, tmp0
 			dw kw_scpltvl, tmp0, 1
 			dw kw_ftov, tmp0
@@ -2684,18 +3674,28 @@ if185_1:
 			dw kw_asetl, arr_rx, var_i, 3
 			dw kw_aset, arr_ry, var_i, var_my
 if186_1:
+
+			; RATBOX.bas 622: Next
 			dw kw_next1v_n, var_i, for184_l, for184_t
 for184_e:
+
+			; RATBOX.bas 623: For i = 0 To nr - 1                         ' (how they like each other: a line a rat, 2 hex digits each)
 			dw kw_ztov, var_i
 			dw kw_addl, var_nr, -1, for187_l
 			dw kw_forupv_n, var_i, for187_l, for187_e
 for187_t:
+
+			; RATBOX.bas 624: a = FileSystem.ReadLine(h)
 			dw fn_filesystem_readline, var_load_h, var_filesystem_readline_readline
 			dw kw_strcpy, var_a, var_filesystem_readline_readline
+
+			; RATBOX.bas 625: For j = 0 To nr - 1
 			dw kw_ztov, var_j
 			dw kw_addl, var_nr, -1, for188_l
 			dw kw_forupv_n, var_j, for188_l, for188_e
 for188_t:
+
+			; RATBOX.bas 626: lk(i * MAXR + j) = HexV(Mid$(a, j * 2 + 1, 2))
 			dw kw_mulvl, var_i, 100, tmp0
 			dw kw_add, tmp0, var_j, tmp0
 			dw kw_2x, var_j, tmp2
@@ -2703,8 +3703,12 @@ for188_t:
 			dw kw_strmid, stmp1, var_a, tmp2, lit_2
 			dw p_hexv_c, stmp1
 			dw kw_aset8, arr_lk, tmp0, var_hexv_hexv
+
+			; RATBOX.bas 627: Next
 			dw kw_next1v_n, var_j, for188_l, for188_t
 for188_e:
+
+			; RATBOX.bas 628: If pg(i) > 0 Then fa(i) = HexV(Mid$(a, nr * 2 + 1, 2)) - 1
 			dw kw_aget, arr_pg, var_i, tmp0
 			dw kw_scpgtvl, tmp0, 0
 			dw kw_goto_iffalse_n, if189_1
@@ -2716,9 +3720,15 @@ for188_e:
 			dw kw_dec, tmp1
 			dw kw_aset, arr_fa, var_i, tmp1
 if189_1:
+
+			; RATBOX.bas 629: Next
 			dw kw_next1v_n, var_i, for187_l, for187_t
 for187_e:
+
+			; RATBOX.bas 630: r = FileSystem.Close(h)
 			dw fn_filesystem_close, var_load_h, var_r
+
+			; RATBOX.bas 631: ms = "The box as it was:" + Str$(Alive()) + " rats."
 			dw p_alive_c
 			dw kw_vtov, var_alive_alive, tmp1
 			dw kw_strstr, stmp1, tmp1
@@ -2726,6 +3736,8 @@ for187_e:
 			dw kw_strcat, stmp0, stmp1
 			dw kw_strcpy, var_ms, stmp0
 			dw kw_strcat, var_ms, str118
+
+			; RATBOX.bas 632: If nr > 0 Then Load = 1
 			dw kw_scpgtvl, var_nr, 0
 			dw kw_goto_iffalse_n, if190_1
 			dw kw_ltov, 1, var_load_load
@@ -2737,14 +3749,24 @@ if190_1:
 ; ============================================================
 
 p_hexv:
+
+			; RATBOX.bas 637: Dim q As Integer, c As Integer, v As Integer
+
+			; RATBOX.bas 638: v = 0
 			dw kw_ztov, var_hexv_v
+
+			; RATBOX.bas 639: For q = 1 To Len(h)
 			dw kw_ltov, 1, var_hexv_q
 			dw kw_strlen, var_hexv_h, for191_l
 			dw kw_forupv_n, var_hexv_q, for191_l, for191_e
 for191_t:
+
+			; RATBOX.bas 640: c = Asc(UCase$(Mid$(h, q, 1)))
 			dw kw_strmid, stmp1, var_hexv_h, var_hexv_q, lit_1
 			dw kw_strucase, stmp1, stmp1
 			dw kw_strasc, stmp1, var_hexv_c
+
+			; RATBOX.bas 641: If c >= 65 Then c = c - 55 Else c = c - 48
 			dw kw_scpgevl, var_hexv_c, 65
 			dw kw_goto_iffalse_n, if192_1
 			dw kw_addl, var_hexv_c, -55, var_hexv_c
@@ -2752,10 +3774,16 @@ for191_t:
 if192_1:
 			dw kw_addl, var_hexv_c, -48, var_hexv_c
 if192_e:
+
+			; RATBOX.bas 642: v = v * 16 + c
 			dw kw_mulvl, var_hexv_v, 16, tmp1
 			dw kw_add, tmp1, var_hexv_c, var_hexv_v
+
+			; RATBOX.bas 643: Next
 			dw kw_next1v_n, var_hexv_q, for191_l, for191_t
 for191_e:
+
+			; RATBOX.bas 644: HexV = v
 			dw kw_vtov, var_hexv_v, var_hexv_hexv
 			dw p_hexv_r
 
@@ -2764,22 +3792,40 @@ for191_e:
 ; ============================================================
 
 p_fld:
+
+			; RATBOX.bas 649: Dim s As String Max 128, j As Integer
+
+			; RATBOX.bas 650: s = a
 			dw kw_strcpy, var_fld_s, var_a
+
+			; RATBOX.bas 651: Do While n > 0
 do193_t:
 			dw kw_scpgtvl, var_fld_n, 0
 			dw kw_goto_iffalse_n, do193_e
+
+			; RATBOX.bas 652: j = InStr(s, ",")
 			dw kw_strinstr, lit_1, var_fld_s, str119, var_fld_j
+
+			; RATBOX.bas 653: If j = 0 Then Fld = 0 : Exit Function
 			dw kw_cpeqvl, var_fld_j, 0
 			dw kw_goto_iffalse_n, if194_1
 			dw kw_ztov, var_fld_fld
 			dw p_fld_r
 if194_1:
+
+			; RATBOX.bas 654: s = Mid$(s, j + 1)
 			dw kw_addl, var_fld_j, 1, tmp2
 			dw kw_strmid, stmp1, var_fld_s, tmp2, lit_255
 			dw kw_strcpy, var_fld_s, stmp1
+
+			; RATBOX.bas 655: n = n - 1
 			dw kw_dec, var_fld_n
+
+			; RATBOX.bas 656: Loop
 			dw do193_t_go
 do193_e:
+
+			; RATBOX.bas 657: Fld = Val(s)
 			dw kw_strval, var_fld_s, var_fld_fld
 			dw p_fld_r
 
@@ -2788,31 +3834,49 @@ do193_e:
 ; ============================================================
 
 p_save:
+
+			; RATBOX.bas 661: Dim h As Integer
+
+			; RATBOX.bas 662: h = FileSystem.Open("RATBOX.SAV", FileSystem.ForWrite)
 			dw fn_filesystem_open, str116, lit_2, var_save_h
+
+			; RATBOX.bas 663: If h < 0 Then Exit Sub
 			dw kw_scpltvl, var_save_h, 0
 			dw kw_goto_iffalse_n, if195_1
 			dw p_save_r
 if195_1:
+
+			; RATBOX.bas 664: r = FileSystem.WriteLine(h, Str$(nr))
 			dw kw_strstr, stmp1, var_nr
 			dw fn_filesystem_writeline, var_save_h, stmp1, var_r
+
+			; RATBOX.bas 665: r = FileSystem.WriteLine(h, Str$(bowl)) : r = FileSystem.WriteLine(h, Str$(tvon)) : r = FileSystem.WriteLine(h, Str$(clean))
 			dw kw_strstr, stmp1, var_bowl
 			dw fn_filesystem_writeline, var_save_h, stmp1, var_r
 			dw kw_strstr, stmp1, var_tvon
 			dw fn_filesystem_writeline, var_save_h, stmp1, var_r
 			dw kw_strstr, stmp1, var_clean
 			dw fn_filesystem_writeline, var_save_h, stmp1, var_r
+
+			; RATBOX.bas 666: r = FileSystem.WriteLine(h, Str$(tk)) : r = FileSystem.WriteLine(h, Str$(born)) : r = FileSystem.WriteLine(h, Str$(died))
 			dw kw_l_str, stmp1, var_tk
 			dw fn_filesystem_writeline, var_save_h, stmp1, var_r
 			dw kw_strstr, stmp1, var_born
 			dw fn_filesystem_writeline, var_save_h, stmp1, var_r
 			dw kw_strstr, stmp1, var_died
 			dw fn_filesystem_writeline, var_save_h, stmp1, var_r
+
+			; RATBOX.bas 667: r = FileSystem.WriteLine(h, Str$(ng))
 			dw kw_strstr, stmp1, var_ng
 			dw fn_filesystem_writeline, var_save_h, stmp1, var_r
+
+			; RATBOX.bas 668: For i = 0 To nr - 1
 			dw kw_ztov, var_i
 			dw kw_addl, var_nr, -1, for196_l
 			dw kw_forupv_n, var_i, for196_l, for196_e
 for196_t:
+
+			; RATBOX.bas 669: a = Trim$(Str$(st(i))) + "," + Trim$(Str$(age(i))) + "," + Trim$(Str$(sx(i))) + "," + Trim$(Str$(fd(i))) + "," + Trim$(Str$(en(i)))
 			dw kw_aget, arr_st, var_i, tmp0
 			dw kw_strstr, stmp0, tmp0
 			dw kw_strtrim, stmp0, stmp0
@@ -2837,6 +3901,8 @@ for196_t:
 			dw kw_strtrim, stmp1, stmp1
 			dw kw_strcpy, var_a, stmp0
 			dw kw_strcat, var_a, stmp1
+
+			; RATBOX.bas 670: a = a + "," + Trim$(Str$(fn(i))) + "," + Trim$(Str$(hp(i))) + "," + Trim$(Str$(sk(i))) + "," + Trim$(Str$(pg(i))) + "," + Trim$(Str$(mo(i)))
 			dw kw_strcpy, stmp0, var_a
 			dw kw_strcat, stmp0, str119
 			dw kw_aget, arr_fn, var_i, tmp1
@@ -2865,6 +3931,8 @@ for196_t:
 			dw kw_strtrim, stmp1, stmp1
 			dw kw_strcpy, var_a, stmp0
 			dw kw_strcat, var_a, stmp1
+
+			; RATBOX.bas 671: a = a + "," + Trim$(Str$(rx(i))) + "," + Trim$(Str$(ry(i)))
 			dw kw_strcpy, stmp0, var_a
 			dw kw_strcat, stmp0, str119
 			dw kw_aget, arr_rx, var_i, tmp1
@@ -2877,19 +3945,31 @@ for196_t:
 			dw kw_strtrim, stmp1, stmp1
 			dw kw_strcpy, var_a, stmp0
 			dw kw_strcat, var_a, stmp1
+
+			; RATBOX.bas 672: r = FileSystem.WriteLine(h, a)
 			dw kw_irq		; let interrupts in
 			dw fn_filesystem_writeline, var_save_h, var_a, var_r
+
+			; RATBOX.bas 673: Next
 			dw kw_next1v_n, var_i, for196_l, for196_t
 for196_e:
+
+			; RATBOX.bas 674: For i = 0 To nr - 1
 			dw kw_ztov, var_i
 			dw kw_addl, var_nr, -1, for197_l
 			dw kw_forupv_n, var_i, for197_l, for197_e
 for197_t:
+
+			; RATBOX.bas 675: a = ""
 			dw kw_strcpy, var_a, str11
+
+			; RATBOX.bas 676: For j = 0 To nr - 1
 			dw kw_ztov, var_j
 			dw kw_addl, var_nr, -1, for198_l
 			dw kw_forupv_n, var_j, for198_l, for198_e
 for198_t:
+
+			; RATBOX.bas 677: a = a + Right$("0" + Hex$(lk(i * MAXR + j)), 2)
 			dw kw_mulvl, var_i, 100, tmp2
 			dw kw_add, tmp2, var_j, tmp2
 			dw kw_aget8, arr_lk, tmp2, tmp2
@@ -2898,8 +3978,12 @@ for198_t:
 			dw kw_strcat, stmp1, stmp2
 			dw kw_strright, stmp1, stmp1, lit_2
 			dw kw_strcat, var_a, stmp1
+
+			; RATBOX.bas 678: Next
 			dw kw_next1v_n, var_j, for198_l, for198_t
 for198_e:
+
+			; RATBOX.bas 679: a = a + Right$("0" + Hex$(fa(i) + 1), 2)
 			dw kw_aget, arr_fa, var_i, tmp2
 			dw kw_inc, tmp2
 			dw kw_strhex, stmp2, tmp2
@@ -2907,10 +3991,18 @@ for198_e:
 			dw kw_strcat, stmp1, stmp2
 			dw kw_strright, stmp1, stmp1, lit_2
 			dw kw_strcat, var_a, stmp1
+
+			; RATBOX.bas 680: r = FileSystem.WriteLine(h, a)
 			dw fn_filesystem_writeline, var_save_h, var_a, var_r
+
+			; RATBOX.bas 681: Next
 			dw kw_next1v_n, var_i, for197_l, for197_t
 for197_e:
+
+			; RATBOX.bas 682: r = FileSystem.Close(h)
 			dw fn_filesystem_close, var_save_h, var_r
+
+			; RATBOX.bas 683: rp = CybSys.PortCall("RAT", "!RATBOX S")    ' (the model's weights and LUNs saved too)
 			dw p_cybsys_portcall_c, str8, str121
 			dw kw_strcpy, var_rp, var_cybsys_portcall_portcall
 			dw p_save_r
@@ -2920,8 +4012,12 @@ for197_e:
 ; ============================================================
 
 p_cybsys_ask:
+
+			; CybSys.cls 19: b(0) = op : b(1) = v
 			dw kw_vtolptr8, var_cybsys_ask_op, arr_cybsys_b
 			dw kw_vtolptr8, var_cybsys_ask_v, arr_cybsys_b+1
+
+			; CybSys.cls 20: Ask = Bdos(131, VarPtr(b))
 			dw p_cybsys_bdos_c, lit_131, vp_arr_cybsys_b
 			dw kw_vtov, var_cybsys_bdos_bdos, var_cybsys_ask_ask
 			dw p_cybsys_ask_r
@@ -2931,10 +4027,16 @@ p_cybsys_ask:
 ; ============================================================
 
 p_cybsys_clock:
+
+			; CybSys.cls 91: b(6) = 0 : b(7) = 0
 			dw kw_ltolptr8, 0, arr_cybsys_b+6
 			dw kw_ltolptr8, 0, arr_cybsys_b+7
+
+			; CybSys.cls 92: Clock = Ask(20, 3)
 			dw p_cybsys_ask_c, lit_20, lit_3
 			dw kw_vtov, var_cybsys_ask_ask, var_cybsys_clock_clock
+
+			; CybSys.cls 93: Clock = b(6) + b(7) * 256
 			dw kw_lptrtov8, arr_cybsys_b+6, tmp0
 			dw kw_lptrtov8, arr_cybsys_b+7, tmp1
 			dw kw_mulvl, tmp1, 256, tmp1
@@ -2946,26 +4048,52 @@ p_cybsys_clock:
 ; ============================================================
 
 p_cybsys_portcall:
+
+			; CybSys.cls 260: Dim r As Integer
+
+			; CybSys.cls 261: PortCall = ""
 			dw kw_strcpy, var_cybsys_portcall_portcall, str11
+
+			; CybSys.cls 262: PutMsg msg
 			dw p_cybsys_putmsg_c, var_cybsys_portcall_msg
+
+			; CybSys.cls 263: Do
 do208_t:
+
+			; CybSys.cls 264: r = Pt(30, nm, pn)                           ' (1: another call in the box - its turn first)
 			dw p_cybsys_pt_c, lit_30, var_cybsys_portcall_nm, var_cybsys_pn
 			dw kw_vtov, var_cybsys_pt_pt, var_cybsys_portcall_r
+
+			; CybSys.cls 265: Loop While r = 1
 			dw kw_cpeqvl, var_cybsys_portcall_r, 1
 			dw kw_goto_iftrue_n, do208_t
 do208_e:
+
+			; CybSys.cls 266: ps = r
 			dw kw_vtov, var_cybsys_portcall_r, var_cybsys_ps
+
+			; CybSys.cls 267: If r <> 0 Then Exit Function
 			dw kw_cpnevl, var_cybsys_portcall_r, 0
 			dw kw_goto_iffalse_n, if209_1
 			dw p_cybsys_portcall_r
 if209_1:
+
+			; CybSys.cls 268: Do
 do210_t:
+
+			; CybSys.cls 269: r = Pt(31, nm, 0)                            ' (1: not answered yet)
 			dw p_cybsys_pt_c, lit_31, var_cybsys_portcall_nm, lit_0
 			dw kw_vtov, var_cybsys_pt_pt, var_cybsys_portcall_r
+
+			; CybSys.cls 270: Loop While r = 1
 			dw kw_cpeqvl, var_cybsys_portcall_r, 1
 			dw kw_goto_iftrue_n, do210_t
 do210_e:
+
+			; CybSys.cls 271: ps = r
 			dw kw_vtov, var_cybsys_portcall_r, var_cybsys_ps
+
+			; CybSys.cls 272: If r = 0 Then PortCall = GetMsg()
 			dw kw_cpeqvl, var_cybsys_portcall_r, 0
 			dw kw_goto_iffalse_n, if211_1
 			dw p_cybsys_getmsg_c
@@ -2978,6 +4106,8 @@ if211_1:
 ; ============================================================
 
 p_cybsys_portstatus:
+
+			; CybSys.cls 304: PortStatus = ps
 			dw kw_vtov, var_cybsys_ps, var_cybsys_portstatus_portstatus
 			dw p_cybsys_portstatus_r
 
@@ -2986,10 +4116,20 @@ p_cybsys_portstatus:
 ; ============================================================
 
 p_cybsys_pt:
+
+			; CybSys.cls 307: Dim k As Integer, a As Integer
+
+			; CybSys.cls 308: nm = UCase$(nm)
 			dw kw_strucase, var_cybsys_pt_nm, var_cybsys_pt_nm
+
+			; CybSys.cls 309: b(0) = op
 			dw kw_vtolptr8, var_cybsys_pt_op, arr_cybsys_b
+
+			; CybSys.cls 310: For k = 1 To 8
 			dw kw_ltov, 1, var_cybsys_pt_k
 for216_t:
+
+			; CybSys.cls 311: If k <= Len(nm) Then b(k + 1) = Asc(Mid$(nm, k, 1)) Else b(k + 1) = 32
 			dw kw_strlen, var_cybsys_pt_nm, tmp1
 			dw kw_scplevv, var_cybsys_pt_k, tmp1
 			dw kw_goto_iffalse_n, if217_1
@@ -3002,18 +4142,30 @@ if217_1:
 			dw kw_addl, var_cybsys_pt_k, 1, tmp0
 			dw kw_aset8, arr_cybsys_b, tmp0, lit_32
 if217_e:
+
+			; CybSys.cls 312: Next
 			dw kw_next1l_n, var_cybsys_pt_k, 8, for216_t
 for216_e:
+
+			; CybSys.cls 313: a = VarPtr(pm)
 			dw kw_vtov, vp_arr_cybsys_pm, var_cybsys_pt_a
+
+			; CybSys.cls 314: b(10) = a And 255 : b(11) = ((a And &HFF00) \ 256) And 255
 			dw kw_andvl, var_cybsys_pt_a, 255, tmp1
 			dw kw_vtolptr8, tmp1, arr_cybsys_b+10
 			dw kw_andvl, var_cybsys_pt_a, -256, tmp1
 			dw kw_divvl, tmp1, 256, tmp1
 			dw kw_andvl, tmp1, 255, tmp1
 			dw kw_vtolptr8, tmp1, arr_cybsys_b+11
+
+			; CybSys.cls 315: b(12) = n
 			dw kw_vtolptr8, var_cybsys_pt_n, arr_cybsys_b+12
+
+			; CybSys.cls 316: Pt = Bdos(131, VarPtr(b))
 			dw p_cybsys_bdos_c, lit_131, vp_arr_cybsys_b
 			dw kw_vtov, var_cybsys_bdos_bdos, var_cybsys_pt_pt
+
+			; CybSys.cls 317: pn = b(12)
 			dw kw_lptrtov8, arr_cybsys_b+12, var_cybsys_pn
 			dw p_cybsys_pt_r
 
@@ -3022,19 +4174,31 @@ for216_e:
 ; ============================================================
 
 p_cybsys_putmsg:
+
+			; CybSys.cls 320: Dim k As Integer
+
+			; CybSys.cls 321: pn = Len(msg)
 			dw kw_strlen, var_cybsys_putmsg_msg, var_cybsys_pn
+
+			; CybSys.cls 322: If pn > 128 Then pn = 128
 			dw kw_scpgtvl, var_cybsys_pn, 128
 			dw kw_goto_iffalse_n, if218_1
 			dw kw_ltov, 128, var_cybsys_pn
 if218_1:
+
+			; CybSys.cls 323: For k = 1 To pn
 			dw kw_ltov, 1, var_cybsys_putmsg_k
 			dw kw_vtov, var_cybsys_pn, for219_l
 			dw kw_forupv_n, var_cybsys_putmsg_k, for219_l, for219_e
 for219_t:
+
+			; CybSys.cls 324: pm(k - 1) = Asc(Mid$(msg, k, 1))
 			dw kw_addl, var_cybsys_putmsg_k, -1, tmp0
 			dw kw_strmid, stmp1, var_cybsys_putmsg_msg, var_cybsys_putmsg_k, lit_1
 			dw kw_strasc, stmp1, tmp1
 			dw kw_aset8, arr_cybsys_pm, tmp0, tmp1
+
+			; CybSys.cls 325: Next
 			dw kw_next1v_n, var_cybsys_putmsg_k, for219_l, for219_t
 for219_e:
 			dw p_cybsys_putmsg_r
@@ -3044,14 +4208,24 @@ for219_e:
 ; ============================================================
 
 p_cybsys_getmsg:
+
+			; CybSys.cls 328: Dim k As Integer
+
+			; CybSys.cls 329: GetMsg = ""
 			dw kw_strcpy, var_cybsys_getmsg_getmsg, str11
+
+			; CybSys.cls 330: For k = 0 To pn - 1
 			dw kw_ztov, var_cybsys_getmsg_k
 			dw kw_addl, var_cybsys_pn, -1, for220_l
 			dw kw_forupv_n, var_cybsys_getmsg_k, for220_l, for220_e
 for220_t:
+
+			; CybSys.cls 331: GetMsg = GetMsg + Chr$(pm(k))
 			dw kw_aget8, arr_cybsys_pm, var_cybsys_getmsg_k, tmp1
 			dw kw_strchr, stmp1, tmp1
 			dw kw_strcat, var_cybsys_getmsg_getmsg, stmp1
+
+			; CybSys.cls 332: Next
 			dw kw_next1v_n, var_cybsys_getmsg_k, for220_l, for220_t
 for220_e:
 			dw p_cybsys_getmsg_r
@@ -3061,28 +4235,48 @@ for220_e:
 ; ============================================================
 
 p_cybsys_tail:
+
+			; CybSys.cls 340: Dim k As Integer, n As Integer, m As Integer, c As Integer
+
+			; CybSys.cls 341: Tail = Trim$(System.CommandLine())
 			dw fn_system_commandline, var_system_commandline_commandline
 			dw kw_strcpy, stmp0, var_system_commandline_commandline
 			dw kw_strtrim, stmp0, stmp0
 			dw kw_strcpy, var_cybsys_tail_tail, stmp0
+
+			; CybSys.cls 342: m = Len(Tail)
 			dw kw_strlen, var_cybsys_tail_tail, var_cybsys_tail_m
+
+			; CybSys.cls 343: n = Peek(&HF68F)
 			dw kw_lptrtov8, -2417, var_cybsys_tail_n
+
+			; CybSys.cls 344: If n > 70 Then n = 70
 			dw kw_scpgtvl, var_cybsys_tail_n, 70
 			dw kw_goto_iffalse_n, if221_1
 			dw kw_ltov, 70, var_cybsys_tail_n
 if221_1:
+
+			; CybSys.cls 345: Do While n > 0                                 ' (the line's end: spaces after it left out)
 do222_t:
 			dw kw_scpgtvl, var_cybsys_tail_n, 0
 			dw kw_goto_iffalse_n, do222_e
+
+			; CybSys.cls 346: If Peek(&HF68F + n) <> 32 Then Exit Do
 			dw kw_addl, var_cybsys_tail_n, -2417, tmp0
 			dw kw_vptrtov8, tmp0, tmp0
 			dw kw_cpnevl, tmp0, 32
 			dw kw_goto_iffalse_n, if223_1
 			dw do222_e_go
 if223_1:
+
+			; CybSys.cls 347: n = n - 1
 			dw kw_dec, var_cybsys_tail_n
+
+			; CybSys.cls 348: Loop
 			dw do222_t_go
 do222_e:
+
+			; CybSys.cls 349: If n < m Or m = 0 Then Exit Function
 			dw kw_scpltvv, var_cybsys_tail_n, var_cybsys_tail_m
 			dw kw_ftov, tmp0
 			dw kw_cpeqvl, var_cybsys_tail_m, 0
@@ -3091,14 +4285,20 @@ do222_e:
 			dw kw_goto_ifzero_n, tmp0, if224_1
 			dw p_cybsys_tail_r
 if224_1:
+
+			; CybSys.cls 350: For k = 1 To m                                 ' its last m characters: the tail, in capitals?
 			dw kw_ltov, 1, var_cybsys_tail_k
 			dw kw_vtov, var_cybsys_tail_m, for225_l
 			dw kw_forupv_n, var_cybsys_tail_k, for225_l, for225_e
 for225_t:
+
+			; CybSys.cls 351: c = Peek(&HF68F + n - m + k)
 			dw kw_addl, var_cybsys_tail_n, -2417, tmp0
 			dw kw_subvv, tmp0, var_cybsys_tail_m, tmp0
 			dw kw_add, tmp0, var_cybsys_tail_k, tmp0
 			dw kw_vptrtov8, tmp0, var_cybsys_tail_c
+
+			; CybSys.cls 352: If c >= 97 And c <= 122 Then c = c - 32
 			dw kw_scpgevl, var_cybsys_tail_c, 97
 			dw kw_ftov, tmp0
 			dw kw_scplevl, var_cybsys_tail_c, 122
@@ -3107,25 +4307,37 @@ for225_t:
 			dw kw_goto_ifzero_n, tmp0, if226_1
 			dw kw_addl, var_cybsys_tail_c, -32, var_cybsys_tail_c
 if226_1:
+
+			; CybSys.cls 353: If c <> Asc(Mid$(Tail, k, 1)) Then Exit Function
 			dw kw_strmid, stmp1, var_cybsys_tail_tail, var_cybsys_tail_k, lit_1
 			dw kw_strasc, stmp1, tmp1
 			dw kw_cpnevv, var_cybsys_tail_c, tmp1
 			dw kw_goto_iffalse_n, if227_1
 			dw p_cybsys_tail_r
 if227_1:
+
+			; CybSys.cls 354: Next
 			dw kw_next1v_n, var_cybsys_tail_k, for225_l, for225_t
 for225_e:
+
+			; CybSys.cls 355: Tail = ""
 			dw kw_strcpy, var_cybsys_tail_tail, str11
+
+			; CybSys.cls 356: For k = 1 To m
 			dw kw_ltov, 1, var_cybsys_tail_k
 			dw kw_vtov, var_cybsys_tail_m, for228_l
 			dw kw_forupv_n, var_cybsys_tail_k, for228_l, for228_e
 for228_t:
+
+			; CybSys.cls 357: Tail = Tail + Chr$(Peek(&HF68F + n - m + k))
 			dw kw_addl, var_cybsys_tail_n, -2417, tmp1
 			dw kw_subvv, tmp1, var_cybsys_tail_m, tmp1
 			dw kw_add, tmp1, var_cybsys_tail_k, tmp1
 			dw kw_vptrtov8, tmp1, tmp1
 			dw kw_strchr, stmp1, tmp1
 			dw kw_strcat, var_cybsys_tail_tail, stmp1
+
+			; CybSys.cls 358: Next
 			dw kw_next1v_n, var_cybsys_tail_k, for228_l, for228_t
 for228_e:
 			dw p_cybsys_tail_r
@@ -3135,7 +4347,9 @@ for228_e:
 ; ============================================================
 
 p_cybsys_bdos:
-			dw asm_1_351_n
+
+			; CybSys.cls 363: #asm
+			dw asm_1_363_n
 			dw p_cybsys_bdos_r
 
 ; ============================================================
@@ -3221,20 +4435,15 @@ p_newbox_r:		; end of newbox
 			jp ntc_xn
 p_newrat_c:		; call newrat (normal)
 			pop hl			; i
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_newrat_i), de
+			ld de, var_newrat_i		; (the block of 3 parameters)
+			ldi
+			ldi
 			pop hl			; x
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_newrat_x), de
+			ldi
+			ldi
 			pop hl			; y
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_newrat_y), de
+			ldi
+			ldi
 			ld (p_newrat_rs), sp
 			ld sp, p_newrat
 			jp ntc_xn
@@ -3244,9 +4453,7 @@ p_newrat_r:		; end of newrat
 p_alive_c:		; call alive (normal)
 			ld hl, 0
 			ld (var_alive_alive), hl
-			ld hl, 0
 			ld (var_alive_n), hl
-			ld hl, 0
 			ld (var_alive_q), hl
 			ld (p_alive_rs), sp
 			ld sp, p_alive
@@ -3271,9 +4478,7 @@ p_lim_r:		; end of lim
 p_live_c:		; call live (normal)
 			ld hl, 0
 			ld (var_live_n), hl
-			ld hl, 0
 			ld (var_live_crowd), hl
-			ld hl, 0
 			ld (var_live_q), hl
 			ld (p_live_rs), sp
 			ld sp, p_live
@@ -3315,11 +4520,8 @@ p_birth_c:		; call birth (normal)
 			ld (var_birth_i), de
 			ld hl, 0
 			ld (var_birth_n), hl
-			ld hl, 0
 			ld (var_birth_q), hl
-			ld hl, 0
 			ld (var_birth_b), hl
-			ld hl, 0
 			ld (var_birth_f2), hl
 			ld (p_birth_rs), sp
 			ld sp, p_birth
@@ -3330,7 +4532,6 @@ p_birth_r:		; end of birth
 p_free_c:		; call free (normal)
 			ld hl, 0
 			ld (var_free_free), hl
-			ld hl, 0
 			ld (var_free_q), hl
 			ld (p_free_rs), sp
 			ld sp, p_free
@@ -3340,22 +4541,16 @@ p_free_r:		; end of free
 			jp ntc_xn
 p_best_c:		; call best (normal)
 			pop hl			; i
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_best_i), de
+			ld de, var_best_i		; (the block of 2 parameters)
+			ldi
+			ldi
 			pop hl			; kind
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_best_kind), de
+			ldi
+			ldi
 			ld hl, 0
 			ld (var_best_best), hl
-			ld hl, 0
 			ld (var_best_q), hl
-			ld hl, 0
 			ld (var_best_b), hl
-			ld hl, 0
 			ld (var_best_v), hl
 			ld (p_best_rs), sp
 			ld sp, p_best
@@ -3371,9 +4566,7 @@ p_babies_c:		; call babies (normal)
 			ld (var_babies_i), de
 			ld hl, 0
 			ld (var_babies_babies), hl
-			ld hl, 0
 			ld (var_babies_q), hl
-			ld hl, 0
 			ld (var_babies_n), hl
 			ld (p_babies_rs), sp
 			ld sp, p_babies
@@ -3397,20 +4590,15 @@ p_decide_r:		; end of decide
 			jp ntc_xn
 p_court_c:		; call court (normal)
 			pop hl			; i
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_court_i), de
+			ld de, var_court_i		; (the block of 2 parameters)
+			ldi
+			ldi
 			pop hl			; q
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_court_q), de
+			ldi
+			ldi
 			ld hl, 0
 			ld (var_court_f), hl
-			ld hl, 0
 			ld (var_court_m), hl
-			ld hl, 0
 			ld (var_court_c), hl
 			ld (p_court_rs), sp
 			ld sp, p_court
@@ -3420,15 +4608,12 @@ p_court_r:		; end of court
 			jp ntc_xn
 p_pair_c:		; call pair (normal)
 			pop hl			; m
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_pair_m), de
+			ld de, var_pair_m		; (the block of 2 parameters)
+			ldi
+			ldi
 			pop hl			; f
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_pair_f), de
+			ldi
+			ldi
 			ld (p_pair_rs), sp
 			ld sp, p_pair
 			jp ntc_xn
@@ -3437,20 +4622,15 @@ p_pair_r:		; end of pair
 			jp ntc_xn
 p_fight_c:		; call fight (normal)
 			pop hl			; i
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_fight_i), de
+			ld de, var_fight_i		; (the block of 3 parameters)
+			ldi
+			ldi
 			pop hl			; q
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_fight_q), de
+			ldi
+			ldi
 			pop hl			; f
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_fight_f), de
+			ldi
+			ldi
 			ld (p_fight_rs), sp
 			ld sp, p_fight
 			jp ntc_xn
@@ -3493,11 +4673,8 @@ p_fightend_c:		; call fightend (normal)
 			ld (var_fightend_i), de
 			ld hl, 0
 			ld (var_fightend_q), hl
-			ld hl, 0
 			ld (var_fightend_w), hl
-			ld hl, 0
 			ld (var_fightend_l), hl
-			ld hl, 0
 			ld (var_fightend_f), hl
 			ld (p_fightend_rs), sp
 			ld sp, p_fightend
@@ -3531,7 +4708,6 @@ p_show_c:		; call show (normal)
 			ld (var_show_c), a
 			ld hl, 0
 			ld (var_show_f), hl
-			ld hl, 0
 			ld (var_show_q), hl
 			ld (p_show_rs), sp
 			ld sp, p_show
@@ -3567,7 +4743,6 @@ p_room_r:		; end of room
 p_load_c:		; call load (normal)
 			ld hl, 0
 			ld (var_load_load), hl
-			ld hl, 0
 			ld (var_load_h), hl
 			ld (p_load_rs), sp
 			ld sp, p_load
@@ -3592,11 +4767,8 @@ p_hexv_si0:
 p_hexv_si0_e:
 			ld hl, 0
 			ld (var_hexv_hexv), hl
-			ld hl, 0
 			ld (var_hexv_q), hl
-			ld hl, 0
 			ld (var_hexv_c), hl
-			ld hl, 0
 			ld (var_hexv_v), hl
 			ld (p_hexv_rs), sp
 			ld sp, p_hexv
@@ -3614,7 +4786,6 @@ p_fld_c:		; call fld (normal)
 			ld (var_fld_fld), hl
 			xor a
 			ld (var_fld_s), a
-			ld hl, 0
 			ld (var_fld_j), hl
 			ld (p_fld_rs), sp
 			ld sp, p_fld
@@ -3633,15 +4804,12 @@ p_save_r:		; end of save
 			jp ntc_xn
 p_cybsys_ask_c:		; call ask (normal)
 			pop hl			; op
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_cybsys_ask_op), de
+			ld de, var_cybsys_ask_op		; (the block of 2 parameters)
+			ldi
+			ldi
 			pop hl			; v
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_cybsys_ask_v), de
+			ldi
+			ldi
 			ld hl, 0
 			ld (var_cybsys_ask_ask), hl
 			ld (p_cybsys_ask_rs), sp
@@ -3734,9 +4902,7 @@ p_cybsys_pt_si1_e:
 			ld (var_cybsys_pt_n), de
 			ld hl, 0
 			ld (var_cybsys_pt_pt), hl
-			ld hl, 0
 			ld (var_cybsys_pt_k), hl
-			ld hl, 0
 			ld (var_cybsys_pt_a), hl
 			ld (p_cybsys_pt_rs), sp
 			ld sp, p_cybsys_pt
@@ -3783,11 +4949,8 @@ p_cybsys_tail_c:		; call tail (normal)
 			ld (var_cybsys_tail_tail), a
 			ld hl, 0
 			ld (var_cybsys_tail_k), hl
-			ld hl, 0
 			ld (var_cybsys_tail_n), hl
-			ld hl, 0
 			ld (var_cybsys_tail_m), hl
-			ld hl, 0
 			ld (var_cybsys_tail_c), hl
 			ld (p_cybsys_tail_rs), sp
 			ld sp, p_cybsys_tail
@@ -3797,15 +4960,12 @@ p_cybsys_tail_r:		; end of tail
 			jp ntc_xn
 p_cybsys_bdos_c:		; call bdos (normal)
 			pop hl			; f
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_cybsys_bdos_f), de
+			ld de, var_cybsys_bdos_f		; (the block of 2 parameters)
+			ldi
+			ldi
 			pop hl			; d
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_cybsys_bdos_d), de
+			ldi
+			ldi
 			ld hl, 0
 			ld (var_cybsys_bdos_bdos), hl
 			ld (p_cybsys_bdos_rs), sp
@@ -3819,76 +4979,76 @@ p_cybsys_bdos_r:		; end of bdos
 ; Inline assembly (#asm ... #endasm)
 ; ============================================================
 
-asm_1_351_n:		; #asm, CybSys.cls line 351 (normal)
-            ld (var_cybsys_hsp), sp
-            ld sp, (ntc_csp)
-            ld a, (var_cybsys_bdos_f)
-            ld c, a
-            ld de, (var_cybsys_bdos_d)
-            ei                      ; (CP/M's BDOS: interrupts on)
-            call 5
-            di                      ; (off before SP is the threaded code again: it comes back with them on)
-            ld l, a
-            ld h, 0
-            ld (var_cybsys_bdos_bdos), hl
-            ld sp, (var_cybsys_hsp)
+asm_1_363_n:		; #asm, CybSys.cls line 363 (normal)
+            ld (var_cybsys_hsp), sp		; CybSys.cls 364
+            ld sp, (ntc_csp)		; CybSys.cls 365
+            ld a, (var_cybsys_bdos_f)		; CybSys.cls 366
+            ld c, a		; CybSys.cls 367
+            ld de, (var_cybsys_bdos_d)		; CybSys.cls 368
+            ei                      ; (CP/M's BDOS: interrupts on) [369]
+            call 5		; CybSys.cls 370
+            di                      ; (off before SP is the threaded code again: it comes back with them on) [371]
+            ld l, a		; CybSys.cls 372
+            ld h, 0		; CybSys.cls 373
+            ld (var_cybsys_bdos_bdos), hl		; CybSys.cls 374
+            ld sp, (var_cybsys_hsp)		; CybSys.cls 375
 			ret			; end of #asm
 
 fn_system_commandline:		; function commandline (asm keyword), System.cls line 68
-            pop hl
-            jp ntc_cmdget
+            pop hl		; System.cls 69
+            jp ntc_cmdget		; System.cls 70
 			ret			; end of #asm
 
 fn_filesystem_open:		; function open (asm keyword), FileSystem.cls line 175
-            pop hl
-            ld (fs_a1), hl
-            pop hl
-            ld e, (hl)
-            inc hl
-            ld d, (hl)
-            ld (fs_a2), de
-            pop hl
-            ld (fs_res), hl
-            ld hl, fs_open
-            jp fs_go
+            pop hl		; FileSystem.cls 176
+            ld (fs_a1), hl		; FileSystem.cls 177
+            pop hl		; FileSystem.cls 178
+            ld e, (hl)		; FileSystem.cls 179
+            inc hl		; FileSystem.cls 180
+            ld d, (hl)		; FileSystem.cls 181
+            ld (fs_a2), de		; FileSystem.cls 182
+            pop hl		; FileSystem.cls 183
+            ld (fs_res), hl		; FileSystem.cls 184
+            ld hl, fs_open		; FileSystem.cls 185
+            jp fs_go		; FileSystem.cls 186
 			ret			; end of #asm
 
 fn_filesystem_close:		; function close (asm keyword), FileSystem.cls line 191
-            pop hl
-            ld e, (hl)
-            inc hl
-            ld d, (hl)
-            ld (fs_a1), de
-            pop hl
-            ld (fs_res), hl
-            ld hl, fs_closeh
-            jp fs_go
+            pop hl		; FileSystem.cls 192
+            ld e, (hl)		; FileSystem.cls 193
+            inc hl		; FileSystem.cls 194
+            ld d, (hl)		; FileSystem.cls 195
+            ld (fs_a1), de		; FileSystem.cls 196
+            pop hl		; FileSystem.cls 197
+            ld (fs_res), hl		; FileSystem.cls 198
+            ld hl, fs_closeh		; FileSystem.cls 199
+            jp fs_go		; FileSystem.cls 200
 			ret			; end of #asm
 
 fn_filesystem_readline:		; function readline (asm keyword), FileSystem.cls line 322
-            pop hl
-            ld e, (hl)
-            inc hl
-            ld d, (hl)
-            ld (fs_a1), de
-            pop hl
-            ld (fs_res), hl
-            ld hl, fs_readln
-            jp fs_go0
+            pop hl		; FileSystem.cls 323
+            ld e, (hl)		; FileSystem.cls 324
+            inc hl		; FileSystem.cls 325
+            ld d, (hl)		; FileSystem.cls 326
+            ld (fs_a1), de		; FileSystem.cls 327
+            pop hl		; FileSystem.cls 328
+            ld (fs_res), hl		; FileSystem.cls 329
+            ld hl, fs_readln		; FileSystem.cls 330
+            jp fs_go0		; FileSystem.cls 331
 			ret			; end of #asm
 
 fn_filesystem_writeline:		; function writeline (asm keyword), FileSystem.cls line 337
-            pop hl
-            ld e, (hl)
-            inc hl
-            ld d, (hl)
-            ld (fs_a1), de
-            pop hl
-            ld (fs_a2), hl
-            pop hl
-            ld (fs_res), hl
-            ld hl, fs_writeln
-            jp fs_go
+            pop hl		; FileSystem.cls 338
+            ld e, (hl)		; FileSystem.cls 339
+            inc hl		; FileSystem.cls 340
+            ld d, (hl)		; FileSystem.cls 341
+            ld (fs_a1), de		; FileSystem.cls 342
+            pop hl		; FileSystem.cls 343
+            ld (fs_a2), hl		; FileSystem.cls 344
+            pop hl		; FileSystem.cls 345
+            ld (fs_res), hl		; FileSystem.cls 346
+            ld hl, fs_writeln		; FileSystem.cls 347
+            jp fs_go		; FileSystem.cls 348
 			ret			; end of #asm
 
 
@@ -3941,9 +5101,9 @@ var_np:			dw 0
 var_ng:			dw 0
 var_sel:			dw 0
 p_newrat_rs:			dw 0
-var_newrat_i:			dw 0
-var_newrat_x:			dw 0
-var_newrat_y:			dw 0
+var_newrat_i:			dw 0, 0, 0		; parameters, one block
+var_newrat_x		equ var_newrat_i + 2
+var_newrat_y		equ var_newrat_i + 4
 p_alive_rs:			dw 0
 var_alive_n:			dw 0
 var_alive_q:			dw 0
@@ -3975,8 +5135,8 @@ p_free_rs:			dw 0
 var_free_q:			dw 0
 for64_l:			dw 0
 p_best_rs:			dw 0
-var_best_i:			dw 0
-var_best_kind:			dw 0
+var_best_i:			dw 0, 0		; parameters, one block
+var_best_kind		equ var_best_i + 2
 var_best_best:			dw 0
 var_best_q:			dw 0
 var_best_b:			dw 0
@@ -3994,19 +5154,19 @@ var_decide_q:			dw 0
 			db 8			; capacity
 var_gn:			ds 9
 p_court_rs:			dw 0
-var_court_i:			dw 0
-var_court_q:			dw 0
+var_court_i:			dw 0, 0		; parameters, one block
+var_court_q		equ var_court_i + 2
 var_court_f:			dw 0
 var_court_m:			dw 0
 var_court_c:			dw 0
 for97_l:			dw 0
 p_pair_rs:			dw 0
-var_pair_m:			dw 0
-var_pair_f:			dw 0
+var_pair_m:			dw 0, 0		; parameters, one block
+var_pair_f		equ var_pair_m + 2
 p_fight_rs:			dw 0
-var_fight_i:			dw 0
-var_fight_q:			dw 0
-var_fight_f:			dw 0
+var_fight_i:			dw 0, 0, 0		; parameters, one block
+var_fight_q		equ var_fight_i + 2
+var_fight_f		equ var_fight_i + 4
 p_act_rs:			dw 0
 var_act_i:			dw 0
 var_act_q:			dw 0
@@ -4077,8 +5237,8 @@ for196_l:			dw 0
 for197_l:			dw 0
 for198_l:			dw 0
 p_cybsys_ask_rs:			dw 0
-var_cybsys_ask_op:			dw 0
-var_cybsys_ask_v:			dw 0
+var_cybsys_ask_op:			dw 0, 0		; parameters, one block
+var_cybsys_ask_v		equ var_cybsys_ask_op + 2
 var_cybsys_ask_ask:			dw 0
 var_cybsys_bdos_bdos:			dw 0
 p_cybsys_clock_rs:			dw 0
@@ -4096,9 +5256,9 @@ var_cybsys_getmsg_getmsg:			ds 129
 p_cybsys_portstatus_rs:			dw 0
 p_cybsys_pt_rs:			dw 0
 var_cybsys_pt_op:			dw 0
+var_cybsys_pt_n:			dw 0
 			db 255			; capacity
 var_cybsys_pt_nm:			ds 256
-var_cybsys_pt_n:			dw 0
 var_cybsys_pt_k:			dw 0
 var_cybsys_pt_a:			dw 0
 p_cybsys_putmsg_rs:			dw 0
@@ -4119,8 +5279,8 @@ var_system_commandline_commandline:			ds 256
 for225_l:			dw 0
 for228_l:			dw 0
 p_cybsys_bdos_rs:			dw 0
-var_cybsys_bdos_f:			dw 0
-var_cybsys_bdos_d:			dw 0
+var_cybsys_bdos_f:			dw 0, 0		; parameters, one block
+var_cybsys_bdos_d		equ var_cybsys_bdos_f + 2
 var_cybsys_hsp:			dw 0
 tmp0:			dw 0
 tmp1:			dw 0
@@ -4389,9 +5549,11 @@ ntc_stop_back:
 ntc_xn:
 			ld (ntc_ip), sp
 			ld sp, (ntc_csp)
+	IF NTC_INTS					; (;@ints 0: a platform that never lets interrupts in - the Next's dot commands)
 			ei
 			nop					; an interrupt can be taken here
 			di
+	ENDIF
 			ld sp, (ntc_ip)
 			ret
 
@@ -8429,6 +9591,7 @@ ntc_mt1:
 
 
 ntc_end:				; the end of the program (and of its file)
+			DISPLAY "NTC memory: program ", /H, ntc_start, "-", /H, ntc_end - 1, " arrays ", /H, ntc_bss, "-", /H, ntc_free - 1, " stack ntc_cpmstack down (the platform's)"
 ; arrays: after the program, not in its file - kw_bssinit checks they fit and clears them
 ntc_bssfrom	equ ntc_end + 256		; (after the real stack: ntc_cpmstack)
 ntc_bss		equ ntc_bssfrom

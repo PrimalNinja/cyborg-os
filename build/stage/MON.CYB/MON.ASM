@@ -12,7 +12,11 @@ NTC_MEMBANKS	equ 64		; Option Memory: the most 64K banks the Memory class looks 
 NTC_ROMENABLE	equ 0		; Option RomEnable (cpcfw, cpcmin): the start code starts the ROMs
 NTC_ROMLIB	equ 0		; 1 = the library is the keyword ROM (Library: ROM; ntcRomAsm builds it)
 NTC_WINHOLE	equ 0		; 1 = the program is built round an Option Reserve range over the window #4000-#7FFF
+NTC_WINPAGED	equ 0		; 1 = page 0 code may sit under the window (Option Memory Paged, not Reserved): the Memory class never hands out page 1 (main RAM's own #4000-#7FFF) when the code reaches past #4000
 NTC_BUFSIZE	equ 2048		; the library's buffer (ntc_buf: FileSystem, Memory.Copy): Option Buffer
+NTC_ISLN	equ 1		; interrupt classes (Option Class Interrupt): the slots ntc_isl has (8 bytes each)
+NTC_INTS	equ 1		; 0 = the platform never lets interrupts in (;@ints 0: ntc_xn's safe point has no ei)
+NTC_PLATRSV	equ 0		; 1 = the platform's fixed areas (;@reserved) are Reserved in the memory map: the build goes round them (the old top-of-RAM asserts are off)
 NTC_CPMGFX	equ 1		; 1 = CP/M: Graphics draws on an Amstrad CPC's screen (2.2: #C000, Plus: block 1 from common memory)
 
 ntc_start:
@@ -31,20 +35,32 @@ ntc_start:
 
 main_thread:
 			dw kw_bssinit, ntc_bss, ntc_bss_size		; the arrays: do they fit, clear them
+
+			; MON.bas 66: m0 = CybSys.Ask(9, 255)
 			dw p_cybsys_ask_c, lit_9, lit_255
 			dw kw_vtov, var_cybsys_ask_ask, var_m0
+
+			; MON.bas 67: If m0 > 5 Then Print "MON needs CyborgOS 320K" : End
 			dw kw_scpgtvl, var_m0, 5
 			dw kw_goto_iffalse_n, if1_1
 			dw kw_printstrvar, str0
 			dw kw_printnl
 			dw kw_stop
 if1_1:
+
+			; MON.bas 68: s = UCase$(Trim$(System.CommandLine()))
 			dw fn_system_commandline, var_system_commandline_commandline
 			dw kw_strcpy, stmp0, var_system_commandline_commandline
 			dw kw_strtrim, stmp0, stmp0
 			dw kw_strucase, var_s, stmp0
+
+			; MON.bas 69: gs = "1"
 			dw kw_strcpy, var_gs, str1
+
+			; MON.bas 70: i = InStr(s, " ")
 			dw kw_strinstr, lit_1, var_s, str2, var_i
+
+			; MON.bas 71: If i > 0 Then gs = Trim$(Mid$(s, i + 1)) : s = Left$(s, i - 1)
 			dw kw_scpgtvl, var_i, 0
 			dw kw_goto_iffalse_n, if2_1
 			dw kw_addl, var_i, 1, tmp1
@@ -54,12 +70,18 @@ if1_1:
 			dw kw_addl, var_i, -1, tmp1
 			dw kw_strleft, var_s, var_s, tmp1
 if2_1:
+
+			; MON.bas 72: If s = "" Then
 			dw kw_strcmpeq, var_s, str3
 			dw kw_goto_iffalse_n, if3_1
+
+			; MON.bas 73: If MapLoad("SYSTEM.MAP") = 0 Then
 			dw p_mapload_c, str4
 			dw kw_vtov, var_mapload_mapload, tmp0
 			dw kw_cpeqvl, tmp0, 0
 			dw kw_goto_iffalse_n, if3_e
+
+			; MON.bas 74: If MapLoad("A:SYSTEM.MAP") = 0 Then r = MapLoad("Z:SYSTEM.MAP")
 			dw p_mapload_c, str5
 			dw kw_vtov, var_mapload_mapload, tmp0
 			dw kw_cpeqvl, tmp0, 0
@@ -67,12 +89,22 @@ if2_1:
 			dw p_mapload_c, str6
 			dw kw_vtov, var_mapload_mapload, var_r
 if5_1:
+
+			; MON.bas 75: End If
 if4_1:
+
+			; MON.bas 76: Else
 			dw if3_e_go
 if3_1:
+
+			; MON.bas 77: r = MapLoad(s)
 			dw p_mapload_c, var_s
 			dw kw_vtov, var_mapload_mapload, var_r
+
+			; MON.bas 78: End If
 if3_e:
+
+			; MON.bas 79: If mn = 0 Then Print "MON: no map ("; s; ")" : End
 			dw kw_cpeqvl, var_mn, 0
 			dw kw_goto_iffalse_n, if6_1
 			dw kw_printstrvar, str7
@@ -81,32 +113,62 @@ if3_e:
 			dw kw_printnl
 			dw kw_stop
 if6_1:
+
+			; MON.bas 80: MapIndex
 			dw p_mapindex_c
+
+			; MON.bas 81: r = CybSys.Ask(9, 5)                         ' MODE F
 			dw p_cybsys_ask_c, lit_9, lit_5
 			dw kw_vtov, var_cybsys_ask_ask, var_r
+
+			; MON.bas 82: k = Bml.Init(LBUF, 2, VW)
 			dw p_bml_init_c, lit_m12288, lit_2, lit_78
 			dw kw_vtov, var_bml_init_init, var_k
+
+			; MON.bas 83: ms = Mouse.Present()
 			dw p_mouse_present_c
 			dw kw_vtov, var_mouse_present_present, var_ms
+
+			; MON.bas 84: px = 40 : py = 12
 			dw kw_ltov, 40, var_px
 			dw kw_ltov, 12, var_py
+
+			; MON.bas 85: st = ""
 			dw kw_strcpy, var_st, str3
+
+			; MON.bas 86: Go "m:home", 0
 			dw p_go_c, str9, lit_0
+
+			; MON.bas 87: Do
 do7_t:
+
+			; MON.bas 88: k = Inkey
 			dw kw_inkey, tmp0
 			dw kw_vtov, tmp0, var_k
+
+			; MON.bas 89: If ms Then MousePoll
 			dw kw_goto_ifzero_n, var_ms, if8_1
 			dw p_mousepoll_c
 if8_1:
+
+			; MON.bas 90: If k <> 0 Then KeyIn k
 			dw kw_cpnevl, var_k, 0
 			dw kw_goto_iffalse_n, if9_1
 			dw p_keyin_c, var_k
 if9_1:
+
+			; MON.bas 91: Loop Until qt
 			dw kw_goto_ifzero_n, var_qt, do7_t
 do7_e:
+
+			; MON.bas 92: PtrOff
 			dw p_ptroff_c
+
+			; MON.bas 93: r = CybSys.Ask(9, m0)                        ' the mode MON found (its console cleared)
 			dw p_cybsys_ask_c, lit_9, var_m0
 			dw kw_vtov, var_cybsys_ask_ask, var_r
+
+			; MON.bas 94: End
 			dw kw_stop
 
 ; ============================================================
@@ -114,6 +176,8 @@ do7_e:
 ; ============================================================
 
 p_at:
+
+			; MON.bas 100: Locate x + 1, y + 1
 			dw kw_addl, var_at_x, 1, tmp0
 			dw kw_addl, var_at_y, 1, tmp1
 			dw kw_locatevv, tmp0, tmp1
@@ -124,14 +188,26 @@ p_at:
 ; ============================================================
 
 p_drawall:
+
+			; MON.bas 105: Dim j As Integer, t As String Max 80
+
+			; MON.bas 106: PtrOff
 			dw p_ptroff_c
+
+			; MON.bas 107: Cls
 			dw kw_cls
+
+			; MON.bas 108: t = Bml.Title()
 			dw p_bml_title_c
 			dw kw_strcpy, var_drawall_t, var_bml_title_title
+
+			; MON.bas 109: If t = "" Then t = "MON"
 			dw kw_strcmpeq, var_drawall_t, str3
 			dw kw_goto_iffalse_n, if10_1
 			dw kw_strcpy, var_drawall_t, str10
 if10_1:
+
+			; MON.bas 110: At 0, 0 : Print "+- "; Left$(t, 70); " "; String$(75 - Len(Left$(t, 70)), "-"); "+---+";
 			dw p_at_c, lit_0, lit_0
 			dw kw_strleft, stmp0, var_drawall_t, lit_70
 			dw kw_printstrvar, str11
@@ -144,16 +220,26 @@ if10_1:
 			dw kw_printstrvar, str2
 			dw kw_printstrvar, stmp0
 			dw kw_printstrvar, str13
+
+			; MON.bas 111: At 1, 0 : Print "|";
 			dw p_at_c, lit_1, lit_0
 			dw kw_printstrvar, str14
+
+			; MON.bas 112: s = ""
 			dw kw_strcpy, var_s, str3
+
+			; MON.bas 113: For j = 0 To ntb - 1
 			dw kw_ztov, var_drawall_j
 			dw kw_addl, var_ntb, -1, for11_l
 			dw kw_forupv_n, var_drawall_j, for11_l, for11_e
 for11_t:
+
+			; MON.bas 114: tbc(j) = Len(s) + 1
 			dw kw_strlen, var_s, tmp1
 			dw kw_inc, tmp1
 			dw kw_aset, arr_tbc, var_drawall_j, tmp1
+
+			; MON.bas 115: s = s + Chr$(49 + j) + ":" + tbn(j) + " "
 			dw kw_addl, var_drawall_j, 49, tmp1
 			dw kw_strchr, stmp1, tmp1
 			dw kw_strcpy, stmp0, var_s
@@ -163,40 +249,66 @@ for11_t:
 			dw kw_strcat, stmp0, stmp1
 			dw kw_strcpy, var_s, stmp0
 			dw kw_strcat, var_s, str2
+
+			; MON.bas 116: Next
 			dw kw_next1v_n, var_drawall_j, for11_l, for11_t
 for11_e:
+
+			; MON.bas 117: Print Left$(s + Space$(VW), VW); "|   |";
 			dw kw_strspace, stmp1, lit_78
 			dw kw_strcpy, stmp0, var_s
 			dw kw_strcat, stmp0, stmp1
 			dw kw_strleft, stmp0, stmp0, lit_78
 			dw kw_printstrvar, stmp0
 			dw kw_printstrvar, str16
+
+			; MON.bas 118: At 2, 0 : Print "+"; String$(VW, "-"); "+---+";
 			dw p_at_c, lit_2, lit_0
 			dw kw_strasc, str12, tmp1
 			dw kw_strstring, stmp0, lit_78, tmp1
 			dw kw_printstrvar, str17
 			dw kw_printstrvar, stmp0
 			dw kw_printstrvar, str13
+
+			; MON.bas 119: For j = 3 To 21
 			dw kw_ltov, 3, var_drawall_j
 for12_t:
+
+			; MON.bas 120: At j, 0 : Print "|";
 			dw p_at_c, var_drawall_j, lit_0
 			dw kw_printstrvar, str14
+
+			; MON.bas 121: At j, 79 : Print "|   |";
 			dw p_at_c, var_drawall_j, lit_79
 			dw kw_printstrvar, str16
+
+			; MON.bas 122: Next
 			dw kw_next1l_n, var_drawall_j, 21, for12_t
 for12_e:
+
+			; MON.bas 123: At 22, 0 : Print "+"; String$(VW, "-"); "+---+";
 			dw p_at_c, lit_22, lit_0
 			dw kw_strasc, str12, tmp1
 			dw kw_strstring, stmp0, lit_78, tmp1
 			dw kw_printstrvar, str17
 			dw kw_printstrvar, stmp0
 			dw kw_printstrvar, str13
+
+			; MON.bas 124: At 23, 0 : Print "|";
 			dw p_at_c, lit_23, lit_0
 			dw kw_printstrvar, str14
+
+			; MON.bas 125: At 23, 79 : Print "|";
 			dw p_at_c, lit_23, lit_79
 			dw kw_printstrvar, str14
+
+			; MON.bas 126: DrawPage
 			dw p_drawpage_c
+
+			; MON.bas 127: DrawStatus
 			dw p_drawstatus_c
+
+			; MON.bas 128: PtrOn
 			dw p_ptron_c
 			dw p_drawall_r
 
@@ -205,40 +317,74 @@ for12_e:
 ; ============================================================
 
 p_drawpage:
+
+			; MON.bas 134: Dim j As Integer, n As Integer, a As Integer, c As Integer, y As Integer, b0 As Integer, b1 As Integer
+
+			; MON.bas 135: n = Bml.Lines()
 			dw p_bml_lines_c
 			dw kw_vtov, var_bml_lines_lines, var_drawpage_n
+
+			; MON.bas 136: b0 = 0 : b1 = VR - 3                           ' the scroll bar's thumb: rows 1 to VR - 2
 			dw kw_ztov, var_drawpage_b0
 			dw kw_ltov, 16, var_drawpage_b1
+
+			; MON.bas 137: If n > VR Then
 			dw kw_scpgtvl, var_drawpage_n, 19
 			dw kw_goto_iffalse_n, if13_1
+
+			; MON.bas 138: b0 = (tp * (VR - 2)) \ n
 			dw kw_mulvl, var_tp, 17, tmp0
 			dw kw_divvv, tmp0, var_drawpage_n, var_drawpage_b0
+
+			; MON.bas 139: b1 = ((tp + VR) * (VR - 2)) \ n
 			dw kw_addl, var_tp, 19, tmp0
 			dw kw_mulvl, tmp0, 17, tmp0
 			dw kw_divvv, tmp0, var_drawpage_n, var_drawpage_b1
+
+			; MON.bas 140: If b1 > VR - 3 Then b1 = VR - 3
 			dw kw_scpgtvl, var_drawpage_b1, 16
 			dw kw_goto_iffalse_n, if14_1
 			dw kw_ltov, 16, var_drawpage_b1
 if14_1:
+
+			; MON.bas 141: End If
 if13_1:
+
+			; MON.bas 142: For j = 0 To VR - 1
 			dw kw_ztov, var_drawpage_j
 for15_t:
+
+			; MON.bas 143: At 3 + j, 1
 			dw kw_addl, var_drawpage_j, 3, tmp0
 			dw p_at_c, tmp0, lit_1
+
+			; MON.bas 144: If tp + j < n Then
 			dw kw_add, var_tp, var_drawpage_j, tmp0
 			dw kw_scpltvv, tmp0, var_drawpage_n
 			dw kw_goto_iffalse_n, if16_1
+
+			; MON.bas 145: PutMem Bml.LineAddr(tp + j), VW
 			dw kw_add, var_tp, var_drawpage_j, tmp0
 			dw p_bml_lineaddr_c, tmp0
 			dw kw_vtov, var_bml_lineaddr_lineaddr, tmp0
 			dw p_putmem_c, tmp0, lit_78
+
+			; MON.bas 146: Else
 			dw if16_e_go
 if16_1:
+
+			; MON.bas 147: Print Space$(VW);
 			dw kw_strspace, stmp0, lit_78
 			dw kw_printstrvar, stmp0
+
+			; MON.bas 148: End If
 if16_e:
+
+			; MON.bas 149: At 3 + j, 80
 			dw kw_addl, var_drawpage_j, 3, tmp0
 			dw p_at_c, tmp0, lit_80
+
+			; MON.bas 150: If tp + j = cl Then Print "<"; Else Print " ";
 			dw kw_add, var_tp, var_drawpage_j, tmp0
 			dw kw_cpeqvv, tmp0, var_cl
 			dw kw_goto_iffalse_n, if17_1
@@ -247,15 +393,27 @@ if16_e:
 if17_1:
 			dw kw_printstrvar, str2
 if17_e:
+
+			; MON.bas 151: Print " ";
 			dw kw_printstrvar, str2
+
+			; MON.bas 152: If j = 0 Then
 			dw kw_cpeqvl, var_drawpage_j, 0
 			dw kw_goto_iffalse_n, if18_1
+
+			; MON.bas 153: Print "^";
 			dw kw_printstrvar, str19
+
+			; MON.bas 154: ElseIf j = VR - 1 Then
 			dw if18_e_go
 if18_1:
 			dw kw_cpeqvl, var_drawpage_j, 18
 			dw kw_goto_iffalse_n, if18_2
+
+			; MON.bas 155: Print "v";
 			dw kw_printstrvar, str20
+
+			; MON.bas 156: ElseIf j - 1 >= b0 And j - 1 <= b1 Then
 			dw if18_e_go
 if18_2:
 			dw kw_addl, var_drawpage_j, -1, tmp0
@@ -266,14 +424,28 @@ if18_2:
 			dw kw_ftov, tmp1
 			dw kw_andvv, tmp0, tmp1, tmp0
 			dw kw_goto_ifzero_n, tmp0, if18_3
+
+			; MON.bas 157: Print "#";
 			dw kw_printstrvar, str21
+
+			; MON.bas 158: Else
 			dw if18_e_go
 if18_3:
+
+			; MON.bas 159: Print ":";
 			dw kw_printstrvar, str15
+
+			; MON.bas 160: End If
 if18_e:
+
+			; MON.bas 161: Next
 			dw kw_next1l_n, var_drawpage_j, 18, for15_t
 for15_e:
+
+			; MON.bas 162: LinkMark
 			dw p_linkmark_c
+
+			; MON.bas 163: ol = cl : os = sl
 			dw kw_vtov, var_cl, var_ol
 			dw kw_vtov, var_sl, var_os
 			dw p_drawpage_r
@@ -283,7 +455,13 @@ for15_e:
 ; ============================================================
 
 p_drawstatus:
+
+			; MON.bas 168: Dim t As String Max 80
+
+			; MON.bas 169: t = st
 			dw kw_strcpy, var_drawstatus_t, var_st
+
+			; MON.bas 170: If t = "" And sl >= 0 Then t = Bml.LinkUrl(sl)
 			dw kw_strcmpeq, var_drawstatus_t, str3
 			dw kw_ftov, tmp0
 			dw kw_scpgevl, var_sl, 0
@@ -293,22 +471,36 @@ p_drawstatus:
 			dw p_bml_linkurl_c, var_sl
 			dw kw_strcpy, var_drawstatus_t, var_bml_linkurl_linkurl
 if19_1:
+
+			; MON.bas 171: If t = "" Then t = cu
 			dw kw_strcmpeq, var_drawstatus_t, str3
 			dw kw_goto_iffalse_n, if20_1
 			dw kw_strcpy, var_drawstatus_t, var_cu
 if20_1:
+
+			; MON.bas 172: t = Left$(t, 58)
 			dw kw_strleft, var_drawstatus_t, var_drawstatus_t, lit_58
+
+			; MON.bas 173: At 23, 1
 			dw p_at_c, lit_23, lit_1
+
+			; MON.bas 174: t = Left$(" " + t + Space$(VW), 64)
 			dw kw_strcpy, stmp0, str2
 			dw kw_strcat, stmp0, var_drawstatus_t
 			dw kw_strspace, stmp1, lit_78
 			dw kw_strcat, stmp0, stmp1
 			dw kw_strleft, var_drawstatus_t, stmp0, lit_64
+
+			; MON.bas 175: Print t;
 			dw kw_printstrvar, var_drawstatus_t
+
+			; MON.bas 176: t = "line" + Str$(cl + 1)
 			dw kw_addl, var_cl, 1, tmp1
 			dw kw_strstr, stmp1, tmp1
 			dw kw_strcpy, var_drawstatus_t, str22
 			dw kw_strcat, var_drawstatus_t, stmp1
+
+			; MON.bas 177: t = t + " /" + Str$(Bml.Lines())
 			dw kw_strcpy, stmp0, var_drawstatus_t
 			dw kw_strcat, stmp0, str23
 			dw p_bml_lines_c
@@ -316,10 +508,14 @@ if20_1:
 			dw kw_strstr, stmp1, tmp1
 			dw kw_strcpy, var_drawstatus_t, stmp0
 			dw kw_strcat, var_drawstatus_t, stmp1
+
+			; MON.bas 178: Print Right$(Space$(14) + t, 14);
 			dw kw_strspace, stmp0, lit_14
 			dw kw_strcat, stmp0, var_drawstatus_t
 			dw kw_strright, stmp0, stmp0, lit_14
 			dw kw_printstrvar, stmp0
+
+			; MON.bas 179: st = ""
 			dw kw_strcpy, var_st, str3
 			dw p_drawstatus_r
 
@@ -328,6 +524,8 @@ if20_1:
 ; ============================================================
 
 p_putmem:
+
+			; MON.bas 185: #asm
 			dw asm_0_185_n
 			dw p_putmem_r
 
@@ -336,6 +534,8 @@ p_putmem:
 ; ============================================================
 
 p_ptroff:
+
+			; MON.bas 214: If pv Then r = CybSys.Ask(11, 0) : pv = 0
 			dw kw_goto_ifzero_n, var_pv, if21_1
 			dw p_cybsys_ask_c, lit_11, lit_0
 			dw kw_vtov, var_cybsys_ask_ask, var_r
@@ -348,16 +548,26 @@ if21_1:
 ; ============================================================
 
 p_ptron:
+
+			; MON.bas 218: If ms And idle < 4000 Then
 			dw kw_scpltvl, var_idle, 4000
 			dw kw_ftov, tmp1
 			dw kw_andvv, var_ms, tmp1, tmp0
 			dw kw_goto_ifzero_n, tmp0, if22_1
+
+			; MON.bas 219: CybSys.SetWord 2, px + py * 256
 			dw kw_mulvl, var_py, 256, tmp2
 			dw kw_add, var_px, tmp2, tmp1
 			dw p_cybsys_setword_c, lit_2, tmp1
+
+			; MON.bas 220: r = CybSys.Ask(11, 1)
 			dw p_cybsys_ask_c, lit_11, lit_1
 			dw kw_vtov, var_cybsys_ask_ask, var_r
+
+			; MON.bas 221: pv = -1
 			dw kw_ltov, -1, var_pv
+
+			; MON.bas 222: End If
 if22_1:
 			dw p_ptron_r
 
@@ -366,76 +576,136 @@ if22_1:
 ; ============================================================
 
 p_mousepoll:
+
+			; MON.bas 226: Dim b As Integer, mv As Integer
+
+			; MON.bas 227: Mouse.Poll
 			dw p_mouse_poll_c
+
+			; MON.bas 228: fx = fx + Mouse.MoveX() : fy = fy + Mouse.MoveY()
 			dw p_mouse_movex_c
 			dw kw_vtov, var_mouse_movex_movex, tmp1
 			dw kw_add, var_fx, tmp1, var_fx
 			dw p_mouse_movey_c
 			dw kw_vtov, var_mouse_movey_movey, tmp1
 			dw kw_add, var_fy, tmp1, var_fy
+
+			; MON.bas 229: mv = 0
 			dw kw_ztov, var_mousepoll_mv
+
+			; MON.bas 230: Do While fx >= MD
 do23_t:
 			dw kw_scpgevl, var_fx, 3
 			dw kw_goto_iffalse_n, do23_e
+
+			; MON.bas 231: fx = fx - MD : px = px + 1 : mv = -1
 			dw kw_addl, var_fx, -3, var_fx
 			dw kw_inc, var_px
 			dw kw_ltov, -1, var_mousepoll_mv
+
+			; MON.bas 232: Loop
 			dw do23_t_go
 do23_e:
+
+			; MON.bas 233: Do While fx <= -MD
 do24_t:
 			dw kw_scplevl, var_fx, -3
 			dw kw_goto_iffalse_n, do24_e
+
+			; MON.bas 234: fx = fx + MD : px = px - 1 : mv = -1
 			dw kw_addl, var_fx, 3, var_fx
 			dw kw_dec, var_px
 			dw kw_ltov, -1, var_mousepoll_mv
+
+			; MON.bas 235: Loop
 			dw do24_t_go
 do24_e:
+
+			; MON.bas 236: Do While fy >= MD
 do25_t:
 			dw kw_scpgevl, var_fy, 3
 			dw kw_goto_iffalse_n, do25_e
+
+			; MON.bas 237: fy = fy - MD : py = py + 1 : mv = -1
 			dw kw_addl, var_fy, -3, var_fy
 			dw kw_inc, var_py
 			dw kw_ltov, -1, var_mousepoll_mv
+
+			; MON.bas 238: Loop
 			dw do25_t_go
 do25_e:
+
+			; MON.bas 239: Do While fy <= -MD
 do26_t:
 			dw kw_scplevl, var_fy, -3
 			dw kw_goto_iffalse_n, do26_e
+
+			; MON.bas 240: fy = fy + MD : py = py - 1 : mv = -1
 			dw kw_addl, var_fy, 3, var_fy
 			dw kw_dec, var_py
 			dw kw_ltov, -1, var_mousepoll_mv
+
+			; MON.bas 241: Loop
 			dw do26_t_go
 do26_e:
+
+			; MON.bas 242: If px < 0 Then px = 0
 			dw kw_scpltvl, var_px, 0
 			dw kw_goto_iffalse_n, if27_1
 			dw kw_ztov, var_px
 if27_1:
+
+			; MON.bas 243: If px > 83 Then px = 83
 			dw kw_scpgtvl, var_px, 83
 			dw kw_goto_iffalse_n, if28_1
 			dw kw_ltov, 83, var_px
 if28_1:
+
+			; MON.bas 244: If py < 0 Then py = 0
 			dw kw_scpltvl, var_py, 0
 			dw kw_goto_iffalse_n, if29_1
 			dw kw_ztov, var_py
 if29_1:
+
+			; MON.bas 245: If py > 23 Then py = 23
 			dw kw_scpgtvl, var_py, 23
 			dw kw_goto_iffalse_n, if30_1
 			dw kw_ltov, 23, var_py
 if30_1:
+
+			; MON.bas 246: b = Mouse.Buttons()
 			dw p_mouse_buttons_c
 			dw kw_vtov, var_mouse_buttons_buttons, var_mousepoll_b
+
+			; MON.bas 247: If mv Then
 			dw kw_goto_ifzero_n, var_mousepoll_mv, if31_1
+
+			; MON.bas 248: idle = 0
 			dw kw_ztov, var_idle
+
+			; MON.bas 249: PtrOff
 			dw p_ptroff_c
+
+			; MON.bas 250: PtrOn
 			dw p_ptron_c
+
+			; MON.bas 251: Else
 			dw if31_e_go
 if31_1:
+
+			; MON.bas 252: idle = idle + 1
 			dw kw_inc, var_idle
+
+			; MON.bas 253: If idle = 4000 Then PtrOff
 			dw kw_cpeqvl, var_idle, 4000
 			dw kw_goto_iffalse_n, if32_1
 			dw p_ptroff_c
 if32_1:
+
+			; MON.bas 254: End If
 if31_e:
+
+			; MON.bas 255: If (b And 1) <> 0 And (pb And 1) = 0 Then Click
 			dw kw_andvl, var_mousepoll_b, 1, tmp0
 			dw kw_cpnevl, tmp0, 0
 			dw kw_ftov, tmp0
@@ -446,6 +716,8 @@ if31_e:
 			dw kw_goto_ifzero_n, tmp0, if33_1
 			dw p_click_c
 if33_1:
+
+			; MON.bas 256: pb = b
 			dw kw_vtov, var_mousepoll_b, var_pb
 			dw p_mousepoll_r
 
@@ -454,12 +726,22 @@ if33_1:
 ; ============================================================
 
 p_click:
+
+			; MON.bas 261: Dim j As Integer, y As Integer
+
+			; MON.bas 262: idle = 0
 			dw kw_ztov, var_idle
+
+			; MON.bas 263: If py = 1 Then
 			dw kw_cpeqvl, var_py, 1
 			dw kw_goto_iffalse_n, if34_1
+
+			; MON.bas 264: For j = ntb - 1 To 0 Step -1
 			dw kw_addl, var_ntb, -1, var_click_j
 			dw kw_fordnl_n, var_click_j, 0, if34_e
 for35_t:
+
+			; MON.bas 265: If px >= tbc(j) Then Go tb(j), 1 : Exit Sub
 			dw kw_aget, arr_tbc, var_click_j, tmp1
 			dw kw_scpgevv, var_px, tmp1
 			dw kw_goto_iffalse_n, if36_1
@@ -467,8 +749,12 @@ for35_t:
 			dw p_go_c, stmp0, lit_1
 			dw p_click_r
 if36_1:
+
+			; MON.bas 266: Next
 			dw kw_nextdnl_n, var_click_j, -1, 0, for35_t
 for35_e:
+
+			; MON.bas 267: ElseIf py >= 3 And py <= 21 And px = 82 Then
 			dw if34_e_go
 if34_1:
 			dw kw_scpgevl, var_py, 3
@@ -480,15 +766,27 @@ if34_1:
 			dw kw_ftov, tmp1
 			dw kw_andvv, tmp0, tmp1, tmp0
 			dw kw_goto_ifzero_n, tmp0, if34_2
+
+			; MON.bas 268: y = py - 3
 			dw kw_addl, var_py, -3, var_click_y
+
+			; MON.bas 269: If y = 0 Then
 			dw kw_cpeqvl, var_click_y, 0
 			dw kw_goto_iffalse_n, if37_1
+
+			; MON.bas 270: Scroll -1
 			dw p_scroll_c, lit_m1
+
+			; MON.bas 271: ElseIf y = VR - 1 Then
 			dw if34_e_go
 if37_1:
 			dw kw_cpeqvl, var_click_y, 18
 			dw kw_goto_iffalse_n, if37_2
+
+			; MON.bas 272: Scroll 1
 			dw p_scroll_c, lit_1
+
+			; MON.bas 273: ElseIf (y - 1) * Bml.Lines() \ (VR - 2) < tp Then
 			dw if34_e_go
 if37_2:
 			dw kw_addl, var_click_y, -1, tmp0
@@ -498,11 +796,21 @@ if37_2:
 			dw kw_divvl, tmp0, 17, tmp0
 			dw kw_scpltvv, tmp0, var_tp
 			dw kw_goto_iffalse_n, if37_3
+
+			; MON.bas 274: Scroll -VR
 			dw p_scroll_c, lit_m19
+
+			; MON.bas 275: Else
 			dw if34_e_go
 if37_3:
+
+			; MON.bas 276: Scroll VR
 			dw p_scroll_c, lit_19
+
+			; MON.bas 277: End If
 if37_e:
+
+			; MON.bas 278: ElseIf py >= 3 And py <= 21 And px >= 1 And px <= VW Then
 			dw if34_e_go
 if34_2:
 			dw kw_scpgevl, var_py, 3
@@ -517,14 +825,20 @@ if34_2:
 			dw kw_ftov, tmp1
 			dw kw_andvv, tmp0, tmp1, tmp0
 			dw kw_goto_ifzero_n, tmp0, if34_3
+
+			; MON.bas 279: y = tp + py - 3
 			dw kw_add, var_tp, var_py, tmp0
 			dw kw_addl, tmp0, -3, var_click_y
+
+			; MON.bas 280: For j = 0 To Bml.Links() - 1
 			dw kw_ztov, var_click_j
 			dw p_bml_links_c
 			dw kw_vtov, var_bml_links_links, tmp0
 			dw kw_addl, tmp0, -1, for38_l
 			dw kw_forupv_n, var_click_j, for38_l, for38_e
 for38_t:
+
+			; MON.bas 281: If Bml.LinkLine(j) = y And px - 1 >= Bml.LinkCol(j) And px - 1 < Bml.LinkCol(j) + Bml.LinkLen(j) Then
 			dw p_bml_linkline_c, var_click_j
 			dw kw_vtov, var_bml_linkline_linkline, tmp0
 			dw kw_cpeqvv, tmp0, var_click_y
@@ -545,13 +859,25 @@ for38_t:
 			dw kw_ftov, tmp1
 			dw kw_andvv, tmp0, tmp1, tmp0
 			dw kw_goto_ifzero_n, tmp0, if39_1
+
+			; MON.bas 282: sl = j : cl = y
 			dw kw_vtov, var_click_j, var_sl
 			dw kw_vtov, var_click_y, var_cl
+
+			; MON.bas 283: OpenLink
 			dw p_openlink_c
+
+			; MON.bas 284: Exit Sub
 			dw p_click_r
+
+			; MON.bas 285: End If
 if39_1:
+
+			; MON.bas 286: Next
 			dw kw_next1v_n, var_click_j, for38_l, for38_t
 for38_e:
+
+			; MON.bas 287: If y < Bml.Lines() Then cl = y : Redraw
 			dw p_bml_lines_c
 			dw kw_vtov, var_bml_lines_lines, tmp1
 			dw kw_scpltvv, var_click_y, tmp1
@@ -559,6 +885,8 @@ for38_e:
 			dw kw_vtov, var_click_y, var_cl
 			dw p_redraw_c
 if40_1:
+
+			; MON.bas 288: End If
 if34_3:
 if34_e:
 			dw p_click_r
@@ -568,6 +896,10 @@ if34_e:
 ; ============================================================
 
 p_keyin:
+
+			; MON.bas 294: Dim j As Integer
+
+			; MON.bas 295: If k >= 97 And k <= 122 Then k = k - 32
 			dw kw_scpgevl, var_keyin_k, 97
 			dw kw_ftov, tmp0
 			dw kw_scplevl, var_keyin_k, 122
@@ -576,13 +908,21 @@ p_keyin:
 			dw kw_goto_ifzero_n, tmp0, if41_1
 			dw kw_addl, var_keyin_k, -32, var_keyin_k
 if41_1:
+
+			; MON.bas 296: Select Case k
 			dw kw_vtov, var_keyin_k, var_keyin___sel42
+
+			; MON.bas 297: Case 81, 252                                 ' Q, ESC
 			dw kw_cpeqvl, var_keyin___sel42, 81
 			dw kw_goto_iftrue_n, sel42_b1
 			dw kw_cpeqvl, var_keyin___sel42, 252
 			dw kw_goto_iffalse_n, sel42_1
 sel42_b1:
+
+			; MON.bas 298: qt = -1
 			dw kw_ltov, -1, var_qt
+
+			; MON.bas 299: Case 9, 243                                  ' Tab, right: the next link
 			dw sel42_e_go
 sel42_1:
 			dw kw_cpeqvl, var_keyin___sel42, 9
@@ -590,28 +930,44 @@ sel42_1:
 			dw kw_cpeqvl, var_keyin___sel42, 243
 			dw kw_goto_iffalse_n, sel42_2
 sel42_b2:
+
+			; MON.bas 300: NextLink 1
 			dw p_nextlink_c, lit_1
+
+			; MON.bas 301: Case 242                                     ' left: the one before
 			dw sel42_e_go
 sel42_2:
 			dw kw_cpeqvl, var_keyin___sel42, 242
 			dw kw_goto_iffalse_n, sel42_3
 sel42_b3:
+
+			; MON.bas 302: NextLink -1
 			dw p_nextlink_c, lit_m1
+
+			; MON.bas 303: Case 240                                     ' up
 			dw sel42_e_go
 sel42_3:
 			dw kw_cpeqvl, var_keyin___sel42, 240
 			dw kw_goto_iffalse_n, sel42_4
 sel42_b4:
+
+			; MON.bas 304: If cl > 0 Then cl = cl - 1
 			dw kw_scpgtvl, var_cl, 0
 			dw kw_goto_iffalse_n, if43_1
 			dw kw_dec, var_cl
 if43_1:
+
+			; MON.bas 305: Follow
 			dw p_follow_c
+
+			; MON.bas 306: Case 241                                     ' down
 			dw sel42_e_go
 sel42_4:
 			dw kw_cpeqvl, var_keyin___sel42, 241
 			dw kw_goto_iffalse_n, sel42_5
 sel42_b5:
+
+			; MON.bas 307: If cl < Bml.Lines() - 1 Then cl = cl + 1
 			dw p_bml_lines_c
 			dw kw_vtov, var_bml_lines_lines, tmp1
 			dw kw_dec, tmp1
@@ -619,42 +975,66 @@ sel42_b5:
 			dw kw_goto_iffalse_n, if44_1
 			dw kw_inc, var_cl
 if44_1:
+
+			; MON.bas 308: Follow
 			dw p_follow_c
+
+			; MON.bas 309: Case 244                                     ' Shift + up / down: a page
 			dw sel42_e_go
 sel42_5:
 			dw kw_cpeqvl, var_keyin___sel42, 244
 			dw kw_goto_iffalse_n, sel42_6
 sel42_b6:
+
+			; MON.bas 310: Scroll -VR
 			dw p_scroll_c, lit_m19
+
+			; MON.bas 311: Case 245
 			dw sel42_e_go
 sel42_6:
 			dw kw_cpeqvl, var_keyin___sel42, 245
 			dw kw_goto_iffalse_n, sel42_7
 sel42_b7:
+
+			; MON.bas 312: Scroll VR
 			dw p_scroll_c, lit_19
+
+			; MON.bas 313: Case 248                                     ' Control + up / down: the top, the end
 			dw sel42_e_go
 sel42_7:
 			dw kw_cpeqvl, var_keyin___sel42, 248
 			dw kw_goto_iffalse_n, sel42_8
 sel42_b8:
+
+			; MON.bas 314: tp = 0 : cl = 0 : Redraw
 			dw kw_ztov, var_tp
 			dw kw_ztov, var_cl
 			dw p_redraw_c
+
+			; MON.bas 315: Case 249
 			dw sel42_e_go
 sel42_8:
 			dw kw_cpeqvl, var_keyin___sel42, 249
 			dw kw_goto_iffalse_n, sel42_9
 sel42_b9:
+
+			; MON.bas 316: cl = Bml.Lines() - 1 : tp = cl - VR + 1
 			dw p_bml_lines_c
 			dw kw_vtov, var_bml_lines_lines, tmp0
 			dw kw_addl, tmp0, -1, var_cl
 			dw kw_addl, var_cl, -19, tmp0
 			dw kw_addl, tmp0, 1, var_tp
+
+			; MON.bas 317: If tp < 0 Then tp = 0
 			dw kw_scpltvl, var_tp, 0
 			dw kw_goto_iffalse_n, if45_1
 			dw kw_ztov, var_tp
 if45_1:
+
+			; MON.bas 318: Redraw
 			dw p_redraw_c
+
+			; MON.bas 319: Case 13, 224                                 ' Enter, Copy
 			dw sel42_e_go
 sel42_9:
 			dw kw_cpeqvl, var_keyin___sel42, 13
@@ -662,7 +1042,11 @@ sel42_9:
 			dw kw_cpeqvl, var_keyin___sel42, 224
 			dw kw_goto_iffalse_n, sel42_10
 sel42_b10:
+
+			; MON.bas 320: OpenLink
 			dw p_openlink_c
+
+			; MON.bas 321: Case 66, 127, 8                              ' B, DEL: back
 			dw sel42_e_go
 sel42_10:
 			dw kw_cpeqvl, var_keyin___sel42, 66
@@ -672,13 +1056,21 @@ sel42_10:
 			dw kw_cpeqvl, var_keyin___sel42, 8
 			dw kw_goto_iffalse_n, sel42_11
 sel42_b11:
+
+			; MON.bas 322: Back
 			dw p_back_c
+
+			; MON.bas 323: Case 82                                      ' R: again
 			dw sel42_e_go
 sel42_11:
 			dw kw_cpeqvl, var_keyin___sel42, 82
 			dw kw_goto_iffalse_n, sel42_12
 sel42_b12:
+
+			; MON.bas 324: Go cu, 0
 			dw p_go_c, var_cu, lit_0
+
+			; MON.bas 325: Case 49 To 56                                ' 1-8: the toolbar
 			dw sel42_e_go
 sel42_12:
 			dw kw_scpltvl, var_keyin___sel42, 49
@@ -686,6 +1078,8 @@ sel42_12:
 			dw kw_scplevl, var_keyin___sel42, 56
 			dw kw_goto_iffalse_n, sel42_13
 sel42_b13:
+
+			; MON.bas 326: If k - 49 < ntb Then Go tb(k - 49), 1
 			dw kw_addl, var_keyin_k, -49, tmp0
 			dw kw_scpltvv, tmp0, var_ntb
 			dw kw_goto_iffalse_n, sel42_e
@@ -693,12 +1087,18 @@ sel42_b13:
 			dw kw_sget, arr_tb, tmp0, stmp0, 13
 			dw p_go_c, stmp0, lit_1
 if46_1:
+
+			; MON.bas 327: Case Else                                    ' a tool's letter
 			dw sel42_e_go
 sel42_13:
+
+			; MON.bas 328: For j = 0 To ntb - 1
 			dw kw_ztov, var_keyin_j
 			dw kw_addl, var_ntb, -1, for47_l
 			dw kw_forupv_n, var_keyin_j, for47_l, for47_e
 for47_t:
+
+			; MON.bas 329: If tbk(j) = k Then Go tb(j), 1 : Exit For
 			dw kw_aget, arr_tbk, var_keyin_j, tmp0
 			dw kw_cpeqvv, tmp0, var_keyin_k
 			dw kw_goto_iffalse_n, if48_1
@@ -706,8 +1106,12 @@ for47_t:
 			dw p_go_c, stmp0, lit_1
 			dw for47_e_go
 if48_1:
+
+			; MON.bas 330: Next
 			dw kw_next1v_n, var_keyin_j, for47_l, for47_t
 for47_e:
+
+			; MON.bas 331: End Select
 sel42_e:
 			dw p_keyin_r
 
@@ -716,23 +1120,39 @@ sel42_e:
 ; ============================================================
 
 p_nextlink:
+
+			; MON.bas 336: Dim n As Integer
+
+			; MON.bas 337: n = Bml.Links()
 			dw p_bml_links_c
 			dw kw_vtov, var_bml_links_links, var_nextlink_n
+
+			; MON.bas 338: If n = 0 Then Exit Sub
 			dw kw_cpeqvl, var_nextlink_n, 0
 			dw kw_goto_iffalse_n, if49_1
 			dw p_nextlink_r
 if49_1:
+
+			; MON.bas 339: sl = sl + d
 			dw kw_add, var_sl, var_nextlink_d, var_sl
+
+			; MON.bas 340: If sl >= n Then sl = 0
 			dw kw_scpgevv, var_sl, var_nextlink_n
 			dw kw_goto_iffalse_n, if50_1
 			dw kw_ztov, var_sl
 if50_1:
+
+			; MON.bas 341: If sl < 0 Then sl = n - 1
 			dw kw_scpltvl, var_sl, 0
 			dw kw_goto_iffalse_n, if51_1
 			dw kw_addl, var_nextlink_n, -1, var_sl
 if51_1:
+
+			; MON.bas 342: cl = Bml.LinkLine(sl)
 			dw p_bml_linkline_c, var_sl
 			dw kw_vtov, var_bml_linkline_linkline, var_cl
+
+			; MON.bas 343: Follow
 			dw p_follow_c
 			dw p_nextlink_r
 
@@ -741,25 +1161,43 @@ if51_1:
 ; ============================================================
 
 p_follow:
+
+			; MON.bas 349: Dim t0 As Integer
+
+			; MON.bas 350: t0 = tp
 			dw kw_vtov, var_tp, var_follow_t0
+
+			; MON.bas 351: If cl < tp Then tp = cl
 			dw kw_scpltvv, var_cl, var_tp
 			dw kw_goto_iffalse_n, if52_1
 			dw kw_vtov, var_cl, var_tp
 if52_1:
+
+			; MON.bas 352: If cl >= tp + VR Then tp = cl - VR + 1
 			dw kw_addl, var_tp, 19, tmp1
 			dw kw_scpgevv, var_cl, tmp1
 			dw kw_goto_iffalse_n, if53_1
 			dw kw_addl, var_cl, -19, tmp0
 			dw kw_addl, tmp0, 1, var_tp
 if53_1:
+
+			; MON.bas 353: If tp <> t0 Then Redraw : Exit Sub
 			dw kw_cpnevv, var_tp, var_follow_t0
 			dw kw_goto_iffalse_n, if54_1
 			dw p_redraw_c
 			dw p_follow_r
 if54_1:
+
+			; MON.bas 354: PtrOff
 			dw p_ptroff_c
+
+			; MON.bas 355: Marks
 			dw p_marks_c
+
+			; MON.bas 356: DrawStatus
 			dw p_drawstatus_c
+
+			; MON.bas 357: PtrOn
 			dw p_ptron_c
 			dw p_follow_r
 
@@ -768,6 +1206,10 @@ if54_1:
 ; ============================================================
 
 p_marks:
+
+			; MON.bas 362: Dim y As Integer
+
+			; MON.bas 363: If ol >= tp And ol < tp + VR And ol <> cl Then At 3 + ol - tp, 80 : Print " ";
 			dw kw_scpgevv, var_ol, var_tp
 			dw kw_ftov, tmp0
 			dw kw_addl, var_tp, 19, tmp2
@@ -783,19 +1225,27 @@ p_marks:
 			dw p_at_c, tmp0, lit_80
 			dw kw_printstrvar, str2
 if55_1:
+
+			; MON.bas 364: At 3 + cl - tp, 80 : Print "<";
 			dw kw_addl, var_cl, 3, tmp0
 			dw kw_subvv, tmp0, var_tp, tmp0
 			dw p_at_c, tmp0, lit_80
 			dw kw_printstrvar, str18
+
+			; MON.bas 365: If os >= 0 And os <> sl Then
 			dw kw_scpgevl, var_os, 0
 			dw kw_ftov, tmp0
 			dw kw_cpnevv, var_os, var_sl
 			dw kw_ftov, tmp1
 			dw kw_andvv, tmp0, tmp1, tmp0
 			dw kw_goto_ifzero_n, tmp0, if56_1
+
+			; MON.bas 366: y = Bml.LinkLine(os) - tp
 			dw p_bml_linkline_c, var_os
 			dw kw_vtov, var_bml_linkline_linkline, tmp0
 			dw kw_subvv, tmp0, var_tp, var_marks_y
+
+			; MON.bas 367: If y >= 0 And y < VR Then At 3 + y, 1 : PutMem Bml.LineAddr(tp + y), VW
 			dw kw_scpgevl, var_marks_y, 0
 			dw kw_ftov, tmp0
 			dw kw_scpltvl, var_marks_y, 19
@@ -809,8 +1259,14 @@ if55_1:
 			dw kw_vtov, var_bml_lineaddr_lineaddr, tmp0
 			dw p_putmem_c, tmp0, lit_78
 if57_1:
+
+			; MON.bas 368: End If
 if56_1:
+
+			; MON.bas 369: LinkMark
 			dw p_linkmark_c
+
+			; MON.bas 370: ol = cl : os = sl
 			dw kw_vtov, var_cl, var_ol
 			dw kw_vtov, var_sl, var_os
 			dw p_marks_r
@@ -820,13 +1276,21 @@ if56_1:
 ; ============================================================
 
 p_linkmark:
+
+			; MON.bas 375: Dim y As Integer, c As Integer
+
+			; MON.bas 376: If sl < 0 Then Exit Sub
 			dw kw_scpltvl, var_sl, 0
 			dw kw_goto_iffalse_n, if58_1
 			dw p_linkmark_r
 if58_1:
+
+			; MON.bas 377: y = Bml.LinkLine(sl) - tp
 			dw p_bml_linkline_c, var_sl
 			dw kw_vtov, var_bml_linkline_linkline, tmp0
 			dw kw_subvv, tmp0, var_tp, var_linkmark_y
+
+			; MON.bas 378: If y < 0 Or y >= VR Then Exit Sub
 			dw kw_scpltvl, var_linkmark_y, 0
 			dw kw_ftov, tmp0
 			dw kw_scpgevl, var_linkmark_y, 19
@@ -835,17 +1299,25 @@ if58_1:
 			dw kw_goto_ifzero_n, tmp0, if59_1
 			dw p_linkmark_r
 if59_1:
+
+			; MON.bas 379: c = Bml.LinkCol(sl)
 			dw p_bml_linkcol_c, var_sl
 			dw kw_vtov, var_bml_linkcol_linkcol, var_linkmark_c
+
+			; MON.bas 380: If c > 0 Then At 3 + y, c : Print ">";
 			dw kw_scpgtvl, var_linkmark_c, 0
 			dw kw_goto_iffalse_n, if60_1
 			dw kw_addl, var_linkmark_y, 3, tmp0
 			dw p_at_c, tmp0, var_linkmark_c
 			dw kw_printstrvar, str24
 if60_1:
+
+			; MON.bas 381: c = c + Bml.LinkLen(sl)
 			dw p_bml_linklen_c, var_sl
 			dw kw_vtov, var_bml_linklen_linklen, tmp1
 			dw kw_add, var_linkmark_c, tmp1, var_linkmark_c
+
+			; MON.bas 382: If c < VW Then At 3 + y, c + 1 : Print "<";
 			dw kw_scpltvl, var_linkmark_c, 78
 			dw kw_goto_iffalse_n, if61_1
 			dw kw_addl, var_linkmark_y, 3, tmp0
@@ -860,28 +1332,44 @@ if61_1:
 ; ============================================================
 
 p_scroll:
+
+			; MON.bas 386: Dim n As Integer
+
+			; MON.bas 387: n = Bml.Lines()
 			dw p_bml_lines_c
 			dw kw_vtov, var_bml_lines_lines, var_scroll_n
+
+			; MON.bas 388: tp = tp + d
 			dw kw_add, var_tp, var_scroll_d, var_tp
+
+			; MON.bas 389: If tp > n - VR Then tp = n - VR
 			dw kw_addl, var_scroll_n, -19, tmp1
 			dw kw_scpgtvv, var_tp, tmp1
 			dw kw_goto_iffalse_n, if62_1
 			dw kw_addl, var_scroll_n, -19, var_tp
 if62_1:
+
+			; MON.bas 390: If tp < 0 Then tp = 0
 			dw kw_scpltvl, var_tp, 0
 			dw kw_goto_iffalse_n, if63_1
 			dw kw_ztov, var_tp
 if63_1:
+
+			; MON.bas 391: If cl < tp Then cl = tp
 			dw kw_scpltvv, var_cl, var_tp
 			dw kw_goto_iffalse_n, if64_1
 			dw kw_vtov, var_tp, var_cl
 if64_1:
+
+			; MON.bas 392: If cl >= tp + VR Then cl = tp + VR - 1
 			dw kw_addl, var_tp, 19, tmp1
 			dw kw_scpgevv, var_cl, tmp1
 			dw kw_goto_iffalse_n, if65_1
 			dw kw_addl, var_tp, 19, tmp0
 			dw kw_addl, tmp0, -1, var_cl
 if65_1:
+
+			; MON.bas 393: Redraw
 			dw p_redraw_c
 			dw p_scroll_r
 
@@ -890,9 +1378,17 @@ if65_1:
 ; ============================================================
 
 p_redraw:
+
+			; MON.bas 397: PtrOff
 			dw p_ptroff_c
+
+			; MON.bas 398: DrawPage
 			dw p_drawpage_c
+
+			; MON.bas 399: DrawStatus
 			dw p_drawstatus_c
+
+			; MON.bas 400: PtrOn
 			dw p_ptron_c
 			dw p_redraw_r
 
@@ -901,26 +1397,48 @@ p_redraw:
 ; ============================================================
 
 p_openlink:
+
+			; MON.bas 405: Dim u As String Max 80
+
+			; MON.bas 406: If sl < 0 Then Exit Sub
 			dw kw_scpltvl, var_sl, 0
 			dw kw_goto_iffalse_n, if66_1
 			dw p_openlink_r
 if66_1:
+
+			; MON.bas 407: u = Bml.LinkUrl(sl)
 			dw p_bml_linkurl_c, var_sl
 			dw kw_strcpy, var_openlink_u, var_bml_linkurl_linkurl
+
+			; MON.bas 408: If u = "<" Then
 			dw kw_strcmpeq, var_openlink_u, str18
 			dw kw_goto_iffalse_n, if67_1
+
+			; MON.bas 409: Back
 			dw p_back_c
+
+			; MON.bas 410: ElseIf Left$(u, 2) = "m:" Then
 			dw if67_e_go
 if67_1:
 			dw kw_strleft, stmp0, var_openlink_u, lit_2
 			dw kw_strcmpeq, stmp0, str25
 			dw kw_goto_iffalse_n, if67_2
+
+			; MON.bas 411: Go u, 1
 			dw p_go_c, var_openlink_u, lit_1
+
+			; MON.bas 412: Else
 			dw if67_e_go
 if67_2:
+
+			; MON.bas 413: st = "not here yet: " + u
 			dw kw_strcpy, var_st, str26
 			dw kw_strcat, var_st, var_openlink_u
+
+			; MON.bas 414: DrawStatus
 			dw p_drawstatus_c
+
+			; MON.bas 415: End If
 if67_e:
 			dw p_openlink_r
 
@@ -929,11 +1447,17 @@ if67_e:
 ; ============================================================
 
 p_back:
+
+			; MON.bas 419: If hn = 0 Then Exit Sub
 			dw kw_cpeqvl, var_hn, 0
 			dw kw_goto_iffalse_n, if68_1
 			dw p_back_r
 if68_1:
+
+			; MON.bas 420: hn = hn - 1
 			dw kw_dec, var_hn
+
+			; MON.bas 421: Go hs(hn), 0
 			dw kw_sget, arr_hs, var_hn, stmp0, 41
 			dw p_go_c, stmp0, lit_0
 			dw p_back_r
@@ -943,38 +1467,70 @@ if68_1:
 ; ============================================================
 
 p_go:
+
+			; MON.bas 426: If push And cu <> "" Then
 			dw kw_strcmpne, var_cu, str3
 			dw kw_ftov, tmp1
 			dw kw_andvv, var_go_push, tmp1, tmp0
 			dw kw_goto_ifzero_n, tmp0, if69_1
+
+			; MON.bas 427: If hn > 15 Then
 			dw kw_scpgtvl, var_hn, 15
 			dw kw_goto_iffalse_n, if70_1
+
+			; MON.bas 428: For i = 0 To 14
 			dw kw_ztov, var_i
 for71_t:
+
+			; MON.bas 429: hs(i) = hs(i + 1)
 			dw kw_addl, var_i, 1, tmp1
 			dw kw_sget, arr_hs, tmp1, stmp1, 41
 			dw kw_sset, arr_hs, var_i, stmp1, 41
+
+			; MON.bas 430: Next
 			dw kw_next1l_n, var_i, 14, for71_t
 for71_e:
+
+			; MON.bas 431: hn = 15
 			dw kw_ltov, 15, var_hn
+
+			; MON.bas 432: End If
 if70_1:
+
+			; MON.bas 433: hs(hn) = cu : hn = hn + 1
 			dw kw_sset, arr_hs, var_hn, var_cu, 41
 			dw kw_inc, var_hn
+
+			; MON.bas 434: End If
 if69_1:
+
+			; MON.bas 435: cu = u
 			dw kw_strcpy, var_cu, var_go_u
+
+			; MON.bas 436: sn = 0
 			dw kw_ztov, var_sn
+
+			; MON.bas 437: Make u
 			dw p_make_c, var_go_u
+
+			; MON.bas 438: r = Bml.Render(SBUF, sn)
 			dw p_bml_render_c, lit_m24576, var_sn
 			dw kw_vtov, var_bml_render_render, var_r
+
+			; MON.bas 439: tp = 0 : cl = 0 : sl = -1
 			dw kw_ztov, var_tp
 			dw kw_ztov, var_cl
 			dw kw_ltov, -1, var_sl
+
+			; MON.bas 440: If Bml.Links() > 0 Then sl = 0
 			dw p_bml_links_c
 			dw kw_vtov, var_bml_links_links, tmp0
 			dw kw_scpgtvl, tmp0, 0
 			dw kw_goto_iffalse_n, if72_1
 			dw kw_ztov, var_sl
 if72_1:
+
+			; MON.bas 441: DrawAll
 			dw p_drawall_c
 			dw p_go_r
 
@@ -983,6 +1539,8 @@ if72_1:
 ; ============================================================
 
 p_c1:
+
+			; MON.bas 570: E k : EQ a : E ":"
 			dw fn_e, var_c1_k
 			dw fn_eq, var_c1_a
 			dw fn_e, str15
@@ -993,6 +1551,8 @@ p_c1:
 ; ============================================================
 
 p_c2:
+
+			; MON.bas 573: E k : EQ a : E "," : EQ b : E ":"
 			dw fn_e, var_c2_k
 			dw fn_eq, var_c2_a
 			dw fn_e, str27
@@ -1005,6 +1565,8 @@ p_c2:
 ; ============================================================
 
 p_p1:
+
+			; MON.bas 577: E "," : EQ a
 			dw fn_e, str27
 			dw fn_eq, var_p1_a
 			dw p_p1_r
@@ -1014,17 +1576,35 @@ p_p1:
 ; ============================================================
 
 p_mapload:
+
+			; MON.bas 654: Dim j As Integer, c As Integer, ss As Integer, x As Integer
+
+			; MON.bas 655: MapLoad = 0
 			dw kw_ztov, var_mapload_mapload
+
+			; MON.bas 656: For j = 0 To 35
 			dw kw_ztov, var_mapload_j
 for73_t:
+
+			; MON.bas 657: bb(j) = 0
 			dw kw_aset8, arr_bb, var_mapload_j, lit_0
+
+			; MON.bas 658: Next
 			dw kw_next1l_n, var_mapload_j, 35, for73_t
 for73_e:
+
+			; MON.bas 659: For j = 1 To 11
 			dw kw_ltov, 1, var_mapload_j
 for74_t:
+
+			; MON.bas 660: bb(j) = 32
 			dw kw_aset8, arr_bb, var_mapload_j, lit_32
+
+			; MON.bas 661: Next
 			dw kw_next1l_n, var_mapload_j, 11, for74_t
 for74_e:
+
+			; MON.bas 662: If Mid$(f, 2, 1) = ":" Then bb(0) = Asc(f) - 64 : f = Mid$(f, 3)
 			dw kw_strmid, stmp0, var_mapload_f, lit_2, lit_1
 			dw kw_strcmpeq, stmp0, str15
 			dw kw_goto_iffalse_n, if75_1
@@ -1034,108 +1614,186 @@ for74_e:
 			dw kw_strmid, stmp0, var_mapload_f, lit_3, lit_255
 			dw kw_strcpy, var_mapload_f, stmp0
 if75_1:
+
+			; MON.bas 663: x = 1
 			dw kw_ltov, 1, var_mapload_x
+
+			; MON.bas 664: For j = 1 To Len(f)
 			dw kw_ltov, 1, var_mapload_j
 			dw kw_strlen, var_mapload_f, for76_l
 			dw kw_forupv_n, var_mapload_j, for76_l, for76_e
 for76_t:
+
+			; MON.bas 665: c = Asc(Mid$(f, j, 1))
 			dw kw_strmid, stmp0, var_mapload_f, var_mapload_j, lit_1
 			dw kw_strasc, stmp0, var_mapload_c
+
+			; MON.bas 666: If c = 46 Then
 			dw kw_cpeqvl, var_mapload_c, 46
 			dw kw_goto_iffalse_n, if77_1
+
+			; MON.bas 667: x = 9
 			dw kw_ltov, 9, var_mapload_x
+
+			; MON.bas 668: ElseIf x <= 11 Then
 			dw if77_e_go
 if77_1:
 			dw kw_scplevl, var_mapload_x, 11
 			dw kw_goto_iffalse_n, if77_2
+
+			; MON.bas 669: bb(x) = c : x = x + 1
 			dw kw_aset8, arr_bb, var_mapload_x, var_mapload_c
 			dw kw_inc, var_mapload_x
+
+			; MON.bas 670: End If
 if77_2:
 if77_e:
+
+			; MON.bas 671: Next
 			dw kw_next1v_n, var_mapload_j, for76_l, for76_t
 for76_e:
+
+			; MON.bas 672: r = CybSys.Bdos(26, VarPtr(dd))
 			dw p_cybsys_bdos_c, lit_26, vp_arr_dd
 			dw kw_vtov, var_cybsys_bdos_bdos, var_r
+
+			; MON.bas 673: If CybSys.Bdos(15, VarPtr(bb)) = 255 Then Exit Function
 			dw p_cybsys_bdos_c, lit_15, vp_arr_bb
 			dw kw_vtov, var_cybsys_bdos_bdos, tmp0
 			dw kw_cpeqvl, tmp0, 255
 			dw kw_goto_iffalse_n, if78_1
 			dw p_mapload_r
 if78_1:
+
+			; MON.bas 674: mf = f : mn = 0 : ss = 0                       ' (ss: 0 a line's start, 1 in it, 2 in a comment)
 			dw kw_strcpy, var_mf, var_mapload_f
 			dw kw_ztov, var_mn
 			dw kw_ztov, var_mapload_ss
+
+			; MON.bas 675: Do While CybSys.Bdos(20, VarPtr(bb)) = 0
 do79_t:
 			dw p_cybsys_bdos_c, lit_20, vp_arr_bb
 			dw kw_vtov, var_cybsys_bdos_bdos, tmp0
 			dw kw_cpeqvl, tmp0, 0
 			dw kw_goto_iffalse_n, do79_e
+
+			; MON.bas 676: For j = 0 To 127
 			dw kw_ztov, var_mapload_j
 for80_t:
+
+			; MON.bas 677: c = dd(j)
 			dw kw_aget8, arr_dd, var_mapload_j, var_mapload_c
+
+			; MON.bas 678: If ss = 1 Then
 			dw kw_cpeqvl, var_mapload_ss, 1
 			dw kw_goto_iffalse_n, if81_1
+
+			; MON.bas 679: If c >= 32 Then
 			dw kw_scpgevl, var_mapload_c, 32
 			dw kw_goto_iffalse_n, if82_1
+
+			; MON.bas 680: If mn < MPN Then Poke MAPB + mn, c : mn = mn + 1
 			dw kw_scpltvl, var_mn, 4095
 			dw kw_goto_iffalse_n, if81_e
 			dw kw_addl, var_mn, -16384, tmp0
 			dw kw_vtovptr8, var_mapload_c, tmp0
 			dw kw_inc, var_mn
 if83_1:
+
+			; MON.bas 681: ElseIf c = 10 Then
 			dw if81_e_go
 if82_1:
 			dw kw_cpeqvl, var_mapload_c, 10
 			dw kw_goto_iffalse_n, if82_2
+
+			; MON.bas 682: If mn < MPN Then Poke MAPB + mn, 10 : mn = mn + 1
 			dw kw_scpltvl, var_mn, 4095
 			dw kw_goto_iffalse_n, if84_1
 			dw kw_addl, var_mn, -16384, tmp0
 			dw kw_ltovptr8, 10, tmp0
 			dw kw_inc, var_mn
 if84_1:
+
+			; MON.bas 683: ss = 0
 			dw kw_ztov, var_mapload_ss
+
+			; MON.bas 684: ElseIf c = 26 Then
 			dw if81_e_go
 if82_2:
 			dw kw_cpeqvl, var_mapload_c, 26
 			dw kw_goto_iffalse_n, if81_e
+
+			; MON.bas 685: Exit Do
 			dw do79_e_go
+
+			; MON.bas 686: End If
 if82_3:
 if82_e:
+
+			; MON.bas 687: ElseIf c = 10 Then
 			dw if81_e_go
 if81_1:
 			dw kw_cpeqvl, var_mapload_c, 10
 			dw kw_goto_iffalse_n, if81_2
+
+			; MON.bas 688: ss = 0
 			dw kw_ztov, var_mapload_ss
+
+			; MON.bas 689: ElseIf c = 26 Then
 			dw if81_e_go
 if81_2:
 			dw kw_cpeqvl, var_mapload_c, 26
 			dw kw_goto_iffalse_n, if81_3
+
+			; MON.bas 690: Exit Do
 			dw do79_e_go
+
+			; MON.bas 691: ElseIf ss = 0 Then
 if81_3:
 			dw kw_cpeqvl, var_mapload_ss, 0
 			dw kw_goto_iffalse_n, if81_4
+
+			; MON.bas 692: If c = 59 Then
 			dw kw_cpeqvl, var_mapload_c, 59
 			dw kw_goto_iffalse_n, if85_1
+
+			; MON.bas 693: ss = 2
 			dw kw_ltov, 2, var_mapload_ss
+
+			; MON.bas 694: ElseIf c > 32 Then
 			dw if85_e_go
 if85_1:
 			dw kw_scpgtvl, var_mapload_c, 32
 			dw kw_goto_iffalse_n, if85_2
+
+			; MON.bas 695: ss = 1
 			dw kw_ltov, 1, var_mapload_ss
+
+			; MON.bas 696: If mn < MPN Then Poke MAPB + mn, c : mn = mn + 1
 			dw kw_scpltvl, var_mn, 4095
 			dw kw_goto_iffalse_n, if86_1
 			dw kw_addl, var_mn, -16384, tmp0
 			dw kw_vtovptr8, var_mapload_c, tmp0
 			dw kw_inc, var_mn
 if86_1:
+
+			; MON.bas 697: End If
 if85_2:
 if85_e:
+
+			; MON.bas 698: End If
 if81_4:
 if81_e:
+
+			; MON.bas 699: Next
 			dw kw_next1l_n, var_mapload_j, 127, for80_t
 for80_e:
+
+			; MON.bas 700: Loop
 			dw do79_t_go
 do79_e:
+
+			; MON.bas 701: If ss = 1 And mn < MPN Then Poke MAPB + mn, 10 : mn = mn + 1
 			dw kw_cpeqvl, var_mapload_ss, 1
 			dw kw_ftov, tmp0
 			dw kw_scpltvl, var_mn, 4095
@@ -1146,8 +1804,12 @@ do79_e:
 			dw kw_ltovptr8, 10, tmp0
 			dw kw_inc, var_mn
 if87_1:
+
+			; MON.bas 702: r = CybSys.Bdos(16, VarPtr(bb))                ' closed: CyborgOS reads one file at a time, for every
 			dw p_cybsys_bdos_c, lit_16, vp_arr_bb
 			dw kw_vtov, var_cybsys_bdos_bdos, var_r
+
+			; MON.bas 703: MapLoad = -1                                   ' slot - left open, no other slot could open a file
 			dw kw_ltov, -1, var_mapload_mapload
 			dw p_mapload_r
 
@@ -1156,18 +1818,32 @@ if87_1:
 ; ============================================================
 
 p_nodedesc:
+
+			; MON.bas 708: Dim q As Integer
+
+			; MON.bas 709: q = mq : mq = nlp(n)
 			dw kw_vtov, var_mq, var_nodedesc_q
 			dw kw_aget, arr_nlp, var_nodedesc_n, var_mq
+
+			; MON.bas 710: NodeDesc = nid(n)
 			dw kw_sget, arr_nid, var_nodedesc_n, stmp0, 13
 			dw kw_strcpy, var_nodedesc_nodedesc, stmp0
+
+			; MON.bas 711: Do While Tok()
 do88_t:
 			dw p_tok_c
 			dw kw_goto_ifzero_n, var_tok_tok, do88_e
+
+			; MON.bas 712: If tq Then NodeDesc = tk
 			dw kw_goto_ifzero_n, var_tq, do88_t
 			dw kw_strcpy, var_nodedesc_nodedesc, var_tk
 if89_1:
+
+			; MON.bas 713: Loop
 			dw do88_t_go
 do88_e:
+
+			; MON.bas 714: mq = q
 			dw kw_vtov, var_nodedesc_q, var_mq
 			dw p_nodedesc_r
 
@@ -1176,48 +1852,78 @@ do88_e:
 ; ============================================================
 
 p_mapindex:
+
+			; MON.bas 719: Dim c As Integer, j As Integer
+
+			; MON.bas 720: mq = 0 : nn = 0 : nc = 0 : ntb = 0 : pre = -1 : c = -1
 			dw kw_ztov, var_mq
 			dw kw_ztov, var_nn
 			dw kw_ztov, var_nc
 			dw kw_ztov, var_ntb
 			dw kw_ltov, -1, var_pre
 			dw kw_ltov, -1, var_mapindex_c
+
+			; MON.bas 721: Do While mq < mn
 do90_t:
 			dw kw_scpltvv, var_mq, var_mn
 			dw kw_goto_iffalse_n, do90_e
+
+			; MON.bas 722: j = mq
 			dw kw_vtov, var_mq, var_mapindex_j
+
+			; MON.bas 723: If Tok() Then
 			dw p_tok_c
 			dw kw_goto_ifzero_n, var_tok_tok, if91_1
+
+			; MON.bas 724: If tk = "node" And nn < 48 Then
 			dw kw_strcmpeq, var_tk, str28
 			dw kw_ftov, tmp0
 			dw kw_scpltvl, var_nn, 48
 			dw kw_ftov, tmp1
 			dw kw_andvv, tmp0, tmp1, tmp0
 			dw kw_goto_ifzero_n, tmp0, if92_1
+
+			; MON.bas 725: If pre < 0 Then pre = j
 			dw kw_scpltvl, var_pre, 0
 			dw kw_goto_iffalse_n, if93_1
 			dw kw_vtov, var_mapindex_j, var_pre
 if93_1:
+
+			; MON.bas 726: r = Tok() : nid(nn) = tk : npc(nn) = 0 : nca(nn) = c : nlp(nn) = mq
 			dw p_tok_c
 			dw kw_vtov, var_tok_tok, var_r
 			dw kw_sset, arr_nid, var_nn, var_tk, 13
 			dw kw_asetl, arr_npc, var_nn, 0
 			dw kw_aset, arr_nca, var_nn, var_mapindex_c
 			dw kw_aset, arr_nlp, var_nn, var_mq
+
+			; MON.bas 727: Do While Tok()
 do94_t:
 			dw p_tok_c
 			dw kw_goto_ifzero_n, var_tok_tok, do94_e
+
+			; MON.bas 728: If tq = 0 Then npc(nn) = npc(nn) + 1
 			dw kw_cpeqvl, var_tq, 0
 			dw kw_goto_iffalse_n, do94_t
 			dw kw_aget, arr_npc, var_nn, tmp1
 			dw kw_inc, tmp1
 			dw kw_aset, arr_npc, var_nn, tmp1
 if95_1:
+
+			; MON.bas 729: Loop
 			dw do94_t_go
 do94_e:
+
+			; MON.bas 730: SkipLine
 			dw p_skipline_c
+
+			; MON.bas 731: npo(nn) = mq
 			dw kw_aset, arr_npo, var_nn, var_mq
+
+			; MON.bas 732: nn = nn + 1
 			dw kw_inc, var_nn
+
+			; MON.bas 733: ElseIf tk = "cat" And nc < 12 Then
 			dw if92_e_go
 if92_1:
 			dw kw_strcmpeq, var_tk, str29
@@ -1226,16 +1932,22 @@ if92_1:
 			dw kw_ftov, tmp1
 			dw kw_andvv, tmp0, tmp1, tmp0
 			dw kw_goto_ifzero_n, tmp0, if92_2
+
+			; MON.bas 734: If pre < 0 Then pre = j
 			dw kw_scpltvl, var_pre, 0
 			dw kw_goto_iffalse_n, if96_1
 			dw kw_vtov, var_mapindex_j, var_pre
 if96_1:
+
+			; MON.bas 735: r = Tok() : cat(nc) = Left$(tk, 40) : c = nc : nc = nc + 1
 			dw p_tok_c
 			dw kw_vtov, var_tok_tok, var_r
 			dw kw_strleft, stmp1, var_tk, lit_40
 			dw kw_sset, arr_cat, var_nc, stmp1, 41
 			dw kw_vtov, var_nc, var_mapindex_c
 			dw kw_inc, var_nc
+
+			; MON.bas 736: ElseIf tk = "tool" And ntb < 8 Then
 			dw if92_e_go
 if92_2:
 			dw kw_strcmpeq, var_tk, str30
@@ -1244,45 +1956,73 @@ if92_2:
 			dw kw_ftov, tmp1
 			dw kw_andvv, tmp0, tmp1, tmp0
 			dw kw_goto_ifzero_n, tmp0, if92_3
+
+			; MON.bas 737: r = Tok() : tb(ntb) = "m:" + tk
 			dw p_tok_c
 			dw kw_vtov, var_tok_tok, var_r
 			dw kw_strcpy, stmp1, str25
 			dw kw_strcat, stmp1, var_tk
 			dw kw_sset, arr_tb, var_ntb, stmp1, 13
+
+			; MON.bas 738: r = Tok() : tbn(ntb) = Left$(tk, 12)
 			dw p_tok_c
 			dw kw_vtov, var_tok_tok, var_r
 			dw kw_strleft, stmp1, var_tk, lit_12
 			dw kw_sset, arr_tbn, var_ntb, stmp1, 13
+
+			; MON.bas 739: ntb = ntb + 1
 			dw kw_inc, var_ntb
+
+			; MON.bas 740: End If
 if92_3:
 if92_e:
+
+			; MON.bas 741: End If
 if91_1:
+
+			; MON.bas 742: SkipLine
 			dw p_skipline_c
+
+			; MON.bas 743: Loop
 			dw do90_t_go
 do90_e:
+
+			; MON.bas 744: If pre < 0 Then pre = mn
 			dw kw_scpltvl, var_pre, 0
 			dw kw_goto_iffalse_n, if97_1
 			dw kw_vtov, var_mn, var_pre
 if97_1:
+
+			; MON.bas 745: If ntb = 0 Then tb(0) = "m:home" : tbn(0) = "Home" : ntb = 1
 			dw kw_cpeqvl, var_ntb, 0
 			dw kw_goto_iffalse_n, if98_1
 			dw kw_strcpyn, arr_tb, str9, 12
 			dw kw_strcpyn, arr_tbn, str31, 12
 			dw kw_ltov, 1, var_ntb
 if98_1:
+
+			; MON.bas 746: For j = 0 To ntb - 1                           ' each tool's key: its first capital letter
 			dw kw_ztov, var_mapindex_j
 			dw kw_addl, var_ntb, -1, for99_l
 			dw kw_forupv_n, var_mapindex_j, for99_l, for99_e
 for99_t:
+
+			; MON.bas 747: tbk(j) = 0
 			dw kw_asetl, arr_tbk, var_mapindex_j, 0
+
+			; MON.bas 748: For c = 1 To Len(tbn(j))
 			dw kw_ltov, 1, var_mapindex_c
 			dw kw_sget, arr_tbn, var_mapindex_j, stmp0, 13
 			dw kw_strlen, stmp0, for100_l
 			dw kw_forupv_n, var_mapindex_c, for100_l, for100_e
 for100_t:
+
+			; MON.bas 749: i = Asc(Mid$(tbn(j), c, 1))
 			dw kw_sget, arr_tbn, var_mapindex_j, stmp0, 13
 			dw kw_strmid, stmp0, stmp0, var_mapindex_c, lit_1
 			dw kw_strasc, stmp0, var_i
+
+			; MON.bas 750: If i >= 65 And i <= 90 Then tbk(j) = i : Exit For
 			dw kw_scpgevl, var_i, 65
 			dw kw_ftov, tmp0
 			dw kw_scplevl, var_i, 90
@@ -1292,8 +2032,12 @@ for100_t:
 			dw kw_aset, arr_tbk, var_mapindex_j, var_i
 			dw for100_e_go
 if101_1:
+
+			; MON.bas 751: Next
 			dw kw_next1v_n, var_mapindex_c, for100_l, for100_t
 for100_e:
+
+			; MON.bas 752: Next
 			dw kw_next1v_n, var_mapindex_j, for99_l, for99_t
 for99_e:
 			dw p_mapindex_r
@@ -1303,14 +2047,24 @@ for99_e:
 ; ============================================================
 
 p_tok:
+
+			; MON.bas 757: Dim c As Integer, p As Integer, n As Integer
+
+			; MON.bas 758: Tok = 0 : tk = "" : tq = 0
 			dw kw_ztov, var_tok_tok
 			dw kw_strcpy, var_tk, str3
 			dw kw_ztov, var_tq
+
+			; MON.bas 759: Do While mq < mn
 do102_t:
 			dw kw_scpltvv, var_mq, var_mn
 			dw kw_goto_iffalse_n, do102_e
+
+			; MON.bas 760: c = Peek(MAPB + mq)
 			dw kw_addl, var_mq, -16384, tmp0
 			dw kw_vptrtov8, tmp0, var_tok_c
+
+			; MON.bas 761: If c <> 32 And c <> 9 Then Exit Do
 			dw kw_cpnevl, var_tok_c, 32
 			dw kw_ftov, tmp0
 			dw kw_cpnevl, var_tok_c, 9
@@ -1319,32 +2073,52 @@ do102_t:
 			dw kw_goto_ifzero_n, tmp0, if103_1
 			dw do102_e_go
 if103_1:
+
+			; MON.bas 762: mq = mq + 1
 			dw kw_inc, var_mq
+
+			; MON.bas 763: Loop
 			dw do102_t_go
 do102_e:
+
+			; MON.bas 764: If mq >= mn Then Exit Function
 			dw kw_scpgevv, var_mq, var_mn
 			dw kw_goto_iffalse_n, if104_1
 			dw p_tok_r
 if104_1:
+
+			; MON.bas 765: If Peek(MAPB + mq) = 10 Then Exit Function
 			dw kw_addl, var_mq, -16384, tmp0
 			dw kw_vptrtov8, tmp0, tmp0
 			dw kw_cpeqvl, tmp0, 10
 			dw kw_goto_iffalse_n, if105_1
 			dw p_tok_r
 if105_1:
+
+			; MON.bas 766: p = VarPtr(tk) : n = 0
 			dw kw_vtov, vp_var_tk, var_tok_p
 			dw kw_ztov, var_tok_n
+
+			; MON.bas 767: If Peek(MAPB + mq) = 34 Then
 			dw kw_addl, var_mq, -16384, tmp0
 			dw kw_vptrtov8, tmp0, tmp0
 			dw kw_cpeqvl, tmp0, 34
 			dw kw_goto_iffalse_n, if106_1
+
+			; MON.bas 768: tq = -1 : mq = mq + 1
 			dw kw_ltov, -1, var_tq
 			dw kw_inc, var_mq
+
+			; MON.bas 769: Do While mq < mn
 do107_t:
 			dw kw_scpltvv, var_mq, var_mn
 			dw kw_goto_iffalse_n, do107_e
+
+			; MON.bas 770: c = Peek(MAPB + mq)
 			dw kw_addl, var_mq, -16384, tmp0
 			dw kw_vptrtov8, tmp0, var_tok_c
+
+			; MON.bas 771: If c = 34 Or c = 10 Then Exit Do
 			dw kw_cpeqvl, var_tok_c, 34
 			dw kw_ftov, tmp0
 			dw kw_cpeqvl, var_tok_c, 10
@@ -1353,48 +2127,78 @@ do107_t:
 			dw kw_goto_ifzero_n, tmp0, if108_1
 			dw do107_e_go
 if108_1:
+
+			; MON.bas 772: If c = 92 Then mq = mq + 1 : c = Peek(MAPB + mq)
 			dw kw_cpeqvl, var_tok_c, 92
 			dw kw_goto_iffalse_n, if109_1
 			dw kw_inc, var_mq
 			dw kw_addl, var_mq, -16384, tmp0
 			dw kw_vptrtov8, tmp0, var_tok_c
 if109_1:
+
+			; MON.bas 773: If n < 80 Then Poke p + n, c : n = n + 1
 			dw kw_scpltvl, var_tok_n, 80
 			dw kw_goto_iffalse_n, if110_1
 			dw kw_add, var_tok_p, var_tok_n, tmp0
 			dw kw_vtovptr8, var_tok_c, tmp0
 			dw kw_inc, var_tok_n
 if110_1:
+
+			; MON.bas 774: mq = mq + 1
 			dw kw_inc, var_mq
+
+			; MON.bas 775: Loop
 			dw do107_t_go
 do107_e:
+
+			; MON.bas 776: If c = 34 Then mq = mq + 1
 			dw kw_cpeqvl, var_tok_c, 34
 			dw kw_goto_iffalse_n, if106_e
 			dw kw_inc, var_mq
 if111_1:
+
+			; MON.bas 777: Else
 			dw if106_e_go
 if106_1:
+
+			; MON.bas 778: Do While mq < mn
 do112_t:
 			dw kw_scpltvv, var_mq, var_mn
 			dw kw_goto_iffalse_n, do112_e
+
+			; MON.bas 779: c = Peek(MAPB + mq)
 			dw kw_addl, var_mq, -16384, tmp0
 			dw kw_vptrtov8, tmp0, var_tok_c
+
+			; MON.bas 780: If c <= 32 Then Exit Do
 			dw kw_scplevl, var_tok_c, 32
 			dw kw_goto_iffalse_n, if113_1
 			dw do112_e_go
 if113_1:
+
+			; MON.bas 781: If n < 80 Then Poke p + n, c : n = n + 1
 			dw kw_scpltvl, var_tok_n, 80
 			dw kw_goto_iffalse_n, if114_1
 			dw kw_add, var_tok_p, var_tok_n, tmp0
 			dw kw_vtovptr8, var_tok_c, tmp0
 			dw kw_inc, var_tok_n
 if114_1:
+
+			; MON.bas 782: mq = mq + 1
 			dw kw_inc, var_mq
+
+			; MON.bas 783: Loop
 			dw do112_t_go
 do112_e:
+
+			; MON.bas 784: End If
 if106_e:
+
+			; MON.bas 785: Poke p + n, 0
 			dw kw_add, var_tok_p, var_tok_n, tmp0
 			dw kw_ltovptr8, 0, tmp0
+
+			; MON.bas 786: Tok = -1
 			dw kw_ltov, -1, var_tok_tok
 			dw p_tok_r
 
@@ -1403,10 +2207,16 @@ if106_e:
 ; ============================================================
 
 p_skipline:
+
+			; MON.bas 790: Do While mq < mn
 do115_t:
 			dw kw_scpltvv, var_mq, var_mn
 			dw kw_goto_iffalse_n, do115_e
+
+			; MON.bas 791: mq = mq + 1
 			dw kw_inc, var_mq
+
+			; MON.bas 792: If Peek(MAPB + mq - 1) = 10 Then Exit Do
 			dw kw_addl, var_mq, -16384, tmp0
 			dw kw_dec, tmp0
 			dw kw_vptrtov8, tmp0, tmp0
@@ -1414,6 +2224,8 @@ do115_t:
 			dw kw_goto_iffalse_n, do115_t
 			dw do115_e_go
 if116_1:
+
+			; MON.bas 793: Loop
 			dw do115_t_go
 do115_e:
 			dw p_skipline_r
@@ -1423,37 +2235,61 @@ do115_e:
 ; ============================================================
 
 p_num:
+
+			; MON.bas 798: Dim j As Integer, v As Integer
+
+			; MON.bas 799: If Left$(t, 1) = "#" Then
 			dw kw_strleft, stmp1, var_num_t, lit_1
 			dw kw_strcmpeq, stmp1, str21
 			dw kw_goto_iffalse_n, if117_1
+
+			; MON.bas 800: v = 0
 			dw kw_ztov, var_num_v
+
+			; MON.bas 801: For j = 2 To Len(t)
 			dw kw_ltov, 2, var_num_j
 			dw kw_strlen, var_num_t, for118_l
 			dw kw_forupv_n, var_num_j, for118_l, for118_e
 for118_t:
+
+			; MON.bas 802: v = v * 16 + InStr("0123456789ABCDEF", UCase$(Mid$(t, j, 1))) - 1
 			dw kw_mulvl, var_num_v, 16, tmp1
 			dw kw_strmid, stmp3, var_num_t, var_num_j, lit_1
 			dw kw_strucase, stmp3, stmp3
 			dw kw_strinstr, lit_1, str32, stmp3, tmp2
 			dw kw_add, tmp1, tmp2, tmp1
 			dw kw_addl, tmp1, -1, var_num_v
+
+			; MON.bas 803: Next
 			dw kw_next1v_n, var_num_j, for118_l, for118_t
 for118_e:
+
+			; MON.bas 804: Num = v
 			dw kw_vtov, var_num_v, var_num_num
+
+			; MON.bas 805: ElseIf UCase$(Right$(t, 1)) = "K" Then
 			dw if117_e_go
 if117_1:
 			dw kw_strright, stmp1, var_num_t, lit_1
 			dw kw_strucase, stmp1, stmp1
 			dw kw_strcmpeq, stmp1, str33
 			dw kw_goto_iffalse_n, if117_2
+
+			; MON.bas 806: Num = Val(Left$(t, Len(t) - 1)) * 1024
 			dw kw_strlen, var_num_t, tmp2
 			dw kw_dec, tmp2
 			dw kw_strleft, stmp1, var_num_t, tmp2
 			dw kw_strval, stmp1, tmp1
 			dw kw_mulvl, tmp1, 1024, var_num_num
+
+			; MON.bas 807: Else
 			dw if117_e_go
 if117_2:
+
+			; MON.bas 808: Num = Val(t)
 			dw kw_strval, var_num_t, var_num_num
+
+			; MON.bas 809: End If
 if117_e:
 			dw p_num_r
 
@@ -1462,31 +2298,51 @@ if117_e:
 ; ============================================================
 
 p_expand:
+
+			; MON.bas 814: Dim o As String Max 80, j As Integer, e As Integer, q As String Max 12
+
+			; MON.bas 815: If InStr(t, "{") = 0 Then Expand = t : Exit Function
 			dw kw_strinstr, lit_1, var_expand_t, str34, tmp2
 			dw kw_cpeqvl, tmp2, 0
 			dw kw_goto_iffalse_n, if119_1
 			dw kw_strcpy, var_expand_expand, var_expand_t
 			dw p_expand_r
 if119_1:
+
+			; MON.bas 816: o = ""
 			dw kw_strcpy, var_expand_o, str3
+
+			; MON.bas 817: j = 1
 			dw kw_ltov, 1, var_expand_j
+
+			; MON.bas 818: Do While j <= Len(t)
 do120_t:
 			dw kw_strlen, var_expand_t, tmp3
 			dw kw_scplevv, var_expand_j, tmp3
 			dw kw_goto_iffalse_n, do120_e
+
+			; MON.bas 819: e = 0
 			dw kw_ztov, var_expand_e
+
+			; MON.bas 820: If Mid$(t, j, 1) = "{" Then e = InStr(j, t, "}")
 			dw kw_strmid, stmp2, var_expand_t, var_expand_j, lit_1
 			dw kw_strcmpeq, stmp2, str34
 			dw kw_goto_iffalse_n, if121_1
 			dw kw_strinstr, var_expand_j, var_expand_t, str35, var_expand_e
 if121_1:
+
+			; MON.bas 821: If e > j Then
 			dw kw_scpgtvv, var_expand_e, var_expand_j
 			dw kw_goto_iffalse_n, if122_1
+
+			; MON.bas 822: q = Mid$(t, j + 1, e - j - 1)
 			dw kw_addl, var_expand_j, 1, tmp3
 			dw kw_subvv, var_expand_e, var_expand_j, tmp4
 			dw kw_dec, tmp4
 			dw kw_strmid, stmp2, var_expand_t, tmp3, tmp4
 			dw kw_strcpy, var_expand_q, stmp2
+
+			; MON.bas 823: If q = "1" Or q = "2" Or q = "3" Then
 			dw kw_strcmpeq, var_expand_q, str1
 			dw kw_ftov, tmp2
 			dw kw_strcmpeq, var_expand_q, str36
@@ -1496,26 +2352,48 @@ if121_1:
 			dw kw_ftov, tmp3
 			dw kw_orvv, tmp2, tmp3, tmp2
 			dw kw_goto_ifzero_n, tmp2, if123_1
+
+			; MON.bas 824: o = o + ag(Val(q) - 1)
 			dw kw_strval, var_expand_q, tmp3
 			dw kw_dec, tmp3
 			dw kw_sget, arr_ag, tmp3, stmp3, 13
 			dw kw_strcat, var_expand_o, stmp3
+
+			; MON.bas 825: ElseIf q = "s" Then
 			dw if123_e_go
 if123_1:
 			dw kw_strcmpeq, var_expand_q, str38
 			dw kw_goto_iffalse_n, if123_2
+
+			; MON.bas 826: o = o + gs
 			dw kw_strcat, var_expand_o, var_gs
+
+			; MON.bas 827: End If
 if123_2:
 if123_e:
+
+			; MON.bas 828: j = e + 1
 			dw kw_addl, var_expand_e, 1, var_expand_j
+
+			; MON.bas 829: Else
 			dw do120_t_go
 if122_1:
+
+			; MON.bas 830: o = o + Mid$(t, j, 1)
 			dw kw_strmid, stmp3, var_expand_t, var_expand_j, lit_1
 			dw kw_strcat, var_expand_o, stmp3
+
+			; MON.bas 831: j = j + 1
 			dw kw_inc, var_expand_j
+
+			; MON.bas 832: End If
 if122_e:
+
+			; MON.bas 833: Loop
 			dw do120_t_go
 do120_e:
+
+			; MON.bas 834: Expand = o
 			dw kw_strcpy, var_expand_expand, var_expand_o
 			dw p_expand_r
 
@@ -1524,27 +2402,47 @@ do120_e:
 ; ============================================================
 
 p_have:
+
+			; MON.bas 839: If hv Then Exit Sub
 			dw kw_goto_ifzero_n, var_hv, if124_1
 			dw p_have_r
 if124_1:
+
+			; MON.bas 840: hv = -1
 			dw kw_ltov, -1, var_hv
+
+			; MON.bas 841: If sk = 1 Then
 			dw kw_cpeqvl, var_sk, 1
 			dw kw_goto_iffalse_n, if125_1
+
+			; MON.bas 842: CybSys.SetWord 2, MBUF                       ' (op 15: the raw table into MBUF)
 			dw p_cybsys_setword_c, lit_2, lit_m8192
+
+			; MON.bas 843: r = CybSys.Ask(15, sp1)
 			dw p_cybsys_ask_c, lit_15, var_sp1
 			dw kw_vtov, var_cybsys_ask_ask, var_r
+
+			; MON.bas 844: ElseIf sk = 6 Then
 			dw if125_e_go
 if125_1:
 			dw kw_cpeqvl, var_sk, 6
 			dw kw_goto_iffalse_n, if125_2
+
+			; MON.bas 845: r = DirList()
 			dw p_dirlist_c
 			dw kw_vtov, var_dirlist_dirlist, var_r
+
+			; MON.bas 846: ElseIf sk > 1 Then
 			dw if125_e_go
 if125_2:
 			dw kw_scpgtvl, var_sk, 1
 			dw kw_goto_iffalse_n, if125_3
+
+			; MON.bas 847: r = Fetch(sad, 256)
 			dw p_fetch_c, var_sad, lit_256
 			dw kw_vtov, var_fetch_fetch, var_r
+
+			; MON.bas 848: End If
 if125_3:
 if125_e:
 			dw p_have_r
@@ -1554,10 +2452,20 @@ if125_e:
 ; ============================================================
 
 p_make:
+
+			; MON.bas 916: Dim p As String Max 40, j As Integer, n As Integer, a As Integer
+
+			; MON.bas 917: p = Mid$(u, 3)
 			dw kw_strmid, stmp0, var_make_u, lit_3, lit_255
 			dw kw_strcpy, var_make_p, stmp0
+
+			; MON.bas 918: ao = 0
 			dw kw_ztov, var_ao
+
+			; MON.bas 919: j = InStr(p, "~")
 			dw kw_strinstr, lit_1, var_make_p, str39, var_make_j
+
+			; MON.bas 920: If j > 0 Then ao = Val(Mid$(p, j + 1)) : p = Left$(p, j - 1)
 			dw kw_scpgtvl, var_make_j, 0
 			dw kw_goto_iffalse_n, if126_1
 			dw kw_addl, var_make_j, 1, tmp1
@@ -1567,24 +2475,44 @@ p_make:
 			dw kw_strleft, stmp0, var_make_p, tmp1
 			dw kw_strcpy, var_make_p, stmp0
 if126_1:
+
+			; MON.bas 921: For j = 0 To 3
 			dw kw_ztov, var_make_j
 for127_t:
+
+			; MON.bas 922: ag(j) = ""
 			dw kw_sset, arr_ag, var_make_j, str3, 13
+
+			; MON.bas 923: Next
 			dw kw_next1l_n, var_make_j, 3, for127_t
 for127_e:
+
+			; MON.bas 924: j = InStr(p, "/")
 			dw kw_strinstr, lit_1, var_make_p, str40, var_make_j
+
+			; MON.bas 925: n = 0
 			dw kw_ztov, var_make_n
+
+			; MON.bas 926: If j > 0 Then
 			dw kw_scpgtvl, var_make_j, 0
 			dw kw_goto_iffalse_n, if128_1
+
+			; MON.bas 927: s = Mid$(p, j + 1) : p = Left$(p, j - 1)
 			dw kw_addl, var_make_j, 1, tmp1
 			dw kw_strmid, var_s, var_make_p, tmp1, lit_255
 			dw kw_addl, var_make_j, -1, tmp1
 			dw kw_strleft, stmp0, var_make_p, tmp1
 			dw kw_strcpy, var_make_p, stmp0
+
+			; MON.bas 928: Do While n < 4
 do129_t:
 			dw kw_scpltvl, var_make_n, 4
 			dw kw_goto_iffalse_n, do129_e
+
+			; MON.bas 929: a = InStr(s, "/")
 			dw kw_strinstr, lit_1, var_s, str40, var_make_a
+
+			; MON.bas 930: If a = 0 Then ag(n) = Left$(s, 12) : n = n + 1 : Exit Do
 			dw kw_cpeqvl, var_make_a, 0
 			dw kw_goto_iffalse_n, if130_1
 			dw kw_strleft, stmp1, var_s, lit_12
@@ -1592,28 +2520,46 @@ do129_t:
 			dw kw_inc, var_make_n
 			dw do129_e_go
 if130_1:
+
+			; MON.bas 931: ag(n) = Left$(s, a - 1) : n = n + 1
 			dw kw_addl, var_make_a, -1, tmp2
 			dw kw_strleft, stmp1, var_s, tmp2
 			dw kw_sset, arr_ag, var_make_n, stmp1, 13
 			dw kw_inc, var_make_n
+
+			; MON.bas 932: s = Mid$(s, a + 1)
 			dw kw_addl, var_make_a, 1, tmp1
 			dw kw_strmid, var_s, var_s, tmp1, lit_255
+
+			; MON.bas 933: Loop
 			dw do129_t_go
 do129_e:
+
+			; MON.bas 934: End If
 if128_1:
+
+			; MON.bas 935: n = -1
 			dw kw_ltov, -1, var_make_n
+
+			; MON.bas 936: For j = 0 To nn - 1
 			dw kw_ztov, var_make_j
 			dw kw_addl, var_nn, -1, for131_l
 			dw kw_forupv_n, var_make_j, for131_l, for131_e
 for131_t:
+
+			; MON.bas 937: If nid(j) = p Then n = j : Exit For
 			dw kw_sget, arr_nid, var_make_j, stmp0, 13
 			dw kw_strcmpeq, stmp0, var_make_p
 			dw kw_goto_iffalse_n, if132_1
 			dw kw_vtov, var_make_j, var_make_n
 			dw for131_e_go
 if132_1:
+
+			; MON.bas 938: Next
 			dw kw_next1v_n, var_make_j, for131_l, for131_t
 for131_e:
+
+			; MON.bas 939: sk = 0 : hv = 0 : nf = 0 : rsz = 0 : rfi = 0 : rba = 0 : cty = 0 : wko = -1 : wmx = 1000
 			dw kw_ztov, var_sk
 			dw kw_ztov, var_hv
 			dw kw_ztov, var_nf
@@ -1623,43 +2569,73 @@ for131_e:
 			dw kw_ztov, var_cty
 			dw kw_ltov, -1, var_wko
 			dw kw_ltov, 1000, var_wmx
+
+			; MON.bas 940: skt = 0 : dpn = 0 : gid = "" : ng = 0 : slb = 0 : nen = 0
 			dw kw_ztov, var_skt
 			dw kw_ztov, var_dpn
 			dw kw_strcpy, var_gid, str3
 			dw kw_ztov, var_ng
 			dw kw_ztov, var_slb
 			dw kw_ztov, var_nen
+
+			; MON.bas 941: If n < 0 And p = "home" Then
 			dw kw_scpltvl, var_make_n, 0
 			dw kw_ftov, tmp0
 			dw kw_strcmpeq, var_make_p, str41
 			dw kw_ftov, tmp1
 			dw kw_andvv, tmp0, tmp1, tmp0
 			dw kw_goto_ifzero_n, tmp0, if133_1
+
+			; MON.bas 942: MkHome
 			dw p_mkhome_c
+
+			; MON.bas 943: ElseIf n < 0 Then
 			dw if133_e_go
 if133_1:
 			dw kw_scpltvl, var_make_n, 0
 			dw kw_goto_iffalse_n, if133_2
+
+			; MON.bas 944: C2 "-", "1", "MON"
 			dw p_c2_c, str12, str1, str10
+
+			; MON.bas 945: C1 "t", "No such page in " + mf + ": " + u
 			dw kw_strcpy, stmp1, str43
 			dw kw_strcat, stmp1, var_mf
 			dw kw_strcat, stmp1, str44
 			dw kw_strcat, stmp1, var_make_u
 			dw p_c1_c, str42, stmp1
+
+			; MON.bas 946: Else
 			dw if133_e_go
 if133_2:
+
+			; MON.bas 947: pt = Expand(NodeDesc(n))
 			dw p_nodedesc_c, var_make_n
 			dw kw_strcpy, stmp0, var_nodedesc_nodedesc
 			dw p_expand_c, stmp0
 			dw kw_strcpy, var_pt, var_expand_expand
+
+			; MON.bas 948: RunLines npo(n), mn, 1
 			dw kw_aget, arr_npo, var_make_n, tmp0
 			dw p_runlines_c, tmp0, var_mn, lit_1
+
+			; MON.bas 949: C2 "-", "1", pt
 			dw p_c2_c, str12, str1, var_pt
+
+			; MON.bas 950: C1 "p", pt
 			dw p_c1_c, str45, var_pt
+
+			; MON.bas 951: E "n:"
 			dw fn_e, str46
+
+			; MON.bas 952: RunLines npo(n), mn, 2
 			dw kw_aget, arr_npo, var_make_n, tmp0
 			dw p_runlines_c, tmp0, var_mn, lit_2
+
+			; MON.bas 953: End If
 if133_e:
+
+			; MON.bas 954: E "."
 			dw fn_e, str47
 			dw p_make_r
 
@@ -1668,39 +2644,77 @@ if133_e:
 ; ============================================================
 
 p_mkhome:
+
+			; MON.bas 960: Dim j As Integer, c As Integer
+
+			; MON.bas 961: pt = "MON"
 			dw kw_strcpy, var_pt, str10
+
+			; MON.bas 962: RunLines 0, pre, 1
 			dw p_runlines_c, lit_0, var_pre, lit_1
+
+			; MON.bas 963: C2 "-", "1", pt
 			dw p_c2_c, str12, str1, var_pt
+
+			; MON.bas 964: C1 "p", pt
 			dw p_c1_c, str45, var_pt
+
+			; MON.bas 965: E "n:"
 			dw fn_e, str46
+
+			; MON.bas 966: RunLines 0, pre, 2
 			dw p_runlines_c, lit_0, var_pre, lit_2
+
+			; MON.bas 967: c = -2
 			dw kw_ltov, -2, var_mkhome_c
+
+			; MON.bas 968: For j = 0 To nn - 1
 			dw kw_ztov, var_mkhome_j
 			dw kw_addl, var_nn, -1, for134_l
 			dw kw_forupv_n, var_mkhome_j, for134_l, for134_e
 for134_t:
+
+			; MON.bas 969: If npc(j) = 0 Then
 			dw kw_aget, arr_npc, var_mkhome_j, tmp0
 			dw kw_cpeqvl, tmp0, 0
 			dw kw_goto_iffalse_n, if135_1
+
+			; MON.bas 970: If nca(j) <> c Then
 			dw kw_aget, arr_nca, var_mkhome_j, tmp0
 			dw kw_cpnevv, tmp0, var_mkhome_c
 			dw kw_goto_iffalse_n, if136_1
+
+			; MON.bas 971: c = nca(j)
 			dw kw_aget, arr_nca, var_mkhome_j, var_mkhome_c
+
+			; MON.bas 972: E "n:"
 			dw fn_e, str46
+
+			; MON.bas 973: If c >= 0 Then C1 "s", cat(c) : E "n:"
 			dw kw_scpgevl, var_mkhome_c, 0
 			dw kw_goto_iffalse_n, if137_1
 			dw kw_sget, arr_cat, var_mkhome_c, stmp1, 41
 			dw p_c1_c, str38, stmp1
 			dw fn_e, str46
 if137_1:
+
+			; MON.bas 974: End If
 if136_1:
+
+			; MON.bas 975: pt = NodeDesc(j)
 			dw p_nodedesc_c, var_mkhome_j
 			dw kw_strcpy, var_pt, var_nodedesc_nodedesc
+
+			; MON.bas 976: C2 "l", "m:" + nid(j), pt
 			dw kw_sget, arr_nid, var_mkhome_j, stmp2, 13
 			dw kw_strcpy, stmp1, str25
 			dw kw_strcat, stmp1, stmp2
 			dw p_c2_c, str48, stmp1, var_pt
+
+			; MON.bas 977: End If
 if135_1:
+
+			; MON.bas 978: Next
 			dw kw_next1v_n, var_mkhome_j, for134_l, for134_t
 for134_e:
 			dw p_mkhome_r
@@ -1710,6 +2724,10 @@ for134_e:
 ; ============================================================
 
 p_runlines:
+
+			; MON.bas 983: Dim kw As String Max 8, t As String Max 80, j As Integer
+
+			; MON.bas 984: If pass = 2 Then sk = 0 : hv = 0 : nf = 0 : nen = 0
 			dw kw_cpeqvl, var_runlines_pass, 2
 			dw kw_goto_iffalse_n, if138_1
 			dw kw_ztov, var_sk
@@ -1717,14 +2735,24 @@ p_runlines:
 			dw kw_ztov, var_nf
 			dw kw_ztov, var_nen
 if138_1:
+
+			; MON.bas 985: mq = p
 			dw kw_vtov, var_runlines_p, var_mq
+
+			; MON.bas 986: Do While mq < pe
 do139_t:
 			dw kw_scpltvv, var_mq, var_runlines_pe
 			dw kw_goto_iffalse_n, do139_e
+
+			; MON.bas 987: If Tok() Then
 			dw p_tok_c
 			dw kw_goto_ifzero_n, var_tok_tok, if140_1
+
+			; MON.bas 988: kw = Left$(tk, 8)
 			dw kw_strleft, stmp0, var_tk, lit_8
 			dw kw_strcpy, var_runlines_kw, stmp0
+
+			; MON.bas 989: If kw = "node" Or kw = "cat" Then Exit Do
 			dw kw_strcmpeq, var_runlines_kw, str28
 			dw kw_ftov, tmp0
 			dw kw_strcmpeq, var_runlines_kw, str29
@@ -1733,16 +2761,26 @@ do139_t:
 			dw kw_goto_ifzero_n, tmp0, if141_1
 			dw do139_e_go
 if141_1:
+
+			; MON.bas 990: If pass = 1 Then
 			dw kw_cpeqvl, var_runlines_pass, 1
 			dw kw_goto_iffalse_n, if142_1
+
+			; MON.bas 991: If kw = "title" Then
 			dw kw_strcmpeq, var_runlines_kw, str49
 			dw kw_goto_iffalse_n, if142_e
+
+			; MON.bas 992: r = Tok() : pt = Left$(Expand(tk), 80)
 			dw p_tok_c
 			dw kw_vtov, var_tok_tok, var_r
 			dw p_expand_c, var_tk
 			dw kw_strcpy, stmp0, var_expand_expand
 			dw kw_strleft, var_pt, stmp0, lit_80
+
+			; MON.bas 993: End If
 if143_1:
+
+			; MON.bas 994: ElseIf kw = "text" Or kw = "sub" Or kw = "line" Then
 			dw if142_e_go
 if142_1:
 			dw kw_strcmpeq, var_runlines_kw, str50
@@ -1754,127 +2792,211 @@ if142_1:
 			dw kw_ftov, tmp1
 			dw kw_orvv, tmp0, tmp1, tmp0
 			dw kw_goto_ifzero_n, tmp0, if142_2
+
+			; MON.bas 995: r = Tok()
 			dw p_tok_c
 			dw kw_vtov, var_tok_tok, var_r
+
+			; MON.bas 996: t = Expand(tk)
 			dw p_expand_c, var_tk
 			dw kw_strcpy, var_runlines_t, var_expand_expand
+
+			; MON.bas 997: If kw = "text" Then C1 "t", t
 			dw kw_strcmpeq, var_runlines_kw, str50
 			dw kw_goto_iffalse_n, if144_1
 			dw p_c1_c, str42, var_runlines_t
 if144_1:
+
+			; MON.bas 998: If kw = "sub" Then C1 "s", t
 			dw kw_strcmpeq, var_runlines_kw, str51
 			dw kw_goto_iffalse_n, if145_1
 			dw p_c1_c, str38, var_runlines_t
 if145_1:
+
+			; MON.bas 999: If kw = "line" Then C1 "r", t
 			dw kw_strcmpeq, var_runlines_kw, str22
 			dw kw_goto_iffalse_n, if142_e
 			dw p_c1_c, str52, var_runlines_t
 if146_1:
+
+			; MON.bas 1000: ElseIf kw = "gap" Then
 			dw if142_e_go
 if142_2:
 			dw kw_strcmpeq, var_runlines_kw, str53
 			dw kw_goto_iffalse_n, if142_3
+
+			; MON.bas 1001: E "n:"
 			dw fn_e, str46
+
+			; MON.bas 1002: ElseIf kw = "link" Then
 			dw if142_e_go
 if142_3:
 			dw kw_strcmpeq, var_runlines_kw, str54
 			dw kw_goto_iffalse_n, if142_4
+
+			; MON.bas 1003: r = Tok()
 			dw p_tok_c
 			dw kw_vtov, var_tok_tok, var_r
+
+			; MON.bas 1004: s = "m:" + tk
 			dw kw_strcpy, var_s, str25
 			dw kw_strcat, var_s, var_tk
+
+			; MON.bas 1005: Do While Tok()
 do147_t:
 			dw p_tok_c
 			dw kw_goto_ifzero_n, var_tok_tok, do147_e
+
+			; MON.bas 1006: If tq Then Exit Do
 			dw kw_goto_ifzero_n, var_tq, if148_1
 			dw do147_e_go
 if148_1:
+
+			; MON.bas 1007: s = s + "/" + Expand(tk)
 			dw kw_strcpy, stmp0, var_s
 			dw kw_strcat, stmp0, str40
 			dw p_expand_c, var_tk
 			dw kw_strcpy, stmp1, var_expand_expand
 			dw kw_strcpy, var_s, stmp0
 			dw kw_strcat, var_s, stmp1
+
+			; MON.bas 1008: Loop
 			dw do147_t_go
 do147_e:
+
+			; MON.bas 1009: t = tk
 			dw kw_strcpy, var_runlines_t, var_tk
+
+			; MON.bas 1010: C2 "l", s, Expand(t)
 			dw p_expand_c, var_runlines_t
 			dw kw_strcpy, stmp2, var_expand_expand
 			dw p_c2_c, str48, var_s, stmp2
+
+			; MON.bas 1011: ElseIf kw = "src" Then
 			dw if142_e_go
 if142_4:
 			dw kw_strcmpeq, var_runlines_kw, str55
 			dw kw_goto_iffalse_n, if142_5
+
+			; MON.bas 1012: DoSrc
 			dw p_dosrc_c
+
+			; MON.bas 1013: ElseIf kw = "deref" Then
 			dw if142_e_go
 if142_5:
 			dw kw_strcmpeq, var_runlines_kw, str56
 			dw kw_goto_iffalse_n, if142_6
+
+			; MON.bas 1014: DoDeref
 			dw p_doderef_c
+
+			; MON.bas 1015: ElseIf kw = "rec" Then
 			dw if142_e_go
 if142_6:
 			dw kw_strcmpeq, var_runlines_kw, str57
 			dw kw_goto_iffalse_n, if142_7
+
+			; MON.bas 1016: r = Tok() : rsz = Num(tk)
 			dw p_tok_c
 			dw kw_vtov, var_tok_tok, var_r
 			dw p_num_c, var_tk
 			dw kw_vtov, var_num_num, var_rsz
+
+			; MON.bas 1017: Do While Tok()
 do149_t:
 			dw p_tok_c
 			dw kw_goto_ifzero_n, var_tok_tok, if142_e
+
+			; MON.bas 1018: If tk = "base" Then
 			dw kw_strcmpeq, var_tk, str58
 			dw kw_goto_iffalse_n, if150_1
+
+			; MON.bas 1019: r = Tok() : rba = Num(tk)
 			dw p_tok_c
 			dw kw_vtov, var_tok_tok, var_r
 			dw p_num_c, var_tk
 			dw kw_vtov, var_num_num, var_rba
+
+			; MON.bas 1020: Else
 			dw do149_t_go
 if150_1:
+
+			; MON.bas 1021: rfi = Num(tk)
 			dw p_num_c, var_tk
 			dw kw_vtov, var_num_num, var_rfi
+
+			; MON.bas 1022: End If
 if150_e:
+
+			; MON.bas 1023: Loop
 			dw do149_t_go
 do149_e:
+
+			; MON.bas 1024: ElseIf kw = "count" Then
 			dw if142_e_go
 if142_7:
 			dw kw_strcmpeq, var_runlines_kw, str59
 			dw kw_goto_iffalse_n, if142_8
+
+			; MON.bas 1025: r = Tok()
 			dw p_tok_c
 			dw kw_vtov, var_tok_tok, var_r
+
+			; MON.bas 1026: If tk = "b" Then
 			dw kw_strcmpeq, var_tk, str60
 			dw kw_goto_iffalse_n, if151_1
+
+			; MON.bas 1027: cty = 1 : r = Tok() : cv = Num(tk)
 			dw kw_ltov, 1, var_cty
 			dw p_tok_c
 			dw kw_vtov, var_tok_tok, var_r
 			dw p_num_c, var_tk
 			dw kw_vtov, var_num_num, var_cv
+
+			; MON.bas 1028: ElseIf tk = "w" Then
 			dw if142_e_go
 if151_1:
 			dw kw_strcmpeq, var_tk, str61
 			dw kw_goto_iffalse_n, if151_2
+
+			; MON.bas 1029: cty = 2 : r = Tok() : cv = Num(tk)
 			dw kw_ltov, 2, var_cty
 			dw p_tok_c
 			dw kw_vtov, var_tok_tok, var_r
 			dw p_num_c, var_tk
 			dw kw_vtov, var_num_num, var_cv
+
+			; MON.bas 1030: Else
 			dw if142_e_go
 if151_2:
+
+			; MON.bas 1031: cty = 3 : cv = Num(tk)
 			dw kw_ltov, 3, var_cty
 			dw p_num_c, var_tk
 			dw kw_vtov, var_num_num, var_cv
+
+			; MON.bas 1032: End If
 if151_e:
+
+			; MON.bas 1033: ElseIf kw = "walk" Then
 			dw if142_e_go
 if142_8:
 			dw kw_strcmpeq, var_runlines_kw, str62
 			dw kw_goto_iffalse_n, if142_9
+
+			; MON.bas 1034: r = Tok() : r = Tok() : wko = Num(tk)
 			dw p_tok_c
 			dw kw_vtov, var_tok_tok, var_r
 			dw p_tok_c
 			dw kw_vtov, var_tok_tok, var_r
 			dw p_num_c, var_tk
 			dw kw_vtov, var_num_num, var_wko
+
+			; MON.bas 1035: If Tok() Then
 			dw p_tok_c
 			dw kw_goto_ifzero_n, var_tok_tok, if142_e
+
+			; MON.bas 1036: If tk = "max" Then r = Tok() : wmx = Num(tk)
 			dw kw_strcmpeq, var_tk, str63
 			dw kw_goto_iffalse_n, if142_e
 			dw p_tok_c
@@ -1882,96 +3004,160 @@ if142_8:
 			dw p_num_c, var_tk
 			dw kw_vtov, var_num_num, var_wmx
 if153_1:
+
+			; MON.bas 1037: End If
 if152_1:
+
+			; MON.bas 1038: ElseIf kw = "skip" Then
 			dw if142_e_go
 if142_9:
 			dw kw_strcmpeq, var_runlines_kw, str64
 			dw kw_goto_iffalse_n, if142_10
+
+			; MON.bas 1039: r = Tok() : skt = 1 - (tk = "w")
 			dw p_tok_c
 			dw kw_vtov, var_tok_tok, var_r
 			dw kw_strcmpeq, var_tk, str61
 			dw kw_ftov, tmp1
 			dw kw_sublv, 1, tmp1, var_skt
+
+			; MON.bas 1040: r = Tok() : sko = Num(tk)
 			dw p_tok_c
 			dw kw_vtov, var_tok_tok, var_r
 			dw p_num_c, var_tk
 			dw kw_vtov, var_num_num, var_sko
+
+			; MON.bas 1041: r = Tok() : skv = Num(tk)
 			dw p_tok_c
 			dw kw_vtov, var_tok_tok, var_r
 			dw p_num_c, var_tk
 			dw kw_vtov, var_num_num, var_skv
+
+			; MON.bas 1042: ElseIf kw = "dup" Then
 			dw if142_e_go
 if142_10:
 			dw kw_strcmpeq, var_runlines_kw, str65
 			dw kw_goto_iffalse_n, if142_11
+
+			; MON.bas 1043: r = Tok() : dpn = Num(tk)
 			dw p_tok_c
 			dw kw_vtov, var_tok_tok, var_r
 			dw p_num_c, var_tk
 			dw kw_vtov, var_num_num, var_dpn
+
+			; MON.bas 1044: ElseIf kw = "f" Then
 			dw if142_e_go
 if142_11:
 			dw kw_strcmpeq, var_runlines_kw, str66
 			dw kw_goto_iffalse_n, if142_12
+
+			; MON.bas 1045: DoField
 			dw p_dofield_c
+
+			; MON.bas 1046: ElseIf kw = "go" Then
 			dw if142_e_go
 if142_12:
 			dw kw_strcmpeq, var_runlines_kw, str67
 			dw kw_goto_iffalse_n, if142_13
+
+			; MON.bas 1047: r = Tok() : gid = Left$(tk, 12) : ng = 0
 			dw p_tok_c
 			dw kw_vtov, var_tok_tok, var_r
 			dw kw_strleft, stmp0, var_tk, lit_12
 			dw kw_strcpy, var_gid, stmp0
 			dw kw_ztov, var_ng
+
+			; MON.bas 1048: Do While Tok()
 do154_t:
 			dw p_tok_c
 			dw kw_goto_ifzero_n, var_tok_tok, if142_e
+
+			; MON.bas 1049: If ng < 4 Then ga(ng) = Left$(tk, 16) : ng = ng + 1
 			dw kw_scpltvl, var_ng, 4
 			dw kw_goto_iffalse_n, do154_t
 			dw kw_strleft, stmp1, var_tk, lit_16
 			dw kw_sset, arr_ga, var_ng, stmp1, 17
 			dw kw_inc, var_ng
 if155_1:
+
+			; MON.bas 1050: Loop
 			dw do154_t_go
 do154_e:
+
+			; MON.bas 1051: ElseIf kw = "view" Then
 			dw if142_e_go
 if142_13:
 			dw kw_strcmpeq, var_runlines_kw, str68
 			dw kw_goto_iffalse_n, if142_14
+
+			; MON.bas 1052: r = Tok() : t = tk
 			dw p_tok_c
 			dw kw_vtov, var_tok_tok, var_r
 			dw kw_strcpy, var_runlines_t, var_tk
+
+			; MON.bas 1053: j = mq
 			dw kw_vtov, var_mq, var_runlines_j
+
+			; MON.bas 1054: If t = "list" Then
 			dw kw_strcmpeq, var_runlines_t, str69
 			dw kw_goto_iffalse_n, if156_1
+
+			; MON.bas 1055: VList
 			dw p_vlist_c
+
+			; MON.bas 1056: ElseIf t = "hex" Then
 			dw if156_e_go
 if156_1:
 			dw kw_strcmpeq, var_runlines_t, str70
 			dw kw_goto_iffalse_n, if156_2
+
+			; MON.bas 1057: VHex
 			dw p_vhex_c
+
+			; MON.bas 1058: ElseIf t = "text" Then
 			dw if156_e_go
 if156_2:
 			dw kw_strcmpeq, var_runlines_t, str50
 			dw kw_goto_iffalse_n, if156_3
+
+			; MON.bas 1059: VText
 			dw p_vtext_c
+
+			; MON.bas 1060: ElseIf t = "data" Then
 			dw if156_e_go
 if156_3:
 			dw kw_strcmpeq, var_runlines_t, str71
 			dw kw_goto_iffalse_n, if156_4
+
+			; MON.bas 1061: VData
 			dw p_vdata_c
+
+			; MON.bas 1062: ElseIf t = "dis" Then                    ' (instructions: later - hex now)
 			dw if156_e_go
 if156_4:
 			dw kw_strcmpeq, var_runlines_t, str72
 			dw kw_goto_iffalse_n, if156_5
+
+			; MON.bas 1063: VHex
 			dw p_vhex_c
+
+			; MON.bas 1064: ElseIf t = "words" Then
 			dw if156_e_go
 if156_5:
 			dw kw_strcmpeq, var_runlines_t, str73
 			dw kw_goto_iffalse_n, if156_6
+
+			; MON.bas 1065: VWords
 			dw p_vwords_c
+
+			; MON.bas 1066: End If
 if156_6:
 if156_e:
+
+			; MON.bas 1067: mq = j                                   ' (the layout used: the next view has its own)
 			dw kw_vtov, var_runlines_j, var_mq
+
+			; MON.bas 1068: nf = 0 : nen = 0 : rsz = 0 : rfi = 0 : rba = 0 : cty = 0 : wko = -1 : skt = 0 : dpn = 0 : gid = ""
 			dw kw_ztov, var_nf
 			dw kw_ztov, var_nen
 			dw kw_ztov, var_rsz
@@ -1982,10 +3168,18 @@ if156_e:
 			dw kw_ztov, var_skt
 			dw kw_ztov, var_dpn
 			dw kw_strcpy, var_gid, str3
+
+			; MON.bas 1069: End If
 if142_14:
 if142_e:
+
+			; MON.bas 1070: End If
 if140_1:
+
+			; MON.bas 1071: SkipLine
 			dw p_skipline_c
+
+			; MON.bas 1072: Loop
 			dw do139_t_go
 do139_e:
 			dw p_runlines_r
@@ -1995,17 +3189,27 @@ do139_e:
 ; ============================================================
 
 p_dosrc:
+
+			; MON.bas 1077: Dim t As String Max 8
+
+			; MON.bas 1078: r = Tok() : t = Expand(tk)
 			dw p_tok_c
 			dw kw_vtov, var_tok_tok, var_r
 			dw p_expand_c, var_tk
 			dw kw_strcpy, var_dosrc_t, var_expand_expand
+
+			; MON.bas 1079: hv = 0 : sp1 = 0 : sad = 0
 			dw kw_ztov, var_hv
 			dw kw_ztov, var_sp1
 			dw kw_ztov, var_sad
+
+			; MON.bas 1080: sk = InStr("os  pagerom mainslotdir ", Left$(t + "    ", 4))
 			dw kw_strcpy, stmp1, var_dosrc_t
 			dw kw_strcat, stmp1, str75
 			dw kw_strleft, stmp1, stmp1, lit_4
 			dw kw_strinstr, lit_1, str74, stmp1, var_sk
+
+			; MON.bas 1081: If sk > 0 And ((sk - 1) And 3) = 0 Then sk = (sk - 1) \ 4 + 1 Else sk = 0
 			dw kw_scpgtvl, var_sk, 0
 			dw kw_ftov, tmp0
 			dw kw_addl, var_sk, -1, tmp1
@@ -2021,41 +3225,59 @@ p_dosrc:
 if157_1:
 			dw kw_ztov, var_sk
 if157_e:
+
+			; MON.bas 1082: If sk = 1 Then
 			dw kw_cpeqvl, var_sk, 1
 			dw kw_goto_iffalse_n, if158_1
+
+			; MON.bas 1083: r = Tok() : sp1 = Num(Expand(tk))
 			dw p_tok_c
 			dw kw_vtov, var_tok_tok, var_r
 			dw p_expand_c, var_tk
 			dw kw_strcpy, stmp0, var_expand_expand
 			dw p_num_c, stmp0
 			dw kw_vtov, var_num_num, var_sp1
+
+			; MON.bas 1084: ElseIf sk = 6 Then
 			dw if158_e_go
 if158_1:
 			dw kw_cpeqvl, var_sk, 6
 			dw kw_goto_iffalse_n, if158_2
+
+			; MON.bas 1085: r = Tok() : sp1 = Asc(UCase$(Expand(tk)))
 			dw p_tok_c
 			dw kw_vtov, var_tok_tok, var_r
 			dw p_expand_c, var_tk
 			dw kw_strcpy, stmp0, var_expand_expand
 			dw kw_strucase, stmp0, stmp0
 			dw kw_strasc, stmp0, var_sp1
+
+			; MON.bas 1086: ElseIf sk > 1 Then
 			dw if158_e_go
 if158_2:
 			dw kw_scpgtvl, var_sk, 1
 			dw kw_goto_iffalse_n, if158_3
+
+			; MON.bas 1087: r = Tok() : sp1 = Num(Expand(tk))
 			dw p_tok_c
 			dw kw_vtov, var_tok_tok, var_r
 			dw p_expand_c, var_tk
 			dw kw_strcpy, stmp0, var_expand_expand
 			dw p_num_c, stmp0
 			dw kw_vtov, var_num_num, var_sp1
+
+			; MON.bas 1088: r = Tok() : sad = Num(Expand(tk))
 			dw p_tok_c
 			dw kw_vtov, var_tok_tok, var_r
 			dw p_expand_c, var_tk
 			dw kw_strcpy, stmp0, var_expand_expand
 			dw p_num_c, stmp0
 			dw kw_vtov, var_num_num, var_sad
+
+			; MON.bas 1089: slb = 32767
 			dw kw_ltov, 32767, var_slb
+
+			; MON.bas 1090: If Tok() Then slb = Num(Expand(tk))
 			dw p_tok_c
 			dw kw_goto_ifzero_n, var_tok_tok, if159_1
 			dw p_expand_c, var_tk
@@ -2063,18 +3285,26 @@ if158_2:
 			dw p_num_c, stmp0
 			dw kw_vtov, var_num_num, var_slb
 if159_1:
+
+			; MON.bas 1091: If slb <= 0 Then slb = 32767                  ' (32K or more)
 			dw kw_scplevl, var_slb, 0
 			dw kw_goto_iffalse_n, if160_1
 			dw kw_ltov, 32767, var_slb
 if160_1:
+
+			; MON.bas 1092: If sk = 2 Then sad = sad And &H3FFF
 			dw kw_cpeqvl, var_sk, 2
 			dw kw_goto_iffalse_n, if161_1
 			dw kw_andvl, var_sad, 16383, var_sad
 if161_1:
+
+			; MON.bas 1093: If sk = 3 Then sad = sad Or &HC000
 			dw kw_cpeqvl, var_sk, 3
 			dw kw_goto_iffalse_n, if162_1
 			dw kw_orvl, var_sad, -16384, var_sad
 if162_1:
+
+			; MON.bas 1094: End If
 if158_3:
 if158_e:
 			dw p_dosrc_r
@@ -2084,12 +3314,18 @@ if158_e:
 ; ============================================================
 
 p_doderef:
+
+			; MON.bas 1099: Dim o As Integer, v As Integer
+
+			; MON.bas 1100: r = Tok() : r = Tok() : o = Num(tk)
 			dw p_tok_c
 			dw kw_vtov, var_tok_tok, var_r
 			dw p_tok_c
 			dw kw_vtov, var_tok_tok, var_r
 			dw p_num_c, var_tk
 			dw kw_vtov, var_num_num, var_doderef_o
+
+			; MON.bas 1101: If sk < 2 Or sk > 5 Then Exit Sub
 			dw kw_scpltvl, var_sk, 2
 			dw kw_ftov, tmp0
 			dw kw_scpgtvl, var_sk, 5
@@ -2098,7 +3334,11 @@ p_doderef:
 			dw kw_goto_ifzero_n, tmp0, if163_1
 			dw p_doderef_r
 if163_1:
+
+			; MON.bas 1102: v = 0
 			dw kw_ztov, var_doderef_v
+
+			; MON.bas 1103: If Fetch(sad + o, 2) = 0 Then v = Peek(MBUF) + Peek(MBUF + 1) * 256
 			dw kw_add, var_sad, var_doderef_o, tmp0
 			dw p_fetch_c, tmp0, lit_2
 			dw kw_vtov, var_fetch_fetch, tmp0
@@ -2109,21 +3349,31 @@ if163_1:
 			dw kw_mulvl, tmp1, 256, tmp1
 			dw kw_add, tmp0, tmp1, var_doderef_v
 if164_1:
+
+			; MON.bas 1104: sad = v : hv = 0
 			dw kw_vtov, var_doderef_v, var_sad
 			dw kw_ztov, var_hv
+
+			; MON.bas 1105: If Tok() Then slb = Num(tk)
 			dw p_tok_c
 			dw kw_goto_ifzero_n, var_tok_tok, if165_1
 			dw p_num_c, var_tk
 			dw kw_vtov, var_num_num, var_slb
 if165_1:
+
+			; MON.bas 1106: If slb <= 0 Then slb = 32767
 			dw kw_scplevl, var_slb, 0
 			dw kw_goto_iffalse_n, if166_1
 			dw kw_ltov, 32767, var_slb
 if166_1:
+
+			; MON.bas 1107: If v = 0 Then sk = 0
 			dw kw_cpeqvl, var_doderef_v, 0
 			dw kw_goto_iffalse_n, if167_1
 			dw kw_ztov, var_sk
 if167_1:
+
+			; MON.bas 1108: If sk = 3 And (v And &HC000) <> &HC000 Then sk = 0
 			dw kw_cpeqvl, var_sk, 3
 			dw kw_ftov, tmp0
 			dw kw_andvl, var_doderef_v, -16384, tmp1
@@ -2140,17 +3390,27 @@ if168_1:
 ; ============================================================
 
 p_dofield:
+
+			; MON.bas 1113: Dim t As String Max 8
+
+			; MON.bas 1114: If nf > 7 Then Exit Sub
 			dw kw_scpgtvl, var_nf, 7
 			dw kw_goto_iffalse_n, if169_1
 			dw p_dofield_r
 if169_1:
+
+			; MON.bas 1115: r = Tok() : fh(nf) = Left$(tk, 16)
 			dw p_tok_c
 			dw kw_vtov, var_tok_tok, var_r
 			dw kw_strleft, stmp1, var_tk, lit_16
 			dw kw_sset, arr_fh, var_nf, stmp1, 17
+
+			; MON.bas 1116: r = Tok() : t = tk
 			dw p_tok_c
 			dw kw_vtov, var_tok_tok, var_r
 			dw kw_strcpy, var_dofield_t, var_tk
+
+			; MON.bas 1117: ft(nf) = InStr(" b   w   hb  hw  a   #   s   sl  n7  fn  ver c  ", " " + Left$(t + "   ", 3))
 			dw kw_strcpy, stmp3, var_dofield_t
 			dw kw_strcat, stmp3, str77
 			dw kw_strleft, stmp3, stmp3, lit_3
@@ -2158,10 +3418,14 @@ if169_1:
 			dw kw_strcat, stmp2, stmp3
 			dw kw_strinstr, lit_1, str76, stmp2, tmp1
 			dw kw_aset, arr_ft, var_nf, tmp1
+
+			; MON.bas 1118: ft(nf) = (ft(nf) + 3) \ 4                       ' (b 1, w 2, hb 3 ... c 12; 0 none)
 			dw kw_aget, arr_ft, var_nf, tmp1
 			dw kw_addl, tmp1, 3, tmp1
 			dw kw_divvl, tmp1, 4, tmp1
 			dw kw_aset, arr_ft, var_nf, tmp1
+
+			; MON.bas 1119: fo(nf) = 0 : fl(nf) = 0 : fx2(nf) = 1 : fu(nf) = "" : fm(nf) = 0 : fes(nf) = nen : fec(nf) = 0
 			dw kw_asetl, arr_fo, var_nf, 0
 			dw kw_asetl, arr_fl, var_nf, 0
 			dw kw_asetl, arr_fx2, var_nf, 1
@@ -2169,6 +3433,8 @@ if169_1:
 			dw kw_asetl, arr_fm, var_nf, 0
 			dw kw_aset, arr_fes, var_nf, var_nen
 			dw kw_asetl, arr_fec, var_nf, 0
+
+			; MON.bas 1120: If ft(nf) <> 5 And ft(nf) <> 6 Then
 			dw kw_aget, arr_ft, var_nf, tmp0
 			dw kw_cpnevl, tmp0, 5
 			dw kw_ftov, tmp0
@@ -2177,10 +3443,14 @@ if169_1:
 			dw kw_ftov, tmp1
 			dw kw_andvv, tmp0, tmp1, tmp0
 			dw kw_goto_ifzero_n, tmp0, if170_1
+
+			; MON.bas 1121: r = Tok() : fo(nf) = Num(tk)
 			dw p_tok_c
 			dw kw_vtov, var_tok_tok, var_r
 			dw p_num_c, var_tk
 			dw kw_aset, arr_fo, var_nf, var_num_num
+
+			; MON.bas 1122: If ft(nf) = 7 Or ft(nf) = 8 Then r = Tok() : fl(nf) = Num(tk)
 			dw kw_aget, arr_ft, var_nf, tmp0
 			dw kw_cpeqvl, tmp0, 7
 			dw kw_ftov, tmp0
@@ -2194,40 +3464,66 @@ if169_1:
 			dw p_num_c, var_tk
 			dw kw_aset, arr_fl, var_nf, var_num_num
 if171_1:
+
+			; MON.bas 1123: End If
 if170_1:
+
+			; MON.bas 1124: Do While Tok()
 do172_t:
 			dw p_tok_c
 			dw kw_goto_ifzero_n, var_tok_tok, do172_e
+
+			; MON.bas 1125: If tq Then
 			dw kw_goto_ifzero_n, var_tq, if173_1
+
+			; MON.bas 1126: fu(nf) = Left$(tk, 6)
 			dw kw_strleft, stmp1, var_tk, lit_6
 			dw kw_sset, arr_fu, var_nf, stmp1, 7
+
+			; MON.bas 1127: ElseIf tk = "enum" Then
 			dw do172_t_go
 if173_1:
 			dw kw_strcmpeq, var_tk, str78
 			dw kw_goto_iffalse_n, if173_2
+
+			; MON.bas 1128: r = Tok() : EnumSet tk
 			dw p_tok_c
 			dw kw_vtov, var_tok_tok, var_r
 			dw p_enumset_c, var_tk
+
+			; MON.bas 1129: ElseIf tk = "mask" Then
 			dw do172_t_go
 if173_2:
 			dw kw_strcmpeq, var_tk, str79
 			dw kw_goto_iffalse_n, if173_3
+
+			; MON.bas 1130: r = Tok() : fm(nf) = Num(tk)
 			dw p_tok_c
 			dw kw_vtov, var_tok_tok, var_r
 			dw p_num_c, var_tk
 			dw kw_aset, arr_fm, var_nf, var_num_num
+
+			; MON.bas 1131: ElseIf Left$(tk, 1) = "x" Then
 			dw do172_t_go
 if173_3:
 			dw kw_strleft, stmp0, var_tk, lit_1
 			dw kw_strcmpeq, stmp0, str80
 			dw kw_goto_iffalse_n, do172_t
+
+			; MON.bas 1132: fx2(nf) = Val(Mid$(tk, 2))
 			dw kw_strmid, stmp1, var_tk, lit_2, lit_255
 			dw kw_strval, stmp1, tmp1
 			dw kw_aset, arr_fx2, var_nf, tmp1
+
+			; MON.bas 1133: End If
 if173_4:
 if173_e:
+
+			; MON.bas 1134: Loop
 			dw do172_t_go
 do172_e:
+
+			; MON.bas 1135: nf = nf + 1
 			dw kw_inc, var_nf
 			dw p_dofield_r
 
@@ -2236,7 +3532,13 @@ do172_e:
 ; ============================================================
 
 p_fetch:
+
+			; MON.bas 1142: Dim kd As Integer
+
+			; MON.bas 1143: kd = sk - 2
 			dw kw_addl, var_sk, -2, var_fetch_kd
+
+			; MON.bas 1144: If kd < 0 Or kd > 3 Then Fetch = 255 : Exit Function
 			dw kw_scpltvl, var_fetch_kd, 0
 			dw kw_ftov, tmp0
 			dw kw_scpgtvl, var_fetch_kd, 3
@@ -2246,11 +3548,15 @@ p_fetch:
 			dw kw_ltov, 255, var_fetch_fetch
 			dw p_fetch_r
 if174_1:
+
+			; MON.bas 1145: If kd = 0 Then a = (a And &H3FFF) Or &H4000
 			dw kw_cpeqvl, var_fetch_kd, 0
 			dw kw_goto_iffalse_n, if175_1
 			dw kw_andvl, var_fetch_a, 16383, tmp0
 			dw kw_orvl, tmp0, 16384, var_fetch_a
 if175_1:
+
+			; MON.bas 1146: Fetch = RdTo(kd, sp1, a, n, MBUF)
 			dw p_rdto_c, var_fetch_kd, var_sp1, var_fetch_a, var_fetch_n, lit_m8192
 			dw kw_vtov, var_rdto_rdto, var_fetch_fetch
 			dw p_fetch_r
@@ -2260,10 +3566,20 @@ if175_1:
 ; ============================================================
 
 p_rdto:
+
+			; MON.bas 1151: CybSys.SetWord 2, pg
 			dw p_cybsys_setword_c, lit_2, var_rdto_pg
+
+			; MON.bas 1152: CybSys.SetWord 4, a
 			dw p_cybsys_setword_c, lit_4, var_rdto_a
+
+			; MON.bas 1153: CybSys.SetWord 6, d
 			dw p_cybsys_setword_c, lit_6, var_rdto_d
+
+			; MON.bas 1154: CybSys.SetWord 8, n
 			dw p_cybsys_setword_c, lit_8, var_rdto_n
+
+			; MON.bas 1155: RdTo = CybSys.Ask(10, kind)
 			dw p_cybsys_ask_c, lit_10, var_rdto_kind
 			dw kw_vtov, var_cybsys_ask_ask, var_rdto_rdto
 			dw p_rdto_r
@@ -2273,23 +3589,47 @@ p_rdto:
 ; ============================================================
 
 p_dirlist:
+
+			; MON.bas 1161: Dim j As Integer, n As Integer
+
+			; MON.bas 1162: bb(0) = sp1 - 64
 			dw kw_addl, var_sp1, -64, tmp1
 			dw kw_vtolptr8, tmp1, arr_bb
+
+			; MON.bas 1163: For j = 1 To 11
 			dw kw_ltov, 1, var_dirlist_j
 for176_t:
+
+			; MON.bas 1164: bb(j) = 63
 			dw kw_aset8, arr_bb, var_dirlist_j, lit_63
+
+			; MON.bas 1165: Next
 			dw kw_next1l_n, var_dirlist_j, 11, for176_t
 for176_e:
+
+			; MON.bas 1166: For j = 12 To 35
 			dw kw_ltov, 12, var_dirlist_j
 for177_t:
+
+			; MON.bas 1167: bb(j) = 0
 			dw kw_aset8, arr_bb, var_dirlist_j, lit_0
+
+			; MON.bas 1168: Next
 			dw kw_next1l_n, var_dirlist_j, 35, for177_t
 for177_e:
+
+			; MON.bas 1169: r = CybSys.Bdos(26, VarPtr(dd))
 			dw p_cybsys_bdos_c, lit_26, vp_arr_dd
 			dw kw_vtov, var_cybsys_bdos_bdos, var_r
+
+			; MON.bas 1170: n = 0
 			dw kw_ztov, var_dirlist_n
+
+			; MON.bas 1171: r = CybSys.Bdos(17, VarPtr(bb))
 			dw p_cybsys_bdos_c, lit_17, vp_arr_bb
 			dw kw_vtov, var_cybsys_bdos_bdos, var_r
+
+			; MON.bas 1172: Do While r <> 255 And n < 128
 do178_t:
 			dw kw_cpnevl, var_r, 255
 			dw kw_ftov, tmp0
@@ -2297,8 +3637,12 @@ do178_t:
 			dw kw_ftov, tmp1
 			dw kw_andvv, tmp0, tmp1, tmp0
 			dw kw_goto_ifzero_n, tmp0, do178_e
+
+			; MON.bas 1173: For j = 0 To 15
 			dw kw_ztov, var_dirlist_j
 for179_t:
+
+			; MON.bas 1174: Poke MBUF + n * 16 + j, dd((r And 3) * 32 + j)
 			dw kw_mulvl, var_dirlist_n, 16, tmp1
 			dw kw_addl, tmp1, -8192, tmp0
 			dw kw_add, tmp0, var_dirlist_j, tmp0
@@ -2307,13 +3651,23 @@ for179_t:
 			dw kw_add, tmp1, var_dirlist_j, tmp1
 			dw kw_aget8, arr_dd, tmp1, tmp1
 			dw kw_vtovptr8, tmp1, tmp0
+
+			; MON.bas 1175: Next
 			dw kw_next1l_n, var_dirlist_j, 15, for179_t
 for179_e:
+
+			; MON.bas 1176: n = n + 1
 			dw kw_inc, var_dirlist_n
+
+			; MON.bas 1177: r = CybSys.Bdos(18, VarPtr(bb))
 			dw p_cybsys_bdos_c, lit_18, vp_arr_bb
 			dw kw_vtov, var_cybsys_bdos_bdos, var_r
+
+			; MON.bas 1178: Loop
 			dw do178_t_go
 do178_e:
+
+			; MON.bas 1179: DirList = n
 			dw kw_vtov, var_dirlist_n, var_dirlist_dirlist
 			dw p_dirlist_r
 
@@ -2322,6 +3676,12 @@ do178_e:
 ; ============================================================
 
 p_vlist:
+
+			; MON.bas 1186: Dim n As Integer, i0 As Integer, i1 As Integer, j As Integer, a As Integer, x As Integer, w As Integer
+
+			; MON.bas 1187: Dim u As String Max 60, ok As Integer
+
+			; MON.bas 1188: If sk = 0 Or rsz < 1 Or nf = 0 Then C1 "t", "Nothing there" : Exit Sub
 			dw kw_cpeqvl, var_sk, 0
 			dw kw_ftov, tmp0
 			dw kw_scpltvl, var_rsz, 1
@@ -2334,35 +3694,61 @@ p_vlist:
 			dw p_c1_c, str42, str81
 			dw p_vlist_r
 if180_1:
+
+			; MON.bas 1190: n = 0
 			dw kw_ztov, var_vlist_n
+
+			; MON.bas 1191: If sk = 6 Then
 			dw kw_cpeqvl, var_sk, 6
 			dw kw_goto_iffalse_n, if181_1
+
+			; MON.bas 1192: n = DirList() : hv = -1
 			dw p_dirlist_c
 			dw kw_vtov, var_dirlist_dirlist, var_vlist_n
 			dw kw_ltov, -1, var_hv
+
+			; MON.bas 1193: ElseIf sk = 1 Then
 			dw if181_e_go
 if181_1:
 			dw kw_cpeqvl, var_sk, 1
 			dw kw_goto_iffalse_n, if181_2
+
+			; MON.bas 1194: Have
 			dw p_have_c
+
+			; MON.bas 1195: End If
 if181_2:
 if181_e:
+
+			; MON.bas 1196: If cty = 3 Then
 			dw kw_cpeqvl, var_cty, 3
 			dw kw_goto_iffalse_n, if182_1
+
+			; MON.bas 1197: n = cv
 			dw kw_vtov, var_cv, var_vlist_n
+
+			; MON.bas 1198: ElseIf cty > 0 Then
 			dw if182_e_go
 if182_1:
 			dw kw_scpgtvl, var_cty, 0
 			dw kw_goto_iffalse_n, if182_2
+
+			; MON.bas 1199: If sk = 1 Or sk = 6 Then
 			dw kw_cpeqvl, var_sk, 1
 			dw kw_ftov, tmp0
 			dw kw_cpeqvl, var_sk, 6
 			dw kw_ftov, tmp1
 			dw kw_orvv, tmp0, tmp1, tmp0
 			dw kw_goto_ifzero_n, tmp0, if183_1
+
+			; MON.bas 1200: a = MBUF + cv
 			dw kw_addl, var_cv, -8192, var_vlist_a
+
+			; MON.bas 1201: Else
 			dw if183_e_go
 if183_1:
+
+			; MON.bas 1202: If Fetch(sad + cv, 2) <> 0 Then C1 "t", "Not there" : Exit Sub
 			dw kw_add, var_sad, var_cv, tmp0
 			dw p_fetch_c, tmp0, lit_2
 			dw kw_vtov, var_fetch_fetch, tmp0
@@ -2371,9 +3757,17 @@ if183_1:
 			dw p_c1_c, str42, str82
 			dw p_vlist_r
 if184_1:
+
+			; MON.bas 1203: a = MBUF
 			dw kw_ltov, -8192, var_vlist_a
+
+			; MON.bas 1204: End If
 if183_e:
+
+			; MON.bas 1205: n = Peek(a)
 			dw kw_vptrtov8, var_vlist_a, var_vlist_n
+
+			; MON.bas 1206: If cty = 2 Then n = n + Peek(a + 1) * 256
 			dw kw_cpeqvl, var_cty, 2
 			dw kw_goto_iffalse_n, if182_e
 			dw kw_addl, var_vlist_a, 1, tmp1
@@ -2381,10 +3775,14 @@ if183_e:
 			dw kw_mulvl, tmp1, 256, tmp1
 			dw kw_add, var_vlist_n, tmp1, var_vlist_n
 if185_1:
+
+			; MON.bas 1207: ElseIf sk <> 6 Then
 			dw if182_e_go
 if182_2:
 			dw kw_cpnevl, var_sk, 6
 			dw kw_goto_iffalse_n, if182_3
+
+			; MON.bas 1208: If sk = 1 Then n = (2048 - rfi) \ rsz Else n = (slb - rfi) \ rsz
 			dw kw_cpeqvl, var_sk, 1
 			dw kw_goto_iffalse_n, if186_1
 			dw kw_sublv, 2048, var_rfi, tmp0
@@ -2394,34 +3792,56 @@ if186_1:
 			dw kw_subvv, var_slb, var_rfi, tmp0
 			dw kw_divvv, tmp0, var_rsz, var_vlist_n
 if186_e:
+
+			; MON.bas 1209: End If
 if182_3:
 if182_e:
+
+			; MON.bas 1210: If wko >= 0 Then n = wmx
 			dw kw_scpgevl, var_wko, 0
 			dw kw_goto_iffalse_n, if187_1
 			dw kw_vtov, var_wmx, var_vlist_n
 if187_1:
+
+			; MON.bas 1211: If ao < 0 Then ao = 0
 			dw kw_scpltvl, var_ao, 0
 			dw kw_goto_iffalse_n, if188_1
 			dw kw_ztov, var_ao
 if188_1:
+
+			; MON.bas 1212: i0 = ao
 			dw kw_vtov, var_ao, var_vlist_i0
+
+			; MON.bas 1213: If i0 >= n Then i0 = 0
 			dw kw_scpgevv, var_vlist_i0, var_vlist_n
 			dw kw_goto_iffalse_n, if189_1
 			dw kw_ztov, var_vlist_i0
 if189_1:
+
+			; MON.bas 1214: i1 = i0 + RP - 1
 			dw kw_addl, var_vlist_i0, 48, tmp0
 			dw kw_addl, tmp0, -1, var_vlist_i1
+
+			; MON.bas 1215: wi0 = i0 : wen = 0
 			dw kw_vtov, var_vlist_i0, var_wi0
 			dw kw_ztov, var_wen
+
+			; MON.bas 1216: If i1 > n - 1 Then i1 = n - 1
 			dw kw_addl, var_vlist_n, -1, tmp1
 			dw kw_scpgtvv, var_vlist_i1, tmp1
 			dw kw_goto_iffalse_n, if190_1
 			dw kw_addl, var_vlist_n, -1, var_vlist_i1
 if190_1:
+
+			; MON.bas 1218: If wko >= 0 Then
 			dw kw_scpgevl, var_wko, 0
 			dw kw_goto_iffalse_n, if191_1
+
+			; MON.bas 1219: i1 = Walk(i0, i1)
 			dw p_walk_c, var_vlist_i0, var_vlist_i1
 			dw kw_vtov, var_walk_walk, var_vlist_i1
+
+			; MON.bas 1220: ElseIf sk > 1 And sk < 6 Then
 			dw if191_e_go
 if191_1:
 			dw kw_scpgtvl, var_sk, 1
@@ -2430,8 +3850,12 @@ if191_1:
 			dw kw_ftov, tmp1
 			dw kw_andvv, tmp0, tmp1, tmp0
 			dw kw_goto_ifzero_n, tmp0, if191_2
+
+			; MON.bas 1221: j = (i1 - i0 + 1)
 			dw kw_subvv, var_vlist_i1, var_vlist_i0, tmp0
 			dw kw_addl, tmp0, 1, var_vlist_j
+
+			; MON.bas 1222: If j * rsz > 2048 Then j = 2048 \ rsz : i1 = i0 + j - 1
 			dw kw_mulvv, var_vlist_j, var_rsz, tmp0
 			dw kw_scpgtvl, tmp0, 2048
 			dw kw_goto_iffalse_n, if192_1
@@ -2439,6 +3863,8 @@ if191_1:
 			dw kw_add, var_vlist_i0, var_vlist_j, tmp0
 			dw kw_addl, tmp0, -1, var_vlist_i1
 if192_1:
+
+			; MON.bas 1223: If Fetch(sad + rfi + i0 * rsz, j * rsz) <> 0 Then C1 "t", "Not there" : Exit Sub
 			dw kw_add, var_sad, var_rfi, tmp0
 			dw kw_mulvv, var_vlist_i0, var_rsz, tmp1
 			dw kw_add, tmp0, tmp1, tmp0
@@ -2450,42 +3876,70 @@ if192_1:
 			dw p_c1_c, str42, str82
 			dw p_vlist_r
 if193_1:
+
+			; MON.bas 1224: End If
 if191_2:
 if191_e:
+
+			; MON.bas 1225: hv = 0
 			dw kw_ztov, var_hv
+
+			; MON.bas 1227: E "v" : EQ NmU(nf)
 			dw fn_e, str20
 			dw fn_nmu, var_nf, var_nmu_nmu
 			dw kw_strcpy, stmp0, var_nmu_nmu
 			dw fn_eq, stmp0
+
+			; MON.bas 1228: For j = 0 To nf - 1
 			dw kw_ztov, var_vlist_j
 			dw kw_addl, var_nf, -1, for194_l
 			dw kw_forupv_n, var_vlist_j, for194_l, for194_e
 for194_t:
+
+			; MON.bas 1229: P1 "" : P1 fh(j)
 			dw p_p1_c, str3
 			dw kw_sget, arr_fh, var_vlist_j, stmp0, 17
 			dw p_p1_c, stmp0
+
+			; MON.bas 1230: Next
 			dw kw_next1v_n, var_vlist_j, for194_l, for194_t
 for194_e:
+
+			; MON.bas 1231: w = 0
 			dw kw_ztov, var_vlist_w
+
+			; MON.bas 1232: For i = i0 To i1
 			dw kw_vtov, var_vlist_i0, var_i
 			dw kw_vtov, var_vlist_i1, for195_l
 			dw kw_forupv_n, var_i, for195_l, for195_e
 for195_t:
+
+			; MON.bas 1233: a = RecAt(i, i0)
 			dw p_recat_c, var_i, var_vlist_i0
 			dw kw_vtov, var_recat_recat, var_vlist_a
+
+			; MON.bas 1234: ok = -1
 			dw kw_ltov, -1, var_vlist_ok
+
+			; MON.bas 1235: If skt = 1 Then
 			dw kw_cpeqvl, var_skt, 1
 			dw kw_goto_iffalse_n, if196_1
+
+			; MON.bas 1236: If Peek(a + sko) = skv Then ok = 0
 			dw kw_add, var_vlist_a, var_sko, tmp0
 			dw kw_vptrtov8, tmp0, tmp0
 			dw kw_cpeqvv, tmp0, var_skv
 			dw kw_goto_iffalse_n, if196_e
 			dw kw_ztov, var_vlist_ok
 if197_1:
+
+			; MON.bas 1237: ElseIf skt = 2 Then
 			dw if196_e_go
 if196_1:
 			dw kw_cpeqvl, var_skt, 2
 			dw kw_goto_iffalse_n, if196_2
+
+			; MON.bas 1238: If Peek(a + sko) + Peek(a + sko + 1) * 256 = skv Then ok = 0
 			dw kw_add, var_vlist_a, var_sko, tmp0
 			dw kw_vptrtov8, tmp0, tmp0
 			dw kw_add, var_vlist_a, var_sko, tmp1
@@ -2497,8 +3951,12 @@ if196_1:
 			dw kw_goto_iffalse_n, if198_1
 			dw kw_ztov, var_vlist_ok
 if198_1:
+
+			; MON.bas 1239: End If
 if196_2:
 if196_e:
+
+			; MON.bas 1240: If ok And dpn > 0 And i > 0 And (sk = 1 Or sk = 6 Or i0 = 0) Then
 			dw kw_scpgtvl, var_dpn, 0
 			dw kw_ftov, tmp1
 			dw kw_andvv, var_vlist_ok, tmp1, tmp0
@@ -2515,13 +3973,21 @@ if196_e:
 			dw kw_orvv, tmp1, tmp2, tmp1
 			dw kw_andvv, tmp0, tmp1, tmp0
 			dw kw_goto_ifzero_n, tmp0, if199_1
+
+			; MON.bas 1241: x = RecAt(0, i0)
 			dw p_recat_c, lit_0, var_vlist_i0
 			dw kw_vtov, var_recat_recat, var_vlist_x
+
+			; MON.bas 1242: ok = 0
 			dw kw_ztov, var_vlist_ok
+
+			; MON.bas 1243: For j = 0 To dpn - 1
 			dw kw_ztov, var_vlist_j
 			dw kw_addl, var_dpn, -1, for200_l
 			dw kw_forupv_n, var_vlist_j, for200_l, for200_e
 for200_t:
+
+			; MON.bas 1244: If Peek(a + j) <> Peek(x + j) Then ok = -1 : Exit For
 			dw kw_add, var_vlist_a, var_vlist_j, tmp0
 			dw kw_vptrtov8, tmp0, tmp0
 			dw kw_add, var_vlist_x, var_vlist_j, tmp1
@@ -2531,39 +3997,69 @@ for200_t:
 			dw kw_ltov, -1, var_vlist_ok
 			dw for200_e_go
 if201_1:
+
+			; MON.bas 1245: Next
 			dw kw_next1v_n, var_vlist_j, for200_l, for200_t
 for200_e:
+
+			; MON.bas 1246: End If
 if199_1:
+
+			; MON.bas 1247: If ok Then
 			dw kw_goto_ifzero_n, var_vlist_ok, if202_1
+
+			; MON.bas 1248: u = ""
 			dw kw_strcpy, var_vlist_u, str3
+
+			; MON.bas 1249: If gid <> "" Then u = RowUrl(a, i)
 			dw kw_strcmpne, var_gid, str3
 			dw kw_goto_iffalse_n, if203_1
 			dw p_rowurl_c, var_vlist_a, var_i
 			dw kw_strcpy, var_vlist_u, var_rowurl_rowurl
 if203_1:
+
+			; MON.bas 1250: P1 u : P1 FV(0, a, i)
 			dw p_p1_c, var_vlist_u
 			dw p_fv_c, lit_0, var_vlist_a, var_i
 			dw kw_strcpy, stmp0, var_fv_fv
 			dw p_p1_c, stmp0
+
+			; MON.bas 1251: For j = 1 To nf - 1
 			dw kw_ltov, 1, var_vlist_j
 			dw kw_addl, var_nf, -1, for204_l
 			dw kw_forupv_n, var_vlist_j, for204_l, for204_e
 for204_t:
+
+			; MON.bas 1252: P1 "" : P1 FV(j, a, i)
 			dw p_p1_c, str3
 			dw p_fv_c, var_vlist_j, var_vlist_a, var_i
 			dw kw_strcpy, stmp0, var_fv_fv
 			dw p_p1_c, stmp0
+
+			; MON.bas 1253: Next
 			dw kw_next1v_n, var_vlist_j, for204_l, for204_t
 for204_e:
+
+			; MON.bas 1254: w = w + 1
 			dw kw_inc, var_vlist_w
+
+			; MON.bas 1255: End If
 if202_1:
+
+			; MON.bas 1256: Next
 			dw kw_next1v_n, var_i, for195_l, for195_t
 for195_e:
+
+			; MON.bas 1257: E ":"
 			dw fn_e, str15
+
+			; MON.bas 1258: If w = 0 Then C1 "t", "(none)"
 			dw kw_cpeqvl, var_vlist_w, 0
 			dw kw_goto_iffalse_n, if205_1
 			dw p_c1_c, str42, str83
 if205_1:
+
+			; MON.bas 1259: If i1 < n - 1 And i1 >= i0 And wen = 0 Then
 			dw kw_addl, var_vlist_n, -1, tmp1
 			dw kw_scpltvv, var_vlist_i1, tmp1
 			dw kw_ftov, tmp0
@@ -2574,10 +4070,16 @@ if205_1:
 			dw kw_ftov, tmp1
 			dw kw_andvv, tmp0, tmp1, tmp0
 			dw kw_goto_ifzero_n, tmp0, if206_1
+
+			; MON.bas 1260: u = Here(i1 + 1)
 			dw kw_addl, var_vlist_i1, 1, tmp0
 			dw p_here_c, tmp0
 			dw kw_strcpy, var_vlist_u, var_here_here
+
+			; MON.bas 1261: C2 "l", u, "more >>"
 			dw p_c2_c, str48, var_vlist_u, str84
+
+			; MON.bas 1262: End If
 if206_1:
 			dw p_vlist_r
 
@@ -2586,7 +4088,13 @@ if206_1:
 ; ============================================================
 
 p_here:
+
+			; MON.bas 1267: Dim t As String Max 60
+
+			; MON.bas 1268: t = cu
 			dw kw_strcpy, var_here_t, var_cu
+
+			; MON.bas 1269: If InStr(t, "~") > 0 Then t = Left$(t, InStr(t, "~") - 1)
 			dw kw_strinstr, lit_1, var_here_t, str39, tmp0
 			dw kw_scpgtvl, tmp0, 0
 			dw kw_goto_iffalse_n, if207_1
@@ -2595,6 +4103,8 @@ p_here:
 			dw kw_strleft, stmp0, var_here_t, tmp1
 			dw kw_strcpy, var_here_t, stmp0
 if207_1:
+
+			; MON.bas 1270: Here = t + "~" + NmU(o)
 			dw kw_strcpy, stmp0, var_here_t
 			dw kw_strcat, stmp0, str39
 			dw fn_nmu, var_here_o, var_nmu_nmu
@@ -2608,20 +4118,30 @@ if207_1:
 ; ============================================================
 
 p_recat:
+
+			; MON.bas 1275: If sk = 1 Or sk = 6 Then
 			dw kw_cpeqvl, var_sk, 1
 			dw kw_ftov, tmp0
 			dw kw_cpeqvl, var_sk, 6
 			dw kw_ftov, tmp1
 			dw kw_orvv, tmp0, tmp1, tmp0
 			dw kw_goto_ifzero_n, tmp0, if208_1
+
+			; MON.bas 1276: RecAt = MBUF + rfi + i * rsz
 			dw kw_addl, var_rfi, -8192, tmp0
 			dw kw_mulvv, var_recat_i, var_rsz, tmp1
 			dw kw_add, tmp0, tmp1, var_recat_recat
+
+			; MON.bas 1277: Else
 			dw if208_e_go
 if208_1:
+
+			; MON.bas 1278: RecAt = MBUF + (i - i0) * rsz
 			dw kw_subvv, var_recat_i, var_recat_i0, tmp1
 			dw kw_mulvv, tmp1, var_rsz, tmp1
 			dw kw_addl, tmp1, -8192, var_recat_recat
+
+			; MON.bas 1279: End If
 if208_e:
 			dw p_recat_r
 
@@ -2630,15 +4150,25 @@ if208_e:
 ; ============================================================
 
 p_recaddr:
+
+			; MON.bas 1284: If wko >= 0 Then
 			dw kw_scpgevl, var_wko, 0
 			dw kw_goto_iffalse_n, if209_1
+
+			; MON.bas 1285: RecAddr = wv(i - wi0)
 			dw kw_subvv, var_recaddr_i, var_wi0, tmp3
 			dw kw_aget, arr_wv, tmp3, var_recaddr_recaddr
+
+			; MON.bas 1286: Else
 			dw if209_e_go
 if209_1:
+
+			; MON.bas 1287: RecAddr = sad + rfi + i * rsz
 			dw kw_add, var_sad, var_rfi, tmp3
 			dw kw_mulvv, var_recaddr_i, var_rsz, tmp4
 			dw kw_add, tmp3, tmp4, var_recaddr_recaddr
+
+			; MON.bas 1288: End If
 if209_e:
 			dw p_recaddr_r
 
@@ -2647,11 +4177,19 @@ if209_e:
 ; ============================================================
 
 p_walk:
+
+			; MON.bas 1294: Dim a As Integer, j As Integer, x As Integer, t As Integer
+
+			; MON.bas 1295: a = sad + rfi
 			dw kw_add, var_sad, var_rfi, var_walk_a
+
+			; MON.bas 1296: For j = 1 To i0                                ' (to the window: the pointers only)
 			dw kw_ltov, 1, var_walk_j
 			dw kw_vtov, var_walk_i0, for210_l
 			dw kw_forupv_n, var_walk_j, for210_l, for210_e
 for210_t:
+
+			; MON.bas 1297: If Fetch(a + wko, 2) <> 0 Then a = 0 Else a = Peek(MBUF) + Peek(MBUF + 1) * 256
 			dw kw_add, var_walk_a, var_wko, tmp0
 			dw p_fetch_c, tmp0, lit_2
 			dw kw_vtov, var_fetch_fetch, tmp0
@@ -2665,6 +4203,8 @@ if211_1:
 			dw kw_mulvl, tmp1, 256, tmp1
 			dw kw_add, tmp0, tmp1, var_walk_a
 if211_e:
+
+			; MON.bas 1298: If a = 0 Or a = sad + rfi Then wen = -1 : Walk = i0 - 1 : Exit Function
 			dw kw_cpeqvl, var_walk_a, 0
 			dw kw_ftov, tmp0
 			dw kw_add, var_sad, var_rfi, tmp2
@@ -2676,13 +4216,21 @@ if211_e:
 			dw kw_addl, var_walk_i0, -1, var_walk_walk
 			dw p_walk_r
 if212_1:
+
+			; MON.bas 1299: Next
 			dw kw_next1v_n, var_walk_j, for210_l, for210_t
 for210_e:
+
+			; MON.bas 1300: t = 0
 			dw kw_ztov, var_walk_t
+
+			; MON.bas 1301: For j = i0 To i1
 			dw kw_vtov, var_walk_i0, var_walk_j
 			dw kw_vtov, var_walk_i1, for213_l
 			dw kw_forupv_n, var_walk_j, for213_l, for213_e
 for213_t:
+
+			; MON.bas 1302: If a = 0 Or t * rsz + rsz > 2048 Or t > 63 Then Exit For
 			dw kw_cpeqvl, var_walk_a, 0
 			dw kw_ftov, tmp0
 			dw kw_mulvv, var_walk_t, var_rsz, tmp1
@@ -2696,21 +4244,31 @@ for213_t:
 			dw kw_goto_ifzero_n, tmp0, if214_1
 			dw for213_e_go
 if214_1:
+
+			; MON.bas 1303: For x = 0 To t - 1
 			dw kw_ztov, var_walk_x
 			dw kw_addl, var_walk_t, -1, for215_l
 			dw kw_forupv_n, var_walk_x, for215_l, for215_e
 for215_t:
+
+			; MON.bas 1304: If wv(x) = a Then a = 0
 			dw kw_aget, arr_wv, var_walk_x, tmp0
 			dw kw_cpeqvv, tmp0, var_walk_a
 			dw kw_goto_iffalse_n, if216_1
 			dw kw_ztov, var_walk_a
 if216_1:
+
+			; MON.bas 1305: Next
 			dw kw_next1v_n, var_walk_x, for215_l, for215_t
 for215_e:
+
+			; MON.bas 1306: If a = 0 Then Exit For
 			dw kw_cpeqvl, var_walk_a, 0
 			dw kw_goto_iffalse_n, if217_1
 			dw for213_e_go
 if217_1:
+
+			; MON.bas 1307: If RdTo(sk - 2, sp1, a, rsz, MBUF + t * rsz) <> 0 Then a = 0 : Exit For
 			dw kw_addl, var_sk, -2, tmp0
 			dw kw_mulvv, var_walk_t, var_rsz, tmp5
 			dw kw_addl, tmp5, -8192, tmp4
@@ -2721,7 +4279,11 @@ if217_1:
 			dw kw_ztov, var_walk_a
 			dw for213_e_go
 if218_1:
+
+			; MON.bas 1308: wv(t) = a
 			dw kw_aset, arr_wv, var_walk_t, var_walk_a
+
+			; MON.bas 1309: a = Peek(MBUF + t * rsz + wko) + Peek(MBUF + t * rsz + wko + 1) * 256
 			dw kw_mulvv, var_walk_t, var_rsz, tmp1
 			dw kw_addl, tmp1, -8192, tmp0
 			dw kw_add, tmp0, var_wko, tmp0
@@ -2733,13 +4295,21 @@ if218_1:
 			dw kw_vptrtov8, tmp1, tmp1
 			dw kw_mulvl, tmp1, 256, tmp1
 			dw kw_add, tmp0, tmp1, var_walk_a
+
+			; MON.bas 1310: t = t + 1
 			dw kw_inc, var_walk_t
+
+			; MON.bas 1311: Next
 			dw kw_next1v_n, var_walk_j, for213_l, for213_t
 for213_e:
+
+			; MON.bas 1312: If a = 0 Then wen = -1
 			dw kw_cpeqvl, var_walk_a, 0
 			dw kw_goto_iffalse_n, if219_1
 			dw kw_ltov, -1, var_wen
 if219_1:
+
+			; MON.bas 1313: Walk = i0 + t - 1
 			dw kw_add, var_walk_i0, var_walk_t, tmp0
 			dw kw_addl, tmp0, -1, var_walk_walk
 			dw p_walk_r
@@ -2749,14 +4319,24 @@ if219_1:
 ; ============================================================
 
 p_rowurl:
+
+			; MON.bas 1318: Dim u As String Max 60, q As String Max 16, j As Integer, x As Integer
+
+			; MON.bas 1319: u = "m:" + gid
 			dw kw_strcpy, var_rowurl_u, str25
 			dw kw_strcat, var_rowurl_u, var_gid
+
+			; MON.bas 1320: For j = 0 To ng - 1
 			dw kw_ztov, var_rowurl_j
 			dw kw_addl, var_ng, -1, for220_l
 			dw kw_forupv_n, var_rowurl_j, for220_l, for220_e
 for220_t:
+
+			; MON.bas 1321: q = ga(j)
 			dw kw_sget, arr_ga, var_rowurl_j, stmp0, 17
 			dw kw_strcpy, var_rowurl_q, stmp0
+
+			; MON.bas 1322: If Left$(q, 1) = "{" And Right$(q, 1) = "}" Then
 			dw kw_strleft, stmp0, var_rowurl_q, lit_1
 			dw kw_strcmpeq, stmp0, str34
 			dw kw_ftov, tmp0
@@ -2765,25 +4345,37 @@ for220_t:
 			dw kw_ftov, tmp1
 			dw kw_andvv, tmp0, tmp1, tmp0
 			dw kw_goto_ifzero_n, tmp0, if221_1
+
+			; MON.bas 1323: q = Mid$(q, 2, Len(q) - 2)
 			dw kw_strlen, var_rowurl_q, tmp2
 			dw kw_addl, tmp2, -2, tmp2
 			dw kw_strmid, stmp0, var_rowurl_q, lit_2, tmp2
 			dw kw_strcpy, var_rowurl_q, stmp0
+
+			; MON.bas 1324: If q = "#" Then
 			dw kw_strcmpeq, var_rowurl_q, str21
 			dw kw_goto_iffalse_n, if222_1
+
+			; MON.bas 1325: q = NmU(i + rba)
 			dw kw_add, var_rowurl_i, var_rba, tmp0
 			dw fn_nmu, tmp0, var_nmu_nmu
 			dw kw_strcpy, var_rowurl_q, var_nmu_nmu
+
+			; MON.bas 1326: ElseIf q = "@" Then
 			dw if222_e_go
 if222_1:
 			dw kw_strcmpeq, var_rowurl_q, str85
 			dw kw_goto_iffalse_n, if222_2
+
+			; MON.bas 1327: q = "#" + H4(RecAddr(i))
 			dw p_recaddr_c, var_rowurl_i
 			dw kw_vtov, var_recaddr_recaddr, tmp1
 			dw fn_h4, tmp1, var_h4_h4
 			dw kw_strcpy, stmp1, var_h4_h4
 			dw kw_strcpy, var_rowurl_q, str21
 			dw kw_strcat, var_rowurl_q, stmp1
+
+			; MON.bas 1328: ElseIf q = "1" Or q = "2" Or q = "3" Then
 			dw if222_e_go
 if222_2:
 			dw kw_strcmpeq, var_rowurl_q, str1
@@ -2795,28 +4387,44 @@ if222_2:
 			dw kw_ftov, tmp1
 			dw kw_orvv, tmp0, tmp1, tmp0
 			dw kw_goto_ifzero_n, tmp0, if222_3
+
+			; MON.bas 1329: q = ag(Val(q) - 1)
 			dw kw_strval, var_rowurl_q, tmp0
 			dw kw_dec, tmp0
 			dw kw_sget, arr_ag, tmp0, stmp0, 13
 			dw kw_strcpy, var_rowurl_q, stmp0
+
+			; MON.bas 1330: ElseIf q = "s" Then
 			dw if222_e_go
 if222_3:
 			dw kw_strcmpeq, var_rowurl_q, str38
 			dw kw_goto_iffalse_n, if222_4
+
+			; MON.bas 1331: q = gs
 			dw kw_strcpy, var_rowurl_q, var_gs
+
+			; MON.bas 1332: Else
 			dw if222_e_go
 if222_4:
+
+			; MON.bas 1333: For x = 0 To nf - 1
 			dw kw_ztov, var_rowurl_x
 			dw kw_addl, var_nf, -1, for223_l
 			dw kw_forupv_n, var_rowurl_x, for223_l, for223_e
 for223_t:
+
+			; MON.bas 1334: If fh(x) = q Then Exit For
 			dw kw_sget, arr_fh, var_rowurl_x, stmp0, 17
 			dw kw_strcmpeq, stmp0, var_rowurl_q
 			dw kw_goto_iffalse_n, if224_1
 			dw for223_e_go
 if224_1:
+
+			; MON.bas 1335: Next
 			dw kw_next1v_n, var_rowurl_x, for223_l, for223_t
 for223_e:
+
+			; MON.bas 1336: If x < nf Then q = FRaw(x, a, i) Else q = ""
 			dw kw_scpltvv, var_rowurl_x, var_nf
 			dw kw_goto_iffalse_n, if225_1
 			dw p_fraw_c, var_rowurl_x, var_rowurl_a, var_rowurl_i
@@ -2825,14 +4433,24 @@ for223_e:
 if225_1:
 			dw kw_strcpy, var_rowurl_q, str3
 if225_e:
+
+			; MON.bas 1337: End If
 if222_e:
+
+			; MON.bas 1338: End If
 if221_1:
+
+			; MON.bas 1339: u = u + "/" + q
 			dw kw_strcpy, stmp0, var_rowurl_u
 			dw kw_strcat, stmp0, str40
 			dw kw_strcpy, var_rowurl_u, stmp0
 			dw kw_strcat, var_rowurl_u, var_rowurl_q
+
+			; MON.bas 1340: Next
 			dw kw_next1v_n, var_rowurl_j, for220_l, for220_t
 for220_e:
+
+			; MON.bas 1341: RowUrl = u
 			dw kw_strcpy, var_rowurl_rowurl, var_rowurl_u
 			dw p_rowurl_r
 
@@ -2841,16 +4459,26 @@ for220_e:
 ; ============================================================
 
 p_fv:
+
+			; MON.bas 1346: Dim v As Integer, t As String Max 40, y As Integer
+
+			; MON.bas 1347: y = ft(j)
 			dw kw_aget, arr_ft, var_fv_j, var_fv_y
+
+			; MON.bas 1348: If y = 1 Or y = 2 Then
 			dw kw_cpeqvl, var_fv_y, 1
 			dw kw_ftov, tmp2
 			dw kw_cpeqvl, var_fv_y, 2
 			dw kw_ftov, tmp3
 			dw kw_orvv, tmp2, tmp3, tmp2
 			dw kw_goto_ifzero_n, tmp2, if226_1
+
+			; MON.bas 1349: v = Peek(a + fo(j))
 			dw kw_aget, arr_fo, var_fv_j, tmp3
 			dw kw_add, var_fv_a, tmp3, tmp2
 			dw kw_vptrtov8, tmp2, var_fv_v
+
+			; MON.bas 1350: If y = 2 Then v = v + Peek(a + fo(j) + 1) * 256
 			dw kw_cpeqvl, var_fv_y, 2
 			dw kw_goto_iffalse_n, if227_1
 			dw kw_aget, arr_fo, var_fv_j, tmp4
@@ -2860,12 +4488,20 @@ p_fv:
 			dw kw_mulvl, tmp3, 256, tmp3
 			dw kw_add, var_fv_v, tmp3, var_fv_v
 if227_1:
+
+			; MON.bas 1351: t = ""
 			dw kw_strcpy, var_fv_t, str3
+
+			; MON.bas 1352: If fec(j) > 0 Then
 			dw kw_aget, arr_fec, var_fv_j, tmp2
 			dw kw_scpgtvl, tmp2, 0
 			dw kw_goto_iffalse_n, if228_1
+
+			; MON.bas 1353: t = EnumOf(j, v)
 			dw p_enumof_c, var_fv_j, var_fv_v
 			dw kw_strcpy, var_fv_t, var_enumof_enumof
+
+			; MON.bas 1354: If t = "" And fm(j) <> 0 Then t = EnumOf(j, v And fm(j))
 			dw kw_strcmpeq, var_fv_t, str3
 			dw kw_ftov, tmp2
 			dw kw_aget, arr_fm, var_fv_j, tmp3
@@ -2878,7 +4514,11 @@ if227_1:
 			dw p_enumof_c, var_fv_j, tmp3
 			dw kw_strcpy, var_fv_t, var_enumof_enumof
 if229_1:
+
+			; MON.bas 1355: End If
 if228_1:
+
+			; MON.bas 1356: If t = "" Then t = NmU(v * fx2(j))
 			dw kw_strcmpeq, var_fv_t, str3
 			dw kw_goto_iffalse_n, if226_e
 			dw kw_aget, arr_fx2, var_fv_j, tmp3
@@ -2886,11 +4526,19 @@ if228_1:
 			dw fn_nmu, tmp2, var_nmu_nmu
 			dw kw_strcpy, var_fv_t, var_nmu_nmu
 if230_1:
+
+			; MON.bas 1357: Else
 			dw if226_e_go
 if226_1:
+
+			; MON.bas 1358: t = FRaw(j, a, i)
 			dw p_fraw_c, var_fv_j, var_fv_a, var_fv_i
 			dw kw_strcpy, var_fv_t, var_fraw_fraw
+
+			; MON.bas 1359: End If
 if226_e:
+
+			; MON.bas 1360: FV = t + fu(j)
 			dw kw_sget, arr_fu, var_fv_j, stmp3, 7
 			dw kw_strcpy, var_fv_fv, var_fv_t
 			dw kw_strcat, var_fv_fv, stmp3
@@ -2901,22 +4549,38 @@ if226_e:
 ; ============================================================
 
 p_fraw:
+
+			; MON.bas 1364: Dim v As Integer, t As String Max 40, x As Integer, p As Integer, n As Integer
+
+			; MON.bas 1365: p = a + fo(j)
 			dw kw_aget, arr_fo, var_fraw_j, tmp3
 			dw kw_add, var_fraw_a, tmp3, var_fraw_p
+
+			; MON.bas 1366: t = ""
 			dw kw_strcpy, var_fraw_t, str3
+
+			; MON.bas 1367: Select Case ft(j)
 			dw kw_aget, arr_ft, var_fraw_j, tmp2
 			dw kw_vtov, tmp2, var_fraw___sel231
+
+			; MON.bas 1368: Case 1
 			dw kw_cpeqvl, var_fraw___sel231, 1
 			dw kw_goto_iffalse_n, sel231_1
 sel231_b1:
+
+			; MON.bas 1369: t = NmU(Peek(p))
 			dw kw_vptrtov8, var_fraw_p, tmp2
 			dw fn_nmu, tmp2, var_nmu_nmu
 			dw kw_strcpy, var_fraw_t, var_nmu_nmu
+
+			; MON.bas 1370: Case 2
 			dw sel231_e_go
 sel231_1:
 			dw kw_cpeqvl, var_fraw___sel231, 2
 			dw kw_goto_iffalse_n, sel231_2
 sel231_b2:
+
+			; MON.bas 1371: t = NmU(Peek(p) + Peek(p + 1) * 256)
 			dw kw_vptrtov8, var_fraw_p, tmp2
 			dw kw_addl, var_fraw_p, 1, tmp3
 			dw kw_vptrtov8, tmp3, tmp3
@@ -2924,21 +4588,29 @@ sel231_b2:
 			dw kw_add, tmp2, tmp3, tmp2
 			dw fn_nmu, tmp2, var_nmu_nmu
 			dw kw_strcpy, var_fraw_t, var_nmu_nmu
+
+			; MON.bas 1372: Case 3
 			dw sel231_e_go
 sel231_2:
 			dw kw_cpeqvl, var_fraw___sel231, 3
 			dw kw_goto_iffalse_n, sel231_3
 sel231_b3:
+
+			; MON.bas 1373: t = "#" + H2(Peek(p))
 			dw kw_vptrtov8, var_fraw_p, tmp3
 			dw fn_h2, tmp3, var_h2_h2
 			dw kw_strcpy, stmp3, var_h2_h2
 			dw kw_strcpy, var_fraw_t, str21
 			dw kw_strcat, var_fraw_t, stmp3
+
+			; MON.bas 1374: Case 4
 			dw sel231_e_go
 sel231_3:
 			dw kw_cpeqvl, var_fraw___sel231, 4
 			dw kw_goto_iffalse_n, sel231_4
 sel231_b4:
+
+			; MON.bas 1375: t = "#" + H4(Peek(p) + Peek(p + 1) * 256)
 			dw kw_vptrtov8, var_fraw_p, tmp3
 			dw kw_addl, var_fraw_p, 1, tmp4
 			dw kw_vptrtov8, tmp4, tmp4
@@ -2948,25 +4620,35 @@ sel231_b4:
 			dw kw_strcpy, stmp3, var_h4_h4
 			dw kw_strcpy, var_fraw_t, str21
 			dw kw_strcat, var_fraw_t, stmp3
+
+			; MON.bas 1376: Case 5
 			dw sel231_e_go
 sel231_4:
 			dw kw_cpeqvl, var_fraw___sel231, 5
 			dw kw_goto_iffalse_n, sel231_5
 sel231_b5:
+
+			; MON.bas 1377: t = "#" + H4(RecAddr(i))
 			dw p_recaddr_c, var_fraw_i
 			dw kw_vtov, var_recaddr_recaddr, tmp3
 			dw fn_h4, tmp3, var_h4_h4
 			dw kw_strcpy, stmp3, var_h4_h4
 			dw kw_strcpy, var_fraw_t, str21
 			dw kw_strcat, var_fraw_t, stmp3
+
+			; MON.bas 1378: Case 6
 			dw sel231_e_go
 sel231_5:
 			dw kw_cpeqvl, var_fraw___sel231, 6
 			dw kw_goto_iffalse_n, sel231_6
 sel231_b6:
+
+			; MON.bas 1379: t = NmU(i + rba)
 			dw kw_add, var_fraw_i, var_rba, tmp2
 			dw fn_nmu, tmp2, var_nmu_nmu
 			dw kw_strcpy, var_fraw_t, var_nmu_nmu
+
+			; MON.bas 1380: Case 7, 8, 9
 			dw sel231_e_go
 sel231_6:
 			dw kw_cpeqvl, var_fraw___sel231, 7
@@ -2976,32 +4658,48 @@ sel231_6:
 			dw kw_cpeqvl, var_fraw___sel231, 9
 			dw kw_goto_iffalse_n, sel231_7
 sel231_b7:
+
+			; MON.bas 1381: n = fl(j)
 			dw kw_aget, arr_fl, var_fraw_j, var_fraw_n
+
+			; MON.bas 1382: If ft(j) = 8 Then n = Peek(a + n)
 			dw kw_aget, arr_ft, var_fraw_j, tmp2
 			dw kw_cpeqvl, tmp2, 8
 			dw kw_goto_iffalse_n, if232_1
 			dw kw_add, var_fraw_a, var_fraw_n, tmp2
 			dw kw_vptrtov8, tmp2, var_fraw_n
 if232_1:
+
+			; MON.bas 1383: If ft(j) = 9 Then n = 16
 			dw kw_aget, arr_ft, var_fraw_j, tmp2
 			dw kw_cpeqvl, tmp2, 9
 			dw kw_goto_iffalse_n, if233_1
 			dw kw_ltov, 16, var_fraw_n
 if233_1:
+
+			; MON.bas 1384: If n > 40 Then n = 40
 			dw kw_scpgtvl, var_fraw_n, 40
 			dw kw_goto_iffalse_n, if234_1
 			dw kw_ltov, 40, var_fraw_n
 if234_1:
+
+			; MON.bas 1385: For x = 0 To n - 1
 			dw kw_ztov, var_fraw_x
 			dw kw_addl, var_fraw_n, -1, for235_l
 			dw kw_forupv_n, var_fraw_x, for235_l, sel231_e
 for235_t:
+
+			; MON.bas 1386: v = Peek(p + x)
 			dw kw_add, var_fraw_p, var_fraw_x, tmp2
 			dw kw_vptrtov8, tmp2, var_fraw_v
+
+			; MON.bas 1387: If v = 0 Then Exit For
 			dw kw_cpeqvl, var_fraw_v, 0
 			dw kw_goto_iffalse_n, if236_1
 			dw sel231_e_go
 if236_1:
+
+			; MON.bas 1388: If (v And 127) >= 32 Then t = t + Chr$(v And 127)
 			dw kw_andvl, var_fraw_v, 127, tmp2
 			dw kw_scpgevl, tmp2, 32
 			dw kw_goto_iffalse_n, if237_1
@@ -3009,6 +4707,8 @@ if236_1:
 			dw kw_strchr, stmp3, tmp3
 			dw kw_strcat, var_fraw_t, stmp3
 if237_1:
+
+			; MON.bas 1389: If ft(j) = 9 And v >= 128 Then Exit For
 			dw kw_aget, arr_ft, var_fraw_j, tmp2
 			dw kw_cpeqvl, tmp2, 9
 			dw kw_ftov, tmp2
@@ -3018,18 +4718,28 @@ if237_1:
 			dw kw_goto_ifzero_n, tmp2, if238_1
 			dw sel231_e_go
 if238_1:
+
+			; MON.bas 1390: Next
 			dw kw_next1v_n, var_fraw_x, for235_l, for235_t
 for235_e:
+
+			; MON.bas 1391: Case 10
 			dw sel231_e_go
 sel231_7:
 			dw kw_cpeqvl, var_fraw___sel231, 10
 			dw kw_goto_iffalse_n, sel231_8
 sel231_b8:
+
+			; MON.bas 1392: For x = 0 To 10
 			dw kw_ztov, var_fraw_x
 for239_t:
+
+			; MON.bas 1393: v = Peek(p + x) And 127
 			dw kw_add, var_fraw_p, var_fraw_x, tmp2
 			dw kw_vptrtov8, tmp2, tmp2
 			dw kw_andvl, tmp2, 127, var_fraw_v
+
+			; MON.bas 1394: If x = 8 And v > 32 Then t = t + "."
 			dw kw_cpeqvl, var_fraw_x, 8
 			dw kw_ftov, tmp2
 			dw kw_scpgtvl, var_fraw_v, 32
@@ -3038,43 +4748,63 @@ for239_t:
 			dw kw_goto_ifzero_n, tmp2, if240_1
 			dw kw_strcat, var_fraw_t, str47
 if240_1:
+
+			; MON.bas 1395: If v > 32 Then t = t + Chr$(v)
 			dw kw_scpgtvl, var_fraw_v, 32
 			dw kw_goto_iffalse_n, if241_1
 			dw kw_strchr, stmp3, var_fraw_v
 			dw kw_strcat, var_fraw_t, stmp3
 if241_1:
+
+			; MON.bas 1396: Next
 			dw kw_next1l_n, var_fraw_x, 10, for239_t
 for239_e:
+
+			; MON.bas 1397: Case 11
 			dw sel231_e_go
 sel231_8:
 			dw kw_cpeqvl, var_fraw___sel231, 11
 			dw kw_goto_iffalse_n, sel231_9
 sel231_b9:
+
+			; MON.bas 1398: t = NmU(Peek(p)) + "."
 			dw kw_vptrtov8, var_fraw_p, tmp2
 			dw fn_nmu, tmp2, var_nmu_nmu
 			dw kw_strcpy, stmp2, var_nmu_nmu
 			dw kw_strcpy, var_fraw_t, stmp2
 			dw kw_strcat, var_fraw_t, str47
+
+			; MON.bas 1399: t = t + NmU(Peek(p + 1))
 			dw kw_addl, var_fraw_p, 1, tmp3
 			dw kw_vptrtov8, tmp3, tmp3
 			dw fn_nmu, tmp3, var_nmu_nmu
 			dw kw_strcpy, stmp3, var_nmu_nmu
 			dw kw_strcat, var_fraw_t, stmp3
+
+			; MON.bas 1400: t = t + NmU(Peek(p + 2))
 			dw kw_addl, var_fraw_p, 2, tmp3
 			dw kw_vptrtov8, tmp3, tmp3
 			dw fn_nmu, tmp3, var_nmu_nmu
 			dw kw_strcpy, stmp3, var_nmu_nmu
 			dw kw_strcat, var_fraw_t, stmp3
+
+			; MON.bas 1401: Case 12
 			dw sel231_e_go
 sel231_9:
 			dw kw_cpeqvl, var_fraw___sel231, 12
 			dw kw_goto_iffalse_n, sel231_10
 sel231_b10:
+
+			; MON.bas 1402: t = Chr$(Peek(p))
 			dw kw_vptrtov8, var_fraw_p, tmp2
 			dw kw_strchr, stmp2, tmp2
 			dw kw_strcpy, var_fraw_t, stmp2
+
+			; MON.bas 1403: End Select
 sel231_10:
 sel231_e:
+
+			; MON.bas 1404: FRaw = t
 			dw kw_strcpy, var_fraw_fraw, var_fraw_t
 			dw p_fraw_r
 
@@ -3083,8 +4813,14 @@ sel231_e:
 ; ============================================================
 
 p_enumset:
+
+			; MON.bas 1409: Dim j As Integer, c As Integer, q As String Max 40, x As Integer, k As Integer
+
+			; MON.bas 1410: j = 1 : k = 0
 			dw kw_ltov, 1, var_enumset_j
 			dw kw_ztov, var_enumset_k
+
+			; MON.bas 1411: Do While j <= Len(e) And nen < 48
 do242_t:
 			dw kw_strlen, var_enumset_e, tmp1
 			dw kw_scplevv, var_enumset_j, tmp1
@@ -3093,15 +4829,25 @@ do242_t:
 			dw kw_ftov, tmp1
 			dw kw_andvv, tmp0, tmp1, tmp0
 			dw kw_goto_ifzero_n, tmp0, do242_e
+
+			; MON.bas 1412: c = InStr(j, e + ",", ",")
 			dw kw_strcpy, stmp1, var_enumset_e
 			dw kw_strcat, stmp1, str27
 			dw kw_strinstr, var_enumset_j, stmp1, str27, var_enumset_c
+
+			; MON.bas 1413: q = Mid$(e, j, c - j)
 			dw kw_subvv, var_enumset_c, var_enumset_j, tmp2
 			dw kw_strmid, stmp0, var_enumset_e, var_enumset_j, tmp2
 			dw kw_strcpy, var_enumset_q, stmp0
+
+			; MON.bas 1414: x = InStr(q, "=")
 			dw kw_strinstr, lit_1, var_enumset_q, str86, var_enumset_x
+
+			; MON.bas 1415: If x > 0 Then
 			dw kw_scpgtvl, var_enumset_x, 0
 			dw kw_goto_iffalse_n, if243_1
+
+			; MON.bas 1416: ev(nen) = Num(Left$(q, x - 1)) : en(nen) = Left$(Mid$(q, x + 1), 20)
 			dw kw_addl, var_enumset_x, -1, tmp2
 			dw kw_strleft, stmp1, var_enumset_q, tmp2
 			dw p_num_c, stmp1
@@ -3110,18 +4856,30 @@ do242_t:
 			dw kw_strmid, stmp1, var_enumset_q, tmp2, lit_255
 			dw kw_strleft, stmp1, stmp1, lit_20
 			dw kw_sset, arr_en, var_nen, stmp1, 21
+
+			; MON.bas 1417: Else
 			dw if243_e_go
 if243_1:
+
+			; MON.bas 1418: ev(nen) = k : en(nen) = Left$(q, 20)
 			dw kw_aset, arr_ev, var_nen, var_enumset_k
 			dw kw_strleft, stmp1, var_enumset_q, lit_20
 			dw kw_sset, arr_en, var_nen, stmp1, 21
+
+			; MON.bas 1419: End If
 if243_e:
+
+			; MON.bas 1420: nen = nen + 1 : fec(nf) = fec(nf) + 1 : k = k + 1
 			dw kw_inc, var_nen
 			dw kw_aget, arr_fec, var_nf, tmp1
 			dw kw_inc, tmp1
 			dw kw_aset, arr_fec, var_nf, tmp1
 			dw kw_inc, var_enumset_k
+
+			; MON.bas 1421: j = c + 1
 			dw kw_addl, var_enumset_c, 1, var_enumset_j
+
+			; MON.bas 1422: Loop
 			dw do242_t_go
 do242_e:
 			dw p_enumset_r
@@ -3131,7 +4889,13 @@ do242_e:
 ; ============================================================
 
 p_enumof:
+
+			; MON.bas 1427: Dim x As Integer
+
+			; MON.bas 1428: EnumOf = ""
 			dw kw_strcpy, var_enumof_enumof, str3
+
+			; MON.bas 1429: For x = fes(j) To fes(j) + fec(j) - 1
 			dw kw_aget, arr_fes, var_enumof_j, var_enumof_x
 			dw kw_aget, arr_fes, var_enumof_j, tmp2
 			dw kw_aget, arr_fec, var_enumof_j, tmp3
@@ -3139,6 +4903,8 @@ p_enumof:
 			dw kw_addl, tmp2, -1, for244_l
 			dw kw_forupv_n, var_enumof_x, for244_l, for244_e
 for244_t:
+
+			; MON.bas 1430: If ev(x) = v Then EnumOf = en(x) : Exit Function
 			dw kw_aget, arr_ev, var_enumof_x, tmp2
 			dw kw_cpeqvv, tmp2, var_enumof_v
 			dw kw_goto_iffalse_n, if245_1
@@ -3146,6 +4912,8 @@ for244_t:
 			dw kw_strcpy, var_enumof_enumof, stmp2
 			dw p_enumof_r
 if245_1:
+
+			; MON.bas 1431: Next
 			dw kw_next1v_n, var_enumof_x, for244_l, for244_t
 for244_e:
 			dw p_enumof_r
@@ -3155,6 +4923,10 @@ for244_e:
 ; ============================================================
 
 p_vdata:
+
+			; MON.bas 1436: Dim j As Integer, a As Integer
+
+			; MON.bas 1437: If sk = 0 Or nf = 0 Then C1 "t", "Nothing there" : Exit Sub
 			dw kw_cpeqvl, var_sk, 0
 			dw kw_ftov, tmp0
 			dw kw_cpeqvl, var_nf, 0
@@ -3164,17 +4936,25 @@ p_vdata:
 			dw p_c1_c, str42, str81
 			dw p_vdata_r
 if246_1:
+
+			; MON.bas 1438: If rsz < 1 Then rsz = 256
 			dw kw_scpltvl, var_rsz, 1
 			dw kw_goto_iffalse_n, if247_1
 			dw kw_ltov, 256, var_rsz
 if247_1:
+
+			; MON.bas 1439: If sk = 1 Or sk = 6 Then
 			dw kw_cpeqvl, var_sk, 1
 			dw kw_ftov, tmp0
 			dw kw_cpeqvl, var_sk, 6
 			dw kw_ftov, tmp1
 			dw kw_orvv, tmp0, tmp1, tmp0
 			dw kw_goto_ifzero_n, tmp0, if248_1
+
+			; MON.bas 1440: Have
 			dw p_have_c
+
+			; MON.bas 1441: ElseIf Fetch(sad + rfi + ao * rsz, rsz) <> 0 Then
 			dw if248_e_go
 if248_1:
 			dw kw_add, var_sad, var_rfi, tmp0
@@ -3184,18 +4964,30 @@ if248_1:
 			dw kw_vtov, var_fetch_fetch, tmp0
 			dw kw_cpnevl, tmp0, 0
 			dw kw_goto_iffalse_n, if248_2
+
+			; MON.bas 1442: C1 "t", "Not there" : Exit Sub
 			dw p_c1_c, str42, str82
 			dw p_vdata_r
+
+			; MON.bas 1443: End If
 if248_2:
 if248_e:
+
+			; MON.bas 1444: wi0 = ao : hv = 0
 			dw kw_vtov, var_ao, var_wi0
 			dw kw_ztov, var_hv
+
+			; MON.bas 1445: a = RecAt(ao, ao)
 			dw p_recat_c, var_ao, var_ao
 			dw kw_vtov, var_recat_recat, var_vdata_a
+
+			; MON.bas 1446: For j = 0 To nf - 1
 			dw kw_ztov, var_vdata_j
 			dw kw_addl, var_nf, -1, for249_l
 			dw kw_forupv_n, var_vdata_j, for249_l, for249_e
 for249_t:
+
+			; MON.bas 1447: C1 "r", Left$(fh(j) + ":" + Space$(18), 18) + FV(j, a, ao)
 			dw kw_sget, arr_fh, var_vdata_j, stmp1, 17
 			dw kw_strcat, stmp1, str15
 			dw kw_strspace, stmp2, lit_18
@@ -3205,6 +4997,8 @@ for249_t:
 			dw kw_strcpy, stmp2, var_fv_fv
 			dw kw_strcat, stmp1, stmp2
 			dw p_c1_c, str52, stmp1
+
+			; MON.bas 1448: Next
 			dw kw_next1v_n, var_vdata_j, for249_l, for249_t
 for249_e:
 			dw p_vdata_r
@@ -3214,22 +5008,40 @@ for249_e:
 ; ============================================================
 
 p_nav:
+
+			; MON.bas 1453: Dim t As String Max 40
+
+			; MON.bas 1454: E ">"
 			dw fn_e, str24
+
+			; MON.bas 1455: t = Here(ao - 1)
 			dw kw_addl, var_ao, -1, tmp0
 			dw p_here_c, tmp0
 			dw kw_strcpy, var_nav_t, var_here_here
+
+			; MON.bas 1456: EQ t : P1 "<< 1K"
 			dw fn_eq, var_nav_t
 			dw p_p1_c, str87
+
+			; MON.bas 1457: t = Here(ao + 1)
 			dw kw_addl, var_ao, 1, tmp0
 			dw p_here_c, tmp0
 			dw kw_strcpy, var_nav_t, var_here_here
+
+			; MON.bas 1458: P1 t : P1 "1K >>"
 			dw p_p1_c, var_nav_t
 			dw p_p1_c, str88
+
+			; MON.bas 1459: E ":"
 			dw fn_e, str15
+
+			; MON.bas 1460: Nav = (Fetch(a, 1024) <> 0)
 			dw p_fetch_c, var_nav_a, lit_1024
 			dw kw_vtov, var_fetch_fetch, tmp0
 			dw kw_cpnevl, tmp0, 0
 			dw kw_ftov, var_nav_nav
+
+			; MON.bas 1461: If Nav Then C1 "t", "Not there"
 			dw kw_goto_ifzero_n, var_nav_nav, if250_1
 			dw p_c1_c, str42, str82
 if250_1:
@@ -3240,6 +5052,10 @@ if250_1:
 ; ============================================================
 
 p_vhex:
+
+			; MON.bas 1466: Dim a As Integer
+
+			; MON.bas 1467: If sk < 2 Or sk > 5 Then C1 "t", "Nothing there" : Exit Sub
 			dw kw_scpltvl, var_sk, 2
 			dw kw_ftov, tmp0
 			dw kw_scpgtvl, var_sk, 5
@@ -3249,21 +5065,31 @@ p_vhex:
 			dw p_c1_c, str42, str81
 			dw p_vhex_r
 if251_1:
+
+			; MON.bas 1468: a = (sad And &HFC00) + ao * 1024
 			dw kw_andvl, var_sad, -1024, tmp0
 			dw kw_mulvl, var_ao, 1024, tmp1
 			dw kw_add, tmp0, tmp1, var_vhex_a
+
+			; MON.bas 1469: If sk = 2 Then a = a And &H3FFF
 			dw kw_cpeqvl, var_sk, 2
 			dw kw_goto_iffalse_n, if252_1
 			dw kw_andvl, var_vhex_a, 16383, var_vhex_a
 if252_1:
+
+			; MON.bas 1470: If sk = 3 Then a = a Or &HC000
 			dw kw_cpeqvl, var_sk, 3
 			dw kw_goto_iffalse_n, if253_1
 			dw kw_orvl, var_vhex_a, -16384, var_vhex_a
 if253_1:
+
+			; MON.bas 1471: If Nav(a) Then Exit Sub
 			dw p_nav_c, var_vhex_a
 			dw kw_goto_ifzero_n, var_nav_nav, if254_1
 			dw p_vhex_r
 if254_1:
+
+			; MON.bas 1472: HexRows a
 			dw fn_hexrows, var_vhex_a
 			dw p_vhex_r
 
@@ -3272,6 +5098,10 @@ if254_1:
 ; ============================================================
 
 p_vtext:
+
+			; MON.bas 1617: Dim a As Integer
+
+			; MON.bas 1618: If sk < 2 Or sk > 5 Then C1 "t", "Nothing there" : Exit Sub
 			dw kw_scpltvl, var_sk, 2
 			dw kw_ftov, tmp0
 			dw kw_scpgtvl, var_sk, 5
@@ -3281,12 +5111,18 @@ p_vtext:
 			dw p_c1_c, str42, str81
 			dw p_vtext_r
 if255_1:
+
+			; MON.bas 1619: a = sad + ao * 1024
 			dw kw_mulvl, var_ao, 1024, tmp1
 			dw kw_add, var_sad, tmp1, var_vtext_a
+
+			; MON.bas 1620: If Nav(a) Then Exit Sub
 			dw p_nav_c, var_vtext_a
 			dw kw_goto_ifzero_n, var_nav_nav, if256_1
 			dw p_vtext_r
 if256_1:
+
+			; MON.bas 1621: TextRows
 			dw fn_textrows
 			dw p_vtext_r
 
@@ -3295,6 +5131,10 @@ if256_1:
 ; ============================================================
 
 p_vwords:
+
+			; MON.bas 1758: Dim x As Integer, v As Integer, t As String Max 20, n As Integer, o As String Max 80, m As Integer
+
+			; MON.bas 1759: If sk < 2 Or sk > 5 Then C1 "t", "None" : Exit Sub
 			dw kw_scpltvl, var_sk, 2
 			dw kw_ftov, tmp0
 			dw kw_scpgtvl, var_sk, 5
@@ -3304,11 +5144,17 @@ p_vwords:
 			dw p_c1_c, str42, str89
 			dw p_vwords_r
 if257_1:
+
+			; MON.bas 1760: m = slb
 			dw kw_vtov, var_slb, var_vwords_m
+
+			; MON.bas 1761: If m > 2048 Then m = 2048
 			dw kw_scpgtvl, var_vwords_m, 2048
 			dw kw_goto_iffalse_n, if258_1
 			dw kw_ltov, 2048, var_vwords_m
 if258_1:
+
+			; MON.bas 1762: If Fetch(sad, m) <> 0 Then C1 "t", "Not there" : Exit Sub
 			dw p_fetch_c, var_sad, var_vwords_m
 			dw kw_vtov, var_fetch_fetch, tmp0
 			dw kw_cpnevl, tmp0, 0
@@ -3316,22 +5162,34 @@ if258_1:
 			dw p_c1_c, str42, str82
 			dw p_vwords_r
 if259_1:
+
+			; MON.bas 1763: x = 0 : t = "" : o = "" : n = 0
 			dw kw_ztov, var_vwords_x
 			dw kw_strcpy, var_vwords_t, str3
 			dw kw_strcpy, var_vwords_o, str3
 			dw kw_ztov, var_vwords_n
+
+			; MON.bas 1764: Do While x < m
 do260_t:
 			dw kw_scpltvv, var_vwords_x, var_vwords_m
 			dw kw_goto_iffalse_n, do260_e
+
+			; MON.bas 1765: v = Peek(MBUF + x)
 			dw kw_addl, var_vwords_x, -8192, tmp0
 			dw kw_vptrtov8, tmp0, var_vwords_v
+
+			; MON.bas 1766: If v = 0 Then Exit Do
 			dw kw_cpeqvl, var_vwords_v, 0
 			dw kw_goto_iffalse_n, if261_1
 			dw do260_e_go
 if261_1:
+
+			; MON.bas 1767: t = t + Chr$(v And 127)
 			dw kw_andvl, var_vwords_v, 127, tmp1
 			dw kw_strchr, stmp1, tmp1
 			dw kw_strcat, var_vwords_t, stmp1
+
+			; MON.bas 1768: If v >= 128 Or Len(t) >= 16 Then
 			dw kw_scpgevl, var_vwords_v, 128
 			dw kw_ftov, tmp0
 			dw kw_strlen, var_vwords_t, tmp1
@@ -3339,6 +5197,8 @@ if261_1:
 			dw kw_ftov, tmp1
 			dw kw_orvv, tmp0, tmp1, tmp0
 			dw kw_goto_ifzero_n, tmp0, if262_1
+
+			; MON.bas 1769: If Len(o) + 16 > VW Then C1 "r", o : o = ""
 			dw kw_strlen, var_vwords_o, tmp0
 			dw kw_addl, tmp0, 16, tmp0
 			dw kw_scpgtvl, tmp0, 78
@@ -3346,22 +5206,38 @@ if261_1:
 			dw p_c1_c, str52, var_vwords_o
 			dw kw_strcpy, var_vwords_o, str3
 if263_1:
+
+			; MON.bas 1770: o = o + Left$(t + Space$(16), 16)
 			dw kw_strspace, stmp2, lit_16
 			dw kw_strcpy, stmp1, var_vwords_t
 			dw kw_strcat, stmp1, stmp2
 			dw kw_strleft, stmp1, stmp1, lit_16
 			dw kw_strcat, var_vwords_o, stmp1
+
+			; MON.bas 1771: t = "" : n = n + 1
 			dw kw_strcpy, var_vwords_t, str3
 			dw kw_inc, var_vwords_n
+
+			; MON.bas 1772: End If
 if262_1:
+
+			; MON.bas 1773: x = x + 1
 			dw kw_inc, var_vwords_x
+
+			; MON.bas 1774: Loop
 			dw do260_t_go
 do260_e:
+
+			; MON.bas 1775: If o <> "" Then C1 "r", o
 			dw kw_strcmpne, var_vwords_o, str3
 			dw kw_goto_iffalse_n, if264_1
 			dw p_c1_c, str52, var_vwords_o
 if264_1:
+
+			; MON.bas 1776: E "n:"
 			dw fn_e, str46
+
+			; MON.bas 1777: C1 "t", NmU(n) + " names"
 			dw fn_nmu, var_vwords_n, var_nmu_nmu
 			dw kw_strcpy, stmp1, var_nmu_nmu
 			dw kw_strcat, stmp1, str90
@@ -3373,56 +5249,96 @@ if264_1:
 ; ============================================================
 
 p_bml_init:
+
+			; Bml.cls 53: Dim k As Integer
+
+			; Bml.cls 54: cb = buf : w = cols : hb = 0 : nl = 0 : nk = 0
 			dw kw_vtov, var_bml_init_buf, var_bml_cb
 			dw kw_vtov, var_bml_init_cols, var_bml_w
 			dw kw_ztov, var_bml_hb
 			dw kw_ztov, var_bml_nl
 			dw kw_ztov, var_bml_nk
+
+			; Bml.cls 55: nb = n
 			dw kw_vtov, var_bml_init_n, var_bml_nb
+
+			; Bml.cls 56: If nb < 1 Then nb = 1
 			dw kw_scpltvl, var_bml_nb, 1
 			dw kw_goto_iffalse_n, if265_1
 			dw kw_ltov, 1, var_bml_nb
 if265_1:
+
+			; Bml.cls 57: If nb > 4 Then nb = 4
 			dw kw_scpgtvl, var_bml_nb, 4
 			dw kw_goto_iffalse_n, if266_1
 			dw kw_ltov, 4, var_bml_nb
 if266_1:
+
+			; Bml.cls 58: For k = 0 To 3
 			dw kw_ztov, var_bml_init_k
 for267_t:
+
+			; Bml.cls 59: cbk(k) = -1 : cdy(k) = 0 : clu(k) = 0
 			dw kw_asetl, arr_bml_cbk, var_bml_init_k, -1
 			dw kw_asetl, arr_bml_cdy, var_bml_init_k, 0
 			dw kw_asetl, arr_bml_clu, var_bml_init_k, 0
+
+			; Bml.cls 60: Next
 			dw kw_next1l_n, var_bml_init_k, 3, for267_t
 for267_e:
+
+			; Bml.cls 61: If w > 80 Then w = 80
 			dw kw_scpgtvl, var_bml_w, 80
 			dw kw_goto_iffalse_n, if268_1
 			dw kw_ltov, 80, var_bml_w
 if268_1:
+
+			; Bml.cls 62: k = 256
 			dw kw_ltov, 256, var_bml_init_k
+
+			; Bml.cls 63: Do While k >= 16
 do269_t:
 			dw kw_scpgevl, var_bml_init_k, 16
 			dw kw_goto_iffalse_n, do269_e
+
+			; Bml.cls 64: CybSys.SetWord 2, k
 			dw p_cybsys_setword_c, lit_2, var_bml_init_k
+
+			; Bml.cls 65: If CybSys.Ask(12, 0) = 0 Then Exit Do
 			dw p_cybsys_ask_c, lit_12, lit_0
 			dw kw_vtov, var_cybsys_ask_ask, tmp0
 			dw kw_cpeqvl, tmp0, 0
 			dw kw_goto_iffalse_n, if270_1
 			dw do269_e_go
 if270_1:
+
+			; Bml.cls 66: k = k \ 2
 			dw kw_divvl, var_bml_init_k, 2, var_bml_init_k
+
+			; Bml.cls 67: Loop
 			dw do269_t_go
 do269_e:
+
+			; Bml.cls 68: If k < 16 Then k = 0
 			dw kw_scpltvl, var_bml_init_k, 16
 			dw kw_goto_iffalse_n, if271_1
 			dw kw_ztov, var_bml_init_k
 if271_1:
+
+			; Bml.cls 69: sto = (k > 0)
 			dw kw_scpgtvl, var_bml_init_k, 0
 			dw kw_ftov, var_bml_sto
+
+			; Bml.cls 70: ml = k * 8
 			dw kw_mulvl, var_bml_init_k, 8, var_bml_ml
+
+			; Bml.cls 71: If ml = 0 Then ml = 16 * nb
 			dw kw_cpeqvl, var_bml_ml, 0
 			dw kw_goto_iffalse_n, if272_1
 			dw kw_mulvl, var_bml_nb, 16, var_bml_ml
 if272_1:
+
+			; Bml.cls 72: Init = k
 			dw kw_vtov, var_bml_init_k, var_bml_init_init
 			dw p_bml_init_r
 
@@ -3431,55 +5347,93 @@ if272_1:
 ; ============================================================
 
 p_bml_render:
+
+			; Bml.cls 119: Dim c As Integer
+
+			; Bml.cls 120: nl = 0 : nk = 0 : tt = "" : cp = a : pe = a + n
 			dw kw_ztov, var_bml_nl
 			dw kw_ztov, var_bml_nk
 			dw kw_strcpy, var_bml_tt, str3
 			dw kw_vtov, var_bml_render_a, var_bml_cp
 			dw kw_add, var_bml_render_a, var_bml_render_n, var_bml_pe
+
+			; Bml.cls 124: wr = -1                                        ' (writing: a block isn't fetched to be written)
 			dw kw_ltov, -1, var_bml_wr
+
+			; Bml.cls 125: Do While cp < pe
 do273_t:
 			dw kw_scpltvv, var_bml_cp, var_bml_pe
 			dw kw_goto_iffalse_n, do273_e
+
+			; Bml.cls 126: c = Peek(cp)
 			dw kw_vptrtov8, var_bml_cp, var_bml_render_c
+
+			; Bml.cls 127: cp = cp + 1
 			dw kw_inc, var_bml_cp
+
+			; Bml.cls 128: If c = 46 Then Exit Do                       ' . the end
 			dw kw_cpeqvl, var_bml_render_c, 46
 			dw kw_goto_iffalse_n, if274_1
 			dw do273_e_go
 if274_1:
+
+			; Bml.cls 129: If c > 32 And c <> 58 Then
 			dw kw_scpgtvl, var_bml_render_c, 32
 			dw kw_ftov, tmp0
 			dw kw_cpnevl, var_bml_render_c, 58
 			dw kw_ftov, tmp1
 			dw kw_andvv, tmp0, tmp1, tmp0
 			dw kw_goto_ifzero_n, tmp0, do273_t
+
+			; Bml.cls 130: Cmd c
 			dw p_bml_cmd_c, var_bml_render_c
+
+			; Bml.cls 131: Do While NextP()                           ' (what is left of it)
 do276_t:
 			dw p_bml_nextp_c
 			dw kw_goto_ifzero_n, var_bml_nextp_nextp, do273_t
+
+			; Bml.cls 132: Loop
 			dw do276_t_go
 do276_e:
+
+			; Bml.cls 133: End If
 if275_1:
+
+			; Bml.cls 134: Loop
 			dw do273_t_go
 do273_e:
+
+			; Bml.cls 135: For c = 0 To nb - 1                            ' what was written to the store
 			dw kw_ztov, var_bml_render_c
 			dw kw_addl, var_bml_nb, -1, for277_l
 			dw kw_forupv_n, var_bml_render_c, for277_l, for277_e
 for277_t:
+
+			; Bml.cls 136: If cdy(c) Then Blk cbk(c), 13, c : cdy(c) = 0
 			dw kw_aget, arr_bml_cdy, var_bml_render_c, tmp0
 			dw kw_goto_ifzero_n, tmp0, if278_1
 			dw kw_aget, arr_bml_cbk, var_bml_render_c, tmp0
 			dw p_bml_blk_c, tmp0, lit_13, var_bml_render_c
 			dw kw_asetl, arr_bml_cdy, var_bml_render_c, 0
 if278_1:
+
+			; Bml.cls 137: If cbk(c) >= hb Then hb = cbk(c) + 1
 			dw kw_aget, arr_bml_cbk, var_bml_render_c, tmp0
 			dw kw_scpgevv, tmp0, var_bml_hb
 			dw kw_goto_iffalse_n, if279_1
 			dw kw_aget, arr_bml_cbk, var_bml_render_c, tmp0
 			dw kw_addl, tmp0, 1, var_bml_hb
 if279_1:
+
+			; Bml.cls 138: Next
 			dw kw_next1v_n, var_bml_render_c, for277_l, for277_t
 for277_e:
+
+			; Bml.cls 139: wr = 0
 			dw kw_ztov, var_bml_wr
+
+			; Bml.cls 140: Render = nl
 			dw kw_vtov, var_bml_nl, var_bml_render_render
 			dw p_bml_render_r
 
@@ -3488,78 +5442,122 @@ for277_e:
 ; ============================================================
 
 p_bml_cmd:
+
+			; Bml.cls 144: Dim k As Integer, j As Integer, cw As Integer, s As String Max 80, a As Integer, g As Integer
+
+			; Bml.cls 145: Select Case c
 			dw kw_vtov, var_bml_cmd_c, var_bml_cmd___sel280
+
+			; Bml.cls 146: Case 116, 98                                 ' t, b: text (no bold here)
 			dw kw_cpeqvl, var_bml_cmd___sel280, 116
 			dw kw_goto_iftrue_n, sel280_b1
 			dw kw_cpeqvl, var_bml_cmd___sel280, 98
 			dw kw_goto_iffalse_n, sel280_1
 sel280_b1:
+
+			; Bml.cls 147: If NextP() Then Flow "", 0, 0, 0
 			dw p_bml_nextp_c
 			dw kw_goto_ifzero_n, var_bml_nextp_nextp, sel280_e
 			dw p_bml_flow_c, str3, lit_0, lit_0, lit_0
 if281_1:
+
+			; Bml.cls 148: Case 112                                     ' p: page heading, = under it
 			dw sel280_e_go
 sel280_1:
 			dw kw_cpeqvl, var_bml_cmd___sel280, 112
 			dw kw_goto_iffalse_n, sel280_2
 sel280_b2:
+
+			; Bml.cls 149: If NextP() Then Flow "", 1, 0, 61
 			dw p_bml_nextp_c
 			dw kw_goto_ifzero_n, var_bml_nextp_nextp, sel280_e
 			dw p_bml_flow_c, str3, lit_1, lit_0, lit_61
 if282_1:
+
+			; Bml.cls 150: Case 115                                     ' s: sub heading, - under it
 			dw sel280_e_go
 sel280_2:
 			dw kw_cpeqvl, var_bml_cmd___sel280, 115
 			dw kw_goto_iffalse_n, sel280_3
 sel280_b3:
+
+			; Bml.cls 151: If NextP() Then Flow "", 1, 0, 45
 			dw p_bml_nextp_c
 			dw kw_goto_ifzero_n, var_bml_nextp_nextp, sel280_e
 			dw p_bml_flow_c, str3, lit_1, lit_0, lit_45
 if283_1:
+
+			; Bml.cls 152: Case 110                                     ' n
 			dw sel280_e_go
 sel280_3:
 			dw kw_cpeqvl, var_bml_cmd___sel280, 110
 			dw kw_goto_iffalse_n, sel280_4
 sel280_b4:
+
+			; Bml.cls 153: ln = "" : Emit 0
 			dw kw_strcpy, var_bml_ln, str3
 			dw p_bml_emit_c, lit_0
+
+			; Bml.cls 154: Case 104                                     ' h
 			dw sel280_e_go
 sel280_4:
 			dw kw_cpeqvl, var_bml_cmd___sel280, 104
 			dw kw_goto_iffalse_n, sel280_5
 sel280_b5:
+
+			; Bml.cls 155: ln = String$(w, "-") : Emit 0
 			dw kw_strasc, str12, tmp1
 			dw kw_strstring, var_bml_ln, var_bml_w, tmp1
 			dw p_bml_emit_c, lit_0
+
+			; Bml.cls 156: Case 114                                     ' r: as it is - straight from the page into the line (no string)
 			dw sel280_e_go
 sel280_5:
 			dw kw_cpeqvl, var_bml_cmd___sel280, 114
 			dw kw_goto_iffalse_n, sel280_6
 sel280_b6:
+
+			; Bml.cls 157: If NextP() Then
 			dw p_bml_nextp_c
 			dw kw_goto_ifzero_n, var_bml_nextp_nextp, sel280_e
+
+			; Bml.cls 158: a = NewLine()
 			dw p_bml_newline_c
 			dw kw_vtov, var_bml_newline_newline, var_bml_cmd_a
+
+			; Bml.cls 159: If a <> 0 Then Put a, w : nl = nl + 1
 			dw kw_cpnevl, var_bml_cmd_a, 0
 			dw kw_goto_iffalse_n, sel280_e
 			dw p_bml_put_c, var_bml_cmd_a, var_bml_w
 			dw kw_inc, var_bml_nl
 if285_1:
+
+			; Bml.cls 160: End If
 if284_1:
+
+			; Bml.cls 161: Case 45                                      ' - "version","title"
 			dw sel280_e_go
 sel280_6:
 			dw kw_cpeqvl, var_bml_cmd___sel280, 45
 			dw kw_goto_iffalse_n, sel280_7
 sel280_b7:
+
+			; Bml.cls 162: If NextP() Then
 			dw p_bml_nextp_c
 			dw kw_goto_ifzero_n, var_bml_nextp_nextp, sel280_e
+
+			; Bml.cls 163: If NextP() Then tt = Left$(PT(), 80)
 			dw p_bml_nextp_c
 			dw kw_goto_ifzero_n, var_bml_nextp_nextp, sel280_e
 			dw p_bml_pt_c
 			dw kw_strcpy, stmp0, var_bml_pt_pt
 			dw kw_strleft, var_bml_tt, stmp0, lit_80
 if287_1:
+
+			; Bml.cls 164: End If
 if286_1:
+
+			; Bml.cls 165: Case 108, 100                                ' l, d: a link ("url","text"[,"flags"])
 			dw sel280_e_go
 sel280_7:
 			dw kw_cpeqvl, var_bml_cmd___sel280, 108
@@ -3567,24 +5565,48 @@ sel280_7:
 			dw kw_cpeqvl, var_bml_cmd___sel280, 100
 			dw kw_goto_iffalse_n, sel280_8
 sel280_b8:
+
+			; Bml.cls 166: If NextP() Then
 			dw p_bml_nextp_c
 			dw kw_goto_ifzero_n, var_bml_nextp_nextp, sel280_e
+
+			; Bml.cls 167: us = ps : un = pn
 			dw kw_vtov, var_bml_ps, var_bml_us
 			dw kw_vtov, var_bml_pn, var_bml_un
+
+			; Bml.cls 168: If NextP() Then
 			dw p_bml_nextp_c
 			dw kw_goto_ifzero_n, var_bml_nextp_nextp, sel280_e
+
+			; Bml.cls 169: k = ps : j = pn
 			dw kw_vtov, var_bml_ps, var_bml_cmd_k
 			dw kw_vtov, var_bml_pn, var_bml_cmd_j
+
+			; Bml.cls 170: If c = 100 Then
 			dw kw_cpeqvl, var_bml_cmd_c, 100
 			dw kw_goto_iffalse_n, if290_1
+
+			; Bml.cls 171: s = "^ "
 			dw kw_strcpy, var_bml_cmd_s, str91
+
+			; Bml.cls 172: cw = 0
 			dw kw_ztov, var_bml_cmd_cw
+
+			; Bml.cls 173: Else
 			dw if290_e_go
 if290_1:
+
+			; Bml.cls 174: s = "-> "
 			dw kw_strcpy, var_bml_cmd_s, str92
+
+			; Bml.cls 175: cw = 0
 			dw kw_ztov, var_bml_cmd_cw
+
+			; Bml.cls 176: If NextP() Then
 			dw p_bml_nextp_c
 			dw kw_goto_ifzero_n, var_bml_nextp_nextp, if291_1
+
+			; Bml.cls 177: If InStr(PT(), "r") > 0 Then cw = 2
 			dw p_bml_pt_c
 			dw kw_strcpy, stmp0, var_bml_pt_pt
 			dw kw_strinstr, lit_1, stmp0, str52, tmp0
@@ -3592,54 +5614,98 @@ if290_1:
 			dw kw_goto_iffalse_n, if292_1
 			dw kw_ltov, 2, var_bml_cmd_cw
 if292_1:
+
+			; Bml.cls 178: End If
 if291_1:
+
+			; Bml.cls 179: ps = k : pn = j
 			dw kw_vtov, var_bml_cmd_k, var_bml_ps
 			dw kw_vtov, var_bml_cmd_j, var_bml_pn
+
+			; Bml.cls 180: End If
 if290_e:
+
+			; Bml.cls 181: Flow s, cw, -1, 0
 			dw p_bml_flow_c, var_bml_cmd_s, var_bml_cmd_cw, lit_m1, lit_0
+
+			; Bml.cls 182: End If
 if289_1:
+
+			; Bml.cls 183: End If
 if288_1:
+
+			; Bml.cls 184: Case 105                                     ' i: "format","text","url",w,h - its text
 			dw sel280_e_go
 sel280_8:
 			dw kw_cpeqvl, var_bml_cmd___sel280, 105
 			dw kw_goto_iffalse_n, sel280_9
 sel280_b9:
+
+			; Bml.cls 185: If NextP() Then
 			dw p_bml_nextp_c
 			dw kw_goto_ifzero_n, var_bml_nextp_nextp, sel280_e
+
+			; Bml.cls 186: If NextP() Then Flow ":) ", 0, 0, 0
 			dw p_bml_nextp_c
 			dw kw_goto_ifzero_n, var_bml_nextp_nextp, sel280_e
 			dw p_bml_flow_c, str93, lit_0, lit_0, lit_0
 if294_1:
+
+			; Bml.cls 187: End If
 if293_1:
+
+			; Bml.cls 188: Case 60                                      ' <: back
 			dw sel280_e_go
 sel280_9:
 			dw kw_cpeqvl, var_bml_cmd___sel280, 60
 			dw kw_goto_iffalse_n, sel280_10
 sel280_b10:
+
+			; Bml.cls 189: ln = "<- Back"
 			dw kw_strcpy, var_bml_ln, str94
+
+			; Bml.cls 190: us = 0 : un = 0
 			dw kw_ztov, var_bml_us
 			dw kw_ztov, var_bml_un
+
+			; Bml.cls 191: AddLink nl, 3, 4
 			dw p_bml_addlink_c, var_bml_nl, lit_3, lit_4
+
+			; Bml.cls 192: Emit 0
 			dw p_bml_emit_c, lit_0
+
+			; Bml.cls 193: Case 62                                      ' >: a toolbar
 			dw sel280_e_go
 sel280_10:
 			dw kw_cpeqvl, var_bml_cmd___sel280, 62
 			dw kw_goto_iffalse_n, sel280_11
 sel280_b11:
+
+			; Bml.cls 194: ln = ""
 			dw kw_strcpy, var_bml_ln, str3
+
+			; Bml.cls 195: Do While NextP()
 do295_t:
 			dw p_bml_nextp_c
 			dw kw_goto_ifzero_n, var_bml_nextp_nextp, do295_e
+
+			; Bml.cls 196: us = ps : un = pn
 			dw kw_vtov, var_bml_ps, var_bml_us
 			dw kw_vtov, var_bml_pn, var_bml_un
+
+			; Bml.cls 197: If NextP() = 0 Then Exit Do
 			dw p_bml_nextp_c
 			dw kw_vtov, var_bml_nextp_nextp, tmp0
 			dw kw_cpeqvl, tmp0, 0
 			dw kw_goto_iffalse_n, if296_1
 			dw do295_e_go
 if296_1:
+
+			; Bml.cls 198: s = PT()
 			dw p_bml_pt_c
 			dw kw_strcpy, var_bml_cmd_s, var_bml_pt_pt
+
+			; Bml.cls 199: If Len(ln) + Len(s) + 3 > w And Len(ln) > 0 Then Emit 0 : ln = ""
 			dw kw_strlen, var_bml_ln, tmp0
 			dw kw_strlen, var_bml_cmd_s, tmp1
 			dw kw_add, tmp0, tmp1, tmp0
@@ -3654,52 +5720,82 @@ if296_1:
 			dw p_bml_emit_c, lit_0
 			dw kw_strcpy, var_bml_ln, str3
 if297_1:
+
+			; Bml.cls 200: If Len(ln) > 0 Then ln = ln + " "
 			dw kw_strlen, var_bml_ln, tmp0
 			dw kw_scpgtvl, tmp0, 0
 			dw kw_goto_iffalse_n, if298_1
 			dw kw_strcat, var_bml_ln, str2
 if298_1:
+
+			; Bml.cls 201: AddLink nl, Len(ln) + 1, Len(s)
 			dw kw_strlen, var_bml_ln, tmp1
 			dw kw_inc, tmp1
 			dw kw_strlen, var_bml_cmd_s, tmp2
 			dw p_bml_addlink_c, var_bml_nl, tmp1, tmp2
+
+			; Bml.cls 202: ln = ln + "[" + s + "]"
 			dw kw_strcpy, stmp0, var_bml_ln
 			dw kw_strcat, stmp0, str95
 			dw kw_strcat, stmp0, var_bml_cmd_s
 			dw kw_strcpy, var_bml_ln, stmp0
 			dw kw_strcat, var_bml_ln, str96
+
+			; Bml.cls 203: Loop
 			dw do295_t_go
 do295_e:
+
+			; Bml.cls 204: If Len(ln) > 0 Then Emit 0
 			dw kw_strlen, var_bml_ln, tmp0
 			dw kw_scpgtvl, tmp0, 0
 			dw kw_goto_iffalse_n, sel280_e
 			dw p_bml_emit_c, lit_0
 if299_1:
+
+			; Bml.cls 205: Case 118                                     ' v: a table (its cells straight into the lines)
 			dw sel280_e_go
 sel280_11:
 			dw kw_cpeqvl, var_bml_cmd___sel280, 118
 			dw kw_goto_iffalse_n, sel280_12
 sel280_b12:
+
+			; Bml.cls 206: If NextP() Then
 			dw p_bml_nextp_c
 			dw kw_goto_ifzero_n, var_bml_nextp_nextp, sel280_e
+
+			; Bml.cls 207: k = Val(PT())
 			dw p_bml_pt_c
 			dw kw_strcpy, stmp0, var_bml_pt_pt
 			dw kw_strval, stmp0, var_bml_cmd_k
+
+			; Bml.cls 208: If k < 1 Then k = 1
 			dw kw_scpltvl, var_bml_cmd_k, 1
 			dw kw_goto_iffalse_n, if301_1
 			dw kw_ltov, 1, var_bml_cmd_k
 if301_1:
+
+			; Bml.cls 209: cw = w \ k
 			dw kw_divvv, var_bml_w, var_bml_cmd_k, var_bml_cmd_cw
+
+			; Bml.cls 210: a = NewLine()
 			dw p_bml_newline_c
 			dw kw_vtov, var_bml_newline_newline, var_bml_cmd_a
+
+			; Bml.cls 211: For j = 1 To k                           ' the headings: "", "text"
 			dw kw_ltov, 1, var_bml_cmd_j
 			dw kw_vtov, var_bml_cmd_k, for302_l
 			dw kw_forupv_n, var_bml_cmd_j, for302_l, for302_e
 for302_t:
+
+			; Bml.cls 212: If NextP() Then
 			dw p_bml_nextp_c
 			dw kw_goto_ifzero_n, var_bml_nextp_nextp, if303_1
+
+			; Bml.cls 213: If NextP() Then
 			dw p_bml_nextp_c
 			dw kw_goto_ifzero_n, var_bml_nextp_nextp, if304_1
+
+			; Bml.cls 214: If a <> 0 Then Put a + (j - 1) * cw, cw - 1
 			dw kw_cpnevl, var_bml_cmd_a, 0
 			dw kw_goto_iffalse_n, if305_1
 			dw kw_addl, var_bml_cmd_j, -1, tmp1
@@ -3708,41 +5804,67 @@ for302_t:
 			dw kw_addl, var_bml_cmd_cw, -1, tmp1
 			dw p_bml_put_c, tmp0, tmp1
 if305_1:
+
+			; Bml.cls 215: End If
 if304_1:
+
+			; Bml.cls 216: End If
 if303_1:
+
+			; Bml.cls 217: Next
 			dw kw_next1v_n, var_bml_cmd_j, for302_l, for302_t
 for302_e:
+
+			; Bml.cls 218: If a <> 0 Then nl = nl + 1
 			dw kw_cpnevl, var_bml_cmd_a, 0
 			dw kw_goto_iffalse_n, if306_1
 			dw kw_inc, var_bml_nl
 if306_1:
+
+			; Bml.cls 219: ln = String$(w, "-") : Emit 0
 			dw kw_strasc, str12, tmp1
 			dw kw_strstring, var_bml_ln, var_bml_w, tmp1
 			dw p_bml_emit_c, lit_0
+
+			; Bml.cls 220: Do
 do307_t:
+
+			; Bml.cls 221: a = NewLine() : g = 0
 			dw p_bml_newline_c
 			dw kw_vtov, var_bml_newline_newline, var_bml_cmd_a
 			dw kw_ztov, var_bml_cmd_g
+
+			; Bml.cls 222: For j = 0 To k - 1                     ' a row: "url", "text" each cell
 			dw kw_ztov, var_bml_cmd_j
 			dw kw_addl, var_bml_cmd_k, -1, for308_l
 			dw kw_forupv_n, var_bml_cmd_j, for308_l, for308_e
 for308_t:
+
+			; Bml.cls 223: If NextP() = 0 Then Exit For
 			dw p_bml_nextp_c
 			dw kw_vtov, var_bml_nextp_nextp, tmp0
 			dw kw_cpeqvl, tmp0, 0
 			dw kw_goto_iffalse_n, if309_1
 			dw for308_e_go
 if309_1:
+
+			; Bml.cls 224: us = ps : un = pn
 			dw kw_vtov, var_bml_ps, var_bml_us
 			dw kw_vtov, var_bml_pn, var_bml_un
+
+			; Bml.cls 225: If NextP() = 0 Then Exit For
 			dw p_bml_nextp_c
 			dw kw_vtov, var_bml_nextp_nextp, tmp0
 			dw kw_cpeqvl, tmp0, 0
 			dw kw_goto_iffalse_n, if310_1
 			dw for308_e_go
 if310_1:
+
+			; Bml.cls 226: g = -1 : pl = 0
 			dw kw_ltov, -1, var_bml_cmd_g
 			dw kw_ztov, var_bml_pl
+
+			; Bml.cls 227: If a <> 0 Then Put a + j * cw, cw - 1
 			dw kw_cpnevl, var_bml_cmd_a, 0
 			dw kw_goto_iffalse_n, if311_1
 			dw kw_mulvv, var_bml_cmd_j, var_bml_cmd_cw, tmp1
@@ -3750,72 +5872,122 @@ if310_1:
 			dw kw_addl, var_bml_cmd_cw, -1, tmp1
 			dw p_bml_put_c, tmp0, tmp1
 if311_1:
+
+			; Bml.cls 228: If un > 0 Then AddLink nl, j * cw, pl
 			dw kw_scpgtvl, var_bml_un, 0
 			dw kw_goto_iffalse_n, if312_1
 			dw kw_mulvv, var_bml_cmd_j, var_bml_cmd_cw, tmp1
 			dw p_bml_addlink_c, var_bml_nl, tmp1, var_bml_pl
 if312_1:
+
+			; Bml.cls 229: Next
 			dw kw_next1v_n, var_bml_cmd_j, for308_l, for308_t
 for308_e:
+
+			; Bml.cls 230: If g = 0 Then Exit Do
 			dw kw_cpeqvl, var_bml_cmd_g, 0
 			dw kw_goto_iffalse_n, if313_1
 			dw sel280_e_go
 if313_1:
+
+			; Bml.cls 231: If a <> 0 Then nl = nl + 1
 			dw kw_cpnevl, var_bml_cmd_a, 0
 			dw kw_goto_iffalse_n, if314_1
 			dw kw_inc, var_bml_nl
 if314_1:
+
+			; Bml.cls 232: Loop While j >= k
 			dw kw_scpgevv, var_bml_cmd_j, var_bml_cmd_k
 			dw kw_goto_iftrue_n, do307_t
 do307_e:
+
+			; Bml.cls 233: End If
 if300_1:
+
+			; Bml.cls 291: Case 120                                     ' x: a form button "url","text"
 			dw sel280_e_go
 sel280_12:
 			dw kw_cpeqvl, var_bml_cmd___sel280, 120
 			dw kw_goto_iffalse_n, sel280_13
 sel280_b13:
+
+			; Bml.cls 292: If NextP() Then
 			dw p_bml_nextp_c
 			dw kw_goto_ifzero_n, var_bml_nextp_nextp, sel280_e
+
+			; Bml.cls 293: us = ps : un = pn
 			dw kw_vtov, var_bml_ps, var_bml_us
 			dw kw_vtov, var_bml_pn, var_bml_un
+
+			; Bml.cls 294: If NextP() Then
 			dw p_bml_nextp_c
 			dw kw_goto_ifzero_n, var_bml_nextp_nextp, sel280_e
+
+			; Bml.cls 295: s = PT()
 			dw p_bml_pt_c
 			dw kw_strcpy, var_bml_cmd_s, var_bml_pt_pt
+
+			; Bml.cls 296: ln = "[ " + s + " ]"
 			dw kw_strcpy, stmp0, str97
 			dw kw_strcat, stmp0, var_bml_cmd_s
 			dw kw_strcpy, var_bml_ln, stmp0
 			dw kw_strcat, var_bml_ln, str98
+
+			; Bml.cls 297: AddLink nl, 2, Len(s)
 			dw kw_strlen, var_bml_cmd_s, tmp2
 			dw p_bml_addlink_c, var_bml_nl, lit_2, tmp2
+
+			; Bml.cls 298: Emit 0
 			dw p_bml_emit_c, lit_0
+
+			; Bml.cls 299: End If
 if316_1:
+
+			; Bml.cls 300: End If
 if315_1:
+
+			; Bml.cls 301: Case 121                                     ' y: a text field "name","length","flags","value"
 			dw sel280_e_go
 sel280_13:
 			dw kw_cpeqvl, var_bml_cmd___sel280, 121
 			dw kw_goto_iffalse_n, sel280_14
 sel280_b14:
+
+			; Bml.cls 302: If NextP() Then
 			dw p_bml_nextp_c
 			dw kw_goto_ifzero_n, var_bml_nextp_nextp, sel280_e
+
+			; Bml.cls 303: If NextP() Then
 			dw p_bml_nextp_c
 			dw kw_goto_ifzero_n, var_bml_nextp_nextp, sel280_e
+
+			; Bml.cls 304: k = Val(PT())
 			dw p_bml_pt_c
 			dw kw_strcpy, stmp0, var_bml_pt_pt
 			dw kw_strval, stmp0, var_bml_cmd_k
+
+			; Bml.cls 305: If k > w - 2 Then k = w - 2
 			dw kw_addl, var_bml_w, -2, tmp1
 			dw kw_scpgtvv, var_bml_cmd_k, tmp1
 			dw kw_goto_iffalse_n, if319_1
 			dw kw_addl, var_bml_w, -2, var_bml_cmd_k
 if319_1:
+
+			; Bml.cls 306: If NextP() Then
 			dw p_bml_nextp_c
 			dw kw_goto_ifzero_n, var_bml_nextp_nextp, sel280_e
+
+			; Bml.cls 307: s = ""
 			dw kw_strcpy, var_bml_cmd_s, str3
+
+			; Bml.cls 308: If NextP() Then s = PT()
 			dw p_bml_nextp_c
 			dw kw_goto_ifzero_n, var_bml_nextp_nextp, if321_1
 			dw p_bml_pt_c
 			dw kw_strcpy, var_bml_cmd_s, var_bml_pt_pt
 if321_1:
+
+			; Bml.cls 309: ln = "|" + Left$(s + String$(k, "_"), k) + "|" : Emit 0
 			dw kw_strasc, str99, tmp3
 			dw kw_strstring, stmp2, var_bml_cmd_k, tmp3
 			dw kw_strcpy, stmp1, var_bml_cmd_s
@@ -3826,35 +5998,59 @@ if321_1:
 			dw kw_strcpy, var_bml_ln, stmp0
 			dw kw_strcat, var_bml_ln, str14
 			dw p_bml_emit_c, lit_0
+
+			; Bml.cls 310: End If
 if320_1:
+
+			; Bml.cls 311: End If
 if318_1:
+
+			; Bml.cls 312: End If
 if317_1:
+
+			; Bml.cls 313: Case 122                                     ' z: a text area "name","cols","rows","flags","value"
 			dw sel280_e_go
 sel280_14:
 			dw kw_cpeqvl, var_bml_cmd___sel280, 122
 			dw kw_goto_iffalse_n, sel280_15
 sel280_b15:
+
+			; Bml.cls 314: If NextP() Then
 			dw p_bml_nextp_c
 			dw kw_goto_ifzero_n, var_bml_nextp_nextp, sel280_e
+
+			; Bml.cls 315: If NextP() Then
 			dw p_bml_nextp_c
 			dw kw_goto_ifzero_n, var_bml_nextp_nextp, sel280_e
+
+			; Bml.cls 316: k = Val(PT())
 			dw p_bml_pt_c
 			dw kw_strcpy, stmp0, var_bml_pt_pt
 			dw kw_strval, stmp0, var_bml_cmd_k
+
+			; Bml.cls 317: If k > w - 2 Then k = w - 2
 			dw kw_addl, var_bml_w, -2, tmp1
 			dw kw_scpgtvv, var_bml_cmd_k, tmp1
 			dw kw_goto_iffalse_n, if324_1
 			dw kw_addl, var_bml_w, -2, var_bml_cmd_k
 if324_1:
+
+			; Bml.cls 318: If NextP() Then
 			dw p_bml_nextp_c
 			dw kw_goto_ifzero_n, var_bml_nextp_nextp, sel280_e
+
+			; Bml.cls 319: j = Val(PT())
 			dw p_bml_pt_c
 			dw kw_strcpy, stmp0, var_bml_pt_pt
 			dw kw_strval, stmp0, var_bml_cmd_j
+
+			; Bml.cls 320: For c = 1 To j
 			dw kw_ltov, 1, var_bml_cmd_c
 			dw kw_vtov, var_bml_cmd_j, for326_l
 			dw kw_forupv_n, var_bml_cmd_c, for326_l, sel280_e
 for326_t:
+
+			; Bml.cls 321: ln = "|" + String$(k, "_") + "|" : Emit 0
 			dw kw_strasc, str99, tmp2
 			dw kw_strstring, stmp1, var_bml_cmd_k, tmp2
 			dw kw_strcpy, stmp0, str14
@@ -3862,38 +6058,66 @@ for326_t:
 			dw kw_strcpy, var_bml_ln, stmp0
 			dw kw_strcat, var_bml_ln, str14
 			dw p_bml_emit_c, lit_0
+
+			; Bml.cls 322: Next
 			dw kw_next1v_n, var_bml_cmd_c, for326_l, for326_t
 for326_e:
+
+			; Bml.cls 323: End If
 if325_1:
+
+			; Bml.cls 324: End If
 if323_1:
+
+			; Bml.cls 325: End If
 if322_1:
+
+			; Bml.cls 326: Case 119                                     ' w: a select "name","value","flags", then "code","text"
 			dw sel280_e_go
 sel280_15:
 			dw kw_cpeqvl, var_bml_cmd___sel280, 119
 			dw kw_goto_iffalse_n, sel280_16
 sel280_b16:
+
+			; Bml.cls 327: If NextP() Then
 			dw p_bml_nextp_c
 			dw kw_goto_ifzero_n, var_bml_nextp_nextp, if327_1
+
+			; Bml.cls 328: If NextP() Then
 			dw p_bml_nextp_c
 			dw kw_goto_ifzero_n, var_bml_nextp_nextp, if328_1
+
+			; Bml.cls 329: s = PT()
 			dw p_bml_pt_c
 			dw kw_strcpy, var_bml_cmd_s, var_bml_pt_pt
+
+			; Bml.cls 330: If NextP() Then
 			dw p_bml_nextp_c
 			dw kw_goto_ifzero_n, var_bml_nextp_nextp, if329_1
+
+			; Bml.cls 331: ln = ""
 			dw kw_strcpy, var_bml_ln, str3
+
+			; Bml.cls 332: Do While NextP()
 do330_t:
 			dw p_bml_nextp_c
 			dw kw_goto_ifzero_n, var_bml_nextp_nextp, do330_e
+
+			; Bml.cls 333: k = (PT() = s)
 			dw p_bml_pt_c
 			dw kw_strcpy, stmp0, var_bml_pt_pt
 			dw kw_strcmpeq, stmp0, var_bml_cmd_s
 			dw kw_ftov, var_bml_cmd_k
+
+			; Bml.cls 334: If NextP() = 0 Then Exit Do
 			dw p_bml_nextp_c
 			dw kw_vtov, var_bml_nextp_nextp, tmp0
 			dw kw_cpeqvl, tmp0, 0
 			dw kw_goto_iffalse_n, if331_1
 			dw do330_e_go
 if331_1:
+
+			; Bml.cls 335: If k Or ln = "" Then ln = "[ " + PT() + " v]"
 			dw kw_strcmpeq, var_bml_ln, str3
 			dw kw_ftov, tmp1
 			dw kw_orvv, var_bml_cmd_k, tmp1, tmp0
@@ -3905,12 +6129,24 @@ if331_1:
 			dw kw_strcpy, var_bml_ln, stmp0
 			dw kw_strcat, var_bml_ln, str100
 if332_1:
+
+			; Bml.cls 336: Loop
 			dw do330_t_go
 do330_e:
+
+			; Bml.cls 337: Emit 0
 			dw p_bml_emit_c, lit_0
+
+			; Bml.cls 338: End If
 if329_1:
+
+			; Bml.cls 339: End If
 if328_1:
+
+			; Bml.cls 340: End If
 if327_1:
+
+			; Bml.cls 342: End Select
 sel280_16:
 sel280_e:
 			dw p_bml_cmd_r
@@ -3920,14 +6156,26 @@ sel280_e:
 ; ============================================================
 
 p_bml_newline:
+
+			; Bml.cls 347: Dim a As Integer
+
+			; Bml.cls 348: NewLine = 0
 			dw kw_ztov, var_bml_newline_newline
+
+			; Bml.cls 349: If nl >= ml Then Exit Function
 			dw kw_scpgevv, var_bml_nl, var_bml_ml
 			dw kw_goto_iffalse_n, if333_1
 			dw p_bml_newline_r
 if333_1:
+
+			; Bml.cls 350: a = Sel(nl)
 			dw p_bml_sel_c, var_bml_nl
 			dw kw_vtov, var_bml_sel_sel, var_bml_newline_a
+
+			; Bml.cls 351: Fill a, 0, 0, 0
 			dw p_bml_fill_c, var_bml_newline_a, lit_0, lit_0, lit_0
+
+			; Bml.cls 352: NewLine = a
 			dw kw_vtov, var_bml_newline_a, var_bml_newline_newline
 			dw p_bml_newline_r
 
@@ -3936,6 +6184,8 @@ if333_1:
 ; ============================================================
 
 p_bml_put:
+
+			; Bml.cls 357: #asm
 			dw asm_1_357_n
 			dw p_bml_put_r
 
@@ -3944,6 +6194,8 @@ p_bml_put:
 ; ============================================================
 
 p_bml_nextp:
+
+			; Bml.cls 401: #asm
 			dw asm_1_401_n
 			dw p_bml_nextp_r
 
@@ -3952,6 +6204,8 @@ p_bml_nextp:
 ; ============================================================
 
 p_bml_pt:
+
+			; Bml.cls 456: PT = Txt(ps, pn)
 			dw p_bml_txt_c, var_bml_ps, var_bml_pn
 			dw kw_strcpy, var_bml_pt_pt, var_bml_txt_txt
 			dw p_bml_pt_r
@@ -3961,8 +6215,16 @@ p_bml_pt:
 ; ============================================================
 
 p_bml_txt:
+
+			; Bml.cls 473: Dim j As Integer, c As Integer, s As String Max 80
+
+			; Bml.cls 474: s = ""
 			dw kw_strcpy, var_bml_txt_s, str3
+
+			; Bml.cls 475: j = a
 			dw kw_vtov, var_bml_txt_a, var_bml_txt_j
+
+			; Bml.cls 476: Do While j < a + n And Len(s) < 80
 do334_t:
 			dw kw_add, var_bml_txt_a, var_bml_txt_n, tmp2
 			dw kw_scpltvv, var_bml_txt_j, tmp2
@@ -3972,17 +6234,29 @@ do334_t:
 			dw kw_ftov, tmp2
 			dw kw_andvv, tmp1, tmp2, tmp1
 			dw kw_goto_ifzero_n, tmp1, do334_e
+
+			; Bml.cls 477: c = Peek(j)
 			dw kw_vptrtov8, var_bml_txt_j, var_bml_txt_c
+
+			; Bml.cls 478: If c = 92 Then j = j + 1 : c = Peek(j)
 			dw kw_cpeqvl, var_bml_txt_c, 92
 			dw kw_goto_iffalse_n, if335_1
 			dw kw_inc, var_bml_txt_j
 			dw kw_vptrtov8, var_bml_txt_j, var_bml_txt_c
 if335_1:
+
+			; Bml.cls 479: s = s + Chr$(c)
 			dw kw_strchr, stmp2, var_bml_txt_c
 			dw kw_strcat, var_bml_txt_s, stmp2
+
+			; Bml.cls 480: j = j + 1
 			dw kw_inc, var_bml_txt_j
+
+			; Bml.cls 481: Loop
 			dw do334_t_go
 do334_e:
+
+			; Bml.cls 482: Txt = s
 			dw kw_strcpy, var_bml_txt_txt, var_bml_txt_s
 			dw p_bml_txt_r
 
@@ -3991,45 +6265,79 @@ do334_e:
 ; ============================================================
 
 p_bml_flow:
+
+			; Bml.cls 491: Dim ind As Integer, av As Integer, c As Integer, a As Integer
+
+			; Bml.cls 492: ind = Len(pre)
 			dw kw_strlen, var_bml_flow_pre, var_bml_flow_ind
+
+			; Bml.cls 493: If ind >= w Then ind = 0 : pre = ""
 			dw kw_scpgevv, var_bml_flow_ind, var_bml_w
 			dw kw_goto_iffalse_n, if336_1
 			dw kw_ztov, var_bml_flow_ind
 			dw kw_strcpy, var_bml_flow_pre, str3
 if336_1:
+
+			; Bml.cls 494: av = w - ind
 			dw kw_subvv, var_bml_w, var_bml_flow_ind, var_bml_flow_av
+
+			; Bml.cls 495: fj = ps : fe = ps + pn
 			dw kw_vtov, var_bml_ps, var_bml_fj
 			dw kw_add, var_bml_ps, var_bml_pn, var_bml_fe
+
+			; Bml.cls 496: Do While Wrap(av)                              ' each line's words (Z80)
 do337_t:
 			dw p_bml_wrap_c, var_bml_flow_av
 			dw kw_goto_ifzero_n, var_bml_wrap_wrap, do337_e
+
+			; Bml.cls 497: c = 0
 			dw kw_ztov, var_bml_flow_c
+
+			; Bml.cls 498: If al = 1 Then c = (w - ind - fll) \ 2
 			dw kw_cpeqvl, var_bml_flow_al, 1
 			dw kw_goto_iffalse_n, if338_1
 			dw kw_subvv, var_bml_w, var_bml_flow_ind, tmp0
 			dw kw_subvv, tmp0, var_bml_fll, tmp0
 			dw kw_divvl, tmp0, 2, var_bml_flow_c
 if338_1:
+
+			; Bml.cls 499: If al = 2 Then c = w - ind - fll
 			dw kw_cpeqvl, var_bml_flow_al, 2
 			dw kw_goto_iffalse_n, if339_1
 			dw kw_subvv, var_bml_w, var_bml_flow_ind, tmp0
 			dw kw_subvv, tmp0, var_bml_fll, var_bml_flow_c
 if339_1:
+
+			; Bml.cls 500: If c < 0 Then c = 0
 			dw kw_scpltvl, var_bml_flow_c, 0
 			dw kw_goto_iffalse_n, if340_1
 			dw kw_ztov, var_bml_flow_c
 if340_1:
+
+			; Bml.cls 501: If lk Then AddLink nl, c + ind, fll
 			dw kw_goto_ifzero_n, var_bml_flow_lk, if341_1
 			dw kw_add, var_bml_flow_c, var_bml_flow_ind, tmp1
 			dw p_bml_addlink_c, var_bml_nl, tmp1, var_bml_fll
 if341_1:
+
+			; Bml.cls 502: If nl < ml Then
 			dw kw_scpltvv, var_bml_nl, var_bml_ml
 			dw kw_goto_iffalse_n, if342_1
+
+			; Bml.cls 503: a = Sel(nl)
 			dw p_bml_sel_c, var_bml_nl
 			dw kw_vtov, var_bml_sel_sel, var_bml_flow_a
+
+			; Bml.cls 504: Lay a, c, VarPtr(pre), ind
 			dw p_bml_lay_c, var_bml_flow_a, var_bml_flow_c, vp_var_bml_flow_pre, var_bml_flow_ind
+
+			; Bml.cls 505: nl = nl + 1
 			dw kw_inc, var_bml_nl
+
+			; Bml.cls 506: End If
 if342_1:
+
+			; Bml.cls 507: If ul > 0 Then ln = String$(fll, Chr$(ul)) : Emit c + ind
 			dw kw_scpgtvl, var_bml_flow_ul, 0
 			dw kw_goto_iffalse_n, if343_1
 			dw kw_strchr, stmp1, var_bml_flow_ul
@@ -4038,8 +6346,12 @@ if342_1:
 			dw kw_add, var_bml_flow_c, var_bml_flow_ind, tmp0
 			dw p_bml_emit_c, tmp0
 if343_1:
+
+			; Bml.cls 508: pre = Space$(ind)
 			dw kw_strspace, stmp0, var_bml_flow_ind
 			dw kw_strcpy, var_bml_flow_pre, stmp0
+
+			; Bml.cls 509: Loop
 			dw do337_t_go
 do337_e:
 			dw p_bml_flow_r
@@ -4049,6 +6361,8 @@ do337_e:
 ; ============================================================
 
 p_bml_wrap:
+
+			; Bml.cls 516: #asm
 			dw asm_1_516_n
 			dw p_bml_wrap_r
 
@@ -4057,6 +6371,8 @@ p_bml_wrap:
 ; ============================================================
 
 p_bml_lay:
+
+			; Bml.cls 630: #asm
 			dw asm_1_630_n
 			dw p_bml_lay_r
 
@@ -4065,6 +6381,8 @@ p_bml_lay:
 ; ============================================================
 
 p_bml_addlink:
+
+			; Bml.cls 693: If nk > 119 Or n < 1 Then Exit Sub
 			dw kw_scpgtvl, var_bml_nk, 119
 			dw kw_ftov, tmp0
 			dw kw_scpltvl, var_bml_addlink_n, 1
@@ -4073,11 +6391,15 @@ p_bml_addlink:
 			dw kw_goto_ifzero_n, tmp0, if344_1
 			dw p_bml_addlink_r
 if344_1:
+
+			; Bml.cls 694: kl(nk) = i : kc(nk) = c : kn(nk) = n : ku(nk) = us : kv(nk) = un
 			dw kw_aset, arr_bml_kl, var_bml_nk, var_bml_addlink_i
 			dw kw_aset, arr_bml_kc, var_bml_nk, var_bml_addlink_c
 			dw kw_aset, arr_bml_kn, var_bml_nk, var_bml_addlink_n
 			dw kw_aset, arr_bml_ku, var_bml_nk, var_bml_us
 			dw kw_aset, arr_bml_kv, var_bml_nk, var_bml_un
+
+			; Bml.cls 698: nk = nk + 1
 			dw kw_inc, var_bml_nk
 			dw p_bml_addlink_r
 
@@ -4086,19 +6408,33 @@ if344_1:
 ; ============================================================
 
 p_bml_emit:
+
+			; Bml.cls 703: Dim a As Integer, n As Integer
+
+			; Bml.cls 704: If nl >= ml Then Exit Sub
 			dw kw_scpgevv, var_bml_nl, var_bml_ml
 			dw kw_goto_iffalse_n, if345_1
 			dw p_bml_emit_r
 if345_1:
+
+			; Bml.cls 705: a = Sel(nl)
 			dw p_bml_sel_c, var_bml_nl
 			dw kw_vtov, var_bml_sel_sel, var_bml_emit_a
+
+			; Bml.cls 706: n = Len(ln)
 			dw kw_strlen, var_bml_ln, var_bml_emit_n
+
+			; Bml.cls 707: If c + n > w Then n = w - c
 			dw kw_add, var_bml_emit_c, var_bml_emit_n, tmp0
 			dw kw_scpgtvv, tmp0, var_bml_w
 			dw kw_goto_iffalse_n, if346_1
 			dw kw_subvv, var_bml_w, var_bml_emit_c, var_bml_emit_n
 if346_1:
+
+			; Bml.cls 708: Fill a, c, VarPtr(ln), n
 			dw p_bml_fill_c, var_bml_emit_a, var_bml_emit_c, vp_var_bml_ln, var_bml_emit_n
+
+			; Bml.cls 709: nl = nl + 1
 			dw kw_inc, var_bml_nl
 			dw p_bml_emit_r
 
@@ -4107,6 +6443,8 @@ if346_1:
 ; ============================================================
 
 p_bml_fill:
+
+			; Bml.cls 714: #asm
 			dw asm_1_714_n
 			dw p_bml_fill_r
 
@@ -4115,52 +6453,90 @@ p_bml_fill:
 ; ============================================================
 
 p_bml_sel:
+
+			; Bml.cls 742: Dim k As Integer, j As Integer, o As Integer
+
+			; Bml.cls 743: Sel = SelF(i)                                  ' (its block here already: Z80)
 			dw p_bml_self_c, var_bml_sel_i
 			dw kw_vtov, var_bml_self_self, var_bml_sel_sel
+
+			; Bml.cls 744: If Sel <> 0 Then Exit Function
 			dw kw_cpnevl, var_bml_sel_sel, 0
 			dw kw_goto_iffalse_n, if347_1
 			dw p_bml_sel_r
 if347_1:
+
+			; Bml.cls 745: k = i \ 16
 			dw kw_divvl, var_bml_sel_i, 16, var_bml_sel_k
+
+			; Bml.cls 746: o = -1
 			dw kw_ltov, -1, var_bml_sel_o
+
+			; Bml.cls 747: For j = 0 To nb - 1
 			dw kw_ztov, var_bml_sel_j
 			dw kw_addl, var_bml_nb, -1, for348_l
 			dw kw_forupv_n, var_bml_sel_j, for348_l, for348_e
 for348_t:
+
+			; Bml.cls 748: If cbk(j) = k Then o = j
 			dw kw_aget, arr_bml_cbk, var_bml_sel_j, tmp0
 			dw kw_cpeqvv, tmp0, var_bml_sel_k
 			dw kw_goto_iffalse_n, if349_1
 			dw kw_vtov, var_bml_sel_j, var_bml_sel_o
 if349_1:
+
+			; Bml.cls 749: Next
 			dw kw_next1v_n, var_bml_sel_j, for348_l, for348_t
 for348_e:
+
+			; Bml.cls 750: If o < 0 Then
 			dw kw_scpltvl, var_bml_sel_o, 0
 			dw kw_goto_iffalse_n, if350_1
+
+			; Bml.cls 751: o = 0
 			dw kw_ztov, var_bml_sel_o
+
+			; Bml.cls 752: For j = 1 To nb - 1
 			dw kw_ltov, 1, var_bml_sel_j
 			dw kw_addl, var_bml_nb, -1, for351_l
 			dw kw_forupv_n, var_bml_sel_j, for351_l, for351_e
 for351_t:
+
+			; Bml.cls 753: If clu(j) < clu(o) Then o = j
 			dw kw_aget, arr_bml_clu, var_bml_sel_j, tmp0
 			dw kw_aget, arr_bml_clu, var_bml_sel_o, tmp1
 			dw kw_scpltvv, tmp0, tmp1
 			dw kw_goto_iffalse_n, if352_1
 			dw kw_vtov, var_bml_sel_j, var_bml_sel_o
 if352_1:
+
+			; Bml.cls 754: Next
 			dw kw_next1v_n, var_bml_sel_j, for351_l, for351_t
 for351_e:
+
+			; Bml.cls 755: If cdy(o) Then
 			dw kw_aget, arr_bml_cdy, var_bml_sel_o, tmp0
 			dw kw_goto_ifzero_n, tmp0, if353_1
+
+			; Bml.cls 756: Blk cbk(o), 13, o
 			dw kw_aget, arr_bml_cbk, var_bml_sel_o, tmp0
 			dw p_bml_blk_c, tmp0, lit_13, var_bml_sel_o
+
+			; Bml.cls 757: If cbk(o) >= hb Then hb = cbk(o) + 1
 			dw kw_aget, arr_bml_cbk, var_bml_sel_o, tmp0
 			dw kw_scpgevv, tmp0, var_bml_hb
 			dw kw_goto_iffalse_n, if354_1
 			dw kw_aget, arr_bml_cbk, var_bml_sel_o, tmp0
 			dw kw_addl, tmp0, 1, var_bml_hb
 if354_1:
+
+			; Bml.cls 758: cdy(o) = 0
 			dw kw_asetl, arr_bml_cdy, var_bml_sel_o, 0
+
+			; Bml.cls 759: End If
 if353_1:
+
+			; Bml.cls 760: If k < hb And wr = 0 Then Blk k, 14, o
 			dw kw_scpltvv, var_bml_sel_k, var_bml_hb
 			dw kw_ftov, tmp0
 			dw kw_cpeqvl, var_bml_wr, 0
@@ -4169,13 +6545,25 @@ if353_1:
 			dw kw_goto_ifzero_n, tmp0, if355_1
 			dw p_bml_blk_c, var_bml_sel_k, lit_14, var_bml_sel_o
 if355_1:
+
+			; Bml.cls 761: cbk(o) = k
 			dw kw_aset, arr_bml_cbk, var_bml_sel_o, var_bml_sel_k
+
+			; Bml.cls 762: End If
 if350_1:
+
+			; Bml.cls 763: tick = tick + 1
 			dw kw_inc, var_bml_tick
+
+			; Bml.cls 764: clu(o) = tick
 			dw kw_aset, arr_bml_clu, var_bml_sel_o, var_bml_tick
+
+			; Bml.cls 765: If wr Then cdy(o) = -1
 			dw kw_goto_ifzero_n, var_bml_wr, if356_1
 			dw kw_asetl, arr_bml_cdy, var_bml_sel_o, -1
 if356_1:
+
+			; Bml.cls 766: Sel = cb + o * 2048 + (i And 15) * 128
 			dw kw_mulvl, var_bml_sel_o, 2048, tmp1
 			dw kw_add, var_bml_cb, tmp1, tmp0
 			dw kw_andvl, var_bml_sel_i, 15, tmp1
@@ -4188,6 +6576,8 @@ if356_1:
 ; ============================================================
 
 p_bml_self:
+
+			; Bml.cls 772: #asm
 			dw asm_1_772_n
 			dw p_bml_self_r
 
@@ -4196,15 +6586,27 @@ p_bml_self:
 ; ============================================================
 
 p_bml_blk:
+
+			; Bml.cls 852: Dim r As Integer
+
+			; Bml.cls 853: If sto = 0 Then Exit Sub
 			dw kw_cpeqvl, var_bml_sto, 0
 			dw kw_goto_iffalse_n, if357_1
 			dw p_bml_blk_r
 if357_1:
+
+			; Bml.cls 854: CybSys.SetWord 2, k
 			dw p_cybsys_setword_c, lit_2, var_bml_blk_k
+
+			; Bml.cls 855: CybSys.SetWord 6, cb + b * 2048
 			dw kw_mulvl, var_bml_blk_b, 2048, tmp2
 			dw kw_add, var_bml_cb, tmp2, tmp1
 			dw p_cybsys_setword_c, lit_6, tmp1
+
+			; Bml.cls 856: CybSys.SetWord 8, 2048
 			dw p_cybsys_setword_c, lit_8, lit_2048
+
+			; Bml.cls 857: r = CybSys.Ask(o, 0)
 			dw p_cybsys_ask_c, var_bml_blk_o, lit_0
 			dw kw_vtov, var_cybsys_ask_ask, var_bml_blk_r
 			dw p_bml_blk_r
@@ -4214,6 +6616,8 @@ if357_1:
 ; ============================================================
 
 p_bml_lines:
+
+			; Bml.cls 863: Lines = nl
 			dw kw_vtov, var_bml_nl, var_bml_lines_lines
 			dw p_bml_lines_r
 
@@ -4222,6 +6626,8 @@ p_bml_lines:
 ; ============================================================
 
 p_bml_title:
+
+			; Bml.cls 869: Title = tt
 			dw kw_strcpy, var_bml_title_title, var_bml_tt
 			dw p_bml_title_r
 
@@ -4230,6 +6636,8 @@ p_bml_title:
 ; ============================================================
 
 p_bml_lineaddr:
+
+			; Bml.cls 872: LineAddr = Sel(i)
 			dw p_bml_sel_c, var_bml_lineaddr_i
 			dw kw_vtov, var_bml_sel_sel, var_bml_lineaddr_lineaddr
 			dw p_bml_lineaddr_r
@@ -4239,6 +6647,8 @@ p_bml_lineaddr:
 ; ============================================================
 
 p_bml_links:
+
+			; Bml.cls 877: Links = nk
 			dw kw_vtov, var_bml_nk, var_bml_links_links
 			dw p_bml_links_r
 
@@ -4247,6 +6657,8 @@ p_bml_links:
 ; ============================================================
 
 p_bml_linkline:
+
+			; Bml.cls 880: LinkLine = kl(i)
 			dw kw_aget, arr_bml_kl, var_bml_linkline_i, var_bml_linkline_linkline
 			dw p_bml_linkline_r
 
@@ -4255,6 +6667,8 @@ p_bml_linkline:
 ; ============================================================
 
 p_bml_linkcol:
+
+			; Bml.cls 883: LinkCol = kc(i)
 			dw kw_aget, arr_bml_kc, var_bml_linkcol_i, var_bml_linkcol_linkcol
 			dw p_bml_linkcol_r
 
@@ -4263,6 +6677,8 @@ p_bml_linkcol:
 ; ============================================================
 
 p_bml_linklen:
+
+			; Bml.cls 886: LinkLen = kn(i)
 			dw kw_aget, arr_bml_kn, var_bml_linklen_i, var_bml_linklen_linklen
 			dw p_bml_linklen_r
 
@@ -4271,16 +6687,26 @@ p_bml_linklen:
 ; ============================================================
 
 p_bml_linkurl:
+
+			; Bml.cls 893: If ku(i) = 0 Then
 			dw kw_aget, arr_bml_ku, var_bml_linkurl_i, tmp0
 			dw kw_cpeqvl, tmp0, 0
 			dw kw_goto_iffalse_n, if358_1
+
+			; Bml.cls 894: LinkUrl = "<"
 			dw kw_strcpy, var_bml_linkurl_linkurl, str18
+
+			; Bml.cls 895: Else
 			dw if358_e_go
 if358_1:
+
+			; Bml.cls 896: LinkUrl = Txt(ku(i), kv(i))
 			dw kw_aget, arr_bml_ku, var_bml_linkurl_i, tmp0
 			dw kw_aget, arr_bml_kv, var_bml_linkurl_i, tmp1
 			dw p_bml_txt_c, tmp0, tmp1
 			dw kw_strcpy, var_bml_linkurl_linkurl, var_bml_txt_txt
+
+			; Bml.cls 897: End If
 if358_e:
 			dw p_bml_linkurl_r
 
@@ -4289,7 +6715,11 @@ if358_e:
 ; ============================================================
 
 p_mouse_present:
+
+			; Mouse.cls 14: ok = 0
 			dw kw_ztov, var_mouse_ok
+
+			; Mouse.cls 15: Present = ok
 			dw kw_vtov, var_mouse_ok, var_mouse_present_present
 			dw p_mouse_present_r
 
@@ -4298,9 +6728,13 @@ p_mouse_present:
 ; ============================================================
 
 p_mouse_poll:
+
+			; Mouse.cls 20: dx = 0 : dy = 0 : bt = 0
 			dw kw_ztov, var_mouse_dx
 			dw kw_ztov, var_mouse_dy
 			dw kw_ztov, var_mouse_bt
+
+			; Mouse.cls 21: If ok = 0 Then Exit Sub
 			dw kw_cpeqvl, var_mouse_ok, 0
 			dw kw_goto_iffalse_n, if359_1
 			dw p_mouse_poll_r
@@ -4312,6 +6746,8 @@ if359_1:
 ; ============================================================
 
 p_mouse_movex:
+
+			; Mouse.cls 32: MoveX = dx
 			dw kw_vtov, var_mouse_dx, var_mouse_movex_movex
 			dw p_mouse_movex_r
 
@@ -4320,6 +6756,8 @@ p_mouse_movex:
 ; ============================================================
 
 p_mouse_movey:
+
+			; Mouse.cls 35: MoveY = dy
 			dw kw_vtov, var_mouse_dy, var_mouse_movey_movey
 			dw p_mouse_movey_r
 
@@ -4328,6 +6766,8 @@ p_mouse_movey:
 ; ============================================================
 
 p_mouse_buttons:
+
+			; Mouse.cls 38: Buttons = (bt \ 16) And 7
 			dw kw_divvl, var_mouse_bt, 16, tmp0
 			dw kw_andvl, tmp0, 7, var_mouse_buttons_buttons
 			dw p_mouse_buttons_r
@@ -4337,8 +6777,12 @@ p_mouse_buttons:
 ; ============================================================
 
 p_cybsys_ask:
+
+			; CybSys.cls 19: b(0) = op : b(1) = v
 			dw kw_vtolptr8, var_cybsys_ask_op, arr_cybsys_b
 			dw kw_vtolptr8, var_cybsys_ask_v, arr_cybsys_b+1
+
+			; CybSys.cls 20: Ask = Bdos(131, VarPtr(b))
 			dw p_cybsys_bdos_c, lit_131, vp_arr_cybsys_b
 			dw kw_vtov, var_cybsys_bdos_bdos, var_cybsys_ask_ask
 			dw p_cybsys_ask_r
@@ -4348,6 +6792,8 @@ p_cybsys_ask:
 ; ============================================================
 
 p_cybsys_setword:
+
+			; CybSys.cls 197: b(i) = v And 255 : b(i + 1) = ((v And &HFF00) \ 256) And 255   ' (And first: #8000 on, negative)
 			dw kw_andvl, var_cybsys_setword_v, 255, tmp1
 			dw kw_aset8, arr_cybsys_b, var_cybsys_setword_i, tmp1
 			dw kw_addl, var_cybsys_setword_i, 1, tmp0
@@ -4362,7 +6808,9 @@ p_cybsys_setword:
 ; ============================================================
 
 p_cybsys_bdos:
-			dw asm_3_351_n
+
+			; CybSys.cls 363: #asm
+			dw asm_3_363_n
 			dw p_cybsys_bdos_r
 
 ; ============================================================
@@ -4553,15 +7001,12 @@ if358_e_go:			ld sp, if358_e
 
 p_at_c:		; call at (normal)
 			pop hl			; y
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_at_y), de
+			ld de, var_at_y		; (the block of 2 parameters)
+			ldi
+			ldi
 			pop hl			; x
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_at_x), de
+			ldi
+			ldi
 			ld (p_at_rs), sp
 			ld sp, p_at
 			jp ntc_xn
@@ -4582,17 +7027,11 @@ p_drawall_r:		; end of drawall
 p_drawpage_c:		; call drawpage (normal)
 			ld hl, 0
 			ld (var_drawpage_j), hl
-			ld hl, 0
 			ld (var_drawpage_n), hl
-			ld hl, 0
 			ld (var_drawpage_a), hl
-			ld hl, 0
 			ld (var_drawpage_c), hl
-			ld hl, 0
 			ld (var_drawpage_y), hl
-			ld hl, 0
 			ld (var_drawpage_b0), hl
-			ld hl, 0
 			ld (var_drawpage_b1), hl
 			ld (p_drawpage_rs), sp
 			ld sp, p_drawpage
@@ -4611,15 +7050,12 @@ p_drawstatus_r:		; end of drawstatus
 			jp ntc_xn
 p_putmem_c:		; call putmem (normal)
 			pop hl			; a
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_putmem_a), de
+			ld de, var_putmem_a		; (the block of 2 parameters)
+			ldi
+			ldi
 			pop hl			; n
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_putmem_n), de
+			ldi
+			ldi
 			ld (p_putmem_rs), sp
 			ld sp, p_putmem
 			jp ntc_xn
@@ -4643,7 +7079,6 @@ p_ptron_r:		; end of ptron
 p_mousepoll_c:		; call mousepoll (normal)
 			ld hl, 0
 			ld (var_mousepoll_b), hl
-			ld hl, 0
 			ld (var_mousepoll_mv), hl
 			ld (p_mousepoll_rs), sp
 			ld sp, p_mousepoll
@@ -4654,7 +7089,6 @@ p_mousepoll_r:		; end of mousepoll
 p_click_c:		; call click (normal)
 			ld hl, 0
 			ld (var_click_j), hl
-			ld hl, 0
 			ld (var_click_y), hl
 			ld (p_click_rs), sp
 			ld sp, p_click
@@ -4711,7 +7145,6 @@ p_marks_r:		; end of marks
 p_linkmark_c:		; call linkmark (normal)
 			ld hl, 0
 			ld (var_linkmark_y), hl
-			ld hl, 0
 			ld (var_linkmark_c), hl
 			ld (p_linkmark_rs), sp
 			ld sp, p_linkmark
@@ -4904,13 +7337,9 @@ p_mapload_si0:
 p_mapload_si0_e:
 			ld hl, 0
 			ld (var_mapload_mapload), hl
-			ld hl, 0
 			ld (var_mapload_j), hl
-			ld hl, 0
 			ld (var_mapload_c), hl
-			ld hl, 0
 			ld (var_mapload_ss), hl
-			ld hl, 0
 			ld (var_mapload_x), hl
 			ld (p_mapload_rs), sp
 			ld sp, p_mapload
@@ -4937,7 +7366,6 @@ p_nodedesc_r:		; end of nodedesc
 p_mapindex_c:		; call mapindex (normal)
 			ld hl, 0
 			ld (var_mapindex_c), hl
-			ld hl, 0
 			ld (var_mapindex_j), hl
 			ld (p_mapindex_rs), sp
 			ld sp, p_mapindex
@@ -4948,11 +7376,8 @@ p_mapindex_r:		; end of mapindex
 p_tok_c:		; call tok (normal)
 			ld hl, 0
 			ld (var_tok_tok), hl
-			ld hl, 0
 			ld (var_tok_c), hl
-			ld hl, 0
 			ld (var_tok_p), hl
-			ld hl, 0
 			ld (var_tok_n), hl
 			ld (p_tok_rs), sp
 			ld sp, p_tok
@@ -4984,9 +7409,7 @@ p_num_si0:
 p_num_si0_e:
 			ld hl, 0
 			ld (var_num_num), hl
-			ld hl, 0
 			ld (var_num_j), hl
-			ld hl, 0
 			ld (var_num_v), hl
 			ld (p_num_rs), sp
 			ld sp, p_num
@@ -5015,7 +7438,6 @@ p_expand_si0_e:
 			ld (var_expand_o), a
 			ld hl, 0
 			ld (var_expand_j), hl
-			ld hl, 0
 			ld (var_expand_e), hl
 			xor a
 			ld (var_expand_q), a
@@ -5051,9 +7473,7 @@ p_make_si0_e:
 			ld (var_make_p), a
 			ld hl, 0
 			ld (var_make_j), hl
-			ld hl, 0
 			ld (var_make_n), hl
-			ld hl, 0
 			ld (var_make_a), hl
 			ld (p_make_rs), sp
 			ld sp, p_make
@@ -5064,7 +7484,6 @@ p_make_r:		; end of make
 p_mkhome_c:		; call mkhome (normal)
 			ld hl, 0
 			ld (var_mkhome_j), hl
-			ld hl, 0
 			ld (var_mkhome_c), hl
 			ld (p_mkhome_rs), sp
 			ld sp, p_mkhome
@@ -5074,20 +7493,15 @@ p_mkhome_r:		; end of mkhome
 			jp ntc_xn
 p_runlines_c:		; call runlines (normal)
 			pop hl			; p
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_runlines_p), de
+			ld de, var_runlines_p		; (the block of 3 parameters)
+			ldi
+			ldi
 			pop hl			; pe
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_runlines_pe), de
+			ldi
+			ldi
 			pop hl			; pass
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_runlines_pass), de
+			ldi
+			ldi
 			xor a
 			ld (var_runlines_kw), a
 			xor a
@@ -5112,7 +7526,6 @@ p_dosrc_r:		; end of dosrc
 p_doderef_c:		; call doderef (normal)
 			ld hl, 0
 			ld (var_doderef_o), hl
-			ld hl, 0
 			ld (var_doderef_v), hl
 			ld (p_doderef_rs), sp
 			ld sp, p_doderef
@@ -5131,18 +7544,14 @@ p_dofield_r:		; end of dofield
 			jp ntc_xn
 p_fetch_c:		; call fetch (normal)
 			pop hl			; a
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_fetch_a), de
+			ld de, var_fetch_a		; (the block of 2 parameters)
+			ldi
+			ldi
 			pop hl			; n
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_fetch_n), de
+			ldi
+			ldi
 			ld hl, 0
 			ld (var_fetch_fetch), hl
-			ld hl, 0
 			ld (var_fetch_kd), hl
 			ld (p_fetch_rs), sp
 			ld sp, p_fetch
@@ -5152,30 +7561,21 @@ p_fetch_r:		; end of fetch
 			jp ntc_xn
 p_rdto_c:		; call rdto (normal)
 			pop hl			; kind
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_rdto_kind), de
+			ld de, var_rdto_kind		; (the block of 5 parameters)
+			ldi
+			ldi
 			pop hl			; pg
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_rdto_pg), de
+			ldi
+			ldi
 			pop hl			; a
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_rdto_a), de
+			ldi
+			ldi
 			pop hl			; n
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_rdto_n), de
+			ldi
+			ldi
 			pop hl			; d
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_rdto_d), de
+			ldi
+			ldi
 			ld hl, 0
 			ld (var_rdto_rdto), hl
 			ld (p_rdto_rs), sp
@@ -5187,9 +7587,7 @@ p_rdto_r:		; end of rdto
 p_dirlist_c:		; call dirlist (normal)
 			ld hl, 0
 			ld (var_dirlist_dirlist), hl
-			ld hl, 0
 			ld (var_dirlist_j), hl
-			ld hl, 0
 			ld (var_dirlist_n), hl
 			ld (p_dirlist_rs), sp
 			ld sp, p_dirlist
@@ -5200,21 +7598,14 @@ p_dirlist_r:		; end of dirlist
 p_vlist_c:		; call vlist (normal)
 			ld hl, 0
 			ld (var_vlist_n), hl
-			ld hl, 0
 			ld (var_vlist_i0), hl
-			ld hl, 0
 			ld (var_vlist_i1), hl
-			ld hl, 0
 			ld (var_vlist_j), hl
-			ld hl, 0
 			ld (var_vlist_a), hl
-			ld hl, 0
 			ld (var_vlist_x), hl
-			ld hl, 0
 			ld (var_vlist_w), hl
 			xor a
 			ld (var_vlist_u), a
-			ld hl, 0
 			ld (var_vlist_ok), hl
 			ld (p_vlist_rs), sp
 			ld sp, p_vlist
@@ -5240,15 +7631,12 @@ p_here_r:		; end of here
 			jp ntc_xn
 p_recat_c:		; call recat (normal)
 			pop hl			; i
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_recat_i), de
+			ld de, var_recat_i		; (the block of 2 parameters)
+			ldi
+			ldi
 			pop hl			; i0
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_recat_i0), de
+			ldi
+			ldi
 			ld hl, 0
 			ld (var_recat_recat), hl
 			ld (p_recat_rs), sp
@@ -5273,24 +7661,17 @@ p_recaddr_r:		; end of recaddr
 			jp ntc_xn
 p_walk_c:		; call walk (normal)
 			pop hl			; i0
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_walk_i0), de
+			ld de, var_walk_i0		; (the block of 2 parameters)
+			ldi
+			ldi
 			pop hl			; i1
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_walk_i1), de
+			ldi
+			ldi
 			ld hl, 0
 			ld (var_walk_walk), hl
-			ld hl, 0
 			ld (var_walk_a), hl
-			ld hl, 0
 			ld (var_walk_j), hl
-			ld hl, 0
 			ld (var_walk_x), hl
-			ld hl, 0
 			ld (var_walk_t), hl
 			ld (p_walk_rs), sp
 			ld sp, p_walk
@@ -5300,15 +7681,12 @@ p_walk_r:		; end of walk
 			jp ntc_xn
 p_rowurl_c:		; call rowurl (normal)
 			pop hl			; a
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_rowurl_a), de
+			ld de, var_rowurl_a		; (the block of 2 parameters)
+			ldi
+			ldi
 			pop hl			; i
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_rowurl_i), de
+			ldi
+			ldi
 			xor a
 			ld (var_rowurl_rowurl), a
 			xor a
@@ -5317,7 +7695,6 @@ p_rowurl_c:		; call rowurl (normal)
 			ld (var_rowurl_q), a
 			ld hl, 0
 			ld (var_rowurl_j), hl
-			ld hl, 0
 			ld (var_rowurl_x), hl
 			ld (p_rowurl_rs), sp
 			ld sp, p_rowurl
@@ -5327,27 +7704,21 @@ p_rowurl_r:		; end of rowurl
 			jp ntc_xn
 p_fv_c:		; call fv (normal)
 			pop hl			; j
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_fv_j), de
+			ld de, var_fv_j		; (the block of 3 parameters)
+			ldi
+			ldi
 			pop hl			; a
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_fv_a), de
+			ldi
+			ldi
 			pop hl			; i
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_fv_i), de
+			ldi
+			ldi
 			xor a
 			ld (var_fv_fv), a
 			ld hl, 0
 			ld (var_fv_v), hl
 			xor a
 			ld (var_fv_t), a
-			ld hl, 0
 			ld (var_fv_y), hl
 			ld (p_fv_rs), sp
 			ld sp, p_fv
@@ -5357,31 +7728,23 @@ p_fv_r:		; end of fv
 			jp ntc_xn
 p_fraw_c:		; call fraw (normal)
 			pop hl			; j
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_fraw_j), de
+			ld de, var_fraw_j		; (the block of 3 parameters)
+			ldi
+			ldi
 			pop hl			; a
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_fraw_a), de
+			ldi
+			ldi
 			pop hl			; i
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_fraw_i), de
+			ldi
+			ldi
 			xor a
 			ld (var_fraw_fraw), a
 			ld hl, 0
 			ld (var_fraw_v), hl
 			xor a
 			ld (var_fraw_t), a
-			ld hl, 0
 			ld (var_fraw_x), hl
-			ld hl, 0
 			ld (var_fraw_p), hl
-			ld hl, 0
 			ld (var_fraw_n), hl
 			ld (p_fraw_rs), sp
 			ld sp, p_fraw
@@ -5406,13 +7769,10 @@ p_enumset_si0:
 p_enumset_si0_e:
 			ld hl, 0
 			ld (var_enumset_j), hl
-			ld hl, 0
 			ld (var_enumset_c), hl
 			xor a
 			ld (var_enumset_q), a
-			ld hl, 0
 			ld (var_enumset_x), hl
-			ld hl, 0
 			ld (var_enumset_k), hl
 			ld (p_enumset_rs), sp
 			ld sp, p_enumset
@@ -5422,15 +7782,12 @@ p_enumset_r:		; end of enumset
 			jp ntc_xn
 p_enumof_c:		; call enumof (normal)
 			pop hl			; j
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_enumof_j), de
+			ld de, var_enumof_j		; (the block of 2 parameters)
+			ldi
+			ldi
 			pop hl			; v
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_enumof_v), de
+			ldi
+			ldi
 			xor a
 			ld (var_enumof_enumof), a
 			ld hl, 0
@@ -5444,7 +7801,6 @@ p_enumof_r:		; end of enumof
 p_vdata_c:		; call vdata (normal)
 			ld hl, 0
 			ld (var_vdata_j), hl
-			ld hl, 0
 			ld (var_vdata_a), hl
 			ld (p_vdata_rs), sp
 			ld sp, p_vdata
@@ -5489,15 +7845,12 @@ p_vtext_r:		; end of vtext
 p_vwords_c:		; call vwords (normal)
 			ld hl, 0
 			ld (var_vwords_x), hl
-			ld hl, 0
 			ld (var_vwords_v), hl
 			xor a
 			ld (var_vwords_t), a
-			ld hl, 0
 			ld (var_vwords_n), hl
 			xor a
 			ld (var_vwords_o), a
-			ld hl, 0
 			ld (var_vwords_m), hl
 			ld (p_vwords_rs), sp
 			ld sp, p_vwords
@@ -5507,23 +7860,17 @@ p_vwords_r:		; end of vwords
 			jp ntc_xn
 p_bml_init_c:		; call init (normal)
 			pop hl			; buf
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_bml_init_buf), de
+			ld de, var_bml_init_buf		; (the block of 3 parameters)
+			ldi
+			ldi
 			pop hl			; n
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_bml_init_n), de
+			ldi
+			ldi
 			pop hl			; cols
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_bml_init_cols), de
+			ldi
+			ldi
 			ld hl, 0
 			ld (var_bml_init_init), hl
-			ld hl, 0
 			ld (var_bml_init_k), hl
 			ld (p_bml_init_rs), sp
 			ld sp, p_bml_init
@@ -5533,18 +7880,14 @@ p_bml_init_r:		; end of init
 			jp ntc_xn
 p_bml_render_c:		; call render (normal)
 			pop hl			; a
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_bml_render_a), de
+			ld de, var_bml_render_a		; (the block of 2 parameters)
+			ldi
+			ldi
 			pop hl			; n
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_bml_render_n), de
+			ldi
+			ldi
 			ld hl, 0
 			ld (var_bml_render_render), hl
-			ld hl, 0
 			ld (var_bml_render_c), hl
 			ld (p_bml_render_rs), sp
 			ld sp, p_bml_render
@@ -5560,15 +7903,11 @@ p_bml_cmd_c:		; call cmd (normal)
 			ld (var_bml_cmd_c), de
 			ld hl, 0
 			ld (var_bml_cmd_k), hl
-			ld hl, 0
 			ld (var_bml_cmd_j), hl
-			ld hl, 0
 			ld (var_bml_cmd_cw), hl
 			xor a
 			ld (var_bml_cmd_s), a
-			ld hl, 0
 			ld (var_bml_cmd_a), hl
-			ld hl, 0
 			ld (var_bml_cmd_g), hl
 			ld (p_bml_cmd_rs), sp
 			ld sp, p_bml_cmd
@@ -5579,7 +7918,6 @@ p_bml_cmd_r:		; end of cmd
 p_bml_newline_c:		; call newline (normal)
 			ld hl, 0
 			ld (var_bml_newline_newline), hl
-			ld hl, 0
 			ld (var_bml_newline_a), hl
 			ld (p_bml_newline_rs), sp
 			ld sp, p_bml_newline
@@ -5589,15 +7927,12 @@ p_bml_newline_r:		; end of newline
 			jp ntc_xn
 p_bml_put_c:		; call put (normal)
 			pop hl			; a
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_bml_put_a), de
+			ld de, var_bml_put_a		; (the block of 2 parameters)
+			ldi
+			ldi
 			pop hl			; n
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_bml_put_n), de
+			ldi
+			ldi
 			ld (p_bml_put_rs), sp
 			ld sp, p_bml_put
 			jp ntc_xn
@@ -5624,20 +7959,16 @@ p_bml_pt_r:		; end of pt
 			jp ntc_xn
 p_bml_txt_c:		; call txt (normal)
 			pop hl			; a
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_bml_txt_a), de
+			ld de, var_bml_txt_a		; (the block of 2 parameters)
+			ldi
+			ldi
 			pop hl			; n
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_bml_txt_n), de
+			ldi
+			ldi
 			xor a
 			ld (var_bml_txt_txt), a
 			ld hl, 0
 			ld (var_bml_txt_j), hl
-			ld hl, 0
 			ld (var_bml_txt_c), hl
 			xor a
 			ld (var_bml_txt_s), a
@@ -5663,27 +7994,19 @@ p_bml_flow_si0:
 			ld (de), a
 p_bml_flow_si0_e:
 			pop hl			; al
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_bml_flow_al), de
+			ld de, var_bml_flow_al		; (the block of 3 parameters)
+			ldi
+			ldi
 			pop hl			; lk
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_bml_flow_lk), de
+			ldi
+			ldi
 			pop hl			; ul
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_bml_flow_ul), de
+			ldi
+			ldi
 			ld hl, 0
 			ld (var_bml_flow_ind), hl
-			ld hl, 0
 			ld (var_bml_flow_av), hl
-			ld hl, 0
 			ld (var_bml_flow_c), hl
-			ld hl, 0
 			ld (var_bml_flow_a), hl
 			ld (p_bml_flow_rs), sp
 			ld sp, p_bml_flow
@@ -5707,25 +8030,18 @@ p_bml_wrap_r:		; end of wrap
 			jp ntc_xn
 p_bml_lay_c:		; call lay (normal)
 			pop hl			; a
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_bml_lay_a), de
+			ld de, var_bml_lay_a		; (the block of 4 parameters)
+			ldi
+			ldi
 			pop hl			; c
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_bml_lay_c), de
+			ldi
+			ldi
 			pop hl			; pp
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_bml_lay_pp), de
+			ldi
+			ldi
 			pop hl			; ind
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_bml_lay_ind), de
+			ldi
+			ldi
 			ld (p_bml_lay_rs), sp
 			ld sp, p_bml_lay
 			jp ntc_xn
@@ -5734,20 +8050,15 @@ p_bml_lay_r:		; end of lay
 			jp ntc_xn
 p_bml_addlink_c:		; call addlink (normal)
 			pop hl			; i
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_bml_addlink_i), de
+			ld de, var_bml_addlink_i		; (the block of 3 parameters)
+			ldi
+			ldi
 			pop hl			; c
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_bml_addlink_c), de
+			ldi
+			ldi
 			pop hl			; n
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_bml_addlink_n), de
+			ldi
+			ldi
 			ld (p_bml_addlink_rs), sp
 			ld sp, p_bml_addlink
 			jp ntc_xn
@@ -5762,7 +8073,6 @@ p_bml_emit_c:		; call emit (normal)
 			ld (var_bml_emit_c), de
 			ld hl, 0
 			ld (var_bml_emit_a), hl
-			ld hl, 0
 			ld (var_bml_emit_n), hl
 			ld (p_bml_emit_rs), sp
 			ld sp, p_bml_emit
@@ -5772,25 +8082,18 @@ p_bml_emit_r:		; end of emit
 			jp ntc_xn
 p_bml_fill_c:		; call fill (normal)
 			pop hl			; a
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_bml_fill_a), de
+			ld de, var_bml_fill_a		; (the block of 4 parameters)
+			ldi
+			ldi
 			pop hl			; c
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_bml_fill_c), de
+			ldi
+			ldi
 			pop hl			; p
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_bml_fill_p), de
+			ldi
+			ldi
 			pop hl			; n
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_bml_fill_n), de
+			ldi
+			ldi
 			ld (p_bml_fill_rs), sp
 			ld sp, p_bml_fill
 			jp ntc_xn
@@ -5805,11 +8108,8 @@ p_bml_sel_c:		; call sel (normal)
 			ld (var_bml_sel_i), de
 			ld hl, 0
 			ld (var_bml_sel_sel), hl
-			ld hl, 0
 			ld (var_bml_sel_k), hl
-			ld hl, 0
 			ld (var_bml_sel_j), hl
-			ld hl, 0
 			ld (var_bml_sel_o), hl
 			ld (p_bml_sel_rs), sp
 			ld sp, p_bml_sel
@@ -5833,20 +8133,15 @@ p_bml_self_r:		; end of self
 			jp ntc_xn
 p_bml_blk_c:		; call blk (normal)
 			pop hl			; k
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_bml_blk_k), de
+			ld de, var_bml_blk_k		; (the block of 3 parameters)
+			ldi
+			ldi
 			pop hl			; o
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_bml_blk_o), de
+			ldi
+			ldi
 			pop hl			; b
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_bml_blk_b), de
+			ldi
+			ldi
 			ld hl, 0
 			ld (var_bml_blk_r), hl
 			ld (p_bml_blk_rs), sp
@@ -5997,15 +8292,12 @@ p_mouse_buttons_r:		; end of buttons
 			jp ntc_xn
 p_cybsys_ask_c:		; call ask (normal)
 			pop hl			; op
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_cybsys_ask_op), de
+			ld de, var_cybsys_ask_op		; (the block of 2 parameters)
+			ldi
+			ldi
 			pop hl			; v
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_cybsys_ask_v), de
+			ldi
+			ldi
 			ld hl, 0
 			ld (var_cybsys_ask_ask), hl
 			ld (p_cybsys_ask_rs), sp
@@ -6016,15 +8308,12 @@ p_cybsys_ask_r:		; end of ask
 			jp ntc_xn
 p_cybsys_setword_c:		; call setword (normal)
 			pop hl			; i
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_cybsys_setword_i), de
+			ld de, var_cybsys_setword_i		; (the block of 2 parameters)
+			ldi
+			ldi
 			pop hl			; v
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_cybsys_setword_v), de
+			ldi
+			ldi
 			ld (p_cybsys_setword_rs), sp
 			ld sp, p_cybsys_setword
 			jp ntc_xn
@@ -6033,15 +8322,12 @@ p_cybsys_setword_r:		; end of setword
 			jp ntc_xn
 p_cybsys_bdos_c:		; call bdos (normal)
 			pop hl			; f
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_cybsys_bdos_f), de
+			ld de, var_cybsys_bdos_f		; (the block of 2 parameters)
+			ldi
+			ldi
 			pop hl			; d
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_cybsys_bdos_d), de
+			ldi
+			ldi
 			ld hl, 0
 			ld (var_cybsys_bdos_bdos), hl
 			ld (p_cybsys_bdos_rs), sp
@@ -6056,840 +8342,840 @@ p_cybsys_bdos_r:		; end of bdos
 ; ============================================================
 
 asm_0_185_n:		; #asm, MON.bas line 185 (normal)
-            ld (var_hsp), sp
-            ld sp, (ntc_csp)
-            ld hl, (var_putmem_a)
-            ld bc, (var_putmem_n)
-asm_0_185_n_pm_lp:
-            ld a, b
-            or c
-            jr z, asm_0_185_n_pm_done
-            push hl
-            push bc
-            ld e, (hl)
-            ld c, 6
-            ei                      ; (CP/M's BDOS: interrupts on)
-            call 5
-            di                      ; (off before SP is the thread again)
-            pop bc
-            pop hl
-            inc hl
-            dec bc
-            jr asm_0_185_n_pm_lp
-asm_0_185_n_pm_done:
-            ld sp, (var_hsp)
+            ld (var_hsp), sp		; MON.bas 186
+            ld sp, (ntc_csp)		; MON.bas 187
+            ld hl, (var_putmem_a)		; MON.bas 188
+            ld bc, (var_putmem_n)		; MON.bas 189
+asm_0_185_n_pm_lp:		; MON.bas 190
+            ld a, b		; MON.bas 191
+            or c		; MON.bas 192
+            jr z, asm_0_185_n_pm_done		; MON.bas 193
+            push hl		; MON.bas 194
+            push bc		; MON.bas 195
+            ld e, (hl)		; MON.bas 196
+            ld c, 6		; MON.bas 197
+            ei                      ; (CP/M's BDOS: interrupts on) [198]
+            call 5		; MON.bas 199
+            di                      ; (off before SP is the thread again) [200]
+            pop bc		; MON.bas 201
+            pop hl		; MON.bas 202
+            inc hl		; MON.bas 203
+            dec bc		; MON.bas 204
+            jr asm_0_185_n_pm_lp		; MON.bas 205
+asm_0_185_n_pm_done:		; MON.bas 206
+            ld sp, (var_hsp)		; MON.bas 207
 			ret			; end of #asm
 
 fn_e:		; sub e (asm keyword), MON.bas line 449
-            pop de                  ; DE = t
-            ld hl, 8190
-            ld bc, (var_sn)
-            or a
-            sbc hl, bc
-            ld b, h
-            ld c, l                 ; BC = room left
-            ld hl, (var_sn)
-            ld a, 40960 & 255
-            add a, l
-            ld l, a
-            ld a, 40960 >> 8
-            adc a, h
-            ld h, a                 ; HL = SBUF + sn
-fn_e_e_lp:
-            ld a, b
-            or c
-            jr z, fn_e_e_done
-            ld a, (de)
-            or a
-            jr z, fn_e_e_done
-            ld (hl), a
-            inc hl
-            inc de
-            dec bc
-            jr fn_e_e_lp
-fn_e_e_done:
-            ld bc, -40960
-            add hl, bc
-            ld (var_sn), hl
+            pop de                  ; DE = t [450]
+            ld hl, 8190		; MON.bas 451
+            ld bc, (var_sn)		; MON.bas 452
+            or a		; MON.bas 453
+            sbc hl, bc		; MON.bas 454
+            ld b, h		; MON.bas 455
+            ld c, l                 ; BC = room left [456]
+            ld hl, (var_sn)		; MON.bas 457
+            ld a, 40960 & 255		; MON.bas 458
+            add a, l		; MON.bas 459
+            ld l, a		; MON.bas 460
+            ld a, 40960 >> 8		; MON.bas 461
+            adc a, h		; MON.bas 462
+            ld h, a                 ; HL = SBUF + sn [463]
+fn_e_e_lp:		; MON.bas 464
+            ld a, b		; MON.bas 465
+            or c		; MON.bas 466
+            jr z, fn_e_e_done		; MON.bas 467
+            ld a, (de)		; MON.bas 468
+            or a		; MON.bas 469
+            jr z, fn_e_e_done		; MON.bas 470
+            ld (hl), a		; MON.bas 471
+            inc hl		; MON.bas 472
+            inc de		; MON.bas 473
+            dec bc		; MON.bas 474
+            jr fn_e_e_lp		; MON.bas 475
+fn_e_e_done:		; MON.bas 476
+            ld bc, -40960		; MON.bas 477
+            add hl, bc		; MON.bas 478
+            ld (var_sn), hl		; MON.bas 479
 			ret			; end of #asm
 
 fn_eq:		; sub eq (asm keyword), MON.bas line 495
-            pop de                  ; DE = t
-            ld (fn_eq_q_sp), sp
-            ld sp, (ntc_csp)        ; (the real stack: q_put is called)
-            call fn_eq_q_at               ; HL = SBUF + sn, BC = room
-            ld a, 34
-            call fn_eq_q_put
-fn_eq_q_lp:
-            ld a, (de)
-            or a
-            jr z, fn_eq_q_end
-            call fn_eq_q_putq
-            inc de
-            jr fn_eq_q_lp
-fn_eq_q_end:
-            ld a, 34
-            call fn_eq_q_put
-            ld bc, -40960
-            add hl, bc
-            ld (var_sn), hl
-            ld sp, (fn_eq_q_sp)
-            ret
-fn_eq_q_at:                               ; HL = SBUF + sn, BC = 8190 - sn
-            ld hl, 8190
-            ld bc, (var_sn)
-            or a
-            sbc hl, bc
-            ld b, h
-            ld c, l
-            ld hl, (var_sn)
-            push bc
-            ld bc, 40960
-            add hl, bc
-            pop bc
-            ret
-fn_eq_q_putq:                             ; A, after a \ when it is " or \
-            cp 34
-            jr z, fn_eq_q_esc
-            cp 92
-            jr nz, fn_eq_q_put
-fn_eq_q_esc:
-            push af
-            ld a, 92
-            call fn_eq_q_put
-            pop af
-fn_eq_q_put:                              ; A into the page when there is room
-            push af
-            ld a, b
-            or c
-            jr z, fn_eq_q_full
-            pop af
-            ld (hl), a
-            inc hl
-            dec bc
-            ret
-fn_eq_q_full:
-            pop af
-            ret
-fn_eq_q_sp:       dw 0
+            pop de                  ; DE = t [496]
+            ld (fn_eq_q_sp), sp		; MON.bas 497
+            ld sp, (ntc_csp)        ; (the real stack: q_put is called) [498]
+            call fn_eq_q_at               ; HL = SBUF + sn, BC = room [499]
+            ld a, 34		; MON.bas 500
+            call fn_eq_q_put		; MON.bas 501
+fn_eq_q_lp:		; MON.bas 502
+            ld a, (de)		; MON.bas 503
+            or a		; MON.bas 504
+            jr z, fn_eq_q_end		; MON.bas 505
+            call fn_eq_q_putq		; MON.bas 506
+            inc de		; MON.bas 507
+            jr fn_eq_q_lp		; MON.bas 508
+fn_eq_q_end:		; MON.bas 509
+            ld a, 34		; MON.bas 510
+            call fn_eq_q_put		; MON.bas 511
+            ld bc, -40960		; MON.bas 512
+            add hl, bc		; MON.bas 513
+            ld (var_sn), hl		; MON.bas 514
+            ld sp, (fn_eq_q_sp)		; MON.bas 515
+            ret		; MON.bas 516
+fn_eq_q_at:                               ; HL = SBUF + sn, BC = 8190 - sn [517]
+            ld hl, 8190		; MON.bas 518
+            ld bc, (var_sn)		; MON.bas 519
+            or a		; MON.bas 520
+            sbc hl, bc		; MON.bas 521
+            ld b, h		; MON.bas 522
+            ld c, l		; MON.bas 523
+            ld hl, (var_sn)		; MON.bas 524
+            push bc		; MON.bas 525
+            ld bc, 40960		; MON.bas 526
+            add hl, bc		; MON.bas 527
+            pop bc		; MON.bas 528
+            ret		; MON.bas 529
+fn_eq_q_putq:                             ; A, after a \ when it is " or \ [530]
+            cp 34		; MON.bas 531
+            jr z, fn_eq_q_esc		; MON.bas 532
+            cp 92		; MON.bas 533
+            jr nz, fn_eq_q_put		; MON.bas 534
+fn_eq_q_esc:		; MON.bas 535
+            push af		; MON.bas 536
+            ld a, 92		; MON.bas 537
+            call fn_eq_q_put		; MON.bas 538
+            pop af		; MON.bas 539
+fn_eq_q_put:                              ; A into the page when there is room [540]
+            push af		; MON.bas 541
+            ld a, b		; MON.bas 542
+            or c		; MON.bas 543
+            jr z, fn_eq_q_full		; MON.bas 544
+            pop af		; MON.bas 545
+            ld (hl), a		; MON.bas 546
+            inc hl		; MON.bas 547
+            dec bc		; MON.bas 548
+            ret		; MON.bas 549
+fn_eq_q_full:		; MON.bas 550
+            pop af		; MON.bas 551
+            ret		; MON.bas 552
+fn_eq_q_sp:       dw 0		; MON.bas 553
 			ret			; end of #asm
 
 fn_h2:		; function h2 (asm keyword), MON.bas line 581
-            pop hl
-            ld a, (hl)              ; v's low byte
-            pop hl                  ; the result
-            ld c, a
-            rrca
-            rrca
-            rrca
-            rrca
-            and 15
-            add a, #90
-            daa
-            adc a, #40
-            daa
-            ld (hl), a
-            inc hl
-            ld a, c
-            and 15
-            add a, #90
-            daa
-            adc a, #40
-            daa
-            ld (hl), a
-            inc hl
-            ld (hl), 0
+            pop hl		; MON.bas 582
+            ld a, (hl)              ; v's low byte [583]
+            pop hl                  ; the result [584]
+            ld c, a		; MON.bas 585
+            rrca		; MON.bas 586
+            rrca		; MON.bas 587
+            rrca		; MON.bas 588
+            rrca		; MON.bas 589
+            and 15		; MON.bas 590
+            add a, #90		; MON.bas 591
+            daa		; MON.bas 592
+            adc a, #40		; MON.bas 593
+            daa		; MON.bas 594
+            ld (hl), a		; MON.bas 595
+            inc hl		; MON.bas 596
+            ld a, c		; MON.bas 597
+            and 15		; MON.bas 598
+            add a, #90		; MON.bas 599
+            daa		; MON.bas 600
+            adc a, #40		; MON.bas 601
+            daa		; MON.bas 602
+            ld (hl), a		; MON.bas 603
+            inc hl		; MON.bas 604
+            ld (hl), 0		; MON.bas 605
 			ret			; end of #asm
 
 fn_h4:		; function h4 (asm keyword), MON.bas line 612
-            pop hl
-            ld e, (hl)
-            inc hl
-            ld d, (hl)              ; DE = v
-            pop hl                  ; the result
-            ld b, 4
-fn_h4_h4_lp:
-            ld a, d
-            rrca
-            rrca
-            rrca
-            rrca
-            and 15
-            add a, #90
-            daa
-            adc a, #40
-            daa
-            ld (hl), a
-            inc hl
-            ex de, hl               ; DE = DE * 16 (the next digit on top)
-            add hl, hl
-            add hl, hl
-            add hl, hl
-            add hl, hl
-            ex de, hl
-            djnz fn_h4_h4_lp
-            ld (hl), 0
+            pop hl		; MON.bas 613
+            ld e, (hl)		; MON.bas 614
+            inc hl		; MON.bas 615
+            ld d, (hl)              ; DE = v [616]
+            pop hl                  ; the result [617]
+            ld b, 4		; MON.bas 618
+fn_h4_h4_lp:		; MON.bas 619
+            ld a, d		; MON.bas 620
+            rrca		; MON.bas 621
+            rrca		; MON.bas 622
+            rrca		; MON.bas 623
+            rrca		; MON.bas 624
+            and 15		; MON.bas 625
+            add a, #90		; MON.bas 626
+            daa		; MON.bas 627
+            adc a, #40		; MON.bas 628
+            daa		; MON.bas 629
+            ld (hl), a		; MON.bas 630
+            inc hl		; MON.bas 631
+            ex de, hl               ; DE = DE * 16 (the next digit on top) [632]
+            add hl, hl		; MON.bas 633
+            add hl, hl		; MON.bas 634
+            add hl, hl		; MON.bas 635
+            add hl, hl		; MON.bas 636
+            ex de, hl		; MON.bas 637
+            djnz fn_h4_h4_lp		; MON.bas 638
+            ld (hl), 0		; MON.bas 639
 			ret			; end of #asm
 
 fn_nmu:		; function nmu (asm keyword), MON.bas line 853
-            pop hl
-            ld e, (hl)
-            inc hl
-            ld d, (hl)              ; DE = v (0-65535)
-            pop hl                  ; the result
-            ld ix, fn_nmu_nu_pw
-            ld c, 0                 ; C <> 0: a digit written (no 0s in front)
-fn_nmu_nu_pow:
-            ld a, (ix + 0)
-            or (ix + 1)
-            jr z, fn_nmu_nu_one
-            ld b, '0' - 1
-fn_nmu_nu_sub:
-            inc b                   ; DE - the power, as many times as it goes
-            ld a, e
-            sub (ix + 0)
-            ld e, a
-            ld a, d
-            sbc a, (ix + 1)
-            ld d, a
-            jr nc, fn_nmu_nu_sub
-            ld a, e                 ; (one too many: back)
-            add a, (ix + 0)
-            ld e, a
-            ld a, d
-            adc a, (ix + 1)
-            ld d, a
-            ld a, b
-            cp '0'
-            jr nz, fn_nmu_nu_dig
-            inc c
-            dec c
-            jr z, fn_nmu_nu_next           ; (a 0 in front: left out)
-fn_nmu_nu_dig:
-            ld (hl), a
-            inc hl
-            ld c, 1
-fn_nmu_nu_next:
-            inc ix
-            inc ix
-            jr fn_nmu_nu_pow
-fn_nmu_nu_one:
-            ld a, e
-            add a, '0'
-            ld (hl), a
-            inc hl
-            ld (hl), 0
-            ret
-fn_nmu_nu_pw:      dw 10000, 1000, 100, 10, 0
+            pop hl		; MON.bas 854
+            ld e, (hl)		; MON.bas 855
+            inc hl		; MON.bas 856
+            ld d, (hl)              ; DE = v (0-65535) [857]
+            pop hl                  ; the result [858]
+            ld ix, fn_nmu_nu_pw		; MON.bas 859
+            ld c, 0                 ; C <> 0: a digit written (no 0s in front) [860]
+fn_nmu_nu_pow:		; MON.bas 861
+            ld a, (ix + 0)		; MON.bas 862
+            or (ix + 1)		; MON.bas 863
+            jr z, fn_nmu_nu_one		; MON.bas 864
+            ld b, '0' - 1		; MON.bas 865
+fn_nmu_nu_sub:		; MON.bas 866
+            inc b                   ; DE - the power, as many times as it goes [867]
+            ld a, e		; MON.bas 868
+            sub (ix + 0)		; MON.bas 869
+            ld e, a		; MON.bas 870
+            ld a, d		; MON.bas 871
+            sbc a, (ix + 1)		; MON.bas 872
+            ld d, a		; MON.bas 873
+            jr nc, fn_nmu_nu_sub		; MON.bas 874
+            ld a, e                 ; (one too many: back) [875]
+            add a, (ix + 0)		; MON.bas 876
+            ld e, a		; MON.bas 877
+            ld a, d		; MON.bas 878
+            adc a, (ix + 1)		; MON.bas 879
+            ld d, a		; MON.bas 880
+            ld a, b		; MON.bas 881
+            cp '0'		; MON.bas 882
+            jr nz, fn_nmu_nu_dig		; MON.bas 883
+            inc c		; MON.bas 884
+            dec c		; MON.bas 885
+            jr z, fn_nmu_nu_next           ; (a 0 in front: left out) [886]
+fn_nmu_nu_dig:		; MON.bas 887
+            ld (hl), a		; MON.bas 888
+            inc hl		; MON.bas 889
+            ld c, 1		; MON.bas 890
+fn_nmu_nu_next:		; MON.bas 891
+            inc ix		; MON.bas 892
+            inc ix		; MON.bas 893
+            jr fn_nmu_nu_pow		; MON.bas 894
+fn_nmu_nu_one:		; MON.bas 895
+            ld a, e		; MON.bas 896
+            add a, '0'		; MON.bas 897
+            ld (hl), a		; MON.bas 898
+            inc hl		; MON.bas 899
+            ld (hl), 0		; MON.bas 900
+            ret		; MON.bas 901
+fn_nmu_nu_pw:      dw 10000, 1000, 100, 10, 0		; MON.bas 902
 			ret			; end of #asm
 
 fn_hexrows:		; sub hexrows (asm keyword), MON.bas line 1497
-            pop hl
-            ld e, (hl)
-            inc hl
-            ld d, (hl)
-            ld (fn_hexrows_hx_adr), de         ; the address shown
-            ld (fn_hexrows_hx_sp), sp
-            ld sp, (ntc_csp)        ; (the real stack: hx_put is called)
-            ld hl, 8190
-            ld bc, (var_sn)
-            or a
-            sbc hl, bc
-            ld b, h
-            ld c, l                 ; BC = room left
-            ld hl, (var_sn)
-            ld de, 40960
-            add hl, de              ; HL = SBUF + sn
-            ld ix, 57344
-            ld a, 64
-fn_hexrows_hx_row:
-            push af
-            ld a, 'r'
-            call fn_hexrows_hx_put
-            ld a, 34
-            call fn_hexrows_hx_put
-            ld a, (fn_hexrows_hx_adr + 1)
-            call fn_hexrows_hx_hex
-            ld a, (fn_hexrows_hx_adr)
-            call fn_hexrows_hx_hex
-            ld a, ' '
-            call fn_hexrows_hx_put
-            call fn_hexrows_hx_put
-            ld e, 16
-fn_hexrows_hx_byte:
-            ld a, (ix + 0)
-            call fn_hexrows_hx_hex
-            ld a, ' '
-            call fn_hexrows_hx_put
-            inc ix
-            dec e
-            jr nz, fn_hexrows_hx_byte
-            call fn_hexrows_hx_put             ; (A: a space)
-            ld de, -16
-            add ix, de
-            ld e, 16
-fn_hexrows_hx_text:
-            ld a, (ix + 0)
-            cp 32
-            jr c, fn_hexrows_hx_dot
-            cp 127
-            jr c, fn_hexrows_hx_ch
-fn_hexrows_hx_dot:
-            ld a, '.'
-fn_hexrows_hx_ch:
-            cp 34
-            jr z, fn_hexrows_hx_esc
-            cp 92
-            jr nz, fn_hexrows_hx_one
-fn_hexrows_hx_esc:
-            push af
-            ld a, 92
-            call fn_hexrows_hx_put
-            pop af
-fn_hexrows_hx_one:
-            call fn_hexrows_hx_put
-            inc ix
-            dec e
-            jr nz, fn_hexrows_hx_text
-            ld a, 34
-            call fn_hexrows_hx_put
-            ld a, ':'
-            call fn_hexrows_hx_put
-            push hl
-            ld hl, (fn_hexrows_hx_adr)
-            ld de, 16
-            add hl, de
-            ld (fn_hexrows_hx_adr), hl
-            pop hl
-            pop af
-            dec a
-            jr nz, fn_hexrows_hx_row
-            ld bc, -40960
-            add hl, bc
-            ld (var_sn), hl
-            ld sp, (fn_hexrows_hx_sp)
-            ret
-fn_hexrows_hx_hex:                             ; A as 2 hex digits
-            push af
-            rrca
-            rrca
-            rrca
-            rrca
-            call fn_hexrows_hx_dig
-            pop af
-fn_hexrows_hx_dig:
-            and 15
-            add a, #90
-            daa
-            adc a, #40
-            daa
-fn_hexrows_hx_put:                             ; A into the page when there is room
-            push af
-            ld a, b
-            or c
-            jr z, fn_hexrows_hx_full
-            pop af
-            ld (hl), a
-            inc hl
-            dec bc
-            ret
-fn_hexrows_hx_full:
-            pop af
-            ret
-fn_hexrows_hx_sp:      dw 0
-fn_hexrows_hx_adr:     dw 0
+            pop hl		; MON.bas 1498
+            ld e, (hl)		; MON.bas 1499
+            inc hl		; MON.bas 1500
+            ld d, (hl)		; MON.bas 1501
+            ld (fn_hexrows_hx_adr), de         ; the address shown [1502]
+            ld (fn_hexrows_hx_sp), sp		; MON.bas 1503
+            ld sp, (ntc_csp)        ; (the real stack: hx_put is called) [1504]
+            ld hl, 8190		; MON.bas 1505
+            ld bc, (var_sn)		; MON.bas 1506
+            or a		; MON.bas 1507
+            sbc hl, bc		; MON.bas 1508
+            ld b, h		; MON.bas 1509
+            ld c, l                 ; BC = room left [1510]
+            ld hl, (var_sn)		; MON.bas 1511
+            ld de, 40960		; MON.bas 1512
+            add hl, de              ; HL = SBUF + sn [1513]
+            ld ix, 57344		; MON.bas 1514
+            ld a, 64		; MON.bas 1515
+fn_hexrows_hx_row:		; MON.bas 1516
+            push af		; MON.bas 1517
+            ld a, 'r'		; MON.bas 1518
+            call fn_hexrows_hx_put		; MON.bas 1519
+            ld a, 34		; MON.bas 1520
+            call fn_hexrows_hx_put		; MON.bas 1521
+            ld a, (fn_hexrows_hx_adr + 1)		; MON.bas 1522
+            call fn_hexrows_hx_hex		; MON.bas 1523
+            ld a, (fn_hexrows_hx_adr)		; MON.bas 1524
+            call fn_hexrows_hx_hex		; MON.bas 1525
+            ld a, ' '		; MON.bas 1526
+            call fn_hexrows_hx_put		; MON.bas 1527
+            call fn_hexrows_hx_put		; MON.bas 1528
+            ld e, 16		; MON.bas 1529
+fn_hexrows_hx_byte:		; MON.bas 1530
+            ld a, (ix + 0)		; MON.bas 1531
+            call fn_hexrows_hx_hex		; MON.bas 1532
+            ld a, ' '		; MON.bas 1533
+            call fn_hexrows_hx_put		; MON.bas 1534
+            inc ix		; MON.bas 1535
+            dec e		; MON.bas 1536
+            jr nz, fn_hexrows_hx_byte		; MON.bas 1537
+            call fn_hexrows_hx_put             ; (A: a space) [1538]
+            ld de, -16		; MON.bas 1539
+            add ix, de		; MON.bas 1540
+            ld e, 16		; MON.bas 1541
+fn_hexrows_hx_text:		; MON.bas 1542
+            ld a, (ix + 0)		; MON.bas 1543
+            cp 32		; MON.bas 1544
+            jr c, fn_hexrows_hx_dot		; MON.bas 1545
+            cp 127		; MON.bas 1546
+            jr c, fn_hexrows_hx_ch		; MON.bas 1547
+fn_hexrows_hx_dot:		; MON.bas 1548
+            ld a, '.'		; MON.bas 1549
+fn_hexrows_hx_ch:		; MON.bas 1550
+            cp 34		; MON.bas 1551
+            jr z, fn_hexrows_hx_esc		; MON.bas 1552
+            cp 92		; MON.bas 1553
+            jr nz, fn_hexrows_hx_one		; MON.bas 1554
+fn_hexrows_hx_esc:		; MON.bas 1555
+            push af		; MON.bas 1556
+            ld a, 92		; MON.bas 1557
+            call fn_hexrows_hx_put		; MON.bas 1558
+            pop af		; MON.bas 1559
+fn_hexrows_hx_one:		; MON.bas 1560
+            call fn_hexrows_hx_put		; MON.bas 1561
+            inc ix		; MON.bas 1562
+            dec e		; MON.bas 1563
+            jr nz, fn_hexrows_hx_text		; MON.bas 1564
+            ld a, 34		; MON.bas 1565
+            call fn_hexrows_hx_put		; MON.bas 1566
+            ld a, ':'		; MON.bas 1567
+            call fn_hexrows_hx_put		; MON.bas 1568
+            push hl		; MON.bas 1569
+            ld hl, (fn_hexrows_hx_adr)		; MON.bas 1570
+            ld de, 16		; MON.bas 1571
+            add hl, de		; MON.bas 1572
+            ld (fn_hexrows_hx_adr), hl		; MON.bas 1573
+            pop hl		; MON.bas 1574
+            pop af		; MON.bas 1575
+            dec a		; MON.bas 1576
+            jr nz, fn_hexrows_hx_row		; MON.bas 1577
+            ld bc, -40960		; MON.bas 1578
+            add hl, bc		; MON.bas 1579
+            ld (var_sn), hl		; MON.bas 1580
+            ld sp, (fn_hexrows_hx_sp)		; MON.bas 1581
+            ret		; MON.bas 1582
+fn_hexrows_hx_hex:                             ; A as 2 hex digits [1583]
+            push af		; MON.bas 1584
+            rrca		; MON.bas 1585
+            rrca		; MON.bas 1586
+            rrca		; MON.bas 1587
+            rrca		; MON.bas 1588
+            call fn_hexrows_hx_dig		; MON.bas 1589
+            pop af		; MON.bas 1590
+fn_hexrows_hx_dig:		; MON.bas 1591
+            and 15		; MON.bas 1592
+            add a, #90		; MON.bas 1593
+            daa		; MON.bas 1594
+            adc a, #40		; MON.bas 1595
+            daa		; MON.bas 1596
+fn_hexrows_hx_put:                             ; A into the page when there is room [1597]
+            push af		; MON.bas 1598
+            ld a, b		; MON.bas 1599
+            or c		; MON.bas 1600
+            jr z, fn_hexrows_hx_full		; MON.bas 1601
+            pop af		; MON.bas 1602
+            ld (hl), a		; MON.bas 1603
+            inc hl		; MON.bas 1604
+            dec bc		; MON.bas 1605
+            ret		; MON.bas 1606
+fn_hexrows_hx_full:		; MON.bas 1607
+            pop af		; MON.bas 1608
+            ret		; MON.bas 1609
+fn_hexrows_hx_sp:      dw 0		; MON.bas 1610
+fn_hexrows_hx_adr:     dw 0		; MON.bas 1611
 			ret			; end of #asm
 
 fn_textrows:		; sub textrows (asm keyword), MON.bas line 1645
-            ld (fn_textrows_tx_sp), sp
-            ld sp, (ntc_csp)        ; (the real stack: tx_put is called)
-            ld hl, 8190
-            ld bc, (var_sn)
-            or a
-            sbc hl, bc
-            ld b, h
-            ld c, l                 ; BC = room left
-            ld hl, (var_sn)
-            ld de, 40960
-            add hl, de              ; HL = SBUF + sn
-            ld ix, 57344
-            ld de, 1024
-            xor a
-            ld (fn_textrows_tx_len), a          ; the line's characters (0: none - no r" yet)
-            ld (fn_textrows_tx_op), a           ; (r" written)
-fn_textrows_tx_lp:
-            ld a, (ix + 0)
-            cp 10
-            jr z, fn_textrows_tx_lf
-            cp 13
-            jr z, fn_textrows_tx_cr
-            cp 32
-            jr c, fn_textrows_tx_dot
-            cp 127
-            jr c, fn_textrows_tx_ch
-fn_textrows_tx_dot:
-            ld a, '.'
-fn_textrows_tx_ch:
-            push af
-            call fn_textrows_tx_open
-            pop af
-            cp 34
-            jr z, fn_textrows_tx_esc
-            cp 92
-            jr nz, fn_textrows_tx_one
-fn_textrows_tx_esc:
-            push af
-            ld a, 92
-            call fn_textrows_tx_put
-            pop af
-fn_textrows_tx_one:
-            call fn_textrows_tx_put
-            ld a, (fn_textrows_tx_len)
-            inc a
-            ld (fn_textrows_tx_len), a
-            cp 78
-            call nc, fn_textrows_tx_close       ; (VW characters: the line ends)
-            jr fn_textrows_tx_next
-fn_textrows_tx_lf:
-            call fn_textrows_tx_open            ; (an empty line too)
-            call fn_textrows_tx_close
-            jr fn_textrows_tx_next
-fn_textrows_tx_cr:
-            ld a, (fn_textrows_tx_len)
-            or a
-            call nz, fn_textrows_tx_close
-fn_textrows_tx_next:
-            inc ix
-            dec de
-            ld a, d
-            or e
-            jr nz, fn_textrows_tx_lp
-            ld a, (fn_textrows_tx_len)
-            or a
-            call nz, fn_textrows_tx_close
-            ld bc, -40960
-            add hl, bc
-            ld (var_sn), hl
-            ld sp, (fn_textrows_tx_sp)
-            ret
-fn_textrows_tx_open:                            ; r" when the line hasn't one yet
-            ld a, (fn_textrows_tx_len)
-            or a
-            ret nz
-            ld a, (fn_textrows_tx_op)
-            or a
-            ret nz
-            ld a, 1
-            ld (fn_textrows_tx_op), a
-            ld a, 'r'
-            call fn_textrows_tx_put
-            ld a, 34
-            jr fn_textrows_tx_put
-fn_textrows_tx_close:                           ; ": - the line ends
-            xor a
-            ld (fn_textrows_tx_len), a
-            ld (fn_textrows_tx_op), a
-            ld a, 34
-            call fn_textrows_tx_put
-            ld a, ':'
-fn_textrows_tx_put:                             ; A into the page when there is room
-            push af
-            ld a, b
-            or c
-            jr z, fn_textrows_tx_full
-            pop af
-            ld (hl), a
-            inc hl
-            dec bc
-            ret
-fn_textrows_tx_full:
-            pop af
-            ret
-fn_textrows_tx_sp:      dw 0
-fn_textrows_tx_len:     db 0
-fn_textrows_tx_op:      db 0
+            ld (fn_textrows_tx_sp), sp		; MON.bas 1646
+            ld sp, (ntc_csp)        ; (the real stack: tx_put is called) [1647]
+            ld hl, 8190		; MON.bas 1648
+            ld bc, (var_sn)		; MON.bas 1649
+            or a		; MON.bas 1650
+            sbc hl, bc		; MON.bas 1651
+            ld b, h		; MON.bas 1652
+            ld c, l                 ; BC = room left [1653]
+            ld hl, (var_sn)		; MON.bas 1654
+            ld de, 40960		; MON.bas 1655
+            add hl, de              ; HL = SBUF + sn [1656]
+            ld ix, 57344		; MON.bas 1657
+            ld de, 1024		; MON.bas 1658
+            xor a		; MON.bas 1659
+            ld (fn_textrows_tx_len), a          ; the line's characters (0: none - no r" yet) [1660]
+            ld (fn_textrows_tx_op), a           ; (r" written) [1661]
+fn_textrows_tx_lp:		; MON.bas 1662
+            ld a, (ix + 0)		; MON.bas 1663
+            cp 10		; MON.bas 1664
+            jr z, fn_textrows_tx_lf		; MON.bas 1665
+            cp 13		; MON.bas 1666
+            jr z, fn_textrows_tx_cr		; MON.bas 1667
+            cp 32		; MON.bas 1668
+            jr c, fn_textrows_tx_dot		; MON.bas 1669
+            cp 127		; MON.bas 1670
+            jr c, fn_textrows_tx_ch		; MON.bas 1671
+fn_textrows_tx_dot:		; MON.bas 1672
+            ld a, '.'		; MON.bas 1673
+fn_textrows_tx_ch:		; MON.bas 1674
+            push af		; MON.bas 1675
+            call fn_textrows_tx_open		; MON.bas 1676
+            pop af		; MON.bas 1677
+            cp 34		; MON.bas 1678
+            jr z, fn_textrows_tx_esc		; MON.bas 1679
+            cp 92		; MON.bas 1680
+            jr nz, fn_textrows_tx_one		; MON.bas 1681
+fn_textrows_tx_esc:		; MON.bas 1682
+            push af		; MON.bas 1683
+            ld a, 92		; MON.bas 1684
+            call fn_textrows_tx_put		; MON.bas 1685
+            pop af		; MON.bas 1686
+fn_textrows_tx_one:		; MON.bas 1687
+            call fn_textrows_tx_put		; MON.bas 1688
+            ld a, (fn_textrows_tx_len)		; MON.bas 1689
+            inc a		; MON.bas 1690
+            ld (fn_textrows_tx_len), a		; MON.bas 1691
+            cp 78		; MON.bas 1692
+            call nc, fn_textrows_tx_close       ; (VW characters: the line ends) [1693]
+            jr fn_textrows_tx_next		; MON.bas 1694
+fn_textrows_tx_lf:		; MON.bas 1695
+            call fn_textrows_tx_open            ; (an empty line too) [1696]
+            call fn_textrows_tx_close		; MON.bas 1697
+            jr fn_textrows_tx_next		; MON.bas 1698
+fn_textrows_tx_cr:		; MON.bas 1699
+            ld a, (fn_textrows_tx_len)		; MON.bas 1700
+            or a		; MON.bas 1701
+            call nz, fn_textrows_tx_close		; MON.bas 1702
+fn_textrows_tx_next:		; MON.bas 1703
+            inc ix		; MON.bas 1704
+            dec de		; MON.bas 1705
+            ld a, d		; MON.bas 1706
+            or e		; MON.bas 1707
+            jr nz, fn_textrows_tx_lp		; MON.bas 1708
+            ld a, (fn_textrows_tx_len)		; MON.bas 1709
+            or a		; MON.bas 1710
+            call nz, fn_textrows_tx_close		; MON.bas 1711
+            ld bc, -40960		; MON.bas 1712
+            add hl, bc		; MON.bas 1713
+            ld (var_sn), hl		; MON.bas 1714
+            ld sp, (fn_textrows_tx_sp)		; MON.bas 1715
+            ret		; MON.bas 1716
+fn_textrows_tx_open:                            ; r" when the line hasn't one yet [1717]
+            ld a, (fn_textrows_tx_len)		; MON.bas 1718
+            or a		; MON.bas 1719
+            ret nz		; MON.bas 1720
+            ld a, (fn_textrows_tx_op)		; MON.bas 1721
+            or a		; MON.bas 1722
+            ret nz		; MON.bas 1723
+            ld a, 1		; MON.bas 1724
+            ld (fn_textrows_tx_op), a		; MON.bas 1725
+            ld a, 'r'		; MON.bas 1726
+            call fn_textrows_tx_put		; MON.bas 1727
+            ld a, 34		; MON.bas 1728
+            jr fn_textrows_tx_put		; MON.bas 1729
+fn_textrows_tx_close:                           ; ": - the line ends [1730]
+            xor a		; MON.bas 1731
+            ld (fn_textrows_tx_len), a		; MON.bas 1732
+            ld (fn_textrows_tx_op), a		; MON.bas 1733
+            ld a, 34		; MON.bas 1734
+            call fn_textrows_tx_put		; MON.bas 1735
+            ld a, ':'		; MON.bas 1736
+fn_textrows_tx_put:                             ; A into the page when there is room [1737]
+            push af		; MON.bas 1738
+            ld a, b		; MON.bas 1739
+            or c		; MON.bas 1740
+            jr z, fn_textrows_tx_full		; MON.bas 1741
+            pop af		; MON.bas 1742
+            ld (hl), a		; MON.bas 1743
+            inc hl		; MON.bas 1744
+            dec bc		; MON.bas 1745
+            ret		; MON.bas 1746
+fn_textrows_tx_full:		; MON.bas 1747
+            pop af		; MON.bas 1748
+            ret		; MON.bas 1749
+fn_textrows_tx_sp:      dw 0		; MON.bas 1750
+fn_textrows_tx_len:     db 0		; MON.bas 1751
+fn_textrows_tx_op:      db 0		; MON.bas 1752
 			ret			; end of #asm
 
 asm_1_357_n:		; #asm, Bml.cls line 357 (normal)
-            ld (var_bml_hsp), sp          ; (Z80: a character a keyword loop in BASIC was the browser's time)
-            ld sp, (ntc_csp)
-            ld hl, (var_bml_ps)
-            ld de, (var_bml_pn)
-            add hl, de
-            ld (asm_1_357_n_pu_e), hl
-            ld hl, (var_bml_ps)
-            ld de, (var_bml_put_a)
-            ld c, 0
-asm_1_357_n_pu_lp:
-            push de
-            ld de, (asm_1_357_n_pu_e)
-            or a
-            sbc hl, de
-            add hl, de
-            pop de
-            jr nc, asm_1_357_n_pu_done          ; (the parameter's end)
-            ld a, (var_bml_put_n)
-            cp c
-            jr c, asm_1_357_n_pu_done
-            jr z, asm_1_357_n_pu_done           ; (n characters)
-            ld a, (hl)
-            cp 92
-            jr nz, asm_1_357_n_pu_ch
-            inc hl
-            ld a, (hl)
-asm_1_357_n_pu_ch:
-            ld (de), a
-            inc de
-            inc hl
-            inc c
-            jr asm_1_357_n_pu_lp
-asm_1_357_n_pu_e:       dw 0
-asm_1_357_n_pu_done:
-            ld b, 0
-            ld (var_bml_pl), bc
-            ld sp, (var_bml_hsp)
+            ld (var_bml_hsp), sp          ; (Z80: a character a keyword loop in BASIC was the browser's time) [358]
+            ld sp, (ntc_csp)		; Bml.cls 359
+            ld hl, (var_bml_ps)		; Bml.cls 360
+            ld de, (var_bml_pn)		; Bml.cls 361
+            add hl, de		; Bml.cls 362
+            ld (asm_1_357_n_pu_e), hl		; Bml.cls 363
+            ld hl, (var_bml_ps)		; Bml.cls 364
+            ld de, (var_bml_put_a)		; Bml.cls 365
+            ld c, 0		; Bml.cls 366
+asm_1_357_n_pu_lp:		; Bml.cls 367
+            push de		; Bml.cls 368
+            ld de, (asm_1_357_n_pu_e)		; Bml.cls 369
+            or a		; Bml.cls 370
+            sbc hl, de		; Bml.cls 371
+            add hl, de		; Bml.cls 372
+            pop de		; Bml.cls 373
+            jr nc, asm_1_357_n_pu_done          ; (the parameter's end) [374]
+            ld a, (var_bml_put_n)		; Bml.cls 375
+            cp c		; Bml.cls 376
+            jr c, asm_1_357_n_pu_done		; Bml.cls 377
+            jr z, asm_1_357_n_pu_done           ; (n characters) [378]
+            ld a, (hl)		; Bml.cls 379
+            cp 92		; Bml.cls 380
+            jr nz, asm_1_357_n_pu_ch		; Bml.cls 381
+            inc hl		; Bml.cls 382
+            ld a, (hl)		; Bml.cls 383
+asm_1_357_n_pu_ch:		; Bml.cls 384
+            ld (de), a		; Bml.cls 385
+            inc de		; Bml.cls 386
+            inc hl		; Bml.cls 387
+            inc c		; Bml.cls 388
+            jr asm_1_357_n_pu_lp		; Bml.cls 389
+asm_1_357_n_pu_e:       dw 0		; Bml.cls 390
+asm_1_357_n_pu_done:		; Bml.cls 391
+            ld b, 0		; Bml.cls 392
+            ld (var_bml_pl), bc		; Bml.cls 393
+            ld sp, (var_bml_hsp)		; Bml.cls 394
 			ret			; end of #asm
 
 asm_1_401_n:		; #asm, Bml.cls line 401 (normal)
-            ld hl, 0
-            ld (var_bml_nextp_nextp), hl
-            ld hl, (var_bml_cp)
-            ld de, (var_bml_pe)
-asm_1_401_n_np_s:                               ; to its opening quote - a : first: the command's end
-            or a
-            sbc hl, de
-            add hl, de
-            jr nc, asm_1_401_n_np_out
-            ld a, (hl)
-            cp 58
-            jr z, asm_1_401_n_np_out
-            inc hl
-            cp 34
-            jr nz, asm_1_401_n_np_s
-            or a
-            sbc hl, de
-            add hl, de
-            jr nc, asm_1_401_n_np_out
-            ld (var_bml_ps), hl
-asm_1_401_n_np_q:                               ; to its closing quote (\x: x)
-            or a
-            sbc hl, de
-            add hl, de
-            jr nc, asm_1_401_n_np_e
-            ld a, (hl)
-            cp 34
-            jr z, asm_1_401_n_np_e
-            cp 92
-            jr nz, asm_1_401_n_np_q1
-            inc hl
-asm_1_401_n_np_q1:
-            inc hl
-            jr asm_1_401_n_np_q
-asm_1_401_n_np_e:
-            ld (var_bml_cp), hl
-            ld bc, (var_bml_ps)
-            or a
-            sbc hl, bc
-            ld (var_bml_pn), hl
-            ld hl, (var_bml_cp)
-            inc hl
-            ld (var_bml_cp), hl
-            ld hl, -1
-            ld (var_bml_nextp_nextp), hl
-            jr asm_1_401_n_np_done
-asm_1_401_n_np_out:
-            ld (var_bml_cp), hl
-asm_1_401_n_np_done:
+            ld hl, 0		; Bml.cls 402
+            ld (var_bml_nextp_nextp), hl		; Bml.cls 403
+            ld hl, (var_bml_cp)		; Bml.cls 404
+            ld de, (var_bml_pe)		; Bml.cls 405
+asm_1_401_n_np_s:                               ; to its opening quote - a : first: the command's end [406]
+            or a		; Bml.cls 407
+            sbc hl, de		; Bml.cls 408
+            add hl, de		; Bml.cls 409
+            jr nc, asm_1_401_n_np_out		; Bml.cls 410
+            ld a, (hl)		; Bml.cls 411
+            cp 58		; Bml.cls 412
+            jr z, asm_1_401_n_np_out		; Bml.cls 413
+            inc hl		; Bml.cls 414
+            cp 34		; Bml.cls 415
+            jr nz, asm_1_401_n_np_s		; Bml.cls 416
+            or a		; Bml.cls 417
+            sbc hl, de		; Bml.cls 418
+            add hl, de		; Bml.cls 419
+            jr nc, asm_1_401_n_np_out		; Bml.cls 420
+            ld (var_bml_ps), hl		; Bml.cls 421
+asm_1_401_n_np_q:                               ; to its closing quote (\x: x) [422]
+            or a		; Bml.cls 423
+            sbc hl, de		; Bml.cls 424
+            add hl, de		; Bml.cls 425
+            jr nc, asm_1_401_n_np_e		; Bml.cls 426
+            ld a, (hl)		; Bml.cls 427
+            cp 34		; Bml.cls 428
+            jr z, asm_1_401_n_np_e		; Bml.cls 429
+            cp 92		; Bml.cls 430
+            jr nz, asm_1_401_n_np_q1		; Bml.cls 431
+            inc hl		; Bml.cls 432
+asm_1_401_n_np_q1:		; Bml.cls 433
+            inc hl		; Bml.cls 434
+            jr asm_1_401_n_np_q		; Bml.cls 435
+asm_1_401_n_np_e:		; Bml.cls 436
+            ld (var_bml_cp), hl		; Bml.cls 437
+            ld bc, (var_bml_ps)		; Bml.cls 438
+            or a		; Bml.cls 439
+            sbc hl, bc		; Bml.cls 440
+            ld (var_bml_pn), hl		; Bml.cls 441
+            ld hl, (var_bml_cp)		; Bml.cls 442
+            inc hl		; Bml.cls 443
+            ld (var_bml_cp), hl		; Bml.cls 444
+            ld hl, -1		; Bml.cls 445
+            ld (var_bml_nextp_nextp), hl		; Bml.cls 446
+            jr asm_1_401_n_np_done		; Bml.cls 447
+asm_1_401_n_np_out:		; Bml.cls 448
+            ld (var_bml_cp), hl		; Bml.cls 449
+asm_1_401_n_np_done:		; Bml.cls 450
 			ret			; end of #asm
 
 asm_1_516_n:		; #asm, Bml.cls line 516 (normal)
-            ld hl, 0
-            ld (var_bml_wrap_wrap), hl
-            ld hl, (var_bml_fj)
-            ld de, (var_bml_fe)
-asm_1_516_n_wr_sp:                              ; the spaces before the line
-            or a
-            sbc hl, de
-            add hl, de
-            jp nc, asm_1_516_n_wr_end
-            ld a, (hl)
-            cp 33
-            jr nc, asm_1_516_n_wr_go
-            inc hl
-            jr asm_1_516_n_wr_sp
-asm_1_516_n_wr_go:
-            ld (var_bml_fls), hl
-            ld (var_bml_fle), hl
-            ld bc, 0
-            ld (var_bml_fll), bc
-asm_1_516_n_wr_word:                            ; HL: where the next word may start
-            ld (asm_1_516_n_wr_j), hl
-asm_1_516_n_wr_ws:
-            or a
-            sbc hl, de
-            add hl, de
-            jr nc, asm_1_516_n_wr_fin
-            ld a, (hl)
-            cp 33
-            jr nc, asm_1_516_n_wr_we0
-            inc hl
-            jr asm_1_516_n_wr_ws
-asm_1_516_n_wr_we0:
-            ld (asm_1_516_n_wr_vws), hl
-            ld bc, 0                ; its length
-asm_1_516_n_wr_we:
-            or a
-            sbc hl, de
-            add hl, de
-            jr nc, asm_1_516_n_wr_wd
-            ld a, (hl)
-            cp 33
-            jr c, asm_1_516_n_wr_wd
-            cp 92
-            jr nz, asm_1_516_n_wr_we1
-            inc hl
-asm_1_516_n_wr_we1:
-            inc hl
-            inc bc
-            jr asm_1_516_n_wr_we
-asm_1_516_n_wr_wd:
-            ld (asm_1_516_n_wr_vwe), hl
-            ld hl, (var_bml_fll)
-            ld a, h
-            or l
-            jr z, asm_1_516_n_wr_w1
-            inc bc                  ; (the space before it)
-asm_1_516_n_wr_w1:
-            add hl, bc              ; the line with it
-            ex de, hl
-            ld hl, (var_bml_wrap_av)
-            or a
-            sbc hl, de
-            jr c, asm_1_516_n_wr_over
-            ld (var_bml_fll), de          ; it fits
-            ld hl, (asm_1_516_n_wr_vwe)
-            ld (var_bml_fle), hl
-            ld de, (var_bml_fe)
-            jr asm_1_516_n_wr_word
-asm_1_516_n_wr_over:
-            ld hl, (var_bml_fll)
-            ld a, h
-            or l
-            jr nz, asm_1_516_n_wr_fin           ; (the line ends before it)
-            ld hl, (asm_1_516_n_wr_vws)         ; longer than a line: as much as fits
-            ld bc, 0
-asm_1_516_n_wr_cut:
-            ld de, (var_bml_wrap_av)
-            ld a, c
-            sub e
-            ld a, b
-            sbc a, d
-            jr nc, asm_1_516_n_wr_cut2
-            ld a, (hl)
-            cp 92
-            jr nz, asm_1_516_n_wr_cut1
-            inc hl
-asm_1_516_n_wr_cut1:
-            inc hl
-            inc bc
-            jr asm_1_516_n_wr_cut
-asm_1_516_n_wr_cut2:
-            ld (var_bml_fll), bc
-            ld (var_bml_fle), hl
-            ld (asm_1_516_n_wr_j), hl
-asm_1_516_n_wr_fin:
-            ld hl, (asm_1_516_n_wr_j)
-            ld (var_bml_fj), hl
-            ld hl, -1
-            ld (var_bml_wrap_wrap), hl
-            jr asm_1_516_n_wr_out
-asm_1_516_n_wr_end:
-            ld (var_bml_fj), hl
-            jr asm_1_516_n_wr_out
-asm_1_516_n_wr_j:       dw 0
-asm_1_516_n_wr_vws:     dw 0
-asm_1_516_n_wr_vwe:     dw 0
-asm_1_516_n_wr_out:
+            ld hl, 0		; Bml.cls 517
+            ld (var_bml_wrap_wrap), hl		; Bml.cls 518
+            ld hl, (var_bml_fj)		; Bml.cls 519
+            ld de, (var_bml_fe)		; Bml.cls 520
+asm_1_516_n_wr_sp:                              ; the spaces before the line [521]
+            or a		; Bml.cls 522
+            sbc hl, de		; Bml.cls 523
+            add hl, de		; Bml.cls 524
+            jp nc, asm_1_516_n_wr_end		; Bml.cls 525
+            ld a, (hl)		; Bml.cls 526
+            cp 33		; Bml.cls 527
+            jr nc, asm_1_516_n_wr_go		; Bml.cls 528
+            inc hl		; Bml.cls 529
+            jr asm_1_516_n_wr_sp		; Bml.cls 530
+asm_1_516_n_wr_go:		; Bml.cls 531
+            ld (var_bml_fls), hl		; Bml.cls 532
+            ld (var_bml_fle), hl		; Bml.cls 533
+            ld bc, 0		; Bml.cls 534
+            ld (var_bml_fll), bc		; Bml.cls 535
+asm_1_516_n_wr_word:                            ; HL: where the next word may start [536]
+            ld (asm_1_516_n_wr_j), hl		; Bml.cls 537
+asm_1_516_n_wr_ws:		; Bml.cls 538
+            or a		; Bml.cls 539
+            sbc hl, de		; Bml.cls 540
+            add hl, de		; Bml.cls 541
+            jr nc, asm_1_516_n_wr_fin		; Bml.cls 542
+            ld a, (hl)		; Bml.cls 543
+            cp 33		; Bml.cls 544
+            jr nc, asm_1_516_n_wr_we0		; Bml.cls 545
+            inc hl		; Bml.cls 546
+            jr asm_1_516_n_wr_ws		; Bml.cls 547
+asm_1_516_n_wr_we0:		; Bml.cls 548
+            ld (asm_1_516_n_wr_vws), hl		; Bml.cls 549
+            ld bc, 0                ; its length [550]
+asm_1_516_n_wr_we:		; Bml.cls 551
+            or a		; Bml.cls 552
+            sbc hl, de		; Bml.cls 553
+            add hl, de		; Bml.cls 554
+            jr nc, asm_1_516_n_wr_wd		; Bml.cls 555
+            ld a, (hl)		; Bml.cls 556
+            cp 33		; Bml.cls 557
+            jr c, asm_1_516_n_wr_wd		; Bml.cls 558
+            cp 92		; Bml.cls 559
+            jr nz, asm_1_516_n_wr_we1		; Bml.cls 560
+            inc hl		; Bml.cls 561
+asm_1_516_n_wr_we1:		; Bml.cls 562
+            inc hl		; Bml.cls 563
+            inc bc		; Bml.cls 564
+            jr asm_1_516_n_wr_we		; Bml.cls 565
+asm_1_516_n_wr_wd:		; Bml.cls 566
+            ld (asm_1_516_n_wr_vwe), hl		; Bml.cls 567
+            ld hl, (var_bml_fll)		; Bml.cls 568
+            ld a, h		; Bml.cls 569
+            or l		; Bml.cls 570
+            jr z, asm_1_516_n_wr_w1		; Bml.cls 571
+            inc bc                  ; (the space before it) [572]
+asm_1_516_n_wr_w1:		; Bml.cls 573
+            add hl, bc              ; the line with it [574]
+            ex de, hl		; Bml.cls 575
+            ld hl, (var_bml_wrap_av)		; Bml.cls 576
+            or a		; Bml.cls 577
+            sbc hl, de		; Bml.cls 578
+            jr c, asm_1_516_n_wr_over		; Bml.cls 579
+            ld (var_bml_fll), de          ; it fits [580]
+            ld hl, (asm_1_516_n_wr_vwe)		; Bml.cls 581
+            ld (var_bml_fle), hl		; Bml.cls 582
+            ld de, (var_bml_fe)		; Bml.cls 583
+            jr asm_1_516_n_wr_word		; Bml.cls 584
+asm_1_516_n_wr_over:		; Bml.cls 585
+            ld hl, (var_bml_fll)		; Bml.cls 586
+            ld a, h		; Bml.cls 587
+            or l		; Bml.cls 588
+            jr nz, asm_1_516_n_wr_fin           ; (the line ends before it) [589]
+            ld hl, (asm_1_516_n_wr_vws)         ; longer than a line: as much as fits [590]
+            ld bc, 0		; Bml.cls 591
+asm_1_516_n_wr_cut:		; Bml.cls 592
+            ld de, (var_bml_wrap_av)		; Bml.cls 593
+            ld a, c		; Bml.cls 594
+            sub e		; Bml.cls 595
+            ld a, b		; Bml.cls 596
+            sbc a, d		; Bml.cls 597
+            jr nc, asm_1_516_n_wr_cut2		; Bml.cls 598
+            ld a, (hl)		; Bml.cls 599
+            cp 92		; Bml.cls 600
+            jr nz, asm_1_516_n_wr_cut1		; Bml.cls 601
+            inc hl		; Bml.cls 602
+asm_1_516_n_wr_cut1:		; Bml.cls 603
+            inc hl		; Bml.cls 604
+            inc bc		; Bml.cls 605
+            jr asm_1_516_n_wr_cut		; Bml.cls 606
+asm_1_516_n_wr_cut2:		; Bml.cls 607
+            ld (var_bml_fll), bc		; Bml.cls 608
+            ld (var_bml_fle), hl		; Bml.cls 609
+            ld (asm_1_516_n_wr_j), hl		; Bml.cls 610
+asm_1_516_n_wr_fin:		; Bml.cls 611
+            ld hl, (asm_1_516_n_wr_j)		; Bml.cls 612
+            ld (var_bml_fj), hl		; Bml.cls 613
+            ld hl, -1		; Bml.cls 614
+            ld (var_bml_wrap_wrap), hl		; Bml.cls 615
+            jr asm_1_516_n_wr_out		; Bml.cls 616
+asm_1_516_n_wr_end:		; Bml.cls 617
+            ld (var_bml_fj), hl		; Bml.cls 618
+            jr asm_1_516_n_wr_out		; Bml.cls 619
+asm_1_516_n_wr_j:       dw 0		; Bml.cls 620
+asm_1_516_n_wr_vws:     dw 0		; Bml.cls 621
+asm_1_516_n_wr_vwe:     dw 0		; Bml.cls 622
+asm_1_516_n_wr_out:		; Bml.cls 623
 			ret			; end of #asm
 
 asm_1_630_n:		; #asm, Bml.cls line 630 (normal)
-            ld hl, (var_bml_lay_a)
-            ld a, (var_bml_w)
-            ld b, a
-asm_1_630_n_ly_f:
-            ld (hl), 32
-            inc hl
-            djnz asm_1_630_n_ly_f
-            ld hl, (var_bml_lay_a)
-            ld de, (var_bml_lay_c)
-            add hl, de
-            ex de, hl
-            ld a, (var_bml_lay_ind)
-            or a
-            jr z, asm_1_630_n_ly_w
-            ld c, a
-            ld b, 0
-            ld hl, (var_bml_lay_pp)
-            ldir
-asm_1_630_n_ly_w:
-            ld hl, (var_bml_fls)
-            ld c, 0                 ; (1: a space to come)
-asm_1_630_n_ly_lp:
-            ld a, (var_bml_fle)
-            ld b, a
-            ld a, l
-            sub b
-            ld a, (var_bml_fle + 1)
-            ld b, a
-            ld a, h
-            sbc a, b
-            jr nc, asm_1_630_n_ly_done
-            ld a, (hl)
-            cp 33
-            jr nc, asm_1_630_n_ly_ch
-            ld c, 1
-            inc hl
-            jr asm_1_630_n_ly_lp
-asm_1_630_n_ly_ch:
-            dec c
-            jr nz, asm_1_630_n_ly_ch1
-            ld b, a
-            ld a, 32
-            ld (de), a
-            inc de
-            ld a, b
-asm_1_630_n_ly_ch1:
-            ld c, 0
-            cp 92
-            jr nz, asm_1_630_n_ly_ch2
-            inc hl
-            ld a, (hl)
-asm_1_630_n_ly_ch2:
-            ld (de), a
-            inc de
-            inc hl
-            jr asm_1_630_n_ly_lp
-asm_1_630_n_ly_done:
+            ld hl, (var_bml_lay_a)		; Bml.cls 631
+            ld a, (var_bml_w)		; Bml.cls 632
+            ld b, a		; Bml.cls 633
+asm_1_630_n_ly_f:		; Bml.cls 634
+            ld (hl), 32		; Bml.cls 635
+            inc hl		; Bml.cls 636
+            djnz asm_1_630_n_ly_f		; Bml.cls 637
+            ld hl, (var_bml_lay_a)		; Bml.cls 638
+            ld de, (var_bml_lay_c)		; Bml.cls 639
+            add hl, de		; Bml.cls 640
+            ex de, hl		; Bml.cls 641
+            ld a, (var_bml_lay_ind)		; Bml.cls 642
+            or a		; Bml.cls 643
+            jr z, asm_1_630_n_ly_w		; Bml.cls 644
+            ld c, a		; Bml.cls 645
+            ld b, 0		; Bml.cls 646
+            ld hl, (var_bml_lay_pp)		; Bml.cls 647
+            ldir		; Bml.cls 648
+asm_1_630_n_ly_w:		; Bml.cls 649
+            ld hl, (var_bml_fls)		; Bml.cls 650
+            ld c, 0                 ; (1: a space to come) [651]
+asm_1_630_n_ly_lp:		; Bml.cls 652
+            ld a, (var_bml_fle)		; Bml.cls 653
+            ld b, a		; Bml.cls 654
+            ld a, l		; Bml.cls 655
+            sub b		; Bml.cls 656
+            ld a, (var_bml_fle + 1)		; Bml.cls 657
+            ld b, a		; Bml.cls 658
+            ld a, h		; Bml.cls 659
+            sbc a, b		; Bml.cls 660
+            jr nc, asm_1_630_n_ly_done		; Bml.cls 661
+            ld a, (hl)		; Bml.cls 662
+            cp 33		; Bml.cls 663
+            jr nc, asm_1_630_n_ly_ch		; Bml.cls 664
+            ld c, 1		; Bml.cls 665
+            inc hl		; Bml.cls 666
+            jr asm_1_630_n_ly_lp		; Bml.cls 667
+asm_1_630_n_ly_ch:		; Bml.cls 668
+            dec c		; Bml.cls 669
+            jr nz, asm_1_630_n_ly_ch1		; Bml.cls 670
+            ld b, a		; Bml.cls 671
+            ld a, 32		; Bml.cls 672
+            ld (de), a		; Bml.cls 673
+            inc de		; Bml.cls 674
+            ld a, b		; Bml.cls 675
+asm_1_630_n_ly_ch1:		; Bml.cls 676
+            ld c, 0		; Bml.cls 677
+            cp 92		; Bml.cls 678
+            jr nz, asm_1_630_n_ly_ch2		; Bml.cls 679
+            inc hl		; Bml.cls 680
+            ld a, (hl)		; Bml.cls 681
+asm_1_630_n_ly_ch2:		; Bml.cls 682
+            ld (de), a		; Bml.cls 683
+            inc de		; Bml.cls 684
+            inc hl		; Bml.cls 685
+            jr asm_1_630_n_ly_lp		; Bml.cls 686
+asm_1_630_n_ly_done:		; Bml.cls 687
 			ret			; end of #asm
 
 asm_1_714_n:		; #asm, Bml.cls line 714 (normal)
-            ld hl, (var_bml_fill_a)
-            ld a, (var_bml_w)
-            ld b, a
-asm_1_714_n_fi_f:
-            ld (hl), 32
-            inc hl
-            djnz asm_1_714_n_fi_f
-            ld bc, (var_bml_fill_n)
-            bit 7, b
-            jr nz, asm_1_714_n_fi_done
-            ld a, b
-            or c
-            jr z, asm_1_714_n_fi_done
-            ld hl, (var_bml_fill_a)
-            ld de, (var_bml_fill_c)
-            add hl, de
-            ex de, hl
-            ld hl, (var_bml_fill_p)
-            ldir
-asm_1_714_n_fi_done:
+            ld hl, (var_bml_fill_a)		; Bml.cls 715
+            ld a, (var_bml_w)		; Bml.cls 716
+            ld b, a		; Bml.cls 717
+asm_1_714_n_fi_f:		; Bml.cls 718
+            ld (hl), 32		; Bml.cls 719
+            inc hl		; Bml.cls 720
+            djnz asm_1_714_n_fi_f		; Bml.cls 721
+            ld bc, (var_bml_fill_n)		; Bml.cls 722
+            bit 7, b		; Bml.cls 723
+            jr nz, asm_1_714_n_fi_done		; Bml.cls 724
+            ld a, b		; Bml.cls 725
+            or c		; Bml.cls 726
+            jr z, asm_1_714_n_fi_done		; Bml.cls 727
+            ld hl, (var_bml_fill_a)		; Bml.cls 728
+            ld de, (var_bml_fill_c)		; Bml.cls 729
+            add hl, de		; Bml.cls 730
+            ex de, hl		; Bml.cls 731
+            ld hl, (var_bml_fill_p)		; Bml.cls 732
+            ldir		; Bml.cls 733
+asm_1_714_n_fi_done:		; Bml.cls 734
 			ret			; end of #asm
 
 asm_1_772_n:		; #asm, Bml.cls line 772 (normal)
-            ld hl, 0
-            ld (var_bml_self_self), hl
-            ld hl, (var_bml_self_i)
-            srl h
-            rr l
-            srl h
-            rr l
-            srl h
-            rr l
-            srl h
-            rr l
-            ex de, hl               ; DE = its block
-            ld hl, arr_bml_cbk
-            ld a, (var_bml_nb)
-            ld b, a
-            ld c, 0
-asm_1_772_n_sf_lp:
-            ld a, (hl)
-            cp e
-            jr nz, asm_1_772_n_sf_nx
-            inc hl
-            ld a, (hl)
-            dec hl
-            cp d
-            jr z, asm_1_772_n_sf_hit
-asm_1_772_n_sf_nx:
-            inc hl
-            inc hl
-            inc c
-            djnz asm_1_772_n_sf_lp
-            jr asm_1_772_n_sf_end
-asm_1_772_n_sf_hit:                             ; C = the buffer
-            ld hl, (var_bml_tick)
-            inc hl
-            ld (var_bml_tick), hl
-            ex de, hl
-            ld l, c
-            ld h, 0
-            add hl, hl
-            ld (asm_1_772_n_sf_o2), hl
-            ld bc, arr_bml_clu
-            add hl, bc
-            ld (hl), e
-            inc hl
-            ld (hl), d
-            ld a, (var_bml_wr)
-            or a
-            jr z, asm_1_772_n_sf_ad
-            ld hl, (asm_1_772_n_sf_o2)
-            ld bc, arr_bml_cdy
-            add hl, bc
-            ld (hl), 255
-            inc hl
-            ld (hl), 255
-asm_1_772_n_sf_ad:
-            ld hl, (asm_1_772_n_sf_o2)
-            ld a, l
-            add a, a
-            add a, a
-            ld h, a
-            ld l, 0                 ; the buffer * 2048
-            ld a, (var_bml_self_i)
-            and 15
-            ld e, 0
-            srl a
-            rr e
-            ld d, a                 ; + the line * 128
-            add hl, de
-            ld de, (var_bml_cb)
-            add hl, de
-            ld (var_bml_self_self), hl
-            jr asm_1_772_n_sf_end
-asm_1_772_n_sf_o2:      dw 0
-asm_1_772_n_sf_end:
+            ld hl, 0		; Bml.cls 773
+            ld (var_bml_self_self), hl		; Bml.cls 774
+            ld hl, (var_bml_self_i)		; Bml.cls 775
+            srl h		; Bml.cls 776
+            rr l		; Bml.cls 777
+            srl h		; Bml.cls 778
+            rr l		; Bml.cls 779
+            srl h		; Bml.cls 780
+            rr l		; Bml.cls 781
+            srl h		; Bml.cls 782
+            rr l		; Bml.cls 783
+            ex de, hl               ; DE = its block [784]
+            ld hl, arr_bml_cbk		; Bml.cls 785
+            ld a, (var_bml_nb)		; Bml.cls 786
+            ld b, a		; Bml.cls 787
+            ld c, 0		; Bml.cls 788
+asm_1_772_n_sf_lp:		; Bml.cls 789
+            ld a, (hl)		; Bml.cls 790
+            cp e		; Bml.cls 791
+            jr nz, asm_1_772_n_sf_nx		; Bml.cls 792
+            inc hl		; Bml.cls 793
+            ld a, (hl)		; Bml.cls 794
+            dec hl		; Bml.cls 795
+            cp d		; Bml.cls 796
+            jr z, asm_1_772_n_sf_hit		; Bml.cls 797
+asm_1_772_n_sf_nx:		; Bml.cls 798
+            inc hl		; Bml.cls 799
+            inc hl		; Bml.cls 800
+            inc c		; Bml.cls 801
+            djnz asm_1_772_n_sf_lp		; Bml.cls 802
+            jr asm_1_772_n_sf_end		; Bml.cls 803
+asm_1_772_n_sf_hit:                             ; C = the buffer [804]
+            ld hl, (var_bml_tick)		; Bml.cls 805
+            inc hl		; Bml.cls 806
+            ld (var_bml_tick), hl		; Bml.cls 807
+            ex de, hl		; Bml.cls 808
+            ld l, c		; Bml.cls 809
+            ld h, 0		; Bml.cls 810
+            add hl, hl		; Bml.cls 811
+            ld (asm_1_772_n_sf_o2), hl		; Bml.cls 812
+            ld bc, arr_bml_clu		; Bml.cls 813
+            add hl, bc		; Bml.cls 814
+            ld (hl), e		; Bml.cls 815
+            inc hl		; Bml.cls 816
+            ld (hl), d		; Bml.cls 817
+            ld a, (var_bml_wr)		; Bml.cls 818
+            or a		; Bml.cls 819
+            jr z, asm_1_772_n_sf_ad		; Bml.cls 820
+            ld hl, (asm_1_772_n_sf_o2)		; Bml.cls 821
+            ld bc, arr_bml_cdy		; Bml.cls 822
+            add hl, bc		; Bml.cls 823
+            ld (hl), 255		; Bml.cls 824
+            inc hl		; Bml.cls 825
+            ld (hl), 255		; Bml.cls 826
+asm_1_772_n_sf_ad:		; Bml.cls 827
+            ld hl, (asm_1_772_n_sf_o2)		; Bml.cls 828
+            ld a, l		; Bml.cls 829
+            add a, a		; Bml.cls 830
+            add a, a		; Bml.cls 831
+            ld h, a		; Bml.cls 832
+            ld l, 0                 ; the buffer * 2048 [833]
+            ld a, (var_bml_self_i)		; Bml.cls 834
+            and 15		; Bml.cls 835
+            ld e, 0		; Bml.cls 836
+            srl a		; Bml.cls 837
+            rr e		; Bml.cls 838
+            ld d, a                 ; + the line * 128 [839]
+            add hl, de		; Bml.cls 840
+            ld de, (var_bml_cb)		; Bml.cls 841
+            add hl, de		; Bml.cls 842
+            ld (var_bml_self_self), hl		; Bml.cls 843
+            jr asm_1_772_n_sf_end		; Bml.cls 844
+asm_1_772_n_sf_o2:      dw 0		; Bml.cls 845
+asm_1_772_n_sf_end:		; Bml.cls 846
 			ret			; end of #asm
 
-asm_3_351_n:		; #asm, CybSys.cls line 351 (normal)
-            ld (var_cybsys_hsp), sp
-            ld sp, (ntc_csp)
-            ld a, (var_cybsys_bdos_f)
-            ld c, a
-            ld de, (var_cybsys_bdos_d)
-            ei                      ; (CP/M's BDOS: interrupts on)
-            call 5
-            di                      ; (off before SP is the threaded code again: it comes back with them on)
-            ld l, a
-            ld h, 0
-            ld (var_cybsys_bdos_bdos), hl
-            ld sp, (var_cybsys_hsp)
+asm_3_363_n:		; #asm, CybSys.cls line 363 (normal)
+            ld (var_cybsys_hsp), sp		; CybSys.cls 364
+            ld sp, (ntc_csp)		; CybSys.cls 365
+            ld a, (var_cybsys_bdos_f)		; CybSys.cls 366
+            ld c, a		; CybSys.cls 367
+            ld de, (var_cybsys_bdos_d)		; CybSys.cls 368
+            ei                      ; (CP/M's BDOS: interrupts on) [369]
+            call 5		; CybSys.cls 370
+            di                      ; (off before SP is the threaded code again: it comes back with them on) [371]
+            ld l, a		; CybSys.cls 372
+            ld h, 0		; CybSys.cls 373
+            ld (var_cybsys_bdos_bdos), hl		; CybSys.cls 374
+            ld sp, (var_cybsys_hsp)		; CybSys.cls 375
 			ret			; end of #asm
 
 fn_system_commandline:		; function commandline (asm keyword), System.cls line 68
-            pop hl
-            jp ntc_cmdget
+            pop hl		; System.cls 69
+            jp ntc_cmdget		; System.cls 70
 			ret			; end of #asm
 
 
@@ -6919,8 +9205,8 @@ var_py:			dw 0
 var_st:			ds 81
 var_qt:			dw 0
 p_at_rs:			dw 0
-var_at_y:			dw 0
-var_at_x:			dw 0
+var_at_y:			dw 0, 0		; parameters, one block
+var_at_x		equ var_at_y + 2
 p_drawall_rs:			dw 0
 var_drawall_j:			dw 0
 			db 80			; capacity
@@ -6952,8 +9238,8 @@ var_bml_linkurl_linkurl:			ds 61
 			db 40			; capacity
 var_cu:			ds 41
 p_putmem_rs:			dw 0
-var_putmem_a:			dw 0
-var_putmem_n:			dw 0
+var_putmem_a:			dw 0, 0		; parameters, one block
+var_putmem_n		equ var_putmem_a + 2
 var_hsp:			dw 0
 p_ptroff_rs:			dw 0
 var_pv:			dw 0
@@ -7001,9 +9287,9 @@ var_openlink_u:			ds 81
 p_back_rs:			dw 0
 var_hn:			dw 0
 p_go_rs:			dw 0
+var_go_push:			dw 0
 			db 40			; capacity
 var_go_u:			ds 41
-var_go_push:			dw 0
 var_sn:			dw 0
 var_bml_render_render:			dw 0
 p_c1_rs:			dw 0
@@ -7111,9 +9397,9 @@ var_mkhome_j:			dw 0
 var_mkhome_c:			dw 0
 for134_l:			dw 0
 p_runlines_rs:			dw 0
-var_runlines_p:			dw 0
-var_runlines_pe:			dw 0
-var_runlines_pass:			dw 0
+var_runlines_p:			dw 0, 0, 0		; parameters, one block
+var_runlines_pe		equ var_runlines_p + 2
+var_runlines_pass		equ var_runlines_p + 4
 			db 8			; capacity
 var_runlines_kw:			ds 9
 			db 80			; capacity
@@ -7132,16 +9418,16 @@ p_dofield_rs:			dw 0
 			db 8			; capacity
 var_dofield_t:			ds 9
 p_fetch_rs:			dw 0
-var_fetch_a:			dw 0
-var_fetch_n:			dw 0
+var_fetch_a:			dw 0, 0		; parameters, one block
+var_fetch_n		equ var_fetch_a + 2
 var_fetch_kd:			dw 0
 var_rdto_rdto:			dw 0
 p_rdto_rs:			dw 0
-var_rdto_kind:			dw 0
-var_rdto_pg:			dw 0
-var_rdto_a:			dw 0
-var_rdto_n:			dw 0
-var_rdto_d:			dw 0
+var_rdto_kind:			dw 0, 0, 0, 0, 0		; parameters, one block
+var_rdto_pg		equ var_rdto_kind + 2
+var_rdto_a		equ var_rdto_kind + 4
+var_rdto_n		equ var_rdto_kind + 6
+var_rdto_d		equ var_rdto_kind + 8
 p_dirlist_rs:			dw 0
 var_dirlist_j:			dw 0
 var_dirlist_n:			dw 0
@@ -7177,14 +9463,14 @@ var_here_o:			dw 0
 			db 60			; capacity
 var_here_t:			ds 61
 p_recat_rs:			dw 0
-var_recat_i:			dw 0
-var_recat_i0:			dw 0
+var_recat_i:			dw 0, 0		; parameters, one block
+var_recat_i0		equ var_recat_i + 2
 p_recaddr_rs:			dw 0
 var_recaddr_i:			dw 0
 var_recaddr_recaddr:			dw 0
 p_walk_rs:			dw 0
-var_walk_i0:			dw 0
-var_walk_i1:			dw 0
+var_walk_i0:			dw 0, 0		; parameters, one block
+var_walk_i1		equ var_walk_i0 + 2
 var_walk_a:			dw 0
 var_walk_j:			dw 0
 var_walk_x:			dw 0
@@ -7193,8 +9479,8 @@ for210_l:			dw 0
 for213_l:			dw 0
 for215_l:			dw 0
 p_rowurl_rs:			dw 0
-var_rowurl_a:			dw 0
-var_rowurl_i:			dw 0
+var_rowurl_a:			dw 0, 0		; parameters, one block
+var_rowurl_i		equ var_rowurl_a + 2
 			db 60			; capacity
 var_rowurl_u:			ds 61
 			db 16			; capacity
@@ -7208,9 +9494,9 @@ for223_l:			dw 0
 			db 40			; capacity
 var_fraw_fraw:			ds 41
 p_fv_rs:			dw 0
-var_fv_j:			dw 0
-var_fv_a:			dw 0
-var_fv_i:			dw 0
+var_fv_j:			dw 0, 0, 0		; parameters, one block
+var_fv_a		equ var_fv_j + 2
+var_fv_i		equ var_fv_j + 4
 var_fv_v:			dw 0
 			db 40			; capacity
 var_fv_t:			ds 41
@@ -7218,9 +9504,9 @@ var_fv_y:			dw 0
 			db 20			; capacity
 var_enumof_enumof:			ds 21
 p_fraw_rs:			dw 0
-var_fraw_j:			dw 0
-var_fraw_a:			dw 0
-var_fraw_i:			dw 0
+var_fraw_j:			dw 0, 0, 0		; parameters, one block
+var_fraw_a		equ var_fraw_j + 2
+var_fraw_i		equ var_fraw_j + 4
 var_fraw_v:			dw 0
 			db 40			; capacity
 var_fraw_t:			ds 41
@@ -7241,8 +9527,8 @@ var_enumset_q:			ds 41
 var_enumset_x:			dw 0
 var_enumset_k:			dw 0
 p_enumof_rs:			dw 0
-var_enumof_j:			dw 0
-var_enumof_v:			dw 0
+var_enumof_j:			dw 0, 0		; parameters, one block
+var_enumof_v		equ var_enumof_j + 2
 var_enumof_x:			dw 0
 for244_l:			dw 0
 p_vdata_rs:			dw 0
@@ -7268,9 +9554,9 @@ var_vwords_n:			dw 0
 var_vwords_o:			ds 81
 var_vwords_m:			dw 0
 p_bml_init_rs:			dw 0
-var_bml_init_buf:			dw 0
-var_bml_init_n:			dw 0
-var_bml_init_cols:			dw 0
+var_bml_init_buf:			dw 0, 0, 0		; parameters, one block
+var_bml_init_n		equ var_bml_init_buf + 2
+var_bml_init_cols		equ var_bml_init_buf + 4
 var_bml_init_k:			dw 0
 var_bml_cb:			dw 0
 var_bml_w:			dw 0
@@ -7281,8 +9567,8 @@ var_bml_nb:			dw 0
 var_bml_sto:			dw 0
 var_bml_ml:			dw 0
 p_bml_render_rs:			dw 0
-var_bml_render_a:			dw 0
-var_bml_render_n:			dw 0
+var_bml_render_a:			dw 0, 0		; parameters, one block
+var_bml_render_n		equ var_bml_render_a + 2
 var_bml_render_c:			dw 0
 			db 80			; capacity
 var_bml_tt:			ds 81
@@ -7318,26 +9604,26 @@ p_bml_newline_rs:			dw 0
 var_bml_newline_a:			dw 0
 var_bml_sel_sel:			dw 0
 p_bml_put_rs:			dw 0
-var_bml_put_a:			dw 0
-var_bml_put_n:			dw 0
+var_bml_put_a:			dw 0, 0		; parameters, one block
+var_bml_put_n		equ var_bml_put_a + 2
 var_bml_hsp:			dw 0
 p_bml_nextp_rs:			dw 0
 p_bml_pt_rs:			dw 0
 			db 80			; capacity
 var_bml_txt_txt:			ds 81
 p_bml_txt_rs:			dw 0
-var_bml_txt_a:			dw 0
-var_bml_txt_n:			dw 0
+var_bml_txt_a:			dw 0, 0		; parameters, one block
+var_bml_txt_n		equ var_bml_txt_a + 2
 var_bml_txt_j:			dw 0
 var_bml_txt_c:			dw 0
 			db 80			; capacity
 var_bml_txt_s:			ds 81
 p_bml_flow_rs:			dw 0
+var_bml_flow_al:			dw 0, 0, 0		; parameters, one block
+var_bml_flow_lk		equ var_bml_flow_al + 2
+var_bml_flow_ul		equ var_bml_flow_al + 4
 			db 4			; capacity
 var_bml_flow_pre:			ds 5
-var_bml_flow_al:			dw 0
-var_bml_flow_lk:			dw 0
-var_bml_flow_ul:			dw 0
 var_bml_flow_ind:			dw 0
 var_bml_flow_av:			dw 0
 var_bml_flow_c:			dw 0
@@ -7351,23 +9637,23 @@ var_bml_wrap_av:			dw 0
 var_bml_fls:			dw 0
 var_bml_fle:			dw 0
 p_bml_lay_rs:			dw 0
-var_bml_lay_a:			dw 0
-var_bml_lay_c:			dw 0
-var_bml_lay_pp:			dw 0
-var_bml_lay_ind:			dw 0
+var_bml_lay_a:			dw 0, 0, 0, 0		; parameters, one block
+var_bml_lay_c		equ var_bml_lay_a + 2
+var_bml_lay_pp		equ var_bml_lay_a + 4
+var_bml_lay_ind		equ var_bml_lay_a + 6
 p_bml_addlink_rs:			dw 0
-var_bml_addlink_i:			dw 0
-var_bml_addlink_c:			dw 0
-var_bml_addlink_n:			dw 0
+var_bml_addlink_i:			dw 0, 0, 0		; parameters, one block
+var_bml_addlink_c		equ var_bml_addlink_i + 2
+var_bml_addlink_n		equ var_bml_addlink_i + 4
 p_bml_emit_rs:			dw 0
 var_bml_emit_c:			dw 0
 var_bml_emit_a:			dw 0
 var_bml_emit_n:			dw 0
 p_bml_fill_rs:			dw 0
-var_bml_fill_a:			dw 0
-var_bml_fill_c:			dw 0
-var_bml_fill_p:			dw 0
-var_bml_fill_n:			dw 0
+var_bml_fill_a:			dw 0, 0, 0, 0		; parameters, one block
+var_bml_fill_c		equ var_bml_fill_a + 2
+var_bml_fill_p		equ var_bml_fill_a + 4
+var_bml_fill_n		equ var_bml_fill_a + 6
 p_bml_sel_rs:			dw 0
 var_bml_sel_i:			dw 0
 var_bml_sel_k:			dw 0
@@ -7380,9 +9666,9 @@ var_bml_tick:			dw 0
 p_bml_self_rs:			dw 0
 var_bml_self_i:			dw 0
 p_bml_blk_rs:			dw 0
-var_bml_blk_k:			dw 0
-var_bml_blk_o:			dw 0
-var_bml_blk_b:			dw 0
+var_bml_blk_k:			dw 0, 0, 0		; parameters, one block
+var_bml_blk_o		equ var_bml_blk_k + 2
+var_bml_blk_b		equ var_bml_blk_k + 4
 var_bml_blk_r:			dw 0
 p_bml_lines_rs:			dw 0
 p_bml_title_rs:			dw 0
@@ -7407,14 +9693,14 @@ p_mouse_movex_rs:			dw 0
 p_mouse_movey_rs:			dw 0
 p_mouse_buttons_rs:			dw 0
 p_cybsys_ask_rs:			dw 0
-var_cybsys_ask_op:			dw 0
-var_cybsys_ask_v:			dw 0
+var_cybsys_ask_op:			dw 0, 0		; parameters, one block
+var_cybsys_ask_v		equ var_cybsys_ask_op + 2
 p_cybsys_setword_rs:			dw 0
-var_cybsys_setword_i:			dw 0
-var_cybsys_setword_v:			dw 0
+var_cybsys_setword_i:			dw 0, 0		; parameters, one block
+var_cybsys_setword_v		equ var_cybsys_setword_i + 2
 p_cybsys_bdos_rs:			dw 0
-var_cybsys_bdos_f:			dw 0
-var_cybsys_bdos_d:			dw 0
+var_cybsys_bdos_f:			dw 0, 0		; parameters, one block
+var_cybsys_bdos_d		equ var_cybsys_bdos_f + 2
 var_cybsys_hsp:			dw 0
 tmp0:			dw 0
 tmp1:			dw 0
@@ -7672,9 +9958,11 @@ ntc_stop_back:
 ntc_xn:
 			ld (ntc_ip), sp
 			ld sp, (ntc_csp)
+	IF NTC_INTS					; (;@ints 0: a platform that never lets interrupts in - the Next's dot commands)
 			ei
 			nop					; an interrupt can be taken here
 			di
+	ENDIF
 			ld sp, (ntc_ip)
 			ret
 
@@ -9790,6 +12078,7 @@ ntc_mt1:
 
 
 ntc_end:				; the end of the program (and of its file)
+			DISPLAY "NTC memory: program ", /H, ntc_start, "-", /H, ntc_end - 1, " arrays ", /H, ntc_bss, "-", /H, ntc_free - 1, " stack ntc_cpmstack down (the platform's)"
 ; arrays: after the program, not in its file - kw_bssinit checks they fit and clears them
 ntc_bssfrom	equ ntc_end + 256		; (after the real stack: ntc_cpmstack)
 ntc_bss		equ ntc_bssfrom

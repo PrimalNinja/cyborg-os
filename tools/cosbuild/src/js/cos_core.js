@@ -429,7 +429,7 @@ function cosSymFind(objSym_a, strName_a)
 function cosCompile(objProject_a, objTarget_a)
 {
 	var arrFiles = [];
-	var objOpts = { platform: objTarget_a.platform, sourcecomments: false };
+	var objOpts = { platform: objTarget_a.platform, sourcecomments: true };	// <--- CHANGED  keep source-line comments in generated .ASM (traceable builds)
 	var objR = null;
 	var intStart = Date.now();
 	var arrErr = [];

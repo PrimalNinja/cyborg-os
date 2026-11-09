@@ -378,6 +378,14 @@ BASIC itself are in NTC's todo.md. 71-75: components that had no number; 76 on: 
   (cosbuild) stamps the date and a build counter per day. VER: CyborgOS's own (KERNEL.CYB); VER
   name: that program's, read from the file (offset 128 with the AMSDOS header, 0 without - the
   Next's plain ones), not run; shown as 2026-10-29 build 1.
+- Done 2026-11-09 (the version itself, not the header): VER shows CyborgOS's build number as
+  YYYYMMDD.NNN (binary, not BCD - a word for the date, (year - 2000) * 512 + month * 32 + day, and a
+  byte for the day's number). The builder writes src/bas/Version.cls from docs/build-info.txt's top
+  entry at every build; the four hypervisors put the three bytes in every bank's page zero (#0051,
+  #0053 - the padding before the FCB) at Install, so VER reads them from its own bank: no kernel
+  op, no hypervisor RAM. CybSys.VersionDate / VersionNum. Still open: the C9 01 header in each
+  .CYB, the loader honouring it, VER name - the stubs on the Next and the MSX are at #F240, so
+  the loader's check needs bytes found there first.
 
 ## 86 Generative model: bigger than one slot (GEN / MIND / GRU)
 - Built 2026-11-04: GEN (completer), MIND (a model served on a port), GRU (the terminal), and

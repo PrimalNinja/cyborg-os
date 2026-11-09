@@ -12,7 +12,11 @@ NTC_MEMBANKS	equ 64		; Option Memory: the most 64K banks the Memory class looks 
 NTC_ROMENABLE	equ 0		; Option RomEnable (cpcfw, cpcmin): the start code starts the ROMs
 NTC_ROMLIB	equ 0		; 1 = the library is the keyword ROM (Library: ROM; ntcRomAsm builds it)
 NTC_WINHOLE	equ 0		; 1 = the program is built round an Option Reserve range over the window #4000-#7FFF
+NTC_WINPAGED	equ 0		; 1 = page 0 code may sit under the window (Option Memory Paged, not Reserved): the Memory class never hands out page 1 (main RAM's own #4000-#7FFF) when the code reaches past #4000
 NTC_BUFSIZE	equ 2048		; the library's buffer (ntc_buf: FileSystem, Memory.Copy): Option Buffer
+NTC_ISLN	equ 1		; interrupt classes (Option Class Interrupt): the slots ntc_isl has (8 bytes each)
+NTC_INTS	equ 1		; 0 = the platform never lets interrupts in (;@ints 0: ntc_xn's safe point has no ei)
+NTC_PLATRSV	equ 0		; 1 = the platform's fixed areas (;@reserved) are Reserved in the memory map: the build goes round them (the old top-of-RAM asserts are off)
 NTC_CPMGFX	equ 1		; 1 = CP/M: Graphics draws on an Amstrad CPC's screen (2.2: #C000, Plus: block 1 from common memory)
 
 ntc_start:
@@ -30,49 +34,81 @@ ntc_start:
 
 main_thread:
 			dw kw_bssinit, ntc_bss, ntc_bss_size		; the arrays: do they fit, clear them
+
+			; DRIVE.bas 13: b(0) = &HC0 : uni = (Bdos(30, VarPtr(b)) = 0)   ' (BDOS 30, #C0: CyborgOS's UniDOS calls - 0: UniDOS)
 			dw kw_ltolptr8, 192, arr_b
 			dw p_bdos_c, lit_30, vp_arr_b
 			dw kw_vtov, var_bdos_bdos, tmp0
 			dw kw_cpeqvl, tmp0, 0
 			dw kw_ftov, var_uni
+
+			; DRIVE.bas 14: nxt = (CybSys.Host() = 1)
 			dw p_cybsys_host_c
 			dw kw_vtov, var_cybsys_host_host, tmp0
 			dw kw_cpeqvl, tmp0, 1
 			dw kw_ftov, var_nxt
+
+			; DRIVE.bas 15: Print "Drives:"
 			dw kw_printstrvar, str0
 			dw kw_printnl
+
+			; DRIVE.bas 16: rd = ""
 			dw kw_strcpy, var_rd, str1
+
+			; DRIVE.bas 17: For j = 0 To 7                                   ' the RAM discs (RAMDISC's lines: "C: 256K, ...")
 			dw kw_ztov, var_j
 for1_t:
+
+			; DRIVE.bas 18: q(0) = 3 : q(1) = j
 			dw kw_ltolptr8, 3, arr_q
 			dw kw_vtolptr8, var_j, arr_q+1
+
+			; DRIVE.bas 19: If Bdos(130, VarPtr(q)) <> 0 Then Exit For
 			dw p_bdos_c, lit_130, vp_arr_q
 			dw kw_vtov, var_bdos_bdos, tmp0
 			dw kw_cpnevl, tmp0, 0
 			dw kw_goto_iffalse_n, if2_1
 			dw for1_e_go
 if2_1:
+
+			; DRIVE.bas 20: rd = rd + Chr$(q(3))
 			dw kw_lptrtov8, arr_q+3, tmp1
 			dw kw_strchr, stmp1, tmp1
 			dw kw_strcat, var_rd, stmp1
+
+			; DRIVE.bas 21: Next
 			dw kw_next1l_n, var_j, 7, for1_t
 for1_e:
+
+			; DRIVE.bas 22: For c = 65 To 90
 			dw kw_ltov, 65, var_c
 for3_t:
+
+			; DRIVE.bas 23: s = ""
 			dw kw_strcpy, var_s, str1
+
+			; DRIVE.bas 24: If InStr(rd, Chr$(c)) > 0 Then
 			dw kw_strchr, stmp1, var_c
 			dw kw_strinstr, lit_1, var_rd, stmp1, tmp0
 			dw kw_scpgtvl, tmp0, 0
 			dw kw_goto_iffalse_n, if4_1
+
+			; DRIVE.bas 25: s = "RAM disc"
 			dw kw_strcpy, var_s, str2
+
+			; DRIVE.bas 26: ElseIf uni And c <= 80 Then
 			dw if4_e_go
 if4_1:
 			dw kw_scplevl, var_c, 80
 			dw kw_ftov, tmp1
 			dw kw_andvv, var_uni, tmp1, tmp0
 			dw kw_goto_ifzero_n, tmp0, if4_2
+
+			; DRIVE.bas 27: b(0) = &HC1 : b(1) = c
 			dw kw_ltolptr8, 193, arr_b
 			dw kw_vtolptr8, var_c, arr_b+1
+
+			; DRIVE.bas 28: If Bdos(30, VarPtr(b)) = 0 And b(2) > 0 Then
 			dw p_bdos_c, lit_30, vp_arr_b
 			dw kw_vtov, var_bdos_bdos, tmp0
 			dw kw_cpeqvl, tmp0, 0
@@ -82,39 +118,61 @@ if4_1:
 			dw kw_ftov, tmp1
 			dw kw_andvv, tmp0, tmp1, tmp0
 			dw kw_goto_ifzero_n, tmp0, if5_1
+
+			; DRIVE.bas 29: For j = 1 To b(2)
 			dw kw_ltov, 1, var_j
 			dw kw_lptrtov8, arr_b+2, for6_l
 			dw kw_forupv_n, var_j, for6_l, for6_e
 for6_t:
+
+			; DRIVE.bas 30: s = s + Chr$(b(j + 2))
 			dw kw_addl, var_j, 2, tmp1
 			dw kw_aget8, arr_b, tmp1, tmp1
 			dw kw_strchr, stmp1, tmp1
 			dw kw_strcat, var_s, stmp1
+
+			; DRIVE.bas 31: Next
 			dw kw_next1v_n, var_j, for6_l, for6_t
 for6_e:
+
+			; DRIVE.bas 32: End If
 if5_1:
+
+			; DRIVE.bas 33: End If
 if4_2:
 if4_e:
+
+			; DRIVE.bas 34: If s <> "" Then
 			dw kw_strcmpne, var_s, str1
 			dw kw_goto_iffalse_n, if7_1
+
+			; DRIVE.bas 35: Print "  "; Chr$(c); ": --> "; s
 			dw kw_strchr, stmp0, var_c
 			dw kw_printstrvar, str3
 			dw kw_printstrvar, stmp0
 			dw kw_printstrvar, str4
 			dw kw_printstrvar, var_s
 			dw kw_printnl
+
+			; DRIVE.bas 36: ElseIf nxt Then
 			dw if7_e_go
 if7_1:
 			dw kw_goto_ifzero_n, var_nxt, if7_2
+
+			; DRIVE.bas 37: If c = 65 Then Print "  A:  the boot archive"   ' (the Next: A is the archive in the NEX, no B)
 			dw kw_cpeqvl, var_c, 65
 			dw kw_goto_iffalse_n, if7_e
 			dw kw_printstrvar, str5
 			dw kw_printnl
 if8_1:
+
+			; DRIVE.bas 38: ElseIf c <= 66 Then
 			dw if7_e_go
 if7_2:
 			dw kw_scplevl, var_c, 66
 			dw kw_goto_iffalse_n, if7_3
+
+			; DRIVE.bas 39: Print "  "; Chr$(c); ":  "; IIf(uni, "UniDOS's own", "AMSDOS's")
 			dw kw_strchr, stmp0, var_c
 			dw kw_printstrvar, str3
 			dw kw_printstrvar, stmp0
@@ -130,52 +188,84 @@ ch9_e:
 			dw kw_printstrvar, str8
 			dw kw_printstrvar, stmp0
 			dw kw_printnl
+
+			; DRIVE.bas 40: End If
 if7_3:
 if7_e:
+
+			; DRIVE.bas 41: Next
 			dw kw_next1l_n, var_c, 90, for3_t
 for3_e:
+
+			; DRIVE.bas 42: For j = 0 To 7                                   ' (the RAM discs' own lines)
 			dw kw_ztov, var_j
 for10_t:
+
+			; DRIVE.bas 43: q(0) = 3 : q(1) = j
 			dw kw_ltolptr8, 3, arr_q
 			dw kw_vtolptr8, var_j, arr_q+1
+
+			; DRIVE.bas 44: If Bdos(130, VarPtr(q)) <> 0 Then Exit For
 			dw p_bdos_c, lit_130, vp_arr_q
 			dw kw_vtov, var_bdos_bdos, tmp0
 			dw kw_cpnevl, tmp0, 0
 			dw kw_goto_iffalse_n, if11_1
 			dw for10_e_go
 if11_1:
+
+			; DRIVE.bas 45: t = ""
 			dw kw_strcpy, var_t, str1
+
+			; DRIVE.bas 46: For i = 1 To q(2)
 			dw kw_ltov, 1, var_i
 			dw kw_lptrtov8, arr_q+2, for12_l
 			dw kw_forupv_n, var_i, for12_l, for12_e
 for12_t:
+
+			; DRIVE.bas 47: t = t + Chr$(q(i + 2))
 			dw kw_addl, var_i, 2, tmp1
 			dw kw_aget8, arr_q, tmp1, tmp1
 			dw kw_strchr, stmp1, tmp1
 			dw kw_strcat, var_t, stmp1
+
+			; DRIVE.bas 48: Next
 			dw kw_next1v_n, var_i, for12_l, for12_t
 for12_e:
+
+			; DRIVE.bas 49: Print "  "; t
 			dw kw_printstrvar, str3
 			dw kw_printstrvar, var_t
 			dw kw_printnl
+
+			; DRIVE.bas 50: Next
 			dw kw_next1l_n, var_j, 7, for10_t
 for10_e:
+
+			; DRIVE.bas 51: If uni = 0 Then Print "(no UniDOS: no devices, no paths)" : End
 			dw kw_cpeqvl, var_uni, 0
 			dw kw_goto_iffalse_n, if13_1
 			dw kw_printstrvar, str9
 			dw kw_printnl
 			dw kw_stop
 if13_1:
+
+			; DRIVE.bas 52: b(0) = &HC3                                      ' the devices: names, the last character + #80
 			dw kw_ltolptr8, 195, arr_b
+
+			; DRIVE.bas 53: If Bdos(30, VarPtr(b)) <> 0 Then End
 			dw p_bdos_c, lit_30, vp_arr_b
 			dw kw_vtov, var_bdos_bdos, tmp0
 			dw kw_cpnevl, tmp0, 0
 			dw kw_goto_iffalse_n, if14_1
 			dw kw_stop
 if14_1:
+
+			; DRIVE.bas 54: n = 0 : s = "" : j = 2
 			dw kw_ztov, var_n
 			dw kw_strcpy, var_s, str1
 			dw kw_ltov, 2, var_j
+
+			; DRIVE.bas 55: Do While j < 66 And b(j) <> 255 And n < 16
 do15_t:
 			dw kw_scpltvl, var_j, 66
 			dw kw_ftov, tmp0
@@ -187,10 +277,14 @@ do15_t:
 			dw kw_ftov, tmp1
 			dw kw_andvv, tmp0, tmp1, tmp0
 			dw kw_goto_ifzero_n, tmp0, do15_e
+
+			; DRIVE.bas 56: s = s + Chr$(b(j) And 127)
 			dw kw_aget8, arr_b, var_j, tmp1
 			dw kw_andvl, tmp1, 127, tmp1
 			dw kw_strchr, stmp1, tmp1
 			dw kw_strcat, var_s, stmp1
+
+			; DRIVE.bas 57: If b(j) > 127 Then nm(n) = s : n = n + 1 : s = ""
 			dw kw_aget8, arr_b, var_j, tmp0
 			dw kw_scpgtvl, tmp0, 127
 			dw kw_goto_iffalse_n, if16_1
@@ -198,28 +292,46 @@ do15_t:
 			dw kw_inc, var_n
 			dw kw_strcpy, var_s, str1
 if16_1:
+
+			; DRIVE.bas 58: j = j + 1
 			dw kw_inc, var_j
+
+			; DRIVE.bas 59: Loop
 			dw do15_t_go
 do15_e:
+
+			; DRIVE.bas 60: Print "Devices:"
 			dw kw_printstrvar, str10
 			dw kw_printnl
+
+			; DRIVE.bas 61: For i = 0 To n - 1
 			dw kw_ztov, var_i
 			dw kw_addl, var_n, -1, for17_l
 			dw kw_forupv_n, var_i, for17_l, for17_e
 for17_t:
+
+			; DRIVE.bas 62: b(0) = &HC4                                    ' its information: status, -, free K (4), all K (4), what it is
 			dw kw_ltolptr8, 196, arr_b
+
+			; DRIVE.bas 63: For j = 1 To Len(nm(i))
 			dw kw_ltov, 1, var_j
 			dw kw_sget, arr_nm, var_i, stmp0, 10
 			dw kw_strlen, stmp0, for18_l
 			dw kw_forupv_n, var_j, for18_l, for18_e
 for18_t:
+
+			; DRIVE.bas 64: b(j + 1) = Asc(Mid$(nm(i), j, 1))
 			dw kw_addl, var_j, 1, tmp0
 			dw kw_sget, arr_nm, var_i, stmp1, 10
 			dw kw_strmid, stmp1, stmp1, var_j, lit_1
 			dw kw_strasc, stmp1, tmp1
 			dw kw_aset8, arr_b, tmp0, tmp1
+
+			; DRIVE.bas 65: Next
 			dw kw_next1v_n, var_j, for18_l, for18_t
 for18_e:
+
+			; DRIVE.bas 66: b(Len(nm(i)) + 1) = b(Len(nm(i)) + 1) Or 128
 			dw kw_sget, arr_nm, var_i, stmp0, 10
 			dw kw_strlen, stmp0, tmp0
 			dw kw_inc, tmp0
@@ -229,46 +341,74 @@ for18_e:
 			dw kw_aget8, arr_b, tmp1, tmp1
 			dw kw_orvl, tmp1, 128, tmp1
 			dw kw_aset8, arr_b, tmp0, tmp1
+
+			; DRIVE.bas 67: t = Left$(nm(i) + ":" + Space$(9), 9)
 			dw kw_sget, arr_nm, var_i, stmp0, 10
 			dw kw_strcat, stmp0, str11
 			dw kw_strspace, stmp1, lit_9
 			dw kw_strcat, stmp0, stmp1
 			dw kw_strleft, var_t, stmp0, lit_9
+
+			; DRIVE.bas 68: If Bdos(30, VarPtr(b)) <> 0 Then
 			dw p_bdos_c, lit_30, vp_arr_b
 			dw kw_vtov, var_bdos_bdos, tmp0
 			dw kw_cpnevl, tmp0, 0
 			dw kw_goto_iffalse_n, if19_1
+
+			; DRIVE.bas 69: Print "  "; t
 			dw kw_printstrvar, str3
 			dw kw_printstrvar, var_t
 			dw kw_printnl
+
+			; DRIVE.bas 70: Else
 			dw if19_e_go
 if19_1:
+
+			; DRIVE.bas 71: s = ""
 			dw kw_strcpy, var_s, str1
+
+			; DRIVE.bas 72: For j = 18 To 49
 			dw kw_ltov, 18, var_j
 for20_t:
+
+			; DRIVE.bas 73: s = s + Chr$(b(j) And 127)
 			dw kw_aget8, arr_b, var_j, tmp1
 			dw kw_andvl, tmp1, 127, tmp1
 			dw kw_strchr, stmp1, tmp1
 			dw kw_strcat, var_s, stmp1
+
+			; DRIVE.bas 74: If b(j) > 127 Then Exit For
 			dw kw_aget8, arr_b, var_j, tmp0
 			dw kw_scpgtvl, tmp0, 127
 			dw kw_goto_iffalse_n, if21_1
 			dw for20_e_go
 if21_1:
+
+			; DRIVE.bas 75: Next
 			dw kw_next1l_n, var_j, 49, for20_t
 for20_e:
+
+			; DRIVE.bas 76: t = t + Left$(s + Space$(33), 33)
 			dw kw_strspace, stmp2, lit_33
 			dw kw_strcpy, stmp1, var_s
 			dw kw_strcat, stmp1, stmp2
 			dw kw_strleft, stmp1, stmp1, lit_33
 			dw kw_strcat, var_t, stmp1
+
+			; DRIVE.bas 77: If (b(8) And 1) = 0 Then
 			dw kw_lptrtov8, arr_b+8, tmp0
 			dw kw_andvl, tmp0, 1, tmp0
 			dw kw_cpeqvl, tmp0, 0
 			dw kw_goto_iffalse_n, if22_1
+
+			; DRIVE.bas 78: t = t + "not there"
 			dw kw_strcat, var_t, str12
+
+			; DRIVE.bas 79: Else
 			dw if22_e_go
 if22_1:
+
+			; DRIVE.bas 80: z = b(10) + b(11) * 256& + b(12) * 65536& + (b(13) And 127) * 16777216&
 			dw kw_lptrtov8, arr_b+10, tmp0
 			dw kw_lptrtov8, arr_b+11, tmp1
 			dw kw_l_itol, tmp1, ltmp1
@@ -284,6 +424,8 @@ if22_1:
 			dw kw_l_itol, tmp1, ltmp1
 			dw kw_l_mul, ltmp1, llit_16777216, ltmp1
 			dw kw_l_add, ltmp0, ltmp1, var_z
+
+			; DRIVE.bas 81: If b(13) = 255 And b(12) = 255 Then
 			dw kw_lptrtov8, arr_b+13, tmp0
 			dw kw_cpeqvl, tmp0, 255
 			dw kw_ftov, tmp0
@@ -292,11 +434,17 @@ if22_1:
 			dw kw_ftov, tmp1
 			dw kw_andvv, tmp0, tmp1, tmp0
 			dw kw_goto_ifzero_n, tmp0, if23_1
+
+			; DRIVE.bas 82: t = t + "there"
 			dw kw_strcat, var_t, str13
+
+			; DRIVE.bas 83: ElseIf z >= 10240 Then
 			dw if23_e_go
 if23_1:
 			dw kw_l_cpge, var_z, llit_10240
 			dw kw_goto_iffalse_n, if23_2
+
+			; DRIVE.bas 84: t = t + Trim$(Str$(z \ 1024)) + "M free"
 			dw kw_l_div, var_z, llit_1024, ltmp1
 			dw kw_l_str, stmp1, ltmp1
 			dw kw_strtrim, stmp1, stmp1
@@ -304,22 +452,38 @@ if23_1:
 			dw kw_strcat, stmp0, stmp1
 			dw kw_strcpy, var_t, stmp0
 			dw kw_strcat, var_t, str14
+
+			; DRIVE.bas 85: Else
 			dw if23_e_go
 if23_2:
+
+			; DRIVE.bas 86: t = t + Trim$(Str$(z)) + "K free"
 			dw kw_l_str, stmp1, var_z
 			dw kw_strtrim, stmp1, stmp1
 			dw kw_strcpy, stmp0, var_t
 			dw kw_strcat, stmp0, stmp1
 			dw kw_strcpy, var_t, stmp0
 			dw kw_strcat, var_t, str15
+
+			; DRIVE.bas 87: End If
 if23_e:
+
+			; DRIVE.bas 88: End If
 if22_e:
+
+			; DRIVE.bas 89: Print "  "; t
 			dw kw_printstrvar, str3
 			dw kw_printstrvar, var_t
 			dw kw_printnl
+
+			; DRIVE.bas 90: End If
 if19_e:
+
+			; DRIVE.bas 91: Next
 			dw kw_next1v_n, var_i, for17_l, for17_t
 for17_e:
+
+			; DRIVE.bas 92: End
 			dw kw_stop
 
 ; ============================================================
@@ -327,6 +491,8 @@ for17_e:
 ; ============================================================
 
 p_bdos:
+
+			; DRIVE.bas 96: #asm
 			dw asm_0_96_n
 			dw p_bdos_r
 
@@ -335,8 +501,12 @@ p_bdos:
 ; ============================================================
 
 p_cybsys_ask:
+
+			; CybSys.cls 19: b(0) = op : b(1) = v
 			dw kw_vtolptr8, var_cybsys_ask_op, arr_cybsys_b
 			dw kw_vtolptr8, var_cybsys_ask_v, arr_cybsys_b+1
+
+			; CybSys.cls 20: Ask = Bdos(131, VarPtr(b))
 			dw p_cybsys_bdos_c, lit_131, vp_arr_cybsys_b
 			dw kw_vtov, var_cybsys_bdos_bdos, var_cybsys_ask_ask
 			dw p_cybsys_ask_r
@@ -346,6 +516,8 @@ p_cybsys_ask:
 ; ============================================================
 
 p_cybsys_host:
+
+			; CybSys.cls 144: Host = Ask(20, 5)
 			dw p_cybsys_ask_c, lit_20, lit_5
 			dw kw_vtov, var_cybsys_ask_ask, var_cybsys_host_host
 			dw p_cybsys_host_r
@@ -355,7 +527,9 @@ p_cybsys_host:
 ; ============================================================
 
 p_cybsys_bdos:
-			dw asm_1_351_n
+
+			; CybSys.cls 363: #asm
+			dw asm_1_363_n
 			dw p_cybsys_bdos_r
 
 ; ============================================================
@@ -390,15 +564,12 @@ if23_e_go:			ld sp, if23_e
 
 p_bdos_c:		; call bdos (normal)
 			pop hl			; fn
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_bdos_fn), de
+			ld de, var_bdos_fn		; (the block of 2 parameters)
+			ldi
+			ldi
 			pop hl			; dd
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_bdos_dd), de
+			ldi
+			ldi
 			ld hl, 0
 			ld (var_bdos_bdos), hl
 			ld (p_bdos_rs), sp
@@ -409,15 +580,12 @@ p_bdos_r:		; end of bdos
 			jp ntc_xn
 p_cybsys_ask_c:		; call ask (normal)
 			pop hl			; op
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_cybsys_ask_op), de
+			ld de, var_cybsys_ask_op		; (the block of 2 parameters)
+			ldi
+			ldi
 			pop hl			; v
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_cybsys_ask_v), de
+			ldi
+			ldi
 			ld hl, 0
 			ld (var_cybsys_ask_ask), hl
 			ld (p_cybsys_ask_rs), sp
@@ -437,15 +605,12 @@ p_cybsys_host_r:		; end of host
 			jp ntc_xn
 p_cybsys_bdos_c:		; call bdos (normal)
 			pop hl			; f
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_cybsys_bdos_f), de
+			ld de, var_cybsys_bdos_f		; (the block of 2 parameters)
+			ldi
+			ldi
 			pop hl			; d
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_cybsys_bdos_d), de
+			ldi
+			ldi
 			ld hl, 0
 			ld (var_cybsys_bdos_bdos), hl
 			ld (p_cybsys_bdos_rs), sp
@@ -460,33 +625,33 @@ p_cybsys_bdos_r:		; end of bdos
 ; ============================================================
 
 asm_0_96_n:		; #asm, DRIVE.bas line 96 (normal)
-            ld (var_hsp), sp
-            ld sp, (ntc_csp)
-            ld a, (var_bdos_fn)
-            ld c, a
-            ld de, (var_bdos_dd)
-            ei                      ; (CP/M's BDOS: interrupts on)
-            call 5
-            di                      ; (off before SP is the threaded code again: it comes back with them on)
-            ld l, a
-            ld h, 0
-            ld (var_bdos_bdos), hl
-            ld sp, (var_hsp)
+            ld (var_hsp), sp		; DRIVE.bas 97
+            ld sp, (ntc_csp)		; DRIVE.bas 98
+            ld a, (var_bdos_fn)		; DRIVE.bas 99
+            ld c, a		; DRIVE.bas 100
+            ld de, (var_bdos_dd)		; DRIVE.bas 101
+            ei                      ; (CP/M's BDOS: interrupts on) [102]
+            call 5		; DRIVE.bas 103
+            di                      ; (off before SP is the threaded code again: it comes back with them on) [104]
+            ld l, a		; DRIVE.bas 105
+            ld h, 0		; DRIVE.bas 106
+            ld (var_bdos_bdos), hl		; DRIVE.bas 107
+            ld sp, (var_hsp)		; DRIVE.bas 108
 			ret			; end of #asm
 
-asm_1_351_n:		; #asm, CybSys.cls line 351 (normal)
-            ld (var_cybsys_hsp), sp
-            ld sp, (ntc_csp)
-            ld a, (var_cybsys_bdos_f)
-            ld c, a
-            ld de, (var_cybsys_bdos_d)
-            ei                      ; (CP/M's BDOS: interrupts on)
-            call 5
-            di                      ; (off before SP is the threaded code again: it comes back with them on)
-            ld l, a
-            ld h, 0
-            ld (var_cybsys_bdos_bdos), hl
-            ld sp, (var_cybsys_hsp)
+asm_1_363_n:		; #asm, CybSys.cls line 363 (normal)
+            ld (var_cybsys_hsp), sp		; CybSys.cls 364
+            ld sp, (ntc_csp)		; CybSys.cls 365
+            ld a, (var_cybsys_bdos_f)		; CybSys.cls 366
+            ld c, a		; CybSys.cls 367
+            ld de, (var_cybsys_bdos_d)		; CybSys.cls 368
+            ei                      ; (CP/M's BDOS: interrupts on) [369]
+            call 5		; CybSys.cls 370
+            di                      ; (off before SP is the threaded code again: it comes back with them on) [371]
+            ld l, a		; CybSys.cls 372
+            ld h, 0		; CybSys.cls 373
+            ld (var_cybsys_bdos_bdos), hl		; CybSys.cls 374
+            ld sp, (var_cybsys_hsp)		; CybSys.cls 375
 			ret			; end of #asm
 
 
@@ -514,18 +679,18 @@ for17_l:			dw 0
 for18_l:			dw 0
 var_z:			dw 0, 0
 p_bdos_rs:			dw 0
-var_bdos_fn:			dw 0
-var_bdos_dd:			dw 0
+var_bdos_fn:			dw 0, 0		; parameters, one block
+var_bdos_dd		equ var_bdos_fn + 2
 var_hsp:			dw 0
 p_cybsys_ask_rs:			dw 0
-var_cybsys_ask_op:			dw 0
-var_cybsys_ask_v:			dw 0
+var_cybsys_ask_op:			dw 0, 0		; parameters, one block
+var_cybsys_ask_v		equ var_cybsys_ask_op + 2
 var_cybsys_ask_ask:			dw 0
 var_cybsys_bdos_bdos:			dw 0
 p_cybsys_host_rs:			dw 0
 p_cybsys_bdos_rs:			dw 0
-var_cybsys_bdos_f:			dw 0
-var_cybsys_bdos_d:			dw 0
+var_cybsys_bdos_f:			dw 0, 0		; parameters, one block
+var_cybsys_bdos_d		equ var_cybsys_bdos_f + 2
 var_cybsys_hsp:			dw 0
 tmp0:			dw 0
 tmp1:			dw 0
@@ -650,9 +815,11 @@ ntc_stop_back:
 ntc_xn:
 			ld (ntc_ip), sp
 			ld sp, (ntc_csp)
+	IF NTC_INTS					; (;@ints 0: a platform that never lets interrupts in - the Next's dot commands)
 			ei
 			nop					; an interrupt can be taken here
 			di
+	ENDIF
 			ld sp, (ntc_ip)
 			ret
 
@@ -2207,6 +2374,7 @@ ntc_mt1:
 
 
 ntc_end:				; the end of the program (and of its file)
+			DISPLAY "NTC memory: program ", /H, ntc_start, "-", /H, ntc_end - 1, " arrays ", /H, ntc_bss, "-", /H, ntc_free - 1, " stack ntc_cpmstack down (the platform's)"
 ; arrays: after the program, not in its file - kw_bssinit checks they fit and clears them
 ntc_bssfrom	equ ntc_end + 256		; (after the real stack: ntc_cpmstack)
 ntc_bss		equ ntc_bssfrom

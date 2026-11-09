@@ -12,7 +12,11 @@ NTC_MEMBANKS	equ 64		; Option Memory: the most 64K banks the Memory class looks 
 NTC_ROMENABLE	equ 0		; Option RomEnable (cpcfw, cpcmin): the start code starts the ROMs
 NTC_ROMLIB	equ 0		; 1 = the library is the keyword ROM (Library: ROM; ntcRomAsm builds it)
 NTC_WINHOLE	equ 0		; 1 = the program is built round an Option Reserve range over the window #4000-#7FFF
+NTC_WINPAGED	equ 0		; 1 = page 0 code may sit under the window (Option Memory Paged, not Reserved): the Memory class never hands out page 1 (main RAM's own #4000-#7FFF) when the code reaches past #4000
 NTC_BUFSIZE	equ 2048		; the library's buffer (ntc_buf: FileSystem, Memory.Copy): Option Buffer
+NTC_ISLN	equ 1		; interrupt classes (Option Class Interrupt): the slots ntc_isl has (8 bytes each)
+NTC_INTS	equ 1		; 0 = the platform never lets interrupts in (;@ints 0: ntc_xn's safe point has no ei)
+NTC_PLATRSV	equ 0		; 1 = the platform's fixed areas (;@reserved) are Reserved in the memory map: the build goes round them (the old top-of-RAM asserts are off)
 NTC_CPMGFX	equ 1		; 1 = CP/M: Graphics draws on an Amstrad CPC's screen (2.2: #C000, Plus: block 1 from common memory)
 
 ntc_start:
@@ -31,36 +35,52 @@ ntc_start:
 
 main_thread:
 			dw kw_bssinit, ntc_bss, ntc_bss_size		; the arrays: do they fit, clear them
+
+			; MODEL.bas 51: Randomize CybSys.Clock()
 			dw p_cybsys_clock_c
 			dw kw_seedv, var_cybsys_clock_clock
+
+			; MODEL.bas 52: fl = UCase$(Trim$(CybSys.Tail()))
 			dw p_cybsys_tail_c
 			dw kw_strcpy, stmp0, var_cybsys_tail_tail
 			dw kw_strtrim, stmp0, stmp0
 			dw kw_strucase, stmp0, stmp0
 			dw kw_strcpy, var_fl, stmp0
+
+			; MODEL.bas 53: If fl = "" Then Print "MODEL file[.MDL]: a model for RAT, served on a port named after the file" : End
 			dw kw_strcmpeq, var_fl, str0
 			dw kw_goto_iffalse_n, if1_1
 			dw kw_printstrvar, str1
 			dw kw_printnl
 			dw kw_stop
 if1_1:
+
+			; MODEL.bas 54: k = InStr(fl, " ")
 			dw kw_strinstr, lit_1, var_fl, str2, var_k
+
+			; MODEL.bas 55: If k > 0 Then fl = Left$(fl, k - 1)
 			dw kw_scpgtvl, var_k, 0
 			dw kw_goto_iffalse_n, if2_1
 			dw kw_addl, var_k, -1, tmp1
 			dw kw_strleft, stmp0, var_fl, tmp1
 			dw kw_strcpy, var_fl, stmp0
 if2_1:
+
+			; MODEL.bas 56: If InStr(fl, ".") = 0 Then fl = fl + ".MDL"
 			dw kw_strinstr, lit_1, var_fl, str3, tmp0
 			dw kw_cpeqvl, tmp0, 0
 			dw kw_goto_iffalse_n, if3_1
 			dw kw_strcat, var_fl, str4
 if3_1:
+
+			; MODEL.bas 57: pn = Left$(Left$(fl, InStr(fl, ".") - 1), 8)
 			dw kw_strinstr, lit_1, var_fl, str3, tmp1
 			dw kw_dec, tmp1
 			dw kw_strleft, stmp0, var_fl, tmp1
 			dw kw_strleft, stmp0, stmp0, lit_8
 			dw kw_strcpy, var_pn, stmp0
+
+			; MODEL.bas 58: If ReadModel() = 0 Then Print "No such model: "; fl : End
 			dw p_readmodel_c
 			dw kw_vtov, var_readmodel_readmodel, tmp0
 			dw kw_cpeqvl, tmp0, 0
@@ -70,6 +90,8 @@ if3_1:
 			dw kw_printnl
 			dw kw_stop
 if4_1:
+
+			; MODEL.bas 59: If nn > MAXN Then Print fl; ": more than"; MAXN + 1; "branches - the rest left out" : nn = MAXN + 1
 			dw kw_scpgtvl, var_nn, 400
 			dw kw_goto_iffalse_n, if5_1
 			dw kw_printstrvar, var_fl
@@ -77,19 +99,29 @@ if4_1:
 			dw kw_printnl
 			dw kw_ltov, 401, var_nn
 if5_1:
+
+			; MODEL.bas 60: nl = 1 : If nn > 0 Then nl = 1 + LBYTES \ nn
 			dw kw_ltov, 1, var_nl
 			dw kw_scpgtvl, var_nn, 0
 			dw kw_goto_iffalse_n, if6_1
 			dw kw_divlv, 28000, var_nn, tmp1
 			dw kw_addl, tmp1, 1, var_nl
 if6_1:
+
+			; MODEL.bas 61: If nl > 250 Then nl = 250
 			dw kw_scpgtvl, var_nl, 250
 			dw kw_goto_iffalse_n, if7_1
 			dw kw_ltov, 250, var_nl
 if7_1:
+
+			; MODEL.bas 62: LoadLuns                                      ' (the LUNs: NAME.LUN's, the rest the file's when first changed)
 			dw p_loadluns_c
+
+			; MODEL.bas 63: r = CybSys.PortOpen(pn)
 			dw p_cybsys_portopen_c, var_pn
 			dw kw_vtov, var_cybsys_portopen_portopen, var_r
+
+			; MODEL.bas 64: If r <> 0 Then Print "The port "; pn; " is taken (another MODEL "; pn; "?)" : End
 			dw kw_cpnevl, var_r, 0
 			dw kw_goto_iffalse_n, if8_1
 			dw kw_printstrvar, str7
@@ -100,6 +132,8 @@ if7_1:
 			dw kw_printnl
 			dw kw_stop
 if8_1:
+
+			; MODEL.bas 65: Print "MODEL "; fl; ": port "; pn; ","; nn; " lines,"; nl; " LUNs (Q saves and ends)"
 			dw kw_printstrvar, str10
 			dw kw_printstrvar, var_fl
 			dw kw_printstrvar, str11
@@ -110,26 +144,48 @@ if8_1:
 			dw kw_printint, var_nl
 			dw kw_printstrvar, str14
 			dw kw_printnl
+
+			; MODEL.bas 66: Do
 do9_t:
+
+			; MODEL.bas 67: r = CybSys.PortGet(pn)
 			dw p_cybsys_portget_c, var_pn
 			dw kw_vtov, var_cybsys_portget_portget, var_r
+
+			; MODEL.bas 68: If r = 0 Then
 			dw kw_cpeqvl, var_r, 0
 			dw kw_goto_iffalse_n, if10_1
+
+			; MODEL.bas 69: msg = CybSys.PortMessage()
 			dw p_cybsys_portmessage_c
 			dw kw_strcpy, var_msg, var_cybsys_portmessage_portmessage
+
+			; MODEL.bas 70: rp = Answer(msg)
 			dw p_answer_c, var_msg
 			dw kw_strcpy, var_rp, var_answer_answer
+
+			; MODEL.bas 71: r = CybSys.PortReply(pn, rp)
 			dw p_cybsys_portreply_c, var_pn, var_rp
 			dw kw_vtov, var_cybsys_portreply_portreply, var_r
+
+			; MODEL.bas 72: nq = nq + 1
 			dw kw_inc, var_nq
+
+			; MODEL.bas 73: If rp = "end" Then Exit Do
 			dw kw_strcmpeq, var_rp, str15
 			dw kw_goto_iffalse_n, do9_t
 			dw do9_e_go
 if11_1:
+
+			; MODEL.bas 74: Else
 			dw do9_t_go
 if10_1:
+
+			; MODEL.bas 75: ch = Inkey
 			dw kw_inkey, tmp0
 			dw kw_vtov, tmp0, var_ch
+
+			; MODEL.bas 76: If ch = 81 Or ch = 113 Then Exit Do
 			dw kw_cpeqvl, var_ch, 81
 			dw kw_ftov, tmp0
 			dw kw_cpeqvl, var_ch, 113
@@ -138,25 +194,39 @@ if10_1:
 			dw kw_goto_ifzero_n, tmp0, do9_t
 			dw do9_e_go
 if12_1:
+
+			; MODEL.bas 77: End If
 if10_e:
+
+			; MODEL.bas 78: Loop
 			dw do9_t_go
 do9_e:
+
+			; MODEL.bas 79: If dirty > 0 Then Save
 			dw kw_scpgtvl, var_dirty, 0
 			dw kw_goto_iffalse_n, if13_1
 			dw p_save_c
 if13_1:
+
+			; MODEL.bas 80: If dl > 0 Then SaveLuns
 			dw kw_scpgtvl, var_dl, 0
 			dw kw_goto_iffalse_n, if14_1
 			dw p_saveluns_c
 if14_1:
+
+			; MODEL.bas 81: r = CybSys.PortClose(pn)
 			dw p_cybsys_portclose_c, var_pn
 			dw kw_vtov, var_cybsys_portclose_portclose, var_r
+
+			; MODEL.bas 82: Print "MODEL "; pn; ":"; nq; " messages"
 			dw kw_printstrvar, str10
 			dw kw_printstrvar, var_pn
 			dw kw_printstrvar, str16
 			dw kw_printint, var_nq
 			dw kw_printstrvar, str17
 			dw kw_printnl
+
+			; MODEL.bas 83: End
 			dw kw_stop
 
 ; ============================================================
@@ -164,22 +234,40 @@ if14_1:
 ; ============================================================
 
 p_answer:
+
+			; MODEL.bas 87: Dim c As String Max 1, t As String Max 120, j As Integer, n As Integer, b As String Max 110
+
+			; MODEL.bas 88: cl = 0
 			dw kw_ztov, var_cl
+
+			; MODEL.bas 89: Answer = "?"
 			dw kw_strcpy, var_answer_answer, str18
+
+			; MODEL.bas 90: If Left$(m, 1) = "#" Then                   ' (#n: LUN n's)
 			dw kw_strleft, stmp0, var_answer_m, lit_1
 			dw kw_strcmpeq, stmp0, str19
 			dw kw_goto_iffalse_n, if15_1
+
+			; MODEL.bas 91: j = InStr(m, " ")
 			dw kw_strinstr, lit_1, var_answer_m, str2, var_answer_j
+
+			; MODEL.bas 92: If j = 0 Then Exit Function
 			dw kw_cpeqvl, var_answer_j, 0
 			dw kw_goto_iffalse_n, if16_1
 			dw p_answer_r
 if16_1:
+
+			; MODEL.bas 93: cl = Val(Mid$(m, 2, j - 2))
 			dw kw_addl, var_answer_j, -2, tmp2
 			dw kw_strmid, stmp0, var_answer_m, lit_2, tmp2
 			dw kw_strval, stmp0, var_cl
+
+			; MODEL.bas 94: m = Trim$(Mid$(m, j + 1))
 			dw kw_addl, var_answer_j, 1, tmp1
 			dw kw_strmid, stmp0, var_answer_m, tmp1, lit_255
 			dw kw_strtrim, var_answer_m, stmp0
+
+			; MODEL.bas 95: If cl < 0 Or cl >= nl Then Exit Function
 			dw kw_scpltvl, var_cl, 0
 			dw kw_ftov, tmp0
 			dw kw_scpgevv, var_cl, var_nl
@@ -188,20 +276,36 @@ if16_1:
 			dw kw_goto_ifzero_n, tmp0, if17_1
 			dw p_answer_r
 if17_1:
+
+			; MODEL.bas 96: End If
 if15_1:
+
+			; MODEL.bas 97: c = UCase$(Left$(m, 1))
 			dw kw_strleft, stmp0, var_answer_m, lit_1
 			dw kw_strucase, stmp0, stmp0
 			dw kw_strcpy, var_answer_c, stmp0
+
+			; MODEL.bas 98: m = Trim$(Mid$(m, 2))
 			dw kw_strmid, stmp0, var_answer_m, lit_2, lit_255
 			dw kw_strtrim, var_answer_m, stmp0
+
+			; MODEL.bas 99: If c = "W" Then
 			dw kw_strcmpeq, var_answer_c, str20
 			dw kw_goto_iffalse_n, if18_1
+
+			; MODEL.bas 100: Answer = "" : b = ""
 			dw kw_strcpy, var_answer_answer, str0
 			dw kw_strcpy, var_answer_b, str0
+
+			; MODEL.bas 101: Do While m <> ""
 do19_t:
 			dw kw_strcmpne, var_answer_m, str0
 			dw kw_goto_iffalse_n, if18_e
+
+			; MODEL.bas 102: j = InStr(m, " ")
 			dw kw_strinstr, lit_1, var_answer_m, str2, var_answer_j
+
+			; MODEL.bas 103: If j = 0 Then t = m : m = "" Else t = Left$(m, j - 1) : m = Trim$(Mid$(m, j + 1))
 			dw kw_cpeqvl, var_answer_j, 0
 			dw kw_goto_iffalse_n, if20_1
 			dw kw_strcpy, var_answer_t, var_answer_m
@@ -215,21 +319,33 @@ if20_1:
 			dw kw_strmid, stmp0, var_answer_m, tmp1, lit_255
 			dw kw_strtrim, var_answer_m, stmp0
 if20_e:
+
+			; MODEL.bas 104: If Left$(t, 1) = "@" Then               ' (@path: the tags after it are under that branch)
 			dw kw_strleft, stmp0, var_answer_t, lit_1
 			dw kw_strcmpeq, stmp0, str21
 			dw kw_goto_iffalse_n, if21_1
+
+			; MODEL.bas 105: b = Mid$(t, 2) + "."
 			dw kw_strmid, stmp0, var_answer_t, lit_2, lit_255
 			dw kw_strcpy, var_answer_b, stmp0
 			dw kw_strcat, var_answer_b, str3
+
+			; MODEL.bas 106: Else
 			dw do19_t_go
 if21_1:
+
+			; MODEL.bas 107: t = b + t
 			dw kw_strcpy, stmp0, var_answer_b
 			dw kw_strcat, stmp0, var_answer_t
 			dw kw_strcpy, var_answer_t, stmp0
+
+			; MODEL.bas 108: If Answer <> "" Then Answer = Answer + " "
 			dw kw_strcmpne, var_answer_answer, str0
 			dw kw_goto_iffalse_n, if22_1
 			dw kw_strcat, var_answer_answer, str2
 if22_1:
+
+			; MODEL.bas 109: Answer = Answer + Wt(t, "N") + "," + Wt(t, "R") + "," + Wt(t, "L") + "," + Wt(t, "D")
 			dw p_wt_c, var_answer_t, str22
 			dw kw_strcpy, stmp1, var_wt_wt
 			dw kw_strcpy, stmp0, var_answer_answer
@@ -247,37 +363,61 @@ if22_1:
 			dw kw_strcpy, stmp1, var_wt_wt
 			dw kw_strcpy, var_answer_answer, stmp0
 			dw kw_strcat, var_answer_answer, stmp1
+
+			; MODEL.bas 110: End If
 if21_e:
+
+			; MODEL.bas 111: Loop
 			dw do19_t_go
 do19_e:
+
+			; MODEL.bas 112: ElseIf c = "C" Then                         ' (C path: the branches under it, in any category)
 			dw if18_e_go
 if18_1:
 			dw kw_strcmpeq, var_answer_c, str26
 			dw kw_goto_iffalse_n, if18_2
+
+			; MODEL.bas 113: Answer = ""
 			dw kw_strcpy, var_answer_answer, str0
+
+			; MODEL.bas 114: For n = 0 To 3
 			dw kw_ztov, var_answer_n
 for23_t:
+
+			; MODEL.bas 115: j = Find(m, Mid$("NRLD", n + 1, 1))
 			dw kw_addl, var_answer_n, 1, tmp2
 			dw kw_strmid, stmp1, str27, tmp2, lit_1
 			dw p_find_c, var_answer_m, stmp1
 			dw kw_vtov, var_find_find, var_answer_j
+
+			; MODEL.bas 116: If j >= 0 Then
 			dw kw_scpgevl, var_answer_j, 0
 			dw kw_goto_iffalse_n, if24_1
+
+			; MODEL.bas 117: k = j + 1
 			dw kw_addl, var_answer_j, 1, var_k
+
+			; MODEL.bas 118: Do While k < nn
 do25_t:
 			dw kw_scpltvv, var_k, var_nn
 			dw kw_goto_iffalse_n, do25_e
+
+			; MODEL.bas 119: If nd(k) <= nd(j) Then Exit Do
 			dw kw_aget8, arr_nd, var_k, tmp0
 			dw kw_aget8, arr_nd, var_answer_j, tmp1
 			dw kw_scplevv, tmp0, tmp1
 			dw kw_goto_iffalse_n, if26_1
 			dw do25_e_go
 if26_1:
+
+			; MODEL.bas 120: If nd(k) = nd(j) + 1 Then
 			dw kw_aget8, arr_nd, var_k, tmp0
 			dw kw_aget8, arr_nd, var_answer_j, tmp1
 			dw kw_inc, tmp1
 			dw kw_cpeqvv, tmp0, tmp1
 			dw kw_goto_iffalse_n, if27_1
+
+			; MODEL.bas 121: If InStr(" " + Answer + " ", " " + LCase$(nm(k)) + " ") = 0 And Len(Answer) + Len(nm(k)) < 127 Then
 			dw kw_strcpy, stmp0, str2
 			dw kw_strcat, stmp0, var_answer_answer
 			dw kw_strcat, stmp0, str2
@@ -297,21 +437,39 @@ if26_1:
 			dw kw_ftov, tmp1
 			dw kw_andvv, tmp0, tmp1, tmp0
 			dw kw_goto_ifzero_n, tmp0, if28_1
+
+			; MODEL.bas 122: If Answer <> "" Then Answer = Answer + " "
 			dw kw_strcmpne, var_answer_answer, str0
 			dw kw_goto_iffalse_n, if29_1
 			dw kw_strcat, var_answer_answer, str2
 if29_1:
+
+			; MODEL.bas 123: Answer = Answer + LCase$(nm(k))
 			dw kw_sget, arr_nm, var_k, stmp1, 16
 			dw kw_strlcase, stmp1, stmp1
 			dw kw_strcat, var_answer_answer, stmp1
+
+			; MODEL.bas 124: End If
 if28_1:
+
+			; MODEL.bas 125: End If
 if27_1:
+
+			; MODEL.bas 126: k = k + 1
 			dw kw_inc, var_k
+
+			; MODEL.bas 127: Loop
 			dw do25_t_go
 do25_e:
+
+			; MODEL.bas 128: End If
 if24_1:
+
+			; MODEL.bas 129: Next
 			dw kw_next1l_n, var_answer_n, 3, for23_t
 for23_e:
+
+			; MODEL.bas 130: ElseIf c = "P" Or c = "X" Then
 			dw if18_e_go
 if18_2:
 			dw kw_strcmpeq, var_answer_c, str28
@@ -320,8 +478,14 @@ if18_2:
 			dw kw_ftov, tmp1
 			dw kw_orvv, tmp0, tmp1, tmp0
 			dw kw_goto_ifzero_n, tmp0, if18_3
+
+			; MODEL.bas 131: n = 1                                     ' (P tag n, X tag n: n points)
 			dw kw_ltov, 1, var_answer_n
+
+			; MODEL.bas 132: j = InStr(m, " ")
 			dw kw_strinstr, lit_1, var_answer_m, str2, var_answer_j
+
+			; MODEL.bas 133: If j > 0 Then n = Val(Mid$(m, j + 1)) : m = Left$(m, j - 1)
 			dw kw_scpgtvl, var_answer_j, 0
 			dw kw_goto_iffalse_n, if30_1
 			dw kw_addl, var_answer_j, 1, tmp1
@@ -330,14 +494,22 @@ if18_2:
 			dw kw_addl, var_answer_j, -1, tmp1
 			dw kw_strleft, var_answer_m, var_answer_m, tmp1
 if30_1:
+
+			; MODEL.bas 134: If n < 1 Then n = 1
 			dw kw_scpltvl, var_answer_n, 1
 			dw kw_goto_iffalse_n, if31_1
 			dw kw_ltov, 1, var_answer_n
 if31_1:
+
+			; MODEL.bas 135: j = Find(m, "L")
 			dw p_find_c, var_answer_m, str24
 			dw kw_vtov, var_find_find, var_answer_j
+
+			; MODEL.bas 136: If j >= 0 Then
 			dw kw_scpgevl, var_answer_j, 0
 			dw kw_goto_iffalse_n, if32_1
+
+			; MODEL.bas 137: If c = "P" Then SetW j, GetW(j) + n Else SetW j, GetW(j) - n
 			dw kw_strcmpeq, var_answer_c, str28
 			dw kw_goto_iffalse_n, if33_1
 			dw p_getw_c, var_answer_j
@@ -351,24 +523,44 @@ if33_1:
 			dw kw_subvv, tmp1, var_answer_n, tmp1
 			dw p_setw_c, var_answer_j, tmp1
 if33_e:
+
+			; MODEL.bas 138: End If
 if32_1:
+
+			; MODEL.bas 139: Answer = "ok"
 			dw kw_strcpy, var_answer_answer, str30
+
+			; MODEL.bas 140: ElseIf c = "V" Then                         ' (V [cat\]tag\tag\...\x: that branch's weight set to x -
 			dw if18_e_go
 if18_3:
 			dw kw_strcmpeq, var_answer_c, str31
 			dw kw_goto_iffalse_n, if18_4
+
+			; MODEL.bas 141: m = Trim$(m)                              ' from outside: a sensor, a game; cat N R L D, none L)
 			dw kw_strtrim, var_answer_m, var_answer_m
+
+			; MODEL.bas 142: j = Dots2(m)
 			dw p_dots2_c, var_answer_m
 			dw kw_vtov, var_dots2_dots2, var_answer_j
+
+			; MODEL.bas 143: Answer = "?"
 			dw kw_strcpy, var_answer_answer, str18
+
+			; MODEL.bas 144: If j > 0 Then
 			dw kw_scpgtvl, var_answer_j, 0
 			dw kw_goto_iffalse_n, if18_e
+
+			; MODEL.bas 145: n = Val(Mid$(m, j + 1)) : m = Left$(m, j - 1)
 			dw kw_addl, var_answer_j, 1, tmp1
 			dw kw_strmid, stmp0, var_answer_m, tmp1, lit_255
 			dw kw_strval, stmp0, var_answer_n
 			dw kw_addl, var_answer_j, -1, tmp1
 			dw kw_strleft, var_answer_m, var_answer_m, tmp1
+
+			; MODEL.bas 146: t = "L"
 			dw kw_strcpy, var_answer_t, str24
+
+			; MODEL.bas 147: If Len(m) > 2 And Mid$(m, 2, 1) = "\" And InStr("NRLDnrld", Left$(m, 1)) > 0 Then t = UCase$(Left$(m, 1)) : m = Mid$(m, 3)
 			dw kw_strlen, var_answer_m, tmp0
 			dw kw_scpgtvl, tmp0, 2
 			dw kw_ftov, tmp0
@@ -387,10 +579,14 @@ if18_3:
 			dw kw_strcpy, var_answer_t, stmp0
 			dw kw_strmid, var_answer_m, var_answer_m, lit_3, lit_255
 if35_1:
+
+			; MODEL.bas 148: For k = 1 To Len(m)                     ' (\ or . between the names)
 			dw kw_ltov, 1, var_k
 			dw kw_strlen, var_answer_m, for36_l
 			dw kw_forupv_n, var_k, for36_l, for36_e
 for36_t:
+
+			; MODEL.bas 149: If Mid$(m, k, 1) = "\" Then m = Left$(m, k - 1) + "." + Mid$(m, k + 1)
 			dw kw_strmid, stmp0, var_answer_m, var_k, lit_1
 			dw kw_strcmpeq, stmp0, str32
 			dw kw_goto_iffalse_n, if37_1
@@ -402,43 +598,79 @@ for36_t:
 			dw kw_strcpy, var_answer_m, stmp0
 			dw kw_strcat, var_answer_m, stmp1
 if37_1:
+
+			; MODEL.bas 150: Next
 			dw kw_next1v_n, var_k, for36_l, for36_t
 for36_e:
+
+			; MODEL.bas 151: j = Find(m, t)
 			dw p_find_c, var_answer_m, var_answer_t
 			dw kw_vtov, var_find_find, var_answer_j
+
+			; MODEL.bas 152: If j >= 0 Then
 			dw kw_scpgevl, var_answer_j, 0
 			dw kw_goto_iffalse_n, if18_e
+
+			; MODEL.bas 153: SetW j, n : Answer = "ok"
 			dw p_setw_c, var_answer_j, var_answer_n
 			dw kw_strcpy, var_answer_answer, str30
+
+			; MODEL.bas 154: End If
 if38_1:
+
+			; MODEL.bas 155: End If
 if34_1:
+
+			; MODEL.bas 156: ElseIf c = "D" Then                         ' (D n: line n - "cat depth name weight", "end" past the last)
 			dw if18_e_go
 if18_4:
 			dw kw_strcmpeq, var_answer_c, str25
 			dw kw_goto_iffalse_n, if18_5
+
+			; MODEL.bas 157: j = Val(m)
 			dw kw_strval, var_answer_m, var_answer_j
+
+			; MODEL.bas 158: Answer = "end"
 			dw kw_strcpy, var_answer_answer, str15
+
+			; MODEL.bas 159: If j >= 0 And j < nn Then
 			dw kw_scpgevl, var_answer_j, 0
 			dw kw_ftov, tmp0
 			dw kw_scpltvv, var_answer_j, var_nn
 			dw kw_ftov, tmp1
 			dw kw_andvv, tmp0, tmp1, tmp0
 			dw kw_goto_ifzero_n, tmp0, if18_e
+
+			; MODEL.bas 160: If nd(j) = 0 Then
 			dw kw_aget8, arr_nd, var_answer_j, tmp0
 			dw kw_cpeqvl, tmp0, 0
 			dw kw_goto_iffalse_n, if40_1
+
+			; MODEL.bas 161: Answer = nm(j)
 			dw kw_sget, arr_nm, var_answer_j, stmp0, 16
 			dw kw_strcpy, var_answer_answer, stmp0
+
+			; MODEL.bas 162: Else
 			dw if18_e_go
 if40_1:
+
+			; MODEL.bas 163: n = j
 			dw kw_vtov, var_answer_j, var_answer_n
+
+			; MODEL.bas 164: Do While nd(n) > 0
 do41_t:
 			dw kw_aget8, arr_nd, var_answer_n, tmp0
 			dw kw_scpgtvl, tmp0, 0
 			dw kw_goto_iffalse_n, do41_e
+
+			; MODEL.bas 165: n = n - 1
 			dw kw_dec, var_answer_n
+
+			; MODEL.bas 166: Loop
 			dw do41_t_go
 do41_e:
+
+			; MODEL.bas 167: Answer = nm(n) + Str$(nd(j)) + " " + nm(j) + Str$(GetW(j))
 			dw kw_sget, arr_nm, var_answer_n, stmp0, 16
 			dw kw_aget8, arr_nd, var_answer_j, tmp1
 			dw kw_strstr, stmp1, tmp1
@@ -451,22 +683,38 @@ do41_e:
 			dw kw_strstr, stmp1, tmp1
 			dw kw_strcpy, var_answer_answer, stmp0
 			dw kw_strcat, var_answer_answer, stmp1
+
+			; MODEL.bas 168: End If
 if40_e:
+
+			; MODEL.bas 169: End If
 if39_1:
+
+			; MODEL.bas 170: ElseIf c = "S" Then
 			dw if18_e_go
 if18_5:
 			dw kw_strcmpeq, var_answer_c, str34
 			dw kw_goto_iffalse_n, if18_6
+
+			; MODEL.bas 171: Save
 			dw p_save_c
+
+			; MODEL.bas 172: If dl > 0 Then SaveLuns
 			dw kw_scpgtvl, var_dl, 0
 			dw kw_goto_iffalse_n, if42_1
 			dw p_saveluns_c
 if42_1:
+
+			; MODEL.bas 173: Answer = "ok"
 			dw kw_strcpy, var_answer_answer, str30
+
+			; MODEL.bas 174: ElseIf c = "U" Then                         ' (U: the LUNs, the lines)
 			dw if18_e_go
 if18_6:
 			dw kw_strcmpeq, var_answer_c, str35
 			dw kw_goto_iffalse_n, if18_7
+
+			; MODEL.bas 175: Answer = Trim$(Str$(nl)) + " " + Trim$(Str$(nn))
 			dw kw_strstr, stmp0, var_nl
 			dw kw_strtrim, stmp0, stmp0
 			dw kw_strcat, stmp0, str2
@@ -474,43 +722,75 @@ if18_6:
 			dw kw_strtrim, stmp1, stmp1
 			dw kw_strcpy, var_answer_answer, stmp0
 			dw kw_strcat, var_answer_answer, stmp1
+
+			; MODEL.bas 176: ElseIf c = "R" Then                         ' (R: LUN 0 - the file again; another - the file's weights)
 			dw if18_e_go
 if18_7:
 			dw kw_strcmpeq, var_answer_c, str23
 			dw kw_goto_iffalse_n, if18_8
+
+			; MODEL.bas 177: If cl = 0 Then
 			dw kw_cpeqvl, var_cl, 0
 			dw kw_goto_iffalse_n, if43_1
+
+			; MODEL.bas 178: n = nn
 			dw kw_vtov, var_nn, var_answer_n
+
+			; MODEL.bas 179: r = ReadModel()
 			dw p_readmodel_c
 			dw kw_vtov, var_readmodel_readmodel, var_r
+
+			; MODEL.bas 180: If nn <> n Then nn = n                  ' (the tree changed: its first lines kept as they were)
 			dw kw_cpnevv, var_nn, var_answer_n
 			dw kw_goto_iffalse_n, if44_1
 			dw kw_vtov, var_answer_n, var_nn
 if44_1:
+
+			; MODEL.bas 181: dirty = 0
 			dw kw_ztov, var_dirty
+
+			; MODEL.bas 182: Else
 			dw if43_e_go
 if43_1:
+
+			; MODEL.bas 183: Reset cl
 			dw p_reset_c, var_cl
+
+			; MODEL.bas 184: dl = dl + 1
 			dw kw_inc, var_dl
+
+			; MODEL.bas 185: End If
 if43_e:
+
+			; MODEL.bas 186: Answer = "ok"
 			dw kw_strcpy, var_answer_answer, str30
+
+			; MODEL.bas 187: ElseIf c = "B" Then                         ' (#c B a b: LUN c bred from LUNs a and b)
 			dw if18_e_go
 if18_8:
 			dw kw_strcmpeq, var_answer_c, str36
 			dw kw_goto_iffalse_n, if18_9
+
+			; MODEL.bas 188: j = InStr(m, " ")
 			dw kw_strinstr, lit_1, var_answer_m, str2, var_answer_j
+
+			; MODEL.bas 189: If j > 0 And cl > 0 Then
 			dw kw_scpgtvl, var_answer_j, 0
 			dw kw_ftov, tmp0
 			dw kw_scpgtvl, var_cl, 0
 			dw kw_ftov, tmp1
 			dw kw_andvv, tmp0, tmp1, tmp0
 			dw kw_goto_ifzero_n, tmp0, if18_e
+
+			; MODEL.bas 190: n = Val(Left$(m, j - 1)) : k = Val(Mid$(m, j + 1))
 			dw kw_addl, var_answer_j, -1, tmp1
 			dw kw_strleft, stmp0, var_answer_m, tmp1
 			dw kw_strval, stmp0, var_answer_n
 			dw kw_addl, var_answer_j, 1, tmp1
 			dw kw_strmid, stmp0, var_answer_m, tmp1, lit_255
 			dw kw_strval, stmp0, var_k
+
+			; MODEL.bas 191: If n >= 0 And n < nl And k >= 0 And k < nl Then
 			dw kw_scpgevl, var_answer_n, 0
 			dw kw_ftov, tmp0
 			dw kw_scpltvv, var_answer_n, var_nl
@@ -523,15 +803,29 @@ if18_8:
 			dw kw_ftov, tmp1
 			dw kw_andvv, tmp0, tmp1, tmp0
 			dw kw_goto_ifzero_n, tmp0, if18_e
+
+			; MODEL.bas 192: Breed cl, n, k
 			dw p_breed_c, var_cl, var_answer_n, var_k
+
+			; MODEL.bas 193: Answer = "ok"
 			dw kw_strcpy, var_answer_answer, str30
+
+			; MODEL.bas 194: End If
 if46_1:
+
+			; MODEL.bas 195: End If
 if45_1:
+
+			; MODEL.bas 196: ElseIf c = "Q" Then
 			dw if18_e_go
 if18_9:
 			dw kw_strcmpeq, var_answer_c, str37
 			dw kw_goto_iffalse_n, if18_10
+
+			; MODEL.bas 197: Answer = "end"
 			dw kw_strcpy, var_answer_answer, str15
+
+			; MODEL.bas 198: End If
 if18_10:
 if18_e:
 			dw p_answer_r
@@ -541,16 +835,26 @@ if18_e:
 ; ============================================================
 
 p_dots2:
+
+			; MODEL.bas 203: Dim i As Integer
+
+			; MODEL.bas 204: Dots2 = 0
 			dw kw_ztov, var_dots2_dots2
+
+			; MODEL.bas 205: For i = 1 To Len(s)
 			dw kw_ltov, 1, var_dots2_i
 			dw kw_strlen, var_dots2_s, for47_l
 			dw kw_forupv_n, var_dots2_i, for47_l, for47_e
 for47_t:
+
+			; MODEL.bas 206: If Mid$(s, i, 1) = "\" Then Dots2 = i
 			dw kw_strmid, stmp0, var_dots2_s, var_dots2_i, lit_1
 			dw kw_strcmpeq, stmp0, str32
 			dw kw_goto_iffalse_n, if48_1
 			dw kw_vtov, var_dots2_i, var_dots2_dots2
 if48_1:
+
+			; MODEL.bas 207: Next
 			dw kw_next1v_n, var_dots2_i, for47_l, for47_t
 for47_e:
 			dw p_dots2_r
@@ -560,8 +864,14 @@ for47_e:
 ; ============================================================
 
 p_wt:
+
+			; MODEL.bas 212: Dim j As Integer
+
+			; MODEL.bas 213: j = Find(t, c)
 			dw p_find_c, var_wt_t, var_wt_c
 			dw kw_vtov, var_find_find, var_wt_j
+
+			; MODEL.bas 214: If j < 0 Then Wt = "-1" Else Wt = Trim$(Str$(GetW(j)))
 			dw kw_scpltvl, var_wt_j, 0
 			dw kw_goto_iffalse_n, if49_1
 			dw kw_strcpy, var_wt_wt, str38
@@ -579,23 +889,43 @@ if49_e:
 ; ============================================================
 
 p_find:
+
+			; MODEL.bas 219: Dim i As Integer, j As Integer, p As Integer, q As Integer, last As String Max 15, up As String Max 110
+
+			; MODEL.bas 220: Dim part As String Max 15, d As Integer
+
+			; MODEL.bas 221: Find = -1
 			dw kw_ltov, -1, var_find_find
+
+			; MODEL.bas 222: t = UCase$(t)
 			dw kw_strucase, var_find_t, var_find_t
+
+			; MODEL.bas 223: p = 0                                       ' the last dot: the branch's own name after it
 			dw kw_ztov, var_find_p
+
+			; MODEL.bas 224: For j = 1 To Len(t)
 			dw kw_ltov, 1, var_find_j
 			dw kw_strlen, var_find_t, for50_l
 			dw kw_forupv_n, var_find_j, for50_l, for50_e
 for50_t:
+
+			; MODEL.bas 225: If Mid$(t, j, 1) = "." Then p = j
 			dw kw_strmid, stmp1, var_find_t, var_find_j, lit_1
 			dw kw_strcmpeq, stmp1, str3
 			dw kw_goto_iffalse_n, if51_1
 			dw kw_vtov, var_find_j, var_find_p
 if51_1:
+
+			; MODEL.bas 226: Next
 			dw kw_next1v_n, var_find_j, for50_l, for50_t
 for50_e:
+
+			; MODEL.bas 227: last = Mid$(t, p + 1)
 			dw kw_addl, var_find_p, 1, tmp2
 			dw kw_strmid, stmp1, var_find_t, tmp2, lit_255
 			dw kw_strcpy, var_find_last, stmp1
+
+			; MODEL.bas 228: If p > 0 Then up = Left$(t, p - 1) Else up = ""
 			dw kw_scpgtvl, var_find_p, 0
 			dw kw_goto_iffalse_n, if52_1
 			dw kw_addl, var_find_p, -1, tmp2
@@ -605,10 +935,14 @@ for50_e:
 if52_1:
 			dw kw_strcpy, var_find_up, str0
 if52_e:
+
+			; MODEL.bas 229: For i = 0 To nn - 1                         ' the category's line
 			dw kw_ztov, var_find_i
 			dw kw_addl, var_nn, -1, for53_l
 			dw kw_forupv_n, var_find_i, for53_l, for53_e
 for53_t:
+
+			; MODEL.bas 230: If nd(i) = 0 And nm(i) = c Then Exit For
 			dw kw_aget8, arr_nd, var_find_i, tmp1
 			dw kw_cpeqvl, tmp1, 0
 			dw kw_ftov, tmp1
@@ -619,31 +953,53 @@ for53_t:
 			dw kw_goto_ifzero_n, tmp1, if54_1
 			dw for53_e_go
 if54_1:
+
+			; MODEL.bas 231: Next
 			dw kw_next1v_n, var_find_i, for53_l, for53_t
 for53_e:
+
+			; MODEL.bas 232: If i >= nn Then Exit Function
 			dw kw_scpgevv, var_find_i, var_nn
 			dw kw_goto_iffalse_n, if55_1
 			dw p_find_r
 if55_1:
+
+			; MODEL.bas 233: For j = i + 1 To nn - 1
 			dw kw_addl, var_find_i, 1, var_find_j
 			dw kw_addl, var_nn, -1, for56_l
 			dw kw_forupv_n, var_find_j, for56_l, for56_e
 for56_t:
+
+			; MODEL.bas 234: If nd(j) = 0 Then Exit Function           ' (the next category: not in this one)
 			dw kw_aget8, arr_nd, var_find_j, tmp1
 			dw kw_cpeqvl, tmp1, 0
 			dw kw_goto_iffalse_n, if57_1
 			dw p_find_r
 if57_1:
+
+			; MODEL.bas 235: If nm(j) = last Then
 			dw kw_sget, arr_nm, var_find_j, stmp1, 16
 			dw kw_strcmpeq, stmp1, var_find_last
 			dw kw_goto_iffalse_n, if58_1
+
+			; MODEL.bas 236: q = Len(up)                             ' the path's other names: its branches above, in turn
 			dw kw_strlen, var_find_up, var_find_q
+
+			; MODEL.bas 237: d = nd(j)
 			dw kw_aget8, arr_nd, var_find_j, var_find_d
+
+			; MODEL.bas 238: p = j
 			dw kw_vtov, var_find_j, var_find_p
+
+			; MODEL.bas 239: Do While q > 0
 do59_t:
 			dw kw_scpgtvl, var_find_q, 0
 			dw kw_goto_iffalse_n, do59_e
+
+			; MODEL.bas 240: k = q
 			dw kw_vtov, var_find_q, var_k
+
+			; MODEL.bas 241: Do While k > 1 And Mid$(up, k - 1, 1) <> "."
 do60_t:
 			dw kw_scpgtvl, var_k, 1
 			dw kw_ftov, tmp1
@@ -653,19 +1009,33 @@ do60_t:
 			dw kw_ftov, tmp2
 			dw kw_andvv, tmp1, tmp2, tmp1
 			dw kw_goto_ifzero_n, tmp1, do60_e
+
+			; MODEL.bas 242: k = k - 1
 			dw kw_dec, var_k
+
+			; MODEL.bas 243: Loop
 			dw do60_t_go
 do60_e:
+
+			; MODEL.bas 244: part = Mid$(up, k, q - k + 1)
 			dw kw_subvv, var_find_q, var_k, tmp3
 			dw kw_inc, tmp3
 			dw kw_strmid, stmp1, var_find_up, var_k, tmp3
 			dw kw_strcpy, var_find_part, stmp1
+
+			; MODEL.bas 245: Do                                    ' the branch above
 do61_t:
+
+			; MODEL.bas 246: p = p - 1
 			dw kw_dec, var_find_p
+
+			; MODEL.bas 247: Loop While nd(p) >= d
 			dw kw_aget8, arr_nd, var_find_p, tmp1
 			dw kw_scpgevv, tmp1, var_find_d
 			dw kw_goto_iftrue_n, do61_t
 do61_e:
+
+			; MODEL.bas 248: If nd(p) = 0 Or nm(p) <> part Then Exit Do
 			dw kw_aget8, arr_nd, var_find_p, tmp1
 			dw kw_cpeqvl, tmp1, 0
 			dw kw_ftov, tmp1
@@ -676,16 +1046,28 @@ do61_e:
 			dw kw_goto_ifzero_n, tmp1, if62_1
 			dw do59_e_go
 if62_1:
+
+			; MODEL.bas 249: d = nd(p)
 			dw kw_aget8, arr_nd, var_find_p, var_find_d
+
+			; MODEL.bas 250: q = k - 2
 			dw kw_addl, var_k, -2, var_find_q
+
+			; MODEL.bas 251: Loop
 			dw do59_t_go
 do59_e:
+
+			; MODEL.bas 252: If q <= 0 Then Find = j : Exit Function
 			dw kw_scplevl, var_find_q, 0
 			dw kw_goto_iffalse_n, if63_1
 			dw kw_vtov, var_find_j, var_find_find
 			dw p_find_r
 if63_1:
+
+			; MODEL.bas 253: End If
 if58_1:
+
+			; MODEL.bas 254: Next
 			dw kw_next1v_n, var_find_j, for56_l, for56_t
 for56_e:
 			dw p_find_r
@@ -695,8 +1077,16 @@ for56_e:
 ; ============================================================
 
 p_parse:
+
+			; MODEL.bas 260: Dim j As Integer, t As String Max 120
+
+			; MODEL.bas 261: kd = 0
 			dw kw_ztov, var_kd
+
+			; MODEL.bas 262: kdep = 0
 			dw kw_ztov, var_kdep
+
+			; MODEL.bas 263: Do While kdep < Len(s) And Mid$(s, kdep + 1, 1) = " "
 do64_t:
 			dw kw_strlen, var_parse_s, tmp1
 			dw kw_scpltvv, var_kdep, tmp1
@@ -707,11 +1097,19 @@ do64_t:
 			dw kw_ftov, tmp1
 			dw kw_andvv, tmp0, tmp1, tmp0
 			dw kw_goto_ifzero_n, tmp0, do64_e
+
+			; MODEL.bas 264: kdep = kdep + 1
 			dw kw_inc, var_kdep
+
+			; MODEL.bas 265: Loop
 			dw do64_t_go
 do64_e:
+
+			; MODEL.bas 266: t = Trim$(s)
 			dw kw_strtrim, stmp0, var_parse_s
 			dw kw_strcpy, var_parse_t, stmp0
+
+			; MODEL.bas 267: If t = "" Or Left$(t, 1) = "'" Then Exit Sub
 			dw kw_strcmpeq, var_parse_t, str0
 			dw kw_ftov, tmp0
 			dw kw_strleft, stmp1, var_parse_t, lit_1
@@ -721,49 +1119,83 @@ do64_e:
 			dw kw_goto_ifzero_n, tmp0, if65_1
 			dw p_parse_r
 if65_1:
+
+			; MODEL.bas 268: If kdep = 0 Then
 			dw kw_cpeqvl, var_kdep, 0
 			dw kw_goto_iffalse_n, if66_1
+
+			; MODEL.bas 269: kname = UCase$(Left$(t, 1))
 			dw kw_strleft, stmp0, var_parse_t, lit_1
 			dw kw_strucase, stmp0, stmp0
 			dw kw_strcpy, var_kname, stmp0
+
+			; MODEL.bas 270: If InStr("NRLD", kname) = 0 Then Exit Sub
 			dw kw_strinstr, lit_1, str27, var_kname, tmp0
 			dw kw_cpeqvl, tmp0, 0
 			dw kw_goto_iffalse_n, if67_1
 			dw p_parse_r
 if67_1:
+
+			; MODEL.bas 271: kd = 1 : kw = 0 : kcat = 1
 			dw kw_ltov, 1, var_kd
 			dw kw_ztov, var_kw
 			dw kw_ltov, 1, var_kcat
+
+			; MODEL.bas 272: Exit Sub
 			dw p_parse_r
+
+			; MODEL.bas 273: End If
 if66_1:
+
+			; MODEL.bas 274: If kcat = 0 Then Exit Sub
 			dw kw_cpeqvl, var_kcat, 0
 			dw kw_goto_iffalse_n, if68_1
 			dw p_parse_r
 if68_1:
+
+			; MODEL.bas 275: j = InStr(t, " ")
 			dw kw_strinstr, lit_1, var_parse_t, str2, var_parse_j
+
+			; MODEL.bas 276: If j = 0 Then
 			dw kw_cpeqvl, var_parse_j, 0
 			dw kw_goto_iffalse_n, if69_1
+
+			; MODEL.bas 277: kraw = t : kw = 50
 			dw kw_strcpy, var_kraw, var_parse_t
 			dw kw_ltov, 50, var_kw
+
+			; MODEL.bas 278: Else
 			dw if69_e_go
 if69_1:
+
+			; MODEL.bas 279: kraw = Left$(t, j - 1) : kw = Val(Mid$(t, j + 1))
 			dw kw_addl, var_parse_j, -1, tmp1
 			dw kw_strleft, stmp0, var_parse_t, tmp1
 			dw kw_strcpy, var_kraw, stmp0
 			dw kw_addl, var_parse_j, 1, tmp1
 			dw kw_strmid, stmp0, var_parse_t, tmp1, lit_255
 			dw kw_strval, stmp0, var_kw
+
+			; MODEL.bas 280: End If
 if69_e:
+
+			; MODEL.bas 281: kname = UCase$(kraw)
 			dw kw_strucase, stmp0, var_kraw
 			dw kw_strcpy, var_kname, stmp0
+
+			; MODEL.bas 282: If kw < 0 Then kw = 0
 			dw kw_scpltvl, var_kw, 0
 			dw kw_goto_iffalse_n, if70_1
 			dw kw_ztov, var_kw
 if70_1:
+
+			; MODEL.bas 283: If kw > 100 Then kw = 100
 			dw kw_scpgtvl, var_kw, 100
 			dw kw_goto_iffalse_n, if71_1
 			dw kw_ltov, 100, var_kw
 if71_1:
+
+			; MODEL.bas 284: kd = 2
 			dw kw_ltov, 2, var_kd
 			dw p_parse_r
 
@@ -772,37 +1204,61 @@ if71_1:
 ; ============================================================
 
 p_save:
+
+			; MODEL.bas 290: Dim j As Integer, s As String Max 120
+
+			; MODEL.bas 291: tf = Left$(fl, InStr(fl, ".")) + "$$$"
 			dw kw_strinstr, lit_1, var_fl, str3, tmp1
 			dw kw_strleft, stmp0, var_fl, tmp1
 			dw kw_strcpy, var_tf, stmp0
 			dw kw_strcat, var_tf, str40
+
+			; MODEL.bas 292: h = FileSystem.Open(fl, FileSystem.ForRead)
 			dw fn_filesystem_open, var_fl, lit_1, var_h
+
+			; MODEL.bas 293: If h < 0 Then Exit Sub
 			dw kw_scpltvl, var_h, 0
 			dw kw_goto_iffalse_n, if72_1
 			dw p_save_r
 if72_1:
+
+			; MODEL.bas 294: h2 = FileSystem.Open(tf, FileSystem.ForWrite)
 			dw fn_filesystem_open, var_tf, lit_2, var_h2
+
+			; MODEL.bas 295: If h2 < 0 Then r = FileSystem.Close(h) : Exit Sub
 			dw kw_scpltvl, var_h2, 0
 			dw kw_goto_iffalse_n, if73_1
 			dw fn_filesystem_close, var_h, var_r
 			dw p_save_r
 if73_1:
+
+			; MODEL.bas 296: j = 0 : kcat = 0
 			dw kw_ztov, var_save_j
 			dw kw_ztov, var_kcat
+
+			; MODEL.bas 297: Do While FileSystem.Eof(h) = 0
 do74_t:
 			dw fn_filesystem_eof, var_h, var_filesystem_eof_eof
 			dw kw_vtov, var_filesystem_eof_eof, tmp0
 			dw kw_cpeqvl, tmp0, 0
 			dw kw_goto_iffalse_n, do74_e
+
+			; MODEL.bas 298: s = FileSystem.ReadLine(h)
 			dw fn_filesystem_readline, var_h, var_filesystem_readline_readline
 			dw kw_strcpy, var_save_s, var_filesystem_readline_readline
+
+			; MODEL.bas 299: Parse s
 			dw p_parse_c, var_save_s
+
+			; MODEL.bas 300: If kd = 2 And j < nn Then
 			dw kw_cpeqvl, var_kd, 2
 			dw kw_ftov, tmp0
 			dw kw_scpltvv, var_save_j, var_nn
 			dw kw_ftov, tmp1
 			dw kw_andvv, tmp0, tmp1, tmp0
 			dw kw_goto_ifzero_n, tmp0, if75_1
+
+			; MODEL.bas 301: s = Space$(kdep) + kraw + " " + Trim$(Str$(nw(j)))
 			dw kw_strspace, stmp0, var_kdep
 			dw kw_strcat, stmp0, var_kraw
 			dw kw_strcat, stmp0, str2
@@ -811,18 +1267,36 @@ do74_t:
 			dw kw_strtrim, stmp1, stmp1
 			dw kw_strcpy, var_save_s, stmp0
 			dw kw_strcat, var_save_s, stmp1
+
+			; MODEL.bas 302: End If
 if75_1:
+
+			; MODEL.bas 303: If kd > 0 Then j = j + 1
 			dw kw_scpgtvl, var_kd, 0
 			dw kw_goto_iffalse_n, if76_1
 			dw kw_inc, var_save_j
 if76_1:
+
+			; MODEL.bas 304: r = FileSystem.WriteLine(h2, s)
 			dw fn_filesystem_writeline, var_h2, var_save_s, var_r
+
+			; MODEL.bas 305: Loop
 			dw do74_t_go
 do74_e:
+
+			; MODEL.bas 306: r = FileSystem.Close(h)
 			dw fn_filesystem_close, var_h, var_r
+
+			; MODEL.bas 307: r = FileSystem.Close(h2)
 			dw fn_filesystem_close, var_h2, var_r
+
+			; MODEL.bas 308: r = FileSystem.Delete(fl)
 			dw fn_filesystem_delete, var_fl, var_r
+
+			; MODEL.bas 309: r = FileSystem.Rename(tf, fl)
 			dw fn_filesystem_rename, var_tf, var_fl, var_r
+
+			; MODEL.bas 310: dirty = 0
 			dw kw_ztov, var_dirty
 			dw p_save_r
 
@@ -831,21 +1305,35 @@ do74_e:
 ; ============================================================
 
 p_getw:
+
+			; MODEL.bas 315: If cl = 0 Then
 			dw kw_cpeqvl, var_cl, 0
 			dw kw_goto_iffalse_n, if77_1
+
+			; MODEL.bas 316: GetW = nw(j)
 			dw kw_aget, arr_nw, var_getw_j, var_getw_getw
+
+			; MODEL.bas 317: ElseIf li(cl) = 0 Then
 			dw if77_e_go
 if77_1:
 			dw kw_aget8, arr_li, var_cl, tmp1
 			dw kw_cpeqvl, tmp1, 0
 			dw kw_goto_iffalse_n, if77_2
+
+			; MODEL.bas 318: GetW = nw(j)
 			dw kw_aget, arr_nw, var_getw_j, var_getw_getw
+
+			; MODEL.bas 319: Else
 			dw if77_e_go
 if77_2:
+
+			; MODEL.bas 320: GetW = lw((cl - 1) * nn + j)
 			dw kw_addl, var_cl, -1, tmp1
 			dw kw_mulvv, tmp1, var_nn, tmp1
 			dw kw_add, tmp1, var_getw_j, tmp1
 			dw kw_aget8, arr_lw, tmp1, var_getw_getw
+
+			; MODEL.bas 321: End If
 if77_e:
 			dw p_getw_r
 
@@ -854,38 +1342,62 @@ if77_e:
 ; ============================================================
 
 p_setw:
+
+			; MODEL.bas 327: If v < 0 Then v = 0
 			dw kw_scpltvl, var_setw_v, 0
 			dw kw_goto_iffalse_n, if78_1
 			dw kw_ztov, var_setw_v
 if78_1:
+
+			; MODEL.bas 328: If v > 100 Then v = 100
 			dw kw_scpgtvl, var_setw_v, 100
 			dw kw_goto_iffalse_n, if79_1
 			dw kw_ltov, 100, var_setw_v
 if79_1:
+
+			; MODEL.bas 329: If cl = 0 Then
 			dw kw_cpeqvl, var_cl, 0
 			dw kw_goto_iffalse_n, if80_1
+
+			; MODEL.bas 330: nw(j) = v
 			dw kw_aset, arr_nw, var_setw_j, var_setw_v
+
+			; MODEL.bas 331: dirty = dirty + 1
 			dw kw_inc, var_dirty
+
+			; MODEL.bas 332: If dirty >= 10 Then Save
 			dw kw_scpgevl, var_dirty, 10
 			dw kw_goto_iffalse_n, if80_e
 			dw p_save_c
 if81_1:
+
+			; MODEL.bas 333: Else
 			dw if80_e_go
 if80_1:
+
+			; MODEL.bas 334: If li(cl) = 0 Then Reset cl
 			dw kw_aget8, arr_li, var_cl, tmp0
 			dw kw_cpeqvl, tmp0, 0
 			dw kw_goto_iffalse_n, if82_1
 			dw p_reset_c, var_cl
 if82_1:
+
+			; MODEL.bas 335: lw((cl - 1) * nn + j) = v
 			dw kw_addl, var_cl, -1, tmp0
 			dw kw_mulvv, tmp0, var_nn, tmp0
 			dw kw_add, tmp0, var_setw_j, tmp0
 			dw kw_aset8, arr_lw, tmp0, var_setw_v
+
+			; MODEL.bas 336: dl = dl + 1
 			dw kw_inc, var_dl
+
+			; MODEL.bas 337: If dl >= 100 Then SaveLuns
 			dw kw_scpgevl, var_dl, 100
 			dw kw_goto_iffalse_n, if83_1
 			dw p_saveluns_c
 if83_1:
+
+			; MODEL.bas 338: End If
 if80_e:
 			dw p_setw_r
 
@@ -894,17 +1406,27 @@ if80_e:
 ; ============================================================
 
 p_reset:
+
+			; MODEL.bas 343: Dim j As Integer
+
+			; MODEL.bas 344: For j = 0 To nn - 1
 			dw kw_ztov, var_reset_j
 			dw kw_addl, var_nn, -1, for84_l
 			dw kw_forupv_n, var_reset_j, for84_l, for84_e
 for84_t:
+
+			; MODEL.bas 345: lw((l - 1) * nn + j) = nw(j)
 			dw kw_addl, var_reset_l, -1, tmp0
 			dw kw_mulvv, tmp0, var_nn, tmp0
 			dw kw_add, tmp0, var_reset_j, tmp0
 			dw kw_aget, arr_nw, var_reset_j, tmp1
 			dw kw_aset8, arr_lw, tmp0, tmp1
+
+			; MODEL.bas 346: Next
 			dw kw_next1v_n, var_reset_j, for84_l, for84_t
 for84_e:
+
+			; MODEL.bas 347: li(l) = 1
 			dw kw_aset8, arr_li, var_reset_l, lit_1
 			dw p_reset_r
 
@@ -913,11 +1435,19 @@ for84_e:
 ; ============================================================
 
 p_breed:
+
+			; MODEL.bas 352: Dim j As Integer, v As Integer, sv As Integer
+
+			; MODEL.bas 353: sv = cl
 			dw kw_vtov, var_cl, var_breed_sv
+
+			; MODEL.bas 354: For j = 0 To nn - 1
 			dw kw_ztov, var_breed_j
 			dw kw_addl, var_nn, -1, for85_l
 			dw kw_forupv_n, var_breed_j, for85_l, for85_e
 for85_t:
+
+			; MODEL.bas 355: If Rnd(2) = 0 Then cl = a Else cl = b
 			dw kw_rndl, 2, tmp0
 			dw kw_cpeqvl, tmp0, 0
 			dw kw_goto_iffalse_n, if86_1
@@ -926,32 +1456,50 @@ for85_t:
 if86_1:
 			dw kw_vtov, var_breed_b, var_cl
 if86_e:
+
+			; MODEL.bas 356: v = GetW(j) + Rnd(5) - 2
 			dw p_getw_c, var_breed_j
 			dw kw_vtov, var_getw_getw, tmp0
 			dw kw_rndl, 5, tmp1
 			dw kw_add, tmp0, tmp1, tmp0
 			dw kw_addl, tmp0, -2, var_breed_v
+
+			; MODEL.bas 357: If nd(j) = 0 Then v = 0                   ' (a category's line: no weight)
 			dw kw_aget8, arr_nd, var_breed_j, tmp0
 			dw kw_cpeqvl, tmp0, 0
 			dw kw_goto_iffalse_n, if87_1
 			dw kw_ztov, var_breed_v
 if87_1:
+
+			; MODEL.bas 358: If v < 0 Then v = 0
 			dw kw_scpltvl, var_breed_v, 0
 			dw kw_goto_iffalse_n, if88_1
 			dw kw_ztov, var_breed_v
 if88_1:
+
+			; MODEL.bas 359: If v > 100 Then v = 100
 			dw kw_scpgtvl, var_breed_v, 100
 			dw kw_goto_iffalse_n, if89_1
 			dw kw_ltov, 100, var_breed_v
 if89_1:
+
+			; MODEL.bas 360: lw((c - 1) * nn + j) = v
 			dw kw_addl, var_breed_c, -1, tmp0
 			dw kw_mulvv, tmp0, var_nn, tmp0
 			dw kw_add, tmp0, var_breed_j, tmp0
 			dw kw_aset8, arr_lw, tmp0, var_breed_v
+
+			; MODEL.bas 361: Next
 			dw kw_next1v_n, var_breed_j, for85_l, for85_t
 for85_e:
+
+			; MODEL.bas 362: li(c) = 1
 			dw kw_aset8, arr_li, var_breed_c, lit_1
+
+			; MODEL.bas 363: cl = sv
 			dw kw_vtov, var_breed_sv, var_cl
+
+			; MODEL.bas 364: dl = dl + 1
 			dw kw_inc, var_dl
 			dw p_breed_r
 
@@ -960,36 +1508,64 @@ for85_e:
 ; ============================================================
 
 p_readmodel:
+
+			; MODEL.bas 369: Dim h As Integer
+
+			; MODEL.bas 370: ReadModel = 0
 			dw kw_ztov, var_readmodel_readmodel
+
+			; MODEL.bas 371: h = FileSystem.Open(fl, FileSystem.ForRead)
 			dw fn_filesystem_open, var_fl, lit_1, var_readmodel_h
+
+			; MODEL.bas 372: If h < 0 Then Exit Function
 			dw kw_scpltvl, var_readmodel_h, 0
 			dw kw_goto_iffalse_n, if90_1
 			dw p_readmodel_r
 if90_1:
+
+			; MODEL.bas 373: nn = 0 : kcat = 0
 			dw kw_ztov, var_nn
 			dw kw_ztov, var_kcat
+
+			; MODEL.bas 374: Do While FileSystem.Eof(h) = 0
 do91_t:
 			dw fn_filesystem_eof, var_readmodel_h, var_filesystem_eof_eof
 			dw kw_vtov, var_filesystem_eof_eof, tmp0
 			dw kw_cpeqvl, tmp0, 0
 			dw kw_goto_iffalse_n, do91_e
+
+			; MODEL.bas 375: ln = FileSystem.ReadLine(h)
 			dw fn_filesystem_readline, var_readmodel_h, var_filesystem_readline_readline
 			dw kw_strcpy, var_ln, var_filesystem_readline_readline
+
+			; MODEL.bas 376: Parse ln
 			dw p_parse_c, var_ln
+
+			; MODEL.bas 377: If kd > 0 And nn <= MAXN Then
 			dw kw_scpgtvl, var_kd, 0
 			dw kw_ftov, tmp0
 			dw kw_scplevl, var_nn, 400
 			dw kw_ftov, tmp1
 			dw kw_andvv, tmp0, tmp1, tmp0
 			dw kw_goto_ifzero_n, tmp0, do91_t
+
+			; MODEL.bas 378: nd(nn) = kdep : nw(nn) = kw : nm(nn) = kname : nn = nn + 1
 			dw kw_aset8, arr_nd, var_nn, var_kdep
 			dw kw_aset, arr_nw, var_nn, var_kw
 			dw kw_sset, arr_nm, var_nn, var_kname, 16
 			dw kw_inc, var_nn
+
+			; MODEL.bas 379: End If
 if92_1:
+
+			; MODEL.bas 380: Loop
 			dw do91_t_go
 do91_e:
+
+			; MODEL.bas 381: r = FileSystem.Close(h)
 			dw fn_filesystem_close, var_readmodel_h, var_r
+
+			; MODEL.bas 382: ReadModel = 1
 			dw kw_ltov, 1, var_readmodel_readmodel
 			dw p_readmodel_r
 
@@ -998,16 +1574,28 @@ do91_e:
 ; ============================================================
 
 p_loadluns:
+
+			; MODEL.bas 388: Dim h As Integer, n As Integer, k As Integer, hd(6) As Byte
+
+			; MODEL.bas 389: tf = Left$(fl, InStr(fl, ".")) + "LUN"
 			dw kw_strinstr, lit_1, var_fl, str3, tmp1
 			dw kw_strleft, stmp0, var_fl, tmp1
 			dw kw_strcpy, var_tf, stmp0
 			dw kw_strcat, var_tf, str41
+
+			; MODEL.bas 390: h = FileSystem.Open(tf, FileSystem.ForRead)
 			dw fn_filesystem_open, var_tf, lit_1, var_loadluns_h
+
+			; MODEL.bas 391: If h < 0 Then Exit Sub
 			dw kw_scpltvl, var_loadluns_h, 0
 			dw kw_goto_iffalse_n, if93_1
 			dw p_loadluns_r
 if93_1:
+
+			; MODEL.bas 392: r = FileSystem.Read(h, VarPtr(hd), 7)
 			dw fn_filesystem_read, var_loadluns_h, vp_arr_loadluns_hd, lit_7, var_r
+
+			; MODEL.bas 393: n = hd(3) + hd(4) * 256 : k = hd(5) + hd(6) * 256
 			dw kw_lptrtov8, arr_loadluns_hd+3, tmp0
 			dw kw_lptrtov8, arr_loadluns_hd+4, tmp1
 			dw kw_mulvl, tmp1, 256, tmp1
@@ -1016,11 +1604,17 @@ if93_1:
 			dw kw_lptrtov8, arr_loadluns_hd+6, tmp1
 			dw kw_mulvl, tmp1, 256, tmp1
 			dw kw_add, tmp0, tmp1, var_loadluns_k
+
+			; MODEL.bas 394: If r <> 7 Then                                 ' (a short file: not a LUN file - its weights not
 			dw kw_cpnevl, var_r, 7
 			dw kw_goto_iffalse_n, if94_1
+
+			; MODEL.bas 395: Print tf; " is cut - its LUNs not used"       ' used, the model's own instead - 2026-11-01)
 			dw kw_printstrvar, var_tf
 			dw kw_printstrvar, str42
 			dw kw_printnl
+
+			; MODEL.bas 396: ElseIf hd(0) = 76 And hd(1) = 85 And hd(2) = 78 And n = nn Then
 			dw if94_e_go
 if94_1:
 			dw kw_lptrtov8, arr_loadluns_hd, tmp0
@@ -1038,31 +1632,53 @@ if94_1:
 			dw kw_ftov, tmp1
 			dw kw_andvv, tmp0, tmp1, tmp0
 			dw kw_goto_ifzero_n, tmp0, if94_2
+
+			; MODEL.bas 397: If k > nl - 1 Then k = nl - 1
 			dw kw_addl, var_nl, -1, tmp1
 			dw kw_scpgtvv, var_loadluns_k, tmp1
 			dw kw_goto_iffalse_n, if95_1
 			dw kw_addl, var_nl, -1, var_loadluns_k
 if95_1:
+
+			; MODEL.bas 398: r = FileSystem.Read(h, VarPtr(lw), k * nn)
 			dw kw_mulvv, var_loadluns_k, var_nn, tmp2
 			dw fn_filesystem_read, var_loadluns_h, vp_arr_lw, tmp2, var_r
+
+			; MODEL.bas 399: If r = k * nn Then
 			dw kw_mulvv, var_loadluns_k, var_nn, tmp1
 			dw kw_cpeqvv, var_r, tmp1
 			dw kw_goto_iffalse_n, if96_1
+
+			; MODEL.bas 400: For n = 1 To k
 			dw kw_ltov, 1, var_loadluns_n
 			dw kw_vtov, var_loadluns_k, for97_l
 			dw kw_forupv_n, var_loadluns_n, for97_l, if96_e
 for97_t:
+
+			; MODEL.bas 401: li(n) = 1
 			dw kw_aset8, arr_li, var_loadluns_n, lit_1
+
+			; MODEL.bas 402: Next
 			dw kw_next1v_n, var_loadluns_n, for97_l, for97_t
 for97_e:
+
+			; MODEL.bas 403: Else
 			dw if96_e_go
 if96_1:
+
+			; MODEL.bas 404: Print tf; " is cut - its LUNs not used"
 			dw kw_printstrvar, var_tf
 			dw kw_printstrvar, str42
 			dw kw_printnl
+
+			; MODEL.bas 405: End If
 if96_e:
+
+			; MODEL.bas 406: End If
 if94_2:
 if94_e:
+
+			; MODEL.bas 407: r = FileSystem.Close(h)
 			dw fn_filesystem_close, var_loadluns_h, var_r
 			dw p_loadluns_r
 
@@ -1071,42 +1687,72 @@ if94_e:
 ; ============================================================
 
 p_saveluns:
+
+			; MODEL.bas 411: Dim h As Integer, k As Integer
+
+			; MODEL.bas 412: tf = Left$(fl, InStr(fl, ".")) + "LUN"
 			dw kw_strinstr, lit_1, var_fl, str3, tmp1
 			dw kw_strleft, stmp0, var_fl, tmp1
 			dw kw_strcpy, var_tf, stmp0
 			dw kw_strcat, var_tf, str41
+
+			; MODEL.bas 413: h = FileSystem.Open(tf, FileSystem.ForWrite)
 			dw fn_filesystem_open, var_tf, lit_2, var_saveluns_h
+
+			; MODEL.bas 414: If h < 0 Then Exit Sub
 			dw kw_scpltvl, var_saveluns_h, 0
 			dw kw_goto_iffalse_n, if98_1
 			dw p_saveluns_r
 if98_1:
+
+			; MODEL.bas 415: r = FileSystem.WriteByte(h, 76) : r = FileSystem.WriteByte(h, 85) : r = FileSystem.WriteByte(h, 78)
 			dw fn_filesystem_writebyte, var_saveluns_h, lit_76, var_r
 			dw fn_filesystem_writebyte, var_saveluns_h, lit_85, var_r
 			dw fn_filesystem_writebyte, var_saveluns_h, lit_78, var_r
+
+			; MODEL.bas 416: r = FileSystem.WriteByte(h, nn And 255) : r = FileSystem.WriteByte(h, nn \ 256)
 			dw kw_andvl, var_nn, 255, tmp1
 			dw fn_filesystem_writebyte, var_saveluns_h, tmp1, var_r
 			dw kw_divvl, var_nn, 256, tmp1
 			dw fn_filesystem_writebyte, var_saveluns_h, tmp1, var_r
+
+			; MODEL.bas 417: k = nl - 1
 			dw kw_addl, var_nl, -1, var_saveluns_k
+
+			; MODEL.bas 418: r = FileSystem.WriteByte(h, k And 255) : r = FileSystem.WriteByte(h, k \ 256)
 			dw kw_andvl, var_saveluns_k, 255, tmp1
 			dw fn_filesystem_writebyte, var_saveluns_h, tmp1, var_r
 			dw kw_divvl, var_saveluns_k, 256, tmp1
 			dw fn_filesystem_writebyte, var_saveluns_h, tmp1, var_r
+
+			; MODEL.bas 419: For cl = 1 To k                             ' (those still the file's: their weights there now)
 			dw kw_ltov, 1, var_cl
 			dw kw_vtov, var_saveluns_k, for99_l
 			dw kw_forupv_n, var_cl, for99_l, for99_e
 for99_t:
+
+			; MODEL.bas 420: If li(cl) = 0 Then Reset cl
 			dw kw_aget8, arr_li, var_cl, tmp0
 			dw kw_cpeqvl, tmp0, 0
 			dw kw_goto_iffalse_n, if100_1
 			dw p_reset_c, var_cl
 if100_1:
+
+			; MODEL.bas 421: Next
 			dw kw_next1v_n, var_cl, for99_l, for99_t
 for99_e:
+
+			; MODEL.bas 422: cl = 0
 			dw kw_ztov, var_cl
+
+			; MODEL.bas 423: r = FileSystem.Write(h, VarPtr(lw), k * nn)
 			dw kw_mulvv, var_saveluns_k, var_nn, tmp2
 			dw fn_filesystem_write, var_saveluns_h, vp_arr_lw, tmp2, var_r
+
+			; MODEL.bas 424: r = FileSystem.Close(h)
 			dw fn_filesystem_close, var_saveluns_h, var_r
+
+			; MODEL.bas 425: dl = 0
 			dw kw_ztov, var_dl
 			dw p_saveluns_r
 
@@ -1115,8 +1761,12 @@ for99_e:
 ; ============================================================
 
 p_cybsys_ask:
+
+			; CybSys.cls 19: b(0) = op : b(1) = v
 			dw kw_vtolptr8, var_cybsys_ask_op, arr_cybsys_b
 			dw kw_vtolptr8, var_cybsys_ask_v, arr_cybsys_b+1
+
+			; CybSys.cls 20: Ask = Bdos(131, VarPtr(b))
 			dw p_cybsys_bdos_c, lit_131, vp_arr_cybsys_b
 			dw kw_vtov, var_cybsys_bdos_bdos, var_cybsys_ask_ask
 			dw p_cybsys_ask_r
@@ -1126,10 +1776,16 @@ p_cybsys_ask:
 ; ============================================================
 
 p_cybsys_clock:
+
+			; CybSys.cls 91: b(6) = 0 : b(7) = 0
 			dw kw_ltolptr8, 0, arr_cybsys_b+6
 			dw kw_ltolptr8, 0, arr_cybsys_b+7
+
+			; CybSys.cls 92: Clock = Ask(20, 3)
 			dw p_cybsys_ask_c, lit_20, lit_3
 			dw kw_vtov, var_cybsys_ask_ask, var_cybsys_clock_clock
+
+			; CybSys.cls 93: Clock = b(6) + b(7) * 256
 			dw kw_lptrtov8, arr_cybsys_b+6, tmp0
 			dw kw_lptrtov8, arr_cybsys_b+7, tmp1
 			dw kw_mulvl, tmp1, 256, tmp1
@@ -1141,6 +1797,8 @@ p_cybsys_clock:
 ; ============================================================
 
 p_cybsys_portopen:
+
+			; CybSys.cls 254: PortOpen = Pt(28, nm, 0)
 			dw p_cybsys_pt_c, lit_28, var_cybsys_portopen_nm, lit_0
 			dw kw_vtov, var_cybsys_pt_pt, var_cybsys_portopen_portopen
 			dw p_cybsys_portopen_r
@@ -1150,6 +1808,8 @@ p_cybsys_portopen:
 ; ============================================================
 
 p_cybsys_portclose:
+
+			; CybSys.cls 257: PortClose = Pt(29, nm, 0)
 			dw p_cybsys_pt_c, lit_29, var_cybsys_portclose_nm, lit_0
 			dw kw_vtov, var_cybsys_pt_pt, var_cybsys_portclose_portclose
 			dw p_cybsys_portclose_r
@@ -1159,8 +1819,12 @@ p_cybsys_portclose:
 ; ============================================================
 
 p_cybsys_portget:
+
+			; CybSys.cls 275: PortGet = Pt(32, nm, 0)
 			dw p_cybsys_pt_c, lit_32, var_cybsys_portget_nm, lit_0
 			dw kw_vtov, var_cybsys_pt_pt, var_cybsys_portget_portget
+
+			; CybSys.cls 276: If PortGet = 0 Then pc = b(13)
 			dw kw_cpeqvl, var_cybsys_portget_portget, 0
 			dw kw_goto_iffalse_n, if114_1
 			dw kw_lptrtov8, arr_cybsys_b+13, var_cybsys_pc
@@ -1172,6 +1836,8 @@ if114_1:
 ; ============================================================
 
 p_cybsys_portmessage:
+
+			; CybSys.cls 279: PortMessage = GetMsg()
 			dw p_cybsys_getmsg_c
 			dw kw_strcpy, var_cybsys_portmessage_portmessage, var_cybsys_getmsg_getmsg
 			dw p_cybsys_portmessage_r
@@ -1181,7 +1847,11 @@ p_cybsys_portmessage:
 ; ============================================================
 
 p_cybsys_portreply:
+
+			; CybSys.cls 285: PutMsg msg
 			dw p_cybsys_putmsg_c, var_cybsys_portreply_msg
+
+			; CybSys.cls 286: PortReply = Pt(33, nm, pn)
 			dw p_cybsys_pt_c, lit_33, var_cybsys_portreply_nm, var_cybsys_pn
 			dw kw_vtov, var_cybsys_pt_pt, var_cybsys_portreply_portreply
 			dw p_cybsys_portreply_r
@@ -1191,10 +1861,20 @@ p_cybsys_portreply:
 ; ============================================================
 
 p_cybsys_pt:
+
+			; CybSys.cls 307: Dim k As Integer, a As Integer
+
+			; CybSys.cls 308: nm = UCase$(nm)
 			dw kw_strucase, var_cybsys_pt_nm, var_cybsys_pt_nm
+
+			; CybSys.cls 309: b(0) = op
 			dw kw_vtolptr8, var_cybsys_pt_op, arr_cybsys_b
+
+			; CybSys.cls 310: For k = 1 To 8
 			dw kw_ltov, 1, var_cybsys_pt_k
 for118_t:
+
+			; CybSys.cls 311: If k <= Len(nm) Then b(k + 1) = Asc(Mid$(nm, k, 1)) Else b(k + 1) = 32
 			dw kw_strlen, var_cybsys_pt_nm, tmp1
 			dw kw_scplevv, var_cybsys_pt_k, tmp1
 			dw kw_goto_iffalse_n, if119_1
@@ -1207,18 +1887,30 @@ if119_1:
 			dw kw_addl, var_cybsys_pt_k, 1, tmp0
 			dw kw_aset8, arr_cybsys_b, tmp0, lit_32
 if119_e:
+
+			; CybSys.cls 312: Next
 			dw kw_next1l_n, var_cybsys_pt_k, 8, for118_t
 for118_e:
+
+			; CybSys.cls 313: a = VarPtr(pm)
 			dw kw_vtov, vp_arr_cybsys_pm, var_cybsys_pt_a
+
+			; CybSys.cls 314: b(10) = a And 255 : b(11) = ((a And &HFF00) \ 256) And 255
 			dw kw_andvl, var_cybsys_pt_a, 255, tmp1
 			dw kw_vtolptr8, tmp1, arr_cybsys_b+10
 			dw kw_andvl, var_cybsys_pt_a, -256, tmp1
 			dw kw_divvl, tmp1, 256, tmp1
 			dw kw_andvl, tmp1, 255, tmp1
 			dw kw_vtolptr8, tmp1, arr_cybsys_b+11
+
+			; CybSys.cls 315: b(12) = n
 			dw kw_vtolptr8, var_cybsys_pt_n, arr_cybsys_b+12
+
+			; CybSys.cls 316: Pt = Bdos(131, VarPtr(b))
 			dw p_cybsys_bdos_c, lit_131, vp_arr_cybsys_b
 			dw kw_vtov, var_cybsys_bdos_bdos, var_cybsys_pt_pt
+
+			; CybSys.cls 317: pn = b(12)
 			dw kw_lptrtov8, arr_cybsys_b+12, var_cybsys_pn
 			dw p_cybsys_pt_r
 
@@ -1227,19 +1919,31 @@ for118_e:
 ; ============================================================
 
 p_cybsys_putmsg:
+
+			; CybSys.cls 320: Dim k As Integer
+
+			; CybSys.cls 321: pn = Len(msg)
 			dw kw_strlen, var_cybsys_putmsg_msg, var_cybsys_pn
+
+			; CybSys.cls 322: If pn > 128 Then pn = 128
 			dw kw_scpgtvl, var_cybsys_pn, 128
 			dw kw_goto_iffalse_n, if120_1
 			dw kw_ltov, 128, var_cybsys_pn
 if120_1:
+
+			; CybSys.cls 323: For k = 1 To pn
 			dw kw_ltov, 1, var_cybsys_putmsg_k
 			dw kw_vtov, var_cybsys_pn, for121_l
 			dw kw_forupv_n, var_cybsys_putmsg_k, for121_l, for121_e
 for121_t:
+
+			; CybSys.cls 324: pm(k - 1) = Asc(Mid$(msg, k, 1))
 			dw kw_addl, var_cybsys_putmsg_k, -1, tmp0
 			dw kw_strmid, stmp1, var_cybsys_putmsg_msg, var_cybsys_putmsg_k, lit_1
 			dw kw_strasc, stmp1, tmp1
 			dw kw_aset8, arr_cybsys_pm, tmp0, tmp1
+
+			; CybSys.cls 325: Next
 			dw kw_next1v_n, var_cybsys_putmsg_k, for121_l, for121_t
 for121_e:
 			dw p_cybsys_putmsg_r
@@ -1249,14 +1953,24 @@ for121_e:
 ; ============================================================
 
 p_cybsys_getmsg:
+
+			; CybSys.cls 328: Dim k As Integer
+
+			; CybSys.cls 329: GetMsg = ""
 			dw kw_strcpy, var_cybsys_getmsg_getmsg, str0
+
+			; CybSys.cls 330: For k = 0 To pn - 1
 			dw kw_ztov, var_cybsys_getmsg_k
 			dw kw_addl, var_cybsys_pn, -1, for122_l
 			dw kw_forupv_n, var_cybsys_getmsg_k, for122_l, for122_e
 for122_t:
+
+			; CybSys.cls 331: GetMsg = GetMsg + Chr$(pm(k))
 			dw kw_aget8, arr_cybsys_pm, var_cybsys_getmsg_k, tmp1
 			dw kw_strchr, stmp1, tmp1
 			dw kw_strcat, var_cybsys_getmsg_getmsg, stmp1
+
+			; CybSys.cls 332: Next
 			dw kw_next1v_n, var_cybsys_getmsg_k, for122_l, for122_t
 for122_e:
 			dw p_cybsys_getmsg_r
@@ -1266,28 +1980,48 @@ for122_e:
 ; ============================================================
 
 p_cybsys_tail:
+
+			; CybSys.cls 340: Dim k As Integer, n As Integer, m As Integer, c As Integer
+
+			; CybSys.cls 341: Tail = Trim$(System.CommandLine())
 			dw fn_system_commandline, var_system_commandline_commandline
 			dw kw_strcpy, stmp0, var_system_commandline_commandline
 			dw kw_strtrim, stmp0, stmp0
 			dw kw_strcpy, var_cybsys_tail_tail, stmp0
+
+			; CybSys.cls 342: m = Len(Tail)
 			dw kw_strlen, var_cybsys_tail_tail, var_cybsys_tail_m
+
+			; CybSys.cls 343: n = Peek(&HF68F)
 			dw kw_lptrtov8, -2417, var_cybsys_tail_n
+
+			; CybSys.cls 344: If n > 70 Then n = 70
 			dw kw_scpgtvl, var_cybsys_tail_n, 70
 			dw kw_goto_iffalse_n, if123_1
 			dw kw_ltov, 70, var_cybsys_tail_n
 if123_1:
+
+			; CybSys.cls 345: Do While n > 0                                 ' (the line's end: spaces after it left out)
 do124_t:
 			dw kw_scpgtvl, var_cybsys_tail_n, 0
 			dw kw_goto_iffalse_n, do124_e
+
+			; CybSys.cls 346: If Peek(&HF68F + n) <> 32 Then Exit Do
 			dw kw_addl, var_cybsys_tail_n, -2417, tmp0
 			dw kw_vptrtov8, tmp0, tmp0
 			dw kw_cpnevl, tmp0, 32
 			dw kw_goto_iffalse_n, if125_1
 			dw do124_e_go
 if125_1:
+
+			; CybSys.cls 347: n = n - 1
 			dw kw_dec, var_cybsys_tail_n
+
+			; CybSys.cls 348: Loop
 			dw do124_t_go
 do124_e:
+
+			; CybSys.cls 349: If n < m Or m = 0 Then Exit Function
 			dw kw_scpltvv, var_cybsys_tail_n, var_cybsys_tail_m
 			dw kw_ftov, tmp0
 			dw kw_cpeqvl, var_cybsys_tail_m, 0
@@ -1296,14 +2030,20 @@ do124_e:
 			dw kw_goto_ifzero_n, tmp0, if126_1
 			dw p_cybsys_tail_r
 if126_1:
+
+			; CybSys.cls 350: For k = 1 To m                                 ' its last m characters: the tail, in capitals?
 			dw kw_ltov, 1, var_cybsys_tail_k
 			dw kw_vtov, var_cybsys_tail_m, for127_l
 			dw kw_forupv_n, var_cybsys_tail_k, for127_l, for127_e
 for127_t:
+
+			; CybSys.cls 351: c = Peek(&HF68F + n - m + k)
 			dw kw_addl, var_cybsys_tail_n, -2417, tmp0
 			dw kw_subvv, tmp0, var_cybsys_tail_m, tmp0
 			dw kw_add, tmp0, var_cybsys_tail_k, tmp0
 			dw kw_vptrtov8, tmp0, var_cybsys_tail_c
+
+			; CybSys.cls 352: If c >= 97 And c <= 122 Then c = c - 32
 			dw kw_scpgevl, var_cybsys_tail_c, 97
 			dw kw_ftov, tmp0
 			dw kw_scplevl, var_cybsys_tail_c, 122
@@ -1312,25 +2052,37 @@ for127_t:
 			dw kw_goto_ifzero_n, tmp0, if128_1
 			dw kw_addl, var_cybsys_tail_c, -32, var_cybsys_tail_c
 if128_1:
+
+			; CybSys.cls 353: If c <> Asc(Mid$(Tail, k, 1)) Then Exit Function
 			dw kw_strmid, stmp1, var_cybsys_tail_tail, var_cybsys_tail_k, lit_1
 			dw kw_strasc, stmp1, tmp1
 			dw kw_cpnevv, var_cybsys_tail_c, tmp1
 			dw kw_goto_iffalse_n, if129_1
 			dw p_cybsys_tail_r
 if129_1:
+
+			; CybSys.cls 354: Next
 			dw kw_next1v_n, var_cybsys_tail_k, for127_l, for127_t
 for127_e:
+
+			; CybSys.cls 355: Tail = ""
 			dw kw_strcpy, var_cybsys_tail_tail, str0
+
+			; CybSys.cls 356: For k = 1 To m
 			dw kw_ltov, 1, var_cybsys_tail_k
 			dw kw_vtov, var_cybsys_tail_m, for130_l
 			dw kw_forupv_n, var_cybsys_tail_k, for130_l, for130_e
 for130_t:
+
+			; CybSys.cls 357: Tail = Tail + Chr$(Peek(&HF68F + n - m + k))
 			dw kw_addl, var_cybsys_tail_n, -2417, tmp1
 			dw kw_subvv, tmp1, var_cybsys_tail_m, tmp1
 			dw kw_add, tmp1, var_cybsys_tail_k, tmp1
 			dw kw_vptrtov8, tmp1, tmp1
 			dw kw_strchr, stmp1, tmp1
 			dw kw_strcat, var_cybsys_tail_tail, stmp1
+
+			; CybSys.cls 358: Next
 			dw kw_next1v_n, var_cybsys_tail_k, for130_l, for130_t
 for130_e:
 			dw p_cybsys_tail_r
@@ -1340,7 +2092,9 @@ for130_e:
 ; ============================================================
 
 p_cybsys_bdos:
-			dw asm_1_351_n
+
+			; CybSys.cls 363: #asm
+			dw asm_1_363_n
 			dw p_cybsys_bdos_r
 
 ; ============================================================
@@ -1432,7 +2186,6 @@ p_answer_si0_e:
 			ld (var_answer_t), a
 			ld hl, 0
 			ld (var_answer_j), hl
-			ld hl, 0
 			ld (var_answer_n), hl
 			xor a
 			ld (var_answer_b), a
@@ -1459,7 +2212,6 @@ p_dots2_si0:
 p_dots2_si0_e:
 			ld hl, 0
 			ld (var_dots2_dots2), hl
-			ld hl, 0
 			ld (var_dots2_i), hl
 			ld (p_dots2_rs), sp
 			ld sp, p_dots2
@@ -1537,13 +2289,9 @@ p_find_si1:
 p_find_si1_e:
 			ld hl, 0
 			ld (var_find_find), hl
-			ld hl, 0
 			ld (var_find_i), hl
-			ld hl, 0
 			ld (var_find_j), hl
-			ld hl, 0
 			ld (var_find_p), hl
-			ld hl, 0
 			ld (var_find_q), hl
 			xor a
 			ld (var_find_last), a
@@ -1551,7 +2299,6 @@ p_find_si1_e:
 			ld (var_find_up), a
 			xor a
 			ld (var_find_part), a
-			ld hl, 0
 			ld (var_find_d), hl
 			ld (p_find_rs), sp
 			ld sp, p_find
@@ -1611,15 +2358,12 @@ p_getw_r:		; end of getw
 			jp ntc_xn
 p_setw_c:		; call setw (normal)
 			pop hl			; j
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_setw_j), de
+			ld de, var_setw_j		; (the block of 2 parameters)
+			ldi
+			ldi
 			pop hl			; v
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_setw_v), de
+			ldi
+			ldi
 			ld (p_setw_rs), sp
 			ld sp, p_setw
 			jp ntc_xn
@@ -1642,25 +2386,18 @@ p_reset_r:		; end of reset
 			jp ntc_xn
 p_breed_c:		; call breed (normal)
 			pop hl			; c
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_breed_c), de
+			ld de, var_breed_c		; (the block of 3 parameters)
+			ldi
+			ldi
 			pop hl			; a
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_breed_a), de
+			ldi
+			ldi
 			pop hl			; b
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_breed_b), de
+			ldi
+			ldi
 			ld hl, 0
 			ld (var_breed_j), hl
-			ld hl, 0
 			ld (var_breed_v), hl
-			ld hl, 0
 			ld (var_breed_sv), hl
 			ld (p_breed_rs), sp
 			ld sp, p_breed
@@ -1671,7 +2408,6 @@ p_breed_r:		; end of breed
 p_readmodel_c:		; call readmodel (normal)
 			ld hl, 0
 			ld (var_readmodel_readmodel), hl
-			ld hl, 0
 			ld (var_readmodel_h), hl
 			ld (p_readmodel_rs), sp
 			ld sp, p_readmodel
@@ -1682,9 +2418,7 @@ p_readmodel_r:		; end of readmodel
 p_loadluns_c:		; call loadluns (normal)
 			ld hl, 0
 			ld (var_loadluns_h), hl
-			ld hl, 0
 			ld (var_loadluns_n), hl
-			ld hl, 0
 			ld (var_loadluns_k), hl
 			ld hl, arr_loadluns_hd		; clear hd()
 			ld (hl), 0
@@ -1700,7 +2434,6 @@ p_loadluns_r:		; end of loadluns
 p_saveluns_c:		; call saveluns (normal)
 			ld hl, 0
 			ld (var_saveluns_h), hl
-			ld hl, 0
 			ld (var_saveluns_k), hl
 			ld (p_saveluns_rs), sp
 			ld sp, p_saveluns
@@ -1710,15 +2443,12 @@ p_saveluns_r:		; end of saveluns
 			jp ntc_xn
 p_cybsys_ask_c:		; call ask (normal)
 			pop hl			; op
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_cybsys_ask_op), de
+			ld de, var_cybsys_ask_op		; (the block of 2 parameters)
+			ldi
+			ldi
 			pop hl			; v
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_cybsys_ask_v), de
+			ldi
+			ldi
 			ld hl, 0
 			ld (var_cybsys_ask_ask), hl
 			ld (p_cybsys_ask_rs), sp
@@ -1878,9 +2608,7 @@ p_cybsys_pt_si1_e:
 			ld (var_cybsys_pt_n), de
 			ld hl, 0
 			ld (var_cybsys_pt_pt), hl
-			ld hl, 0
 			ld (var_cybsys_pt_k), hl
-			ld hl, 0
 			ld (var_cybsys_pt_a), hl
 			ld (p_cybsys_pt_rs), sp
 			ld sp, p_cybsys_pt
@@ -1927,11 +2655,8 @@ p_cybsys_tail_c:		; call tail (normal)
 			ld (var_cybsys_tail_tail), a
 			ld hl, 0
 			ld (var_cybsys_tail_k), hl
-			ld hl, 0
 			ld (var_cybsys_tail_n), hl
-			ld hl, 0
 			ld (var_cybsys_tail_m), hl
-			ld hl, 0
 			ld (var_cybsys_tail_c), hl
 			ld (p_cybsys_tail_rs), sp
 			ld sp, p_cybsys_tail
@@ -1941,15 +2666,12 @@ p_cybsys_tail_r:		; end of tail
 			jp ntc_xn
 p_cybsys_bdos_c:		; call bdos (normal)
 			pop hl			; f
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_cybsys_bdos_f), de
+			ld de, var_cybsys_bdos_f		; (the block of 2 parameters)
+			ldi
+			ldi
 			pop hl			; d
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_cybsys_bdos_d), de
+			ldi
+			ldi
 			ld hl, 0
 			ld (var_cybsys_bdos_bdos), hl
 			ld (p_cybsys_bdos_rs), sp
@@ -1963,169 +2685,169 @@ p_cybsys_bdos_r:		; end of bdos
 ; Inline assembly (#asm ... #endasm)
 ; ============================================================
 
-asm_1_351_n:		; #asm, CybSys.cls line 351 (normal)
-            ld (var_cybsys_hsp), sp
-            ld sp, (ntc_csp)
-            ld a, (var_cybsys_bdos_f)
-            ld c, a
-            ld de, (var_cybsys_bdos_d)
-            ei                      ; (CP/M's BDOS: interrupts on)
-            call 5
-            di                      ; (off before SP is the threaded code again: it comes back with them on)
-            ld l, a
-            ld h, 0
-            ld (var_cybsys_bdos_bdos), hl
-            ld sp, (var_cybsys_hsp)
+asm_1_363_n:		; #asm, CybSys.cls line 363 (normal)
+            ld (var_cybsys_hsp), sp		; CybSys.cls 364
+            ld sp, (ntc_csp)		; CybSys.cls 365
+            ld a, (var_cybsys_bdos_f)		; CybSys.cls 366
+            ld c, a		; CybSys.cls 367
+            ld de, (var_cybsys_bdos_d)		; CybSys.cls 368
+            ei                      ; (CP/M's BDOS: interrupts on) [369]
+            call 5		; CybSys.cls 370
+            di                      ; (off before SP is the threaded code again: it comes back with them on) [371]
+            ld l, a		; CybSys.cls 372
+            ld h, 0		; CybSys.cls 373
+            ld (var_cybsys_bdos_bdos), hl		; CybSys.cls 374
+            ld sp, (var_cybsys_hsp)		; CybSys.cls 375
 			ret			; end of #asm
 
 fn_system_commandline:		; function commandline (asm keyword), System.cls line 68
-            pop hl
-            jp ntc_cmdget
+            pop hl		; System.cls 69
+            jp ntc_cmdget		; System.cls 70
 			ret			; end of #asm
 
 fn_filesystem_delete:		; function delete (asm keyword), FileSystem.cls line 124
-            pop hl
-            ld (fs_a1), hl
-            pop hl
-            ld (fs_res), hl
-            ld hl, fs_delete
-            jp fs_go
+            pop hl		; FileSystem.cls 125
+            ld (fs_a1), hl		; FileSystem.cls 126
+            pop hl		; FileSystem.cls 127
+            ld (fs_res), hl		; FileSystem.cls 128
+            ld hl, fs_delete		; FileSystem.cls 129
+            jp fs_go		; FileSystem.cls 130
 			ret			; end of #asm
 
 fn_filesystem_rename:		; function rename (asm keyword), FileSystem.cls line 147
-            pop hl
-            ld (fs_a1), hl
-            pop hl
-            ld (fs_a2), hl
-            pop hl
-            ld (fs_res), hl
-            ld hl, fs_rename
-            jp fs_go
+            pop hl		; FileSystem.cls 148
+            ld (fs_a1), hl		; FileSystem.cls 149
+            pop hl		; FileSystem.cls 150
+            ld (fs_a2), hl		; FileSystem.cls 151
+            pop hl		; FileSystem.cls 152
+            ld (fs_res), hl		; FileSystem.cls 153
+            ld hl, fs_rename		; FileSystem.cls 154
+            jp fs_go		; FileSystem.cls 155
 			ret			; end of #asm
 
 fn_filesystem_open:		; function open (asm keyword), FileSystem.cls line 175
-            pop hl
-            ld (fs_a1), hl
-            pop hl
-            ld e, (hl)
-            inc hl
-            ld d, (hl)
-            ld (fs_a2), de
-            pop hl
-            ld (fs_res), hl
-            ld hl, fs_open
-            jp fs_go
+            pop hl		; FileSystem.cls 176
+            ld (fs_a1), hl		; FileSystem.cls 177
+            pop hl		; FileSystem.cls 178
+            ld e, (hl)		; FileSystem.cls 179
+            inc hl		; FileSystem.cls 180
+            ld d, (hl)		; FileSystem.cls 181
+            ld (fs_a2), de		; FileSystem.cls 182
+            pop hl		; FileSystem.cls 183
+            ld (fs_res), hl		; FileSystem.cls 184
+            ld hl, fs_open		; FileSystem.cls 185
+            jp fs_go		; FileSystem.cls 186
 			ret			; end of #asm
 
 fn_filesystem_close:		; function close (asm keyword), FileSystem.cls line 191
-            pop hl
-            ld e, (hl)
-            inc hl
-            ld d, (hl)
-            ld (fs_a1), de
-            pop hl
-            ld (fs_res), hl
-            ld hl, fs_closeh
-            jp fs_go
+            pop hl		; FileSystem.cls 192
+            ld e, (hl)		; FileSystem.cls 193
+            inc hl		; FileSystem.cls 194
+            ld d, (hl)		; FileSystem.cls 195
+            ld (fs_a1), de		; FileSystem.cls 196
+            pop hl		; FileSystem.cls 197
+            ld (fs_res), hl		; FileSystem.cls 198
+            ld hl, fs_closeh		; FileSystem.cls 199
+            jp fs_go		; FileSystem.cls 200
 			ret			; end of #asm
 
 fn_filesystem_writebyte:		; function writebyte (asm keyword), FileSystem.cls line 220
-            pop hl
-            ld e, (hl)
-            inc hl
-            ld d, (hl)
-            ld (fs_a1), de
-            pop hl
-            ld e, (hl)
-            inc hl
-            ld d, (hl)
-            ld (fs_a2), de
-            pop hl
-            ld (fs_res), hl
-            ld hl, fs_writeb
-            jp fs_go
+            pop hl		; FileSystem.cls 221
+            ld e, (hl)		; FileSystem.cls 222
+            inc hl		; FileSystem.cls 223
+            ld d, (hl)		; FileSystem.cls 224
+            ld (fs_a1), de		; FileSystem.cls 225
+            pop hl		; FileSystem.cls 226
+            ld e, (hl)		; FileSystem.cls 227
+            inc hl		; FileSystem.cls 228
+            ld d, (hl)		; FileSystem.cls 229
+            ld (fs_a2), de		; FileSystem.cls 230
+            pop hl		; FileSystem.cls 231
+            ld (fs_res), hl		; FileSystem.cls 232
+            ld hl, fs_writeb		; FileSystem.cls 233
+            jp fs_go		; FileSystem.cls 234
 			ret			; end of #asm
 
 fn_filesystem_read:		; function read (asm keyword), FileSystem.cls line 240
-            pop hl
-            ld e, (hl)
-            inc hl
-            ld d, (hl)
-            ld (fs_a1), de
-            pop hl
-            ld e, (hl)
-            inc hl
-            ld d, (hl)
-            ld (fs_a2), de
-            pop hl
-            ld e, (hl)
-            inc hl
-            ld d, (hl)
-            ld (fs_a3), de
-            pop hl
-            ld (fs_res), hl
-            ld hl, fs_read
-            jp fs_go
+            pop hl		; FileSystem.cls 241
+            ld e, (hl)		; FileSystem.cls 242
+            inc hl		; FileSystem.cls 243
+            ld d, (hl)		; FileSystem.cls 244
+            ld (fs_a1), de		; FileSystem.cls 245
+            pop hl		; FileSystem.cls 246
+            ld e, (hl)		; FileSystem.cls 247
+            inc hl		; FileSystem.cls 248
+            ld d, (hl)		; FileSystem.cls 249
+            ld (fs_a2), de		; FileSystem.cls 250
+            pop hl		; FileSystem.cls 251
+            ld e, (hl)		; FileSystem.cls 252
+            inc hl		; FileSystem.cls 253
+            ld d, (hl)		; FileSystem.cls 254
+            ld (fs_a3), de		; FileSystem.cls 255
+            pop hl		; FileSystem.cls 256
+            ld (fs_res), hl		; FileSystem.cls 257
+            ld hl, fs_read		; FileSystem.cls 258
+            jp fs_go		; FileSystem.cls 259
 			ret			; end of #asm
 
 fn_filesystem_write:		; function write (asm keyword), FileSystem.cls line 265
-            pop hl
-            ld e, (hl)
-            inc hl
-            ld d, (hl)
-            ld (fs_a1), de
-            pop hl
-            ld e, (hl)
-            inc hl
-            ld d, (hl)
-            ld (fs_a2), de
-            pop hl
-            ld e, (hl)
-            inc hl
-            ld d, (hl)
-            ld (fs_a3), de
-            pop hl
-            ld (fs_res), hl
-            ld hl, fs_write
-            jp fs_go
+            pop hl		; FileSystem.cls 266
+            ld e, (hl)		; FileSystem.cls 267
+            inc hl		; FileSystem.cls 268
+            ld d, (hl)		; FileSystem.cls 269
+            ld (fs_a1), de		; FileSystem.cls 270
+            pop hl		; FileSystem.cls 271
+            ld e, (hl)		; FileSystem.cls 272
+            inc hl		; FileSystem.cls 273
+            ld d, (hl)		; FileSystem.cls 274
+            ld (fs_a2), de		; FileSystem.cls 275
+            pop hl		; FileSystem.cls 276
+            ld e, (hl)		; FileSystem.cls 277
+            inc hl		; FileSystem.cls 278
+            ld d, (hl)		; FileSystem.cls 279
+            ld (fs_a3), de		; FileSystem.cls 280
+            pop hl		; FileSystem.cls 281
+            ld (fs_res), hl		; FileSystem.cls 282
+            ld hl, fs_write		; FileSystem.cls 283
+            jp fs_go		; FileSystem.cls 284
 			ret			; end of #asm
 
 fn_filesystem_eof:		; function eof (asm keyword), FileSystem.cls line 307
-            pop hl
-            ld e, (hl)
-            inc hl
-            ld d, (hl)
-            ld (fs_a1), de
-            pop hl
-            ld (fs_res), hl
-            ld hl, fs_eof
-            jp fs_go
+            pop hl		; FileSystem.cls 308
+            ld e, (hl)		; FileSystem.cls 309
+            inc hl		; FileSystem.cls 310
+            ld d, (hl)		; FileSystem.cls 311
+            ld (fs_a1), de		; FileSystem.cls 312
+            pop hl		; FileSystem.cls 313
+            ld (fs_res), hl		; FileSystem.cls 314
+            ld hl, fs_eof		; FileSystem.cls 315
+            jp fs_go		; FileSystem.cls 316
 			ret			; end of #asm
 
 fn_filesystem_readline:		; function readline (asm keyword), FileSystem.cls line 322
-            pop hl
-            ld e, (hl)
-            inc hl
-            ld d, (hl)
-            ld (fs_a1), de
-            pop hl
-            ld (fs_res), hl
-            ld hl, fs_readln
-            jp fs_go0
+            pop hl		; FileSystem.cls 323
+            ld e, (hl)		; FileSystem.cls 324
+            inc hl		; FileSystem.cls 325
+            ld d, (hl)		; FileSystem.cls 326
+            ld (fs_a1), de		; FileSystem.cls 327
+            pop hl		; FileSystem.cls 328
+            ld (fs_res), hl		; FileSystem.cls 329
+            ld hl, fs_readln		; FileSystem.cls 330
+            jp fs_go0		; FileSystem.cls 331
 			ret			; end of #asm
 
 fn_filesystem_writeline:		; function writeline (asm keyword), FileSystem.cls line 337
-            pop hl
-            ld e, (hl)
-            inc hl
-            ld d, (hl)
-            ld (fs_a1), de
-            pop hl
-            ld (fs_a2), hl
-            pop hl
-            ld (fs_res), hl
-            ld hl, fs_writeln
-            jp fs_go
+            pop hl		; FileSystem.cls 338
+            ld e, (hl)		; FileSystem.cls 339
+            inc hl		; FileSystem.cls 340
+            ld d, (hl)		; FileSystem.cls 341
+            ld (fs_a1), de		; FileSystem.cls 342
+            pop hl		; FileSystem.cls 343
+            ld (fs_a2), hl		; FileSystem.cls 344
+            pop hl		; FileSystem.cls 345
+            ld (fs_res), hl		; FileSystem.cls 346
+            ld hl, fs_writeln		; FileSystem.cls 347
+            jp fs_go		; FileSystem.cls 348
 			ret			; end of #asm
 
 
@@ -2237,16 +2959,16 @@ var_filesystem_readline_readline:			ds 129
 p_getw_rs:			dw 0
 var_getw_j:			dw 0
 p_setw_rs:			dw 0
-var_setw_j:			dw 0
-var_setw_v:			dw 0
+var_setw_j:			dw 0, 0		; parameters, one block
+var_setw_v		equ var_setw_j + 2
 p_reset_rs:			dw 0
 var_reset_l:			dw 0
 var_reset_j:			dw 0
 for84_l:			dw 0
 p_breed_rs:			dw 0
-var_breed_c:			dw 0
-var_breed_a:			dw 0
-var_breed_b:			dw 0
+var_breed_c:			dw 0, 0, 0		; parameters, one block
+var_breed_a		equ var_breed_c + 2
+var_breed_b		equ var_breed_c + 4
 var_breed_j:			dw 0
 var_breed_v:			dw 0
 var_breed_sv:			dw 0
@@ -2265,8 +2987,8 @@ var_saveluns_h:			dw 0
 var_saveluns_k:			dw 0
 for99_l:			dw 0
 p_cybsys_ask_rs:			dw 0
-var_cybsys_ask_op:			dw 0
-var_cybsys_ask_v:			dw 0
+var_cybsys_ask_op:			dw 0, 0		; parameters, one block
+var_cybsys_ask_v		equ var_cybsys_ask_op + 2
 var_cybsys_ask_ask:			dw 0
 var_cybsys_bdos_bdos:			dw 0
 p_cybsys_clock_rs:			dw 0
@@ -2292,9 +3014,9 @@ var_cybsys_portreply_msg:			ds 129
 var_cybsys_pn:			dw 0
 p_cybsys_pt_rs:			dw 0
 var_cybsys_pt_op:			dw 0
+var_cybsys_pt_n:			dw 0
 			db 128			; capacity
 var_cybsys_pt_nm:			ds 129
-var_cybsys_pt_n:			dw 0
 var_cybsys_pt_k:			dw 0
 var_cybsys_pt_a:			dw 0
 p_cybsys_putmsg_rs:			dw 0
@@ -2315,8 +3037,8 @@ var_system_commandline_commandline:			ds 129
 for127_l:			dw 0
 for130_l:			dw 0
 p_cybsys_bdos_rs:			dw 0
-var_cybsys_bdos_f:			dw 0
-var_cybsys_bdos_d:			dw 0
+var_cybsys_bdos_f:			dw 0, 0		; parameters, one block
+var_cybsys_bdos_d		equ var_cybsys_bdos_f + 2
 var_cybsys_hsp:			dw 0
 tmp0:			dw 0
 tmp1:			dw 0
@@ -2487,9 +3209,11 @@ ntc_stop_back:
 ntc_xn:
 			ld (ntc_ip), sp
 			ld sp, (ntc_csp)
+	IF NTC_INTS					; (;@ints 0: a platform that never lets interrupts in - the Next's dot commands)
 			ei
 			nop					; an interrupt can be taken here
 			di
+	ENDIF
 			ld sp, (ntc_ip)
 			ret
 
@@ -5452,6 +6176,7 @@ ntc_mt1:
 
 
 ntc_end:				; the end of the program (and of its file)
+			DISPLAY "NTC memory: program ", /H, ntc_start, "-", /H, ntc_end - 1, " arrays ", /H, ntc_bss, "-", /H, ntc_free - 1, " stack ntc_cpmstack down (the platform's)"
 ; arrays: after the program, not in its file - kw_bssinit checks they fit and clears them
 ntc_bssfrom	equ ntc_end + 256		; (after the real stack: ntc_cpmstack)
 ntc_bss		equ ntc_bssfrom

@@ -57,7 +57,7 @@ Things CP/M never had that CyborgOS gives its programs:
 | Keys | Control + 1-9, 0 = that slot (twice: 11-20), Control + ESC = TOP | Shift + 0 = TOP, then the slot's key there: 1-9, 0 (10), A-J (11-20); Shift + 0 again = back (Delete still deletes; the cursor keys, Edit, Caps Lock, Graph ... keep their jobs) | as the CPC: CTRL + 1-9, 0 = that slot, CTRL + ESC = TOP |
 | Hardware it knows | M4 (files, network, clock), UniDOS's devices (X-MASS, Albireo ...), Powergraph V9990 (the console), FDC (FLOPPY); tested by the disc 8 programs: DS12887 RTC, Net4CPC, speech cards, Speak&SID | the SD card, the ESP (network) | MSX-DOS 2's / Nextor's drives, GFX9000 / Video9000 (V9990: the console) |
 | Sources | `src/bas/cyborgosc2/` (C0) + `src/bas/cyborgoskernel/` (the kernel) | `src/bas/cyborgos/` (C0, with the Next's code) + the same kernel and the 320K commands | `src/bas/cyborgosmsx/` (C0, from the Next's) + the same kernel and commands |
-| Build | the C2 build (the kernel in a bank of its own, C2; C0 the hypervisor in main RAM): `build/dsk/cos-disk1..9.dsk` (8: the hardware tests - HWINFO ...; 9: PAUSE's companions DUMP, REVIVE, and SPEED); the C0 build (CyborgOS all in main RAM - C0 -, no kernel bank, the screen at #4000, code at #C000 - to compare): `build/dskc0/cos-disk1..8.dsk`, `src/bas/cyborgosc0/` | `build/next/CYBORGOS.NEX` | `build/msx/CYBORGOS/` (CYBORGOS.COM and everything it runs) |
+| Build | the C2 build (the kernel in a bank of its own, C2; C0 the hypervisor in main RAM): `build/dsk/cos-disk1..9.dsk` (8: the hardware tests - HWINFO ...; 9: PAUSE's companions DUMP, REVIVE, SPEED and VER); the C0 build (CyborgOS all in main RAM - C0 -, no kernel bank, the screen at #4000, code at #C000 - to compare): `build/dskc0/cos-disk1..8.dsk`, `src/bas/cyborgosc0/` | `build/next/CYBORGOS.NEX` | `build/msx/CYBORGOS/` (CYBORGOS.COM and everything it runs) |
 
 A program built for CyborgOS runs on all three: the slot is the same 64K bank from #0100. The 128K
 version (a 6128) is dropped - no more development; its sources are kept for reference in `deprecated/cyborgos128kb/` (not built)
@@ -119,6 +119,7 @@ CyborgOS slot 1 of 10 - Shift + 0 TOP (then 1-9, 0), HELP                    [1]
 | `PAUSE 3`, `UNPAUSE 3` | slot 3's program stopped where it is (everything it had kept), and going on again; `PAUSE` alone lists the paused slots |
 | `DUMP 3 T.DMP`, `REVIVE 4 T.DMP` | slot 3's program saved whole and where it is (its 64K and its state) to a file; and back into slot 4, paused (`UNPAUSE 4` and it goes on) |
 | `SPEED` | how fast this slot's Z80 runs, against a 4 MHz CPC (a timed DJNZ loop; `SPEED 10` for 10 seconds) |
+| `VER` | CyborgOS's version, `YYYYMMDD.NNN` - the build it was built as (docs/build-info.txt's entry) - and the machine (CPC, Next, MSX, vCPC) |
 | `RMOVE 2 192.168.1.20`, `RCOPY 2 192.168.1.20`, `SLOTD` | slot 2's program moved (or copied - it goes on here too) to another machine running SLOTD, where it goes on from where it was; `RCOPY GAME.CYB address` sends a program to run fresh there. SLOTD listens only while it runs |
 | `RESET 3` | slot 3 as new |
 | `RAMDISC` | the RAM discs; `RAMDISC D 256KB` makes one as D:, `RAMDISC D 0` drops it |

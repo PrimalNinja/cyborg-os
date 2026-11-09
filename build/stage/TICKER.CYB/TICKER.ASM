@@ -12,7 +12,11 @@ NTC_MEMBANKS	equ 64		; Option Memory: the most 64K banks the Memory class looks 
 NTC_ROMENABLE	equ 0		; Option RomEnable (cpcfw, cpcmin): the start code starts the ROMs
 NTC_ROMLIB	equ 0		; 1 = the library is the keyword ROM (Library: ROM; ntcRomAsm builds it)
 NTC_WINHOLE	equ 0		; 1 = the program is built round an Option Reserve range over the window #4000-#7FFF
+NTC_WINPAGED	equ 0		; 1 = page 0 code may sit under the window (Option Memory Paged, not Reserved): the Memory class never hands out page 1 (main RAM's own #4000-#7FFF) when the code reaches past #4000
 NTC_BUFSIZE	equ 2048		; the library's buffer (ntc_buf: FileSystem, Memory.Copy): Option Buffer
+NTC_ISLN	equ 1		; interrupt classes (Option Class Interrupt): the slots ntc_isl has (8 bytes each)
+NTC_INTS	equ 1		; 0 = the platform never lets interrupts in (;@ints 0: ntc_xn's safe point has no ei)
+NTC_PLATRSV	equ 0		; 1 = the platform's fixed areas (;@reserved) are Reserved in the memory map: the build goes round them (the old top-of-RAM asserts are off)
 NTC_CPMGFX	equ 1		; 1 = CP/M: Graphics draws on an Amstrad CPC's screen (2.2: #C000, Plus: block 1 from common memory)
 
 ntc_start:
@@ -29,10 +33,18 @@ ntc_start:
 ; ============================================================
 
 main_thread:
+
+			; 4: Print "Ticker - a key ends it"
 			dw kw_printstrvar, str0
 			dw kw_printnl
+
+			; 5: Do
 do1_t:
+
+			; 6: i = i + 1
 			dw kw_l_add, var_i, llit_1, var_i
+
+			; 7: If i Mod 500 = 0 Then Print "tick"; i
 			dw kw_l_mod, var_i, llit_500, ltmp0
 			dw kw_l_cpeq, ltmp0, llit_0
 			dw kw_goto_iffalse_n, if2_1
@@ -40,11 +52,17 @@ do1_t:
 			dw kw_l_print, var_i
 			dw kw_printnl
 if2_1:
+
+			; 8: k = Inkey
 			dw kw_inkey, tmp0
 			dw kw_vtov, tmp0, var_k
+
+			; 9: Loop Until k <> 0
 			dw kw_cpnevl, var_k, 0
 			dw kw_goto_iffalse_n, do1_t
 do1_e:
+
+			; 10: Print "Ticker done, key"; k
 			dw kw_printstrvar, str2
 			dw kw_printint, var_k
 			dw kw_printnl
@@ -122,9 +140,11 @@ ntc_stop_back:
 ntc_xn:
 			ld (ntc_ip), sp
 			ld sp, (ntc_csp)
+	IF NTC_INTS					; (;@ints 0: a platform that never lets interrupts in - the Next's dot commands)
 			ei
 			nop					; an interrupt can be taken here
 			di
+	ENDIF
 			ld sp, (ntc_ip)
 			ret
 
@@ -915,6 +935,7 @@ FS_BADMODE	equ -11
 
 
 ntc_end:				; the end of the program (and of its file)
+			DISPLAY "NTC memory: program ", /H, ntc_start, "-", /H, ntc_end - 1, " arrays ", /H, ntc_bss, "-", /H, ntc_free - 1, " stack ntc_cpmstack down (the platform's)"
 ; arrays: after the program, not in its file - kw_bssinit checks they fit and clears them
 ntc_bssfrom	equ ntc_end + 256		; (after the real stack: ntc_cpmstack)
 ntc_bss		equ ntc_bssfrom

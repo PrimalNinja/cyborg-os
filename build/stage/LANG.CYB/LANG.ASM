@@ -12,7 +12,11 @@ NTC_MEMBANKS	equ 64		; Option Memory: the most 64K banks the Memory class looks 
 NTC_ROMENABLE	equ 0		; Option RomEnable (cpcfw, cpcmin): the start code starts the ROMs
 NTC_ROMLIB	equ 0		; 1 = the library is the keyword ROM (Library: ROM; ntcRomAsm builds it)
 NTC_WINHOLE	equ 0		; 1 = the program is built round an Option Reserve range over the window #4000-#7FFF
+NTC_WINPAGED	equ 0		; 1 = page 0 code may sit under the window (Option Memory Paged, not Reserved): the Memory class never hands out page 1 (main RAM's own #4000-#7FFF) when the code reaches past #4000
 NTC_BUFSIZE	equ 2048		; the library's buffer (ntc_buf: FileSystem, Memory.Copy): Option Buffer
+NTC_ISLN	equ 1		; interrupt classes (Option Class Interrupt): the slots ntc_isl has (8 bytes each)
+NTC_INTS	equ 1		; 0 = the platform never lets interrupts in (;@ints 0: ntc_xn's safe point has no ei)
+NTC_PLATRSV	equ 0		; 1 = the platform's fixed areas (;@reserved) are Reserved in the memory map: the build goes round them (the old top-of-RAM asserts are off)
 NTC_CPMGFX	equ 1		; 1 = CP/M: Graphics draws on an Amstrad CPC's screen (2.2: #C000, Plus: block 1 from common memory)
 
 ntc_start:
@@ -31,18 +35,26 @@ ntc_start:
 
 main_thread:
 			dw kw_bssinit, ntc_bss, ntc_bss_size		; the arrays: do they fit, clear them
+
+			; LANG.bas 10: strA = UCase$(Trim$(System.CommandLine()))
 			dw fn_system_commandline, var_system_commandline_commandline
 			dw kw_strcpy, stmp0, var_system_commandline_commandline
 			dw kw_strtrim, stmp0, stmp0
 			dw kw_strucase, stmp0, stmp0
 			dw kw_strcpy, var_stra, stmp0
+
+			; LANG.bas 11: If strA = "EN" Or strA = "ENGLISH" Then
 			dw kw_strcmpeq, var_stra, str0
 			dw kw_ftov, tmp0
 			dw kw_strcmpeq, var_stra, str1
 			dw kw_ftov, tmp1
 			dw kw_orvv, tmp0, tmp1, tmp0
 			dw kw_goto_ifzero_n, tmp0, if1_1
+
+			; LANG.bas 12: CybSys.SetLang 0
 			dw p_cybsys_setlang_c, lit_0
+
+			; LANG.bas 13: ElseIf strA = "RU" Or strA = "RUSSIAN" Then
 			dw if1_e_go
 if1_1:
 			dw kw_strcmpeq, var_stra, str2
@@ -51,7 +63,11 @@ if1_1:
 			dw kw_ftov, tmp1
 			dw kw_orvv, tmp0, tmp1, tmp0
 			dw kw_goto_ifzero_n, tmp0, if1_2
+
+			; LANG.bas 14: CybSys.SetLang 1
 			dw p_cybsys_setlang_c, lit_1
+
+			; LANG.bas 15: ElseIf strA = "ES" Or strA = "SPANISH" Then
 			dw if1_e_go
 if1_2:
 			dw kw_strcmpeq, var_stra, str4
@@ -60,19 +76,33 @@ if1_2:
 			dw kw_ftov, tmp1
 			dw kw_orvv, tmp0, tmp1, tmp0
 			dw kw_goto_ifzero_n, tmp0, if1_3
+
+			; LANG.bas 16: CybSys.SetLang 2
 			dw p_cybsys_setlang_c, lit_2
+
+			; LANG.bas 17: ElseIf strA <> "" Then
 			dw if1_e_go
 if1_3:
 			dw kw_strcmpne, var_stra, str6
 			dw kw_goto_iffalse_n, if1_4
+
+			; LANG.bas 18: Print "LANG [EN | RU | ES]"
 			dw kw_printstrvar, str7
 			dw kw_printnl
+
+			; LANG.bas 19: End If
 if1_4:
 if1_e:
+
+			; LANG.bas 20: intL = CybSys.Lang()
 			dw p_cybsys_lang_c
 			dw kw_vtov, var_cybsys_lang_lang, var_intl
+
+			; LANG.bas 21: If strA <> "" Then
 			dw kw_strcmpne, var_stra, str6
 			dw kw_goto_iffalse_n, if2_1
+
+			; LANG.bas 22: If intL = 1 Then LoadFont "KOI8.FNR" Else LoadFont "LATIN1.FNR"
 			dw kw_cpeqvl, var_intl, 1
 			dw kw_goto_iffalse_n, if3_1
 			dw p_loadfont_c, str8
@@ -80,21 +110,37 @@ if1_e:
 if3_1:
 			dw p_loadfont_c, str9
 if3_e:
+
+			; LANG.bas 23: End If
 if2_1:
+
+			; LANG.bas 24: If intL = 1 Then
 			dw kw_cpeqvl, var_intl, 1
 			dw kw_goto_iffalse_n, if4_1
+
+			; LANG.bas 25: Print Chr$(241) + Chr$(218) + Chr$(217) + Chr$(203) + ": " + Chr$(210) + Chr$(213) + Chr$(211) + Chr$(211) + Chr$(203) + Chr$(201) + Chr$(202) + " (LANG EN: English, LANG ES: Spanish)"
 			dw kw_printstrvar, str19
 			dw kw_printnl
+
+			; LANG.bas 26: ElseIf intL = 2 Then
 			dw if4_e_go
 if4_1:
 			dw kw_cpeqvl, var_intl, 2
 			dw kw_goto_iffalse_n, if4_2
+
+			; LANG.bas 27: Print "Idioma: espa" + Chr$(241) + "ol (LANG EN: English, LANG RU: Russian)"
 			dw kw_printstrvar, str20
 			dw kw_printnl
+
+			; LANG.bas 28: Else
 			dw if4_e_go
 if4_2:
+
+			; LANG.bas 29: Print "Language: English (LANG RU: Russian, LANG ES: Spanish)"
 			dw kw_printstrvar, str21
 			dw kw_printnl
+
+			; LANG.bas 30: End If
 if4_e:
 			dw kw_stop
 
@@ -103,49 +149,85 @@ if4_e:
 ; ============================================================
 
 p_loadfont:
+
+			; LANG.bas 37: Dim intN As Integer, intI As Integer, strP As String Max 40
+
+			; LANG.bas 38: intN = -1
 			dw kw_ltov, -1, var_loadfont_intn
+
+			; LANG.bas 39: For intI = 0 To 4
 			dw kw_ztov, var_loadfont_inti
 for5_t:
+
+			; LANG.bas 40: If intN <= 0 Then
 			dw kw_scplevl, var_loadfont_intn, 0
 			dw kw_goto_iffalse_n, if6_1
+
+			; LANG.bas 41: If intI = 0 Then strP = strName_a
 			dw kw_cpeqvl, var_loadfont_inti, 0
 			dw kw_goto_iffalse_n, if7_1
 			dw kw_strcpy, var_loadfont_strp, var_loadfont_strname_a
 if7_1:
+
+			; LANG.bas 42: If intI = 1 Then strP = "C/" + strName_a
 			dw kw_cpeqvl, var_loadfont_inti, 1
 			dw kw_goto_iffalse_n, if8_1
 			dw kw_strcpy, var_loadfont_strp, str22
 			dw kw_strcat, var_loadfont_strp, var_loadfont_strname_a
 if8_1:
+
+			; LANG.bas 43: If intI = 2 Then strP = "A:C/" + strName_a
 			dw kw_cpeqvl, var_loadfont_inti, 2
 			dw kw_goto_iffalse_n, if9_1
 			dw kw_strcpy, var_loadfont_strp, str23
 			dw kw_strcat, var_loadfont_strp, var_loadfont_strname_a
 if9_1:
+
+			; LANG.bas 44: If intI = 3 Then strP = "A:" + strName_a
 			dw kw_cpeqvl, var_loadfont_inti, 3
 			dw kw_goto_iffalse_n, if10_1
 			dw kw_strcpy, var_loadfont_strp, str24
 			dw kw_strcat, var_loadfont_strp, var_loadfont_strname_a
 if10_1:
+
+			; LANG.bas 45: If intI = 4 Then strP = "B:" + strName_a
 			dw kw_cpeqvl, var_loadfont_inti, 4
 			dw kw_goto_iffalse_n, if11_1
 			dw kw_strcpy, var_loadfont_strp, str25
 			dw kw_strcat, var_loadfont_strp, var_loadfont_strname_a
 if11_1:
+
+			; LANG.bas 46: intN = FileSystem.Load(strP, VarPtr(m_byR), 600)
 			dw fn_filesystem_load, var_loadfont_strp, vp_arr_m_byr, lit_600, var_loadfont_intn
+
+			; LANG.bas 47: End If
 if6_1:
+
+			; LANG.bas 48: Next
 			dw kw_next1l_n, var_loadfont_inti, 4, for5_t
 for5_e:
+
+			; LANG.bas 49: If intN > 0 Then
 			dw kw_scpgtvl, var_loadfont_intn, 0
 			dw kw_goto_iffalse_n, if12_1
+
+			; LANG.bas 50: CybSys.SetWord 2, VarPtr(m_byF)                ' (the Next: its console's font; the CPC: 255 - each
 			dw p_cybsys_setword_c, lit_2, vp_arr_m_byf
+
+			; LANG.bas 51: m_intF = (CybSys.Ask(43, 0) = 0)               ' bank's copy at #F300 instead)
 			dw p_cybsys_ask_c, lit_43, lit_0
 			dw kw_vtov, var_cybsys_ask_ask, tmp0
 			dw kw_cpeqvl, tmp0, 0
 			dw kw_ftov, var_m_intf
+
+			; LANG.bas 52: Compose
 			dw p_compose_c
+
+			; LANG.bas 53: intI = CybSys.SetFont(VarPtr(m_byG))      ' (255: a console with nothing to take - the vCPC's terminal)
 			dw p_cybsys_setfont_c, vp_arr_m_byg
 			dw kw_vtov, var_cybsys_setfont_setfont, var_loadfont_inti
+
+			; LANG.bas 54: End If
 if12_1:
 			dw p_loadfont_r
 
@@ -154,46 +236,86 @@ if12_1:
 ; ============================================================
 
 p_compose:
+
+			; LANG.bas 58: Dim intP As Integer, intG As Integer, intOp As Integer, intC As Integer, intM As Integer, intR As Integer, intQ As Integer
+
+			; LANG.bas 59: intP = 0
 			dw kw_ztov, var_compose_intp
+
+			; LANG.bas 60: For intG = 0 To 95
 			dw kw_ztov, var_compose_intg
 for13_t:
+
+			; LANG.bas 61: intQ = intG * 8
 			dw kw_mulvl, var_compose_intg, 8, var_compose_intq
+
+			; LANG.bas 62: For intR = 0 To 7
 			dw kw_ztov, var_compose_intr
 for14_t:
+
+			; LANG.bas 63: m_byG(intQ + intR) = 0
 			dw kw_add, var_compose_intq, var_compose_intr, tmp0
 			dw kw_aset8, arr_m_byg, tmp0, lit_0
+
+			; LANG.bas 64: Next
 			dw kw_next1l_n, var_compose_intr, 7, for14_t
 for14_e:
+
+			; LANG.bas 65: intOp = m_byR(intP) : intP = intP + 1
 			dw kw_aget8, arr_m_byr, var_compose_intp, var_compose_intop
 			dw kw_inc, var_compose_intp
+
+			; LANG.bas 66: If intOp = 1 Then
 			dw kw_cpeqvl, var_compose_intop, 1
 			dw kw_goto_iffalse_n, if15_1
+
+			; LANG.bas 67: intC = m_byR(intP) : intP = intP + 1
 			dw kw_aget8, arr_m_byr, var_compose_intp, var_compose_intc
 			dw kw_inc, var_compose_intp
+
+			; LANG.bas 68: For intR = 0 To 7
 			dw kw_ztov, var_compose_intr
 for16_t:
+
+			; LANG.bas 69: m_byG(intQ + intR) = BaseRow(intC, intR)
 			dw kw_add, var_compose_intq, var_compose_intr, tmp0
 			dw p_baserow_c, var_compose_intc, var_compose_intr
 			dw kw_aset8, arr_m_byg, tmp0, var_baserow_baserow
+
+			; LANG.bas 70: Next
 			dw kw_next1l_n, var_compose_intr, 7, for16_t
 for16_e:
+
+			; LANG.bas 71: ElseIf intOp = 2 Then
 			dw if15_e_go
 if15_1:
 			dw kw_cpeqvl, var_compose_intop, 2
 			dw kw_goto_iffalse_n, if15_2
+
+			; LANG.bas 72: intC = m_byR(intP) : intM = m_byR(intP + 1) : intP = intP + 2
 			dw kw_aget8, arr_m_byr, var_compose_intp, var_compose_intc
 			dw kw_addl, var_compose_intp, 1, tmp0
 			dw kw_aget8, arr_m_byr, tmp0, var_compose_intm
 			dw kw_addl, var_compose_intp, 2, var_compose_intp
+
+			; LANG.bas 73: If intM = 6 Then                                    ' the cedilla: under it, row 7
 			dw kw_cpeqvl, var_compose_intm, 6
 			dw kw_goto_iffalse_n, if17_1
+
+			; LANG.bas 74: For intR = 0 To 7
 			dw kw_ztov, var_compose_intr
 for18_t:
+
+			; LANG.bas 75: m_byG(intQ + intR) = BaseRow(intC, intR)
 			dw kw_add, var_compose_intq, var_compose_intr, tmp0
 			dw p_baserow_c, var_compose_intc, var_compose_intr
 			dw kw_aset8, arr_m_byg, tmp0, var_baserow_baserow
+
+			; LANG.bas 76: Next
 			dw kw_next1l_n, var_compose_intr, 7, for18_t
 for18_e:
+
+			; LANG.bas 77: If intC >= 97 Then m_byG(intQ + 7) = &H0C Else m_byG(intQ + 7) = &H18
 			dw kw_scpgevl, var_compose_intc, 97
 			dw kw_goto_iffalse_n, if19_1
 			dw kw_addl, var_compose_intq, 7, tmp0
@@ -203,6 +325,8 @@ if19_1:
 			dw kw_addl, var_compose_intq, 7, tmp0
 			dw kw_aset8, arr_m_byg, tmp0, lit_24
 if19_e:
+
+			; LANG.bas 78: ElseIf intC >= 65 And intC <= 90 Then              ' a capital: down a row, the accent on top
 			dw if15_e_go
 if17_1:
 			dw kw_scpgevl, var_compose_intc, 65
@@ -211,36 +335,58 @@ if17_1:
 			dw kw_ftov, tmp1
 			dw kw_andvv, tmp0, tmp1, tmp0
 			dw kw_goto_ifzero_n, tmp0, if17_2
+
+			; LANG.bas 79: m_byG(intQ) = AccRow(intM, 0)
 			dw p_accrow_c, var_compose_intm, lit_0
 			dw kw_aset8, arr_m_byg, var_compose_intq, var_accrow_accrow
+
+			; LANG.bas 80: For intR = 1 To 7
 			dw kw_ltov, 1, var_compose_intr
 for20_t:
+
+			; LANG.bas 81: m_byG(intQ + intR) = BaseRow(intC, intR - 1)
 			dw kw_add, var_compose_intq, var_compose_intr, tmp0
 			dw kw_addl, var_compose_intr, -1, tmp2
 			dw p_baserow_c, var_compose_intc, tmp2
 			dw kw_aset8, arr_m_byg, tmp0, var_baserow_baserow
+
+			; LANG.bas 82: Next
 			dw kw_next1l_n, var_compose_intr, 7, for20_t
 for20_e:
+
+			; LANG.bas 83: Else                                               ' small: the accent in rows 0-1 (i dotless)
 			dw if15_e_go
 if17_2:
+
+			; LANG.bas 84: For intR = 0 To 7
 			dw kw_ztov, var_compose_intr
 for21_t:
+
+			; LANG.bas 85: m_byG(intQ + intR) = BaseRow(intC, intR)
 			dw kw_add, var_compose_intq, var_compose_intr, tmp0
 			dw p_baserow_c, var_compose_intc, var_compose_intr
 			dw kw_aset8, arr_m_byg, tmp0, var_baserow_baserow
+
+			; LANG.bas 86: Next
 			dw kw_next1l_n, var_compose_intr, 7, for21_t
 for21_e:
+
+			; LANG.bas 87: If intC = 105 Then m_byG(intQ) = 0 : m_byG(intQ + 1) = 0
 			dw kw_cpeqvl, var_compose_intc, 105
 			dw kw_goto_iffalse_n, if22_1
 			dw kw_aset8, arr_m_byg, var_compose_intq, lit_0
 			dw kw_addl, var_compose_intq, 1, tmp0
 			dw kw_aset8, arr_m_byg, tmp0, lit_0
 if22_1:
+
+			; LANG.bas 88: m_byG(intQ) = m_byG(intQ) Or AccRow(intM, 0)
 			dw kw_aget8, arr_m_byg, var_compose_intq, tmp1
 			dw p_accrow_c, var_compose_intm, lit_0
 			dw kw_vtov, var_accrow_accrow, tmp2
 			dw kw_orvv, tmp1, tmp2, tmp1
 			dw kw_aset8, arr_m_byg, var_compose_intq, tmp1
+
+			; LANG.bas 89: m_byG(intQ + 1) = m_byG(intQ + 1) Or AccRow(intM, 1)
 			dw kw_addl, var_compose_intq, 1, tmp0
 			dw kw_addl, var_compose_intq, 1, tmp1
 			dw kw_aget8, arr_m_byg, tmp1, tmp1
@@ -248,38 +394,64 @@ if22_1:
 			dw kw_vtov, var_accrow_accrow, tmp2
 			dw kw_orvv, tmp1, tmp2, tmp1
 			dw kw_aset8, arr_m_byg, tmp0, tmp1
+
+			; LANG.bas 90: End If
 if17_e:
+
+			; LANG.bas 91: ElseIf intOp = 3 Then                                ' upside down and round (! and ? for Spanish)
 			dw if15_e_go
 if15_2:
 			dw kw_cpeqvl, var_compose_intop, 3
 			dw kw_goto_iffalse_n, if15_3
+
+			; LANG.bas 92: intC = m_byR(intP) : intP = intP + 1
 			dw kw_aget8, arr_m_byr, var_compose_intp, var_compose_intc
 			dw kw_inc, var_compose_intp
+
+			; LANG.bas 93: For intR = 0 To 7
 			dw kw_ztov, var_compose_intr
 for23_t:
+
+			; LANG.bas 94: m_byG(intQ + intR) = Mirror(BaseRow(intC, 7 - intR))
 			dw kw_add, var_compose_intq, var_compose_intr, tmp0
 			dw kw_sublv, 7, var_compose_intr, tmp2
 			dw p_baserow_c, var_compose_intc, tmp2
 			dw kw_vtov, var_baserow_baserow, tmp1
 			dw p_mirror_c, tmp1
 			dw kw_aset8, arr_m_byg, tmp0, var_mirror_mirror
+
+			; LANG.bas 95: Next
 			dw kw_next1l_n, var_compose_intr, 7, for23_t
 for23_e:
+
+			; LANG.bas 96: ElseIf intOp = 4 Then
 			dw if15_e_go
 if15_3:
 			dw kw_cpeqvl, var_compose_intop, 4
 			dw kw_goto_iffalse_n, if15_4
+
+			; LANG.bas 97: For intR = 0 To 7
 			dw kw_ztov, var_compose_intr
 for24_t:
+
+			; LANG.bas 98: m_byG(intQ + intR) = m_byR(intP + intR)
 			dw kw_add, var_compose_intq, var_compose_intr, tmp0
 			dw kw_add, var_compose_intp, var_compose_intr, tmp1
 			dw kw_aget8, arr_m_byr, tmp1, tmp1
 			dw kw_aset8, arr_m_byg, tmp0, tmp1
+
+			; LANG.bas 99: Next
 			dw kw_next1l_n, var_compose_intr, 7, for24_t
 for24_e:
+
+			; LANG.bas 100: intP = intP + 8
 			dw kw_addl, var_compose_intp, 8, var_compose_intp
+
+			; LANG.bas 101: End If
 if15_4:
 if15_e:
+
+			; LANG.bas 102: Next
 			dw kw_next1l_n, var_compose_intg, 95, for13_t
 for13_e:
 			dw p_compose_r
@@ -289,18 +461,28 @@ for13_e:
 ; ============================================================
 
 p_baserow:
+
+			; LANG.bas 107: If m_intF Then
 			dw kw_goto_ifzero_n, var_m_intf, if25_1
+
+			; LANG.bas 108: BaseRow = m_byF((intC_a - 32) * 8 + intR_a)
 			dw kw_addl, var_baserow_intc_a, -32, tmp1
 			dw kw_mulvl, tmp1, 8, tmp1
 			dw kw_add, tmp1, var_baserow_intr_a, tmp1
 			dw kw_aget8, arr_m_byf, tmp1, var_baserow_baserow
+
+			; LANG.bas 109: Else
 			dw if25_e_go
 if25_1:
+
+			; LANG.bas 110: BaseRow = Peek(&HF300 + (intC_a - 32) * 8 + intR_a)
 			dw kw_addl, var_baserow_intc_a, -32, tmp2
 			dw kw_mulvl, tmp2, 8, tmp2
 			dw kw_addl, tmp2, -3328, tmp1
 			dw kw_add, tmp1, var_baserow_intr_a, tmp1
 			dw kw_vptrtov8, tmp1, var_baserow_baserow
+
+			; LANG.bas 111: End If
 if25_e:
 			dw p_baserow_r
 
@@ -309,7 +491,13 @@ if25_e:
 ; ============================================================
 
 p_accrow:
+
+			; LANG.bas 116: Dim intV As Integer
+
+			; LANG.bas 117: intV = 0
 			dw kw_ztov, var_accrow_intv
+
+			; LANG.bas 118: If intM_a = 1 Then intV = IIf(intR_a = 0, &H0C, &H18)
 			dw kw_cpeqvl, var_accrow_intm_a, 1
 			dw kw_goto_iffalse_n, if26_1
 			dw kw_cpeqvl, var_accrow_intr_a, 0
@@ -324,6 +512,8 @@ ch27_1:
 			dw kw_ztov, var_accrow_intv
 ch27_e:
 if26_1:
+
+			; LANG.bas 119: If intM_a = 2 Then intV = IIf(intR_a = 0, &H30, &H18)
 			dw kw_cpeqvl, var_accrow_intm_a, 2
 			dw kw_goto_iffalse_n, if28_1
 			dw kw_cpeqvl, var_accrow_intr_a, 0
@@ -338,6 +528,8 @@ ch29_1:
 			dw kw_ztov, var_accrow_intv
 ch29_e:
 if28_1:
+
+			; LANG.bas 120: If intM_a = 3 Then intV = IIf(intR_a = 0, &H18, &H66)
 			dw kw_cpeqvl, var_accrow_intm_a, 3
 			dw kw_goto_iffalse_n, if30_1
 			dw kw_cpeqvl, var_accrow_intr_a, 0
@@ -352,6 +544,8 @@ ch31_1:
 			dw kw_ztov, var_accrow_intv
 ch31_e:
 if30_1:
+
+			; LANG.bas 121: If intM_a = 4 Then intV = IIf(intR_a = 0, &H66, 0)
 			dw kw_cpeqvl, var_accrow_intm_a, 4
 			dw kw_goto_iffalse_n, if32_1
 			dw kw_cpeqvl, var_accrow_intr_a, 0
@@ -366,6 +560,8 @@ ch33_1:
 			dw kw_ztov, var_accrow_intv
 ch33_e:
 if32_1:
+
+			; LANG.bas 122: If intM_a = 5 Then intV = IIf(intR_a = 0, &H76, &HDC)
 			dw kw_cpeqvl, var_accrow_intm_a, 5
 			dw kw_goto_iffalse_n, if34_1
 			dw kw_cpeqvl, var_accrow_intr_a, 0
@@ -380,6 +576,8 @@ ch35_1:
 			dw kw_ztov, var_accrow_intv
 ch35_e:
 if34_1:
+
+			; LANG.bas 123: If intM_a = 7 Then intV = IIf(intR_a = 0, &H18, &H18)
 			dw kw_cpeqvl, var_accrow_intm_a, 7
 			dw kw_goto_iffalse_n, if36_1
 			dw kw_cpeqvl, var_accrow_intr_a, 0
@@ -394,6 +592,8 @@ ch37_1:
 			dw kw_ztov, var_accrow_intv
 ch37_e:
 if36_1:
+
+			; LANG.bas 124: AccRow = intV
 			dw kw_vtov, var_accrow_intv, var_accrow_accrow
 			dw p_accrow_r
 
@@ -402,9 +602,17 @@ if36_1:
 ; ============================================================
 
 p_mirror:
+
+			; LANG.bas 129: Dim intR As Integer, intI As Integer
+
+			; LANG.bas 130: intR = 0
 			dw kw_ztov, var_mirror_intr
+
+			; LANG.bas 131: For intI = 0 To 7
 			dw kw_ztov, var_mirror_inti
 for38_t:
+
+			; LANG.bas 132: If intB_a And (1 * Pow2(intI)) Then intR = intR Or Pow2(7 - intI)
 			dw p_pow2_c, var_mirror_inti
 			dw kw_vtov, var_pow2_pow2, tmp3
 			dw kw_vtov, tmp3, tmp2
@@ -415,8 +623,12 @@ for38_t:
 			dw kw_vtov, var_pow2_pow2, tmp2
 			dw kw_orvv, var_mirror_intr, tmp2, var_mirror_intr
 if39_1:
+
+			; LANG.bas 133: Next
 			dw kw_next1l_n, var_mirror_inti, 7, for38_t
 for38_e:
+
+			; LANG.bas 134: Mirror = intR
 			dw kw_vtov, var_mirror_intr, var_mirror_mirror
 			dw p_mirror_r
 
@@ -425,14 +637,26 @@ for38_e:
 ; ============================================================
 
 p_pow2:
+
+			; LANG.bas 138: Dim intR As Integer, intI As Integer
+
+			; LANG.bas 139: intR = 1
 			dw kw_ltov, 1, var_pow2_intr
+
+			; LANG.bas 140: For intI = 1 To intN_a
 			dw kw_ltov, 1, var_pow2_inti
 			dw kw_vtov, var_pow2_intn_a, for40_l
 			dw kw_forupv_n, var_pow2_inti, for40_l, for40_e
 for40_t:
+
+			; LANG.bas 141: intR = intR * 2
 			dw kw_2x, var_pow2_intr, var_pow2_intr
+
+			; LANG.bas 142: Next
 			dw kw_next1v_n, var_pow2_inti, for40_l, for40_t
 for40_e:
+
+			; LANG.bas 143: Pow2 = intR
 			dw kw_vtov, var_pow2_intr, var_pow2_pow2
 			dw p_pow2_r
 
@@ -441,8 +665,12 @@ for40_e:
 ; ============================================================
 
 p_cybsys_ask:
+
+			; CybSys.cls 19: b(0) = op : b(1) = v
 			dw kw_vtolptr8, var_cybsys_ask_op, arr_cybsys_b
 			dw kw_vtolptr8, var_cybsys_ask_v, arr_cybsys_b+1
+
+			; CybSys.cls 20: Ask = Bdos(131, VarPtr(b))
 			dw p_cybsys_bdos_c, lit_131, vp_arr_cybsys_b
 			dw kw_vtov, var_cybsys_bdos_bdos, var_cybsys_ask_ask
 			dw p_cybsys_ask_r
@@ -452,8 +680,12 @@ p_cybsys_ask:
 ; ============================================================
 
 p_cybsys_lang:
+
+			; CybSys.cls 120: b(2) = 9 : b(3) = 255
 			dw kw_ltolptr8, 9, arr_cybsys_b+2
 			dw kw_ltolptr8, 255, arr_cybsys_b+3
+
+			; CybSys.cls 121: Lang = Ask(5, 1)
 			dw p_cybsys_ask_c, lit_5, lit_1
 			dw kw_vtov, var_cybsys_ask_ask, var_cybsys_lang_lang
 			dw p_cybsys_lang_r
@@ -463,7 +695,11 @@ p_cybsys_lang:
 ; ============================================================
 
 p_cybsys_setfont:
+
+			; CybSys.cls 127: SetWord 2, p
 			dw p_cybsys_setword_c, lit_2, var_cybsys_setfont_p
+
+			; CybSys.cls 128: SetFont = Ask(41, 0)
 			dw p_cybsys_ask_c, lit_41, lit_0
 			dw kw_vtov, var_cybsys_ask_ask, var_cybsys_setfont_setfont
 			dw p_cybsys_setfont_r
@@ -473,8 +709,14 @@ p_cybsys_setfont:
 ; ============================================================
 
 p_cybsys_setlang:
+
+			; CybSys.cls 132: Dim r As Integer
+
+			; CybSys.cls 133: b(2) = 9 : b(3) = n
 			dw kw_ltolptr8, 9, arr_cybsys_b+2
 			dw kw_vtolptr8, var_cybsys_setlang_n, arr_cybsys_b+3
+
+			; CybSys.cls 134: r = Ask(5, 1)
 			dw p_cybsys_ask_c, lit_5, lit_1
 			dw kw_vtov, var_cybsys_ask_ask, var_cybsys_setlang_r
 			dw p_cybsys_setlang_r
@@ -484,6 +726,8 @@ p_cybsys_setlang:
 ; ============================================================
 
 p_cybsys_setword:
+
+			; CybSys.cls 197: b(i) = v And 255 : b(i + 1) = ((v And &HFF00) \ 256) And 255   ' (And first: #8000 on, negative)
 			dw kw_andvl, var_cybsys_setword_v, 255, tmp1
 			dw kw_aset8, arr_cybsys_b, var_cybsys_setword_i, tmp1
 			dw kw_addl, var_cybsys_setword_i, 1, tmp0
@@ -498,7 +742,9 @@ p_cybsys_setword:
 ; ============================================================
 
 p_cybsys_bdos:
-			dw asm_1_351_n
+
+			; CybSys.cls 363: #asm
+			dw asm_1_363_n
 			dw p_cybsys_bdos_r
 
 ; ============================================================
@@ -550,7 +796,6 @@ p_loadfont_si0:
 p_loadfont_si0_e:
 			ld hl, 0
 			ld (var_loadfont_intn), hl
-			ld hl, 0
 			ld (var_loadfont_inti), hl
 			xor a
 			ld (var_loadfont_strp), a
@@ -563,17 +808,11 @@ p_loadfont_r:		; end of loadfont
 p_compose_c:		; call compose (normal)
 			ld hl, 0
 			ld (var_compose_intp), hl
-			ld hl, 0
 			ld (var_compose_intg), hl
-			ld hl, 0
 			ld (var_compose_intop), hl
-			ld hl, 0
 			ld (var_compose_intc), hl
-			ld hl, 0
 			ld (var_compose_intm), hl
-			ld hl, 0
 			ld (var_compose_intr), hl
-			ld hl, 0
 			ld (var_compose_intq), hl
 			ld (p_compose_rs), sp
 			ld sp, p_compose
@@ -583,15 +822,12 @@ p_compose_r:		; end of compose
 			jp ntc_xn
 p_baserow_c:		; call baserow (normal)
 			pop hl			; intc_a
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_baserow_intc_a), de
+			ld de, var_baserow_intc_a		; (the block of 2 parameters)
+			ldi
+			ldi
 			pop hl			; intr_a
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_baserow_intr_a), de
+			ldi
+			ldi
 			ld hl, 0
 			ld (var_baserow_baserow), hl
 			ld (p_baserow_rs), sp
@@ -602,18 +838,14 @@ p_baserow_r:		; end of baserow
 			jp ntc_xn
 p_accrow_c:		; call accrow (normal)
 			pop hl			; intm_a
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_accrow_intm_a), de
+			ld de, var_accrow_intm_a		; (the block of 2 parameters)
+			ldi
+			ldi
 			pop hl			; intr_a
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_accrow_intr_a), de
+			ldi
+			ldi
 			ld hl, 0
 			ld (var_accrow_accrow), hl
-			ld hl, 0
 			ld (var_accrow_intv), hl
 			ld (p_accrow_rs), sp
 			ld sp, p_accrow
@@ -629,9 +861,7 @@ p_mirror_c:		; call mirror (normal)
 			ld (var_mirror_intb_a), de
 			ld hl, 0
 			ld (var_mirror_mirror), hl
-			ld hl, 0
 			ld (var_mirror_intr), hl
-			ld hl, 0
 			ld (var_mirror_inti), hl
 			ld (p_mirror_rs), sp
 			ld sp, p_mirror
@@ -647,9 +877,7 @@ p_pow2_c:		; call pow2 (normal)
 			ld (var_pow2_intn_a), de
 			ld hl, 0
 			ld (var_pow2_pow2), hl
-			ld hl, 0
 			ld (var_pow2_intr), hl
-			ld hl, 0
 			ld (var_pow2_inti), hl
 			ld (p_pow2_rs), sp
 			ld sp, p_pow2
@@ -659,15 +887,12 @@ p_pow2_r:		; end of pow2
 			jp ntc_xn
 p_cybsys_ask_c:		; call ask (normal)
 			pop hl			; op
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_cybsys_ask_op), de
+			ld de, var_cybsys_ask_op		; (the block of 2 parameters)
+			ldi
+			ldi
 			pop hl			; v
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_cybsys_ask_v), de
+			ldi
+			ldi
 			ld hl, 0
 			ld (var_cybsys_ask_ask), hl
 			ld (p_cybsys_ask_rs), sp
@@ -715,15 +940,12 @@ p_cybsys_setlang_r:		; end of setlang
 			jp ntc_xn
 p_cybsys_setword_c:		; call setword (normal)
 			pop hl			; i
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_cybsys_setword_i), de
+			ld de, var_cybsys_setword_i		; (the block of 2 parameters)
+			ldi
+			ldi
 			pop hl			; v
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_cybsys_setword_v), de
+			ldi
+			ldi
 			ld (p_cybsys_setword_rs), sp
 			ld sp, p_cybsys_setword
 			jp ntc_xn
@@ -732,15 +954,12 @@ p_cybsys_setword_r:		; end of setword
 			jp ntc_xn
 p_cybsys_bdos_c:		; call bdos (normal)
 			pop hl			; f
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_cybsys_bdos_f), de
+			ld de, var_cybsys_bdos_f		; (the block of 2 parameters)
+			ldi
+			ldi
 			pop hl			; d
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_cybsys_bdos_d), de
+			ldi
+			ldi
 			ld hl, 0
 			ld (var_cybsys_bdos_bdos), hl
 			ld (p_cybsys_bdos_rs), sp
@@ -754,43 +973,43 @@ p_cybsys_bdos_r:		; end of bdos
 ; Inline assembly (#asm ... #endasm)
 ; ============================================================
 
-asm_1_351_n:		; #asm, CybSys.cls line 351 (normal)
-            ld (var_cybsys_hsp), sp
-            ld sp, (ntc_csp)
-            ld a, (var_cybsys_bdos_f)
-            ld c, a
-            ld de, (var_cybsys_bdos_d)
-            ei                      ; (CP/M's BDOS: interrupts on)
-            call 5
-            di                      ; (off before SP is the threaded code again: it comes back with them on)
-            ld l, a
-            ld h, 0
-            ld (var_cybsys_bdos_bdos), hl
-            ld sp, (var_cybsys_hsp)
+asm_1_363_n:		; #asm, CybSys.cls line 363 (normal)
+            ld (var_cybsys_hsp), sp		; CybSys.cls 364
+            ld sp, (ntc_csp)		; CybSys.cls 365
+            ld a, (var_cybsys_bdos_f)		; CybSys.cls 366
+            ld c, a		; CybSys.cls 367
+            ld de, (var_cybsys_bdos_d)		; CybSys.cls 368
+            ei                      ; (CP/M's BDOS: interrupts on) [369]
+            call 5		; CybSys.cls 370
+            di                      ; (off before SP is the threaded code again: it comes back with them on) [371]
+            ld l, a		; CybSys.cls 372
+            ld h, 0		; CybSys.cls 373
+            ld (var_cybsys_bdos_bdos), hl		; CybSys.cls 374
+            ld sp, (var_cybsys_hsp)		; CybSys.cls 375
 			ret			; end of #asm
 
 fn_system_commandline:		; function commandline (asm keyword), System.cls line 68
-            pop hl
-            jp ntc_cmdget
+            pop hl		; System.cls 69
+            jp ntc_cmdget		; System.cls 70
 			ret			; end of #asm
 
 fn_filesystem_load:		; function load (asm keyword), FileSystem.cls line 81
-            pop hl
-            ld (fs_a1), hl
-            pop hl
-            ld e, (hl)
-            inc hl
-            ld d, (hl)
-            ld (fs_a2), de
-            pop hl
-            ld e, (hl)
-            inc hl
-            ld d, (hl)
-            ld (fs_a3), de
-            pop hl
-            ld (fs_res), hl
-            ld hl, fs_load
-            jp fs_go
+            pop hl		; FileSystem.cls 82
+            ld (fs_a1), hl		; FileSystem.cls 83
+            pop hl		; FileSystem.cls 84
+            ld e, (hl)		; FileSystem.cls 85
+            inc hl		; FileSystem.cls 86
+            ld d, (hl)		; FileSystem.cls 87
+            ld (fs_a2), de		; FileSystem.cls 88
+            pop hl		; FileSystem.cls 89
+            ld e, (hl)		; FileSystem.cls 90
+            inc hl		; FileSystem.cls 91
+            ld d, (hl)		; FileSystem.cls 92
+            ld (fs_a3), de		; FileSystem.cls 93
+            pop hl		; FileSystem.cls 94
+            ld (fs_res), hl		; FileSystem.cls 95
+            ld hl, fs_load		; FileSystem.cls 96
+            jp fs_go		; FileSystem.cls 97
 			ret			; end of #asm
 
 
@@ -826,11 +1045,11 @@ var_baserow_baserow:			dw 0
 var_accrow_accrow:			dw 0
 var_mirror_mirror:			dw 0
 p_baserow_rs:			dw 0
-var_baserow_intc_a:			dw 0
-var_baserow_intr_a:			dw 0
+var_baserow_intc_a:			dw 0, 0		; parameters, one block
+var_baserow_intr_a		equ var_baserow_intc_a + 2
 p_accrow_rs:			dw 0
-var_accrow_intm_a:			dw 0
-var_accrow_intr_a:			dw 0
+var_accrow_intm_a:			dw 0, 0		; parameters, one block
+var_accrow_intr_a		equ var_accrow_intm_a + 2
 var_accrow_intv:			dw 0
 p_mirror_rs:			dw 0
 var_mirror_intb_a:			dw 0
@@ -843,8 +1062,8 @@ var_pow2_intr:			dw 0
 var_pow2_inti:			dw 0
 for40_l:			dw 0
 p_cybsys_ask_rs:			dw 0
-var_cybsys_ask_op:			dw 0
-var_cybsys_ask_v:			dw 0
+var_cybsys_ask_op:			dw 0, 0		; parameters, one block
+var_cybsys_ask_v		equ var_cybsys_ask_op + 2
 var_cybsys_bdos_bdos:			dw 0
 p_cybsys_lang_rs:			dw 0
 p_cybsys_setfont_rs:			dw 0
@@ -853,11 +1072,11 @@ p_cybsys_setlang_rs:			dw 0
 var_cybsys_setlang_n:			dw 0
 var_cybsys_setlang_r:			dw 0
 p_cybsys_setword_rs:			dw 0
-var_cybsys_setword_i:			dw 0
-var_cybsys_setword_v:			dw 0
+var_cybsys_setword_i:			dw 0, 0		; parameters, one block
+var_cybsys_setword_v		equ var_cybsys_setword_i + 2
 p_cybsys_bdos_rs:			dw 0
-var_cybsys_bdos_f:			dw 0
-var_cybsys_bdos_d:			dw 0
+var_cybsys_bdos_f:			dw 0, 0		; parameters, one block
+var_cybsys_bdos_d		equ var_cybsys_bdos_f + 2
 var_cybsys_hsp:			dw 0
 tmp0:			dw 0
 tmp1:			dw 0
@@ -986,9 +1205,11 @@ ntc_stop_back:
 ntc_xn:
 			ld (ntc_ip), sp
 			ld sp, (ntc_csp)
+	IF NTC_INTS					; (;@ints 0: a platform that never lets interrupts in - the Next's dot commands)
 			ei
 			nop					; an interrupt can be taken here
 			di
+	ENDIF
 			ld sp, (ntc_ip)
 			ret
 
@@ -3160,6 +3381,7 @@ ntc_mt1:
 
 
 ntc_end:				; the end of the program (and of its file)
+			DISPLAY "NTC memory: program ", /H, ntc_start, "-", /H, ntc_end - 1, " arrays ", /H, ntc_bss, "-", /H, ntc_free - 1, " stack ntc_cpmstack down (the platform's)"
 ; arrays: after the program, not in its file - kw_bssinit checks they fit and clears them
 ntc_bssfrom	equ ntc_end + 256		; (after the real stack: ntc_cpmstack)
 ntc_bss		equ ntc_bssfrom

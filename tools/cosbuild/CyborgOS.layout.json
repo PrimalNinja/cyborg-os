@@ -18,7 +18,7 @@
 							"caption": "Imports",
 							"container": false,
 							"name": "imports",
-							"folders": "src/bas/cyborgosc2\nsrc/bas/cyborgoskernel\nsrc/bas/cyborgosc0\nsrc/bas/cyborgos/Main.bas\nsrc/bas/cyborgos/Hyp.cls\nsrc/bas/cyborgos/Ent.cls\nsrc/bas/cyborgos/Hot.cls\nsrc/bas/cyborgosmsx/Main.bas\nsrc/bas/cyborgosmsx/Hyp.cls\nsrc/bas/cyborgosmsx/Ent.cls\nsrc/bas/cyborgosmsx/Hot.cls\ntools/cosbuild/CyborgOS.layout.json"
+							"folders": "src/bas/Version.cls\nsrc/bas/cyborgosc2\nsrc/bas/cyborgoskernel\nsrc/bas/cyborgosc0\nsrc/bas/cyborgos/Main.bas\nsrc/bas/cyborgos/Hyp.cls\nsrc/bas/cyborgos/Ent.cls\nsrc/bas/cyborgos/Hot.cls\nsrc/bas/cyborgosmsx/Main.bas\nsrc/bas/cyborgosmsx/Hyp.cls\nsrc/bas/cyborgosmsx/Ent.cls\nsrc/bas/cyborgosmsx/Hot.cls\ntools/cosbuild/CyborgOS.layout.json"
 						},
 						{
 							"id": "field-0002",
@@ -50,7 +50,7 @@
 							"container": false,
 							"name": "CYBORGOS.BIN",
 							"platform": "cpcfw",
-							"files": "src/bas/cyborgosc2/Main.bas\nsrc/bas/cyborgosc2/Hyp.cls\nsrc/bas/cyborgosc2/Ent.cls\nsrc/bas/cyborgosc2/Hot.cls\nsrc/bas/cyborgosc2/V9.cls\nsrc/bas/cyborgosc2/cmds/CybSys.cls"
+							"files": "src/bas/cyborgosc2/Main.bas\nsrc/bas/cyborgosc2/Hyp.cls\nsrc/bas/Version.cls\nsrc/bas/cyborgosc2/Ent.cls\nsrc/bas/cyborgosc2/Hot.cls\nsrc/bas/cyborgosc2/V9.cls\nsrc/bas/cyborgosc2/cmds/CybSys.cls"
 						},
 						{
 							"id": "field-0100",
@@ -59,7 +59,7 @@
 							"container": false,
 							"name": "CYBC0.BIN",
 							"platform": "cpcfw",
-							"files": "src/bas/cyborgosc0/Main.bas\nsrc/bas/cyborgosc0/Hyp.cls\nsrc/bas/cyborgosc0/Ent.cls\nsrc/bas/cyborgosc0/Hot.cls\nsrc/bas/cyborgosc2/cmds/CybSys.cls"
+							"files": "src/bas/cyborgosc0/Main.bas\nsrc/bas/cyborgosc0/Hyp.cls\nsrc/bas/Version.cls\nsrc/bas/cyborgosc0/Ent.cls\nsrc/bas/cyborgosc0/Hot.cls\nsrc/bas/cyborgosc2/cmds/CybSys.cls"
 						},
 						{
 							"id": "field-0098",
@@ -293,7 +293,7 @@
 							"container": false,
 							"name": "UNPAUSE.CYB",
 							"platform": "cyborgos",
-							"files": "src/bas/cyborgosc2/cmds/PAUSE.bas\nsrc/bas/cyborgosc2/cmds/CybSys.cls"
+							"files": "src/bas/cyborgosc2/cmds/UNPAUSE.bas\nsrc/bas/cyborgosc2/cmds/CybSys.cls"
 						},
 						{
 							"id": "field-q001",
@@ -311,7 +311,7 @@
 							"container": false,
 							"name": "REVIVE.CYB",
 							"platform": "cyborgos",
-							"files": "src/bas/cyborgosc2/cmds/DUMP.bas\nsrc/bas/cyborgosc2/cmds/CybSys.cls\nsrc/bas/cyborgosc2/cmds/CybVol.cls\nsrc/bas/cyborgosc2/cmds/SlotFrame.cls"
+							"files": "src/bas/cyborgosc2/cmds/REVIVE.bas\nsrc/bas/cyborgosc2/cmds/CybSys.cls\nsrc/bas/cyborgosc2/cmds/CybVol.cls\nsrc/bas/cyborgosc2/cmds/SlotFrame.cls"
 						},
 						{
 							"id": "field-r001",
@@ -321,6 +321,15 @@
 							"name": "SPEED.CYB",
 							"platform": "cyborgos",
 							"files": "src/bas/cyborgosc2/cmds/SPEED.bas\nsrc/bas/cyborgosc2/cmds/CybSys.cls"
+						},
+						{
+							"id": "field-ver1",
+							"type": "ntcproject",
+							"caption": "VER.CYB",
+							"container": false,
+							"name": "VER.CYB",
+							"platform": "cyborgos",
+							"files": "src/bas/cyborgosc2/cmds/VER.bas\nsrc/bas/cyborgosc2/cmds/CybSys.cls"
 						},
 						{
 							"id": "field-lang",
@@ -356,7 +365,7 @@
 							"container": false,
 							"name": "RMOVE.CYB",
 							"platform": "cyborgos",
-							"files": "src/bas/cyborgosc2/cmds/RCOPY.bas\nsrc/bas/cyborgosc2/cmds/CybSys.cls\nsrc/bas/cyborgosc2/cmds/SlotFrame.cls"
+							"files": "src/bas/cyborgosc2/cmds/RMOVE.bas\nsrc/bas/cyborgosc2/cmds/CybXfer.cls\nsrc/bas/cyborgosc2/cmds/CybSys.cls\nsrc/bas/cyborgosc2/cmds/SlotFrame.cls"
 						},
 						{
 							"id": "field-s003",
@@ -365,7 +374,7 @@
 							"container": false,
 							"name": "RCOPY.CYB",
 							"platform": "cyborgos",
-							"files": "src/bas/cyborgosc2/cmds/RCOPY.bas\nsrc/bas/cyborgosc2/cmds/CybSys.cls\nsrc/bas/cyborgosc2/cmds/SlotFrame.cls"
+							"files": "src/bas/cyborgosc2/cmds/RCOPY.bas\nsrc/bas/cyborgosc2/cmds/CybXfer.cls\nsrc/bas/cyborgosc2/cmds/CybSys.cls\nsrc/bas/cyborgosc2/cmds/SlotFrame.cls"
 						},
 						{
 							"id": "field-0023",
@@ -995,7 +1004,7 @@
 							"container": false,
 							"name": "CYBORGOS.NEX",
 							"platform": "zxn",
-							"files": "src/bas/cyborgos/Main.bas\nsrc/bas/cyborgos/Hyp.cls\nsrc/bas/cyborgos/Ent.cls\nsrc/bas/cyborgos/Hot.cls\nsrc/bas/cyborgosc2/cmds/CybSys.cls",
+							"files": "src/bas/cyborgos/Main.bas\nsrc/bas/cyborgos/Hyp.cls\nsrc/bas/Version.cls\nsrc/bas/cyborgos/Ent.cls\nsrc/bas/cyborgos/Hot.cls\nsrc/bas/cyborgosc2/cmds/CybSys.cls",
 							"consts": "NOSYSZ",
 							"out": "NTC.NEX"
 						},
@@ -1006,7 +1015,7 @@
 							"container": false,
 							"name": "CYBORGOSZ.NEX",
 							"platform": "zxn",
-							"files": "src/bas/cyborgos/Main.bas\nsrc/bas/cyborgos/Hyp.cls\nsrc/bas/cyborgos/Ent.cls\nsrc/bas/cyborgos/Hot.cls\nsrc/bas/cyborgosc2/cmds/CybSys.cls",
+							"files": "src/bas/cyborgos/Main.bas\nsrc/bas/cyborgos/Hyp.cls\nsrc/bas/Version.cls\nsrc/bas/cyborgos/Ent.cls\nsrc/bas/cyborgos/Hot.cls\nsrc/bas/cyborgosc2/cmds/CybSys.cls",
 							"out": "NTC.NEX"
 						},
 						{
@@ -1016,7 +1025,7 @@
 							"container": false,
 							"name": "CYBORGOS.COM",
 							"platform": "msxdos",
-							"files": "src/bas/cyborgosmsx/Main.bas\nsrc/bas/cyborgosmsx/Hyp.cls\nsrc/bas/cyborgosmsx/Ent.cls\nsrc/bas/cyborgosmsx/Hot.cls\nsrc/bas/cyborgosc2/V9.cls\nsrc/bas/cyborgosc2/cmds/CybSys.cls"
+							"files": "src/bas/cyborgosmsx/Main.bas\nsrc/bas/cyborgosmsx/Hyp.cls\nsrc/bas/Version.cls\nsrc/bas/cyborgosmsx/Ent.cls\nsrc/bas/cyborgosmsx/Hot.cls\nsrc/bas/cyborgosc2/V9.cls\nsrc/bas/cyborgosc2/cmds/CybSys.cls"
 						}
 					]
 				},
@@ -1150,7 +1159,7 @@
 							"caption": "cos-disk9",
 							"container": false,
 							"name": "dsk/cos-disk9.dsk",
-							"files": "C/DUMP.CYB=out:DUMP.CYB\nC/REVIVE.CYB=out:REVIVE.CYB\nHELP/DUMP.HLP=src/bas/cyborgosc2/help/DUMP.HLP\nHELP/REVIVE.HLP=src/bas/cyborgosc2/help/REVIVE.HLP\nC/SPEED.CYB=out:SPEED.CYB\nC/GREP.CYB=out:GREP.CYB\nC/LANG.CYB=out:LANG.CYB\nC/AUTOEXEC.CYB=out:AUTOEXEC.CYB\nC/KOI8.FNR=src/bas/cyborgosc2/lang/KOI8.FNR\nC/LATIN1.FNR=src/bas/cyborgosc2/lang/LATIN1.FNR\nTASKMAN.CYB=out:TASKMAN.CYB\nHELP/TASKMAN.HLP=src/bas/cyborgosc2/help/TASKMAN.HLP\nHELP/SPEED.HLP=src/bas/cyborgosc2/help/SPEED.HLP\nHELP/GREP.HLP=src/bas/cyborgosc2/help/GREP.HLP\nHELP/LANG.HLP=src/bas/cyborgosc2/help/LANG.HLP\nHELP/AUTOEXEC.HLP=src/bas/cyborgosc2/help/AUTOEXEC.HLP\nHELP/AUTOEXEC.HRU=src/bas/cyborgosc2/help/AUTOEXEC.HRU\nHELP/AUTOEXEC.HES=src/bas/cyborgosc2/help/AUTOEXEC.HES\nHELP/PS.HES=src/bas/cyborgosc2/help/PS.HES\nHELP/PS.HRU=src/bas/cyborgosc2/help/PS.HRU\nHELP/TYPE.HES=src/bas/cyborgosc2/help/TYPE.HES\nHELP/TYPE.HRU=src/bas/cyborgosc2/help/TYPE.HRU\nHELP/DIR.HES=src/bas/cyborgosc2/help/DIR.HES\nHELP/DIR.HRU=src/bas/cyborgosc2/help/DIR.HRU\nHELP/HELP.HES=src/bas/cyborgosc2/help/HELP.HES\nHELP/HELP.HRU=src/bas/cyborgosc2/help/HELP.HRU\nHELP/LANG.HRU=src/bas/cyborgosc2/help/LANG.HRU\nHELP/LANG.HES=src/bas/cyborgosc2/help/LANG.HES\nC/SLOTD.CYB=out:SLOTD.CYB\nC/RMOVE.CYB=out:RMOVE.CYB\nC/RCOPY.CYB=out:RCOPY.CYB\nHELP/SLOTD.HLP=src/bas/cyborgosc2/help/SLOTD.HLP\nHELP/RMOVE.HLP=src/bas/cyborgosc2/help/RMOVE.HLP\nHELP/RCOPY.HLP=src/bas/cyborgosc2/help/RCOPY.HLP\nHELP/PAUSE.HLP=src/bas/cyborgosc2/help/PAUSE.HLP\nHELP/UNPAUSE.HLP=src/bas/cyborgosc2/help/UNPAUSE.HLP\nDISK.DAT=gen:DISK9.DAT noinstall"
+							"files": "C/DUMP.CYB=out:DUMP.CYB\nC/REVIVE.CYB=out:REVIVE.CYB\nHELP/DUMP.HLP=src/bas/cyborgosc2/help/DUMP.HLP\nHELP/REVIVE.HLP=src/bas/cyborgosc2/help/REVIVE.HLP\nC/SPEED.CYB=out:SPEED.CYB\nC/VER.CYB=out:VER.CYB\nC/GREP.CYB=out:GREP.CYB\nC/LANG.CYB=out:LANG.CYB\nC/AUTOEXEC.CYB=out:AUTOEXEC.CYB\nC/KOI8.FNR=src/bas/cyborgosc2/lang/KOI8.FNR\nC/LATIN1.FNR=src/bas/cyborgosc2/lang/LATIN1.FNR\nTASKMAN.CYB=out:TASKMAN.CYB\nHELP/TASKMAN.HLP=src/bas/cyborgosc2/help/TASKMAN.HLP\nHELP/SPEED.HLP=src/bas/cyborgosc2/help/SPEED.HLP\nHELP/VER.HLP=src/bas/cyborgosc2/help/VER.HLP\nHELP/GREP.HLP=src/bas/cyborgosc2/help/GREP.HLP\nHELP/LANG.HLP=src/bas/cyborgosc2/help/LANG.HLP\nHELP/AUTOEXEC.HLP=src/bas/cyborgosc2/help/AUTOEXEC.HLP\nHELP/AUTOEXEC.HRU=src/bas/cyborgosc2/help/AUTOEXEC.HRU\nHELP/AUTOEXEC.HES=src/bas/cyborgosc2/help/AUTOEXEC.HES\nHELP/PS.HES=src/bas/cyborgosc2/help/PS.HES\nHELP/PS.HRU=src/bas/cyborgosc2/help/PS.HRU\nHELP/TYPE.HES=src/bas/cyborgosc2/help/TYPE.HES\nHELP/TYPE.HRU=src/bas/cyborgosc2/help/TYPE.HRU\nHELP/DIR.HES=src/bas/cyborgosc2/help/DIR.HES\nHELP/DIR.HRU=src/bas/cyborgosc2/help/DIR.HRU\nHELP/HELP.HES=src/bas/cyborgosc2/help/HELP.HES\nHELP/HELP.HRU=src/bas/cyborgosc2/help/HELP.HRU\nHELP/LANG.HRU=src/bas/cyborgosc2/help/LANG.HRU\nHELP/LANG.HES=src/bas/cyborgosc2/help/LANG.HES\nC/SLOTD.CYB=out:SLOTD.CYB\nC/RMOVE.CYB=out:RMOVE.CYB\nC/RCOPY.CYB=out:RCOPY.CYB\nHELP/SLOTD.HLP=src/bas/cyborgosc2/help/SLOTD.HLP\nHELP/RMOVE.HLP=src/bas/cyborgosc2/help/RMOVE.HLP\nHELP/RCOPY.HLP=src/bas/cyborgosc2/help/RCOPY.HLP\nHELP/PAUSE.HLP=src/bas/cyborgosc2/help/PAUSE.HLP\nHELP/UNPAUSE.HLP=src/bas/cyborgosc2/help/UNPAUSE.HLP\nDISK.DAT=gen:DISK9.DAT noinstall"
 						},
 						{
 							"id": "field-0103",
@@ -1214,7 +1223,7 @@
 							"caption": "flat disc 8",
 							"container": false,
 							"name": "dskc0/cos-disk8.dsk",
-							"files": "DUMP.CYB=out:DUMP.CYB\nREVIVE.CYB=out:REVIVE.CYB\nHELP/DUMP.HLP=src/bas/cyborgosc2/help/DUMP.HLP\nHELP/REVIVE.HLP=src/bas/cyborgosc2/help/REVIVE.HLP\nGREP.CYB=out:GREP.CYB\nSPEED.CYB=out:SPEED.CYB\nLANG.CYB=out:LANG.CYB\nAUTOEXEC.CYB=out:AUTOEXEC.CYB\nKOI8.FNR=src/bas/cyborgosc2/lang/KOI8.FNR\nLATIN1.FNR=src/bas/cyborgosc2/lang/LATIN1.FNR\nTASKMAN.CYB=out:TASKMAN.CYB\nHELP/TASKMAN.HLP=src/bas/cyborgosc2/help/TASKMAN.HLP\nHELP/SPEED.HLP=src/bas/cyborgosc2/help/SPEED.HLP\nHELP/GREP.HLP=src/bas/cyborgosc2/help/GREP.HLP\nHELP/LANG.HLP=src/bas/cyborgosc2/help/LANG.HLP\nHELP/AUTOEXEC.HLP=src/bas/cyborgosc2/help/AUTOEXEC.HLP\nHELP/AUTOEXEC.HRU=src/bas/cyborgosc2/help/AUTOEXEC.HRU\nHELP/AUTOEXEC.HES=src/bas/cyborgosc2/help/AUTOEXEC.HES\nHELP/PS.HES=src/bas/cyborgosc2/help/PS.HES\nHELP/PS.HRU=src/bas/cyborgosc2/help/PS.HRU\nHELP/TYPE.HES=src/bas/cyborgosc2/help/TYPE.HES\nHELP/TYPE.HRU=src/bas/cyborgosc2/help/TYPE.HRU\nHELP/DIR.HES=src/bas/cyborgosc2/help/DIR.HES\nHELP/DIR.HRU=src/bas/cyborgosc2/help/DIR.HRU\nHELP/HELP.HES=src/bas/cyborgosc2/help/HELP.HES\nHELP/HELP.HRU=src/bas/cyborgosc2/help/HELP.HRU\nHELP/LANG.HRU=src/bas/cyborgosc2/help/LANG.HRU\nHELP/LANG.HES=src/bas/cyborgosc2/help/LANG.HES\nSLOTD.CYB=out:SLOTD.CYB\nRMOVE.CYB=out:RMOVE.CYB\nRCOPY.CYB=out:RCOPY.CYB\nHELP/SLOTD.HLP=src/bas/cyborgosc2/help/SLOTD.HLP\nHELP/RMOVE.HLP=src/bas/cyborgosc2/help/RMOVE.HLP\nHELP/RCOPY.HLP=src/bas/cyborgosc2/help/RCOPY.HLP\nHELP/PAUSE.HLP=src/bas/cyborgosc2/help/PAUSE.HLP\nHELP/UNPAUSE.HLP=src/bas/cyborgosc2/help/UNPAUSE.HLP\nDISK.DAT=gen:DISK8.DAT noinstall"
+							"files": "DUMP.CYB=out:DUMP.CYB\nREVIVE.CYB=out:REVIVE.CYB\nHELP/DUMP.HLP=src/bas/cyborgosc2/help/DUMP.HLP\nHELP/REVIVE.HLP=src/bas/cyborgosc2/help/REVIVE.HLP\nGREP.CYB=out:GREP.CYB\nSPEED.CYB=out:SPEED.CYB\nVER.CYB=out:VER.CYB\nLANG.CYB=out:LANG.CYB\nAUTOEXEC.CYB=out:AUTOEXEC.CYB\nKOI8.FNR=src/bas/cyborgosc2/lang/KOI8.FNR\nLATIN1.FNR=src/bas/cyborgosc2/lang/LATIN1.FNR\nTASKMAN.CYB=out:TASKMAN.CYB\nHELP/TASKMAN.HLP=src/bas/cyborgosc2/help/TASKMAN.HLP\nHELP/SPEED.HLP=src/bas/cyborgosc2/help/SPEED.HLP\nHELP/VER.HLP=src/bas/cyborgosc2/help/VER.HLP\nHELP/GREP.HLP=src/bas/cyborgosc2/help/GREP.HLP\nHELP/LANG.HLP=src/bas/cyborgosc2/help/LANG.HLP\nHELP/AUTOEXEC.HLP=src/bas/cyborgosc2/help/AUTOEXEC.HLP\nHELP/AUTOEXEC.HRU=src/bas/cyborgosc2/help/AUTOEXEC.HRU\nHELP/AUTOEXEC.HES=src/bas/cyborgosc2/help/AUTOEXEC.HES\nHELP/PS.HES=src/bas/cyborgosc2/help/PS.HES\nHELP/PS.HRU=src/bas/cyborgosc2/help/PS.HRU\nHELP/TYPE.HES=src/bas/cyborgosc2/help/TYPE.HES\nHELP/TYPE.HRU=src/bas/cyborgosc2/help/TYPE.HRU\nHELP/DIR.HES=src/bas/cyborgosc2/help/DIR.HES\nHELP/DIR.HRU=src/bas/cyborgosc2/help/DIR.HRU\nHELP/HELP.HES=src/bas/cyborgosc2/help/HELP.HES\nHELP/HELP.HRU=src/bas/cyborgosc2/help/HELP.HRU\nHELP/LANG.HRU=src/bas/cyborgosc2/help/LANG.HRU\nHELP/LANG.HES=src/bas/cyborgosc2/help/LANG.HES\nSLOTD.CYB=out:SLOTD.CYB\nRMOVE.CYB=out:RMOVE.CYB\nRCOPY.CYB=out:RCOPY.CYB\nHELP/SLOTD.HLP=src/bas/cyborgosc2/help/SLOTD.HLP\nHELP/RMOVE.HLP=src/bas/cyborgosc2/help/RMOVE.HLP\nHELP/RCOPY.HLP=src/bas/cyborgosc2/help/RCOPY.HLP\nHELP/PAUSE.HLP=src/bas/cyborgosc2/help/PAUSE.HLP\nHELP/UNPAUSE.HLP=src/bas/cyborgosc2/help/UNPAUSE.HLP\nDISK.DAT=gen:DISK8.DAT noinstall"
 						}
 					]
 				}
@@ -1256,7 +1265,7 @@
 							"container": false,
 							"name": "msx/CYBORGOS",
 							"discs": "dsk/cos-disk1.dsk\ndsk/cos-disk2.dsk\ndsk/cos-disk3.dsk\ndsk/cos-disk4.dsk\ndsk/cos-disk5.dsk\ndsk/cos-disk6.dsk\ndsk/cos-disk7.dsk\ndsk/cos-disk9.dsk",
-							"files": "CYBORGOS.COM=out:CYBORGOS.COM\nCYBORGOS.Z=gen:NEXTZ\nCD.CYB=out:CD.CYB\nCLAIMS.CYB=out:CLAIMS.CYB\nCOPY.CYB=out:COPY.CYB\nCV.CYB=out:CV.CYB\nMOUNT.CYB=out:MOUNT.CYB\nGREP.CYB=out:GREP.CYB\nGEN.CYB=out:GEN.CYB\nLSTTEST.CYB=out:LSTTEST.CYB\nGEN.MDL=src/bas/cyborgosc2/apps/gen/GEN.MDL\nCYNTHIA.MDL=src/bas/cyborgosc2/apps/gru/CYNTHIA.MDL\nHELP/GEN.HLP=src/bas/cyborgosc2/help/GEN.HLP\nMIND.CYB=out:MIND.CYB\nGRU.CYB=out:GRU.CYB\nHELP/MIND.HLP=src/bas/cyborgosc2/help/MIND.HLP\nHELP/GRU.HLP=src/bas/cyborgosc2/help/GRU.HLP\nSPEED.CYB=out:SPEED.CYB\nLANG.CYB=out:LANG.CYB\nAUTOEXEC.CYB=out:AUTOEXEC.CYB\nKOI8.FNR=src/bas/cyborgosc2/lang/KOI8.FNR\nLATIN1.FNR=src/bas/cyborgosc2/lang/LATIN1.FNR\nTASKMAN.CYB=out:TASKMAN.CYB\nHELP/TASKMAN.HLP=src/bas/cyborgosc2/help/TASKMAN.HLP\nSLOTD.CYB=out:SLOTD.CYB\nRMOVE.CYB=out:RMOVE.CYB\nRCOPY.CYB=out:RCOPY.CYB\nREVIVE.CYB=out:REVIVE.CYB\nDUMP.CYB=out:DUMP.CYB\nUNPAUSE.CYB=out:UNPAUSE.CYB\nPAUSE.CYB=out:PAUSE.CYB\nDIR.CYB=out:DIR.CYB\nDRIVE.CYB=out:DRIVE.CYB\nERA.CYB=out:ERA.CYB\nFG.CYB=out:FG.CYB\nHELP.CYB=out:HELP.CYB\nIPCONFIG.CYB=out:IPCONFIG.CYB\nKILL.CYB=out:KILL.CYB\nMEM.CYB=out:MEM.CYB\nMKDIR.CYB=out:MKDIR.CYB\nMODE.CYB=out:MODE.CYB\nNET.CYB=out:NET.CYB\nNETSTAT.CYB=out:NETSTAT.CYB\nPS.CYB=out:PS.CYB\nRAMDISC.CYB=out:RAMDISC.CYB\nRENAME.CYB=out:RENAME.CYB\nRESET.CYB=out:RESET.CYB\nRMDIR.CYB=out:RMDIR.CYB\nTOP.CYB=out:TOP.CYB\nTYPE.CYB=out:TYPE.CYB\nWAIT.CYB=out:WAIT.CYB\nPAUSE.CYB=out:PAUSE.CYB\nUNPAUSE.CYB=out:UNPAUSE.CYB\nDUMP.CYB=out:DUMP.CYB\nREVIVE.CYB=out:REVIVE.CYB\nSPEED.CYB=out:SPEED.CYB\nLANG.CYB=out:LANG.CYB\nAUTOEXEC.CYB=out:AUTOEXEC.CYB\nKOI8.FNR=src/bas/cyborgosc2/lang/KOI8.FNR\nLATIN1.FNR=src/bas/cyborgosc2/lang/LATIN1.FNR\nC/*=-\nCYBORGOS.BIN=-\nCOSLOAD.BIN=-\nCYBORGOS.BAS=-\nWINAPE.BAS=-\nCYBORGOS.Z1=-\nCYBORGOS.Z2=-\nCYBORGOS.Z3=-\nCYBORGOS.Z4=-\nCYBORGOS.Z5=-\nGUI.CYB=-\nGUIDEMO.CYB=-\nHOME.8BM=-\nFLOPPY.CYB=-"
+							"files": "CYBORGOS.COM=out:CYBORGOS.COM\nCYBORGOS.Z=gen:NEXTZ\nCD.CYB=out:CD.CYB\nCLAIMS.CYB=out:CLAIMS.CYB\nCOPY.CYB=out:COPY.CYB\nCV.CYB=out:CV.CYB\nMOUNT.CYB=out:MOUNT.CYB\nGREP.CYB=out:GREP.CYB\nGEN.CYB=out:GEN.CYB\nLSTTEST.CYB=out:LSTTEST.CYB\nGEN.MDL=src/bas/cyborgosc2/apps/gen/GEN.MDL\nCYNTHIA.MDL=src/bas/cyborgosc2/apps/gru/CYNTHIA.MDL\nHELP/GEN.HLP=src/bas/cyborgosc2/help/GEN.HLP\nMIND.CYB=out:MIND.CYB\nGRU.CYB=out:GRU.CYB\nHELP/MIND.HLP=src/bas/cyborgosc2/help/MIND.HLP\nHELP/GRU.HLP=src/bas/cyborgosc2/help/GRU.HLP\nSPEED.CYB=out:SPEED.CYB\nVER.CYB=out:VER.CYB\nLANG.CYB=out:LANG.CYB\nAUTOEXEC.CYB=out:AUTOEXEC.CYB\nKOI8.FNR=src/bas/cyborgosc2/lang/KOI8.FNR\nLATIN1.FNR=src/bas/cyborgosc2/lang/LATIN1.FNR\nTASKMAN.CYB=out:TASKMAN.CYB\nHELP/TASKMAN.HLP=src/bas/cyborgosc2/help/TASKMAN.HLP\nSLOTD.CYB=out:SLOTD.CYB\nRMOVE.CYB=out:RMOVE.CYB\nRCOPY.CYB=out:RCOPY.CYB\nREVIVE.CYB=out:REVIVE.CYB\nDUMP.CYB=out:DUMP.CYB\nUNPAUSE.CYB=out:UNPAUSE.CYB\nPAUSE.CYB=out:PAUSE.CYB\nDIR.CYB=out:DIR.CYB\nDRIVE.CYB=out:DRIVE.CYB\nERA.CYB=out:ERA.CYB\nFG.CYB=out:FG.CYB\nHELP.CYB=out:HELP.CYB\nIPCONFIG.CYB=out:IPCONFIG.CYB\nKILL.CYB=out:KILL.CYB\nMEM.CYB=out:MEM.CYB\nMKDIR.CYB=out:MKDIR.CYB\nMODE.CYB=out:MODE.CYB\nNET.CYB=out:NET.CYB\nNETSTAT.CYB=out:NETSTAT.CYB\nPS.CYB=out:PS.CYB\nRAMDISC.CYB=out:RAMDISC.CYB\nRENAME.CYB=out:RENAME.CYB\nRESET.CYB=out:RESET.CYB\nRMDIR.CYB=out:RMDIR.CYB\nTOP.CYB=out:TOP.CYB\nTYPE.CYB=out:TYPE.CYB\nWAIT.CYB=out:WAIT.CYB\nPAUSE.CYB=out:PAUSE.CYB\nUNPAUSE.CYB=out:UNPAUSE.CYB\nDUMP.CYB=out:DUMP.CYB\nREVIVE.CYB=out:REVIVE.CYB\nSPEED.CYB=out:SPEED.CYB\nVER.CYB=out:VER.CYB\nLANG.CYB=out:LANG.CYB\nAUTOEXEC.CYB=out:AUTOEXEC.CYB\nKOI8.FNR=src/bas/cyborgosc2/lang/KOI8.FNR\nLATIN1.FNR=src/bas/cyborgosc2/lang/LATIN1.FNR\nC/*=-\nCYBORGOS.BIN=-\nCOSLOAD.BIN=-\nCYBORGOS.BAS=-\nWINAPE.BAS=-\nCYBORGOS.Z1=-\nCYBORGOS.Z2=-\nCYBORGOS.Z3=-\nCYBORGOS.Z4=-\nCYBORGOS.Z5=-\nGUI.CYB=-\nGUIDEMO.CYB=-\nHOME.8BM=-\nFLOPPY.CYB=-"
 						},
 						{
 							"id": "field-0092",

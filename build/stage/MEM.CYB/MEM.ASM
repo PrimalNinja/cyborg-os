@@ -12,7 +12,11 @@ NTC_MEMBANKS	equ 64		; Option Memory: the most 64K banks the Memory class looks 
 NTC_ROMENABLE	equ 0		; Option RomEnable (cpcfw, cpcmin): the start code starts the ROMs
 NTC_ROMLIB	equ 0		; 1 = the library is the keyword ROM (Library: ROM; ntcRomAsm builds it)
 NTC_WINHOLE	equ 0		; 1 = the program is built round an Option Reserve range over the window #4000-#7FFF
+NTC_WINPAGED	equ 0		; 1 = page 0 code may sit under the window (Option Memory Paged, not Reserved): the Memory class never hands out page 1 (main RAM's own #4000-#7FFF) when the code reaches past #4000
 NTC_BUFSIZE	equ 2048		; the library's buffer (ntc_buf: FileSystem, Memory.Copy): Option Buffer
+NTC_ISLN	equ 1		; interrupt classes (Option Class Interrupt): the slots ntc_isl has (8 bytes each)
+NTC_INTS	equ 1		; 0 = the platform never lets interrupts in (;@ints 0: ntc_xn's safe point has no ei)
+NTC_PLATRSV	equ 0		; 1 = the platform's fixed areas (;@reserved) are Reserved in the memory map: the build goes round them (the old top-of-RAM asserts are off)
 NTC_CPMGFX	equ 1		; 1 = CP/M: Graphics draws on an Amstrad CPC's screen (2.2: #C000, Plus: block 1 from common memory)
 
 ntc_start:
@@ -30,6 +34,8 @@ ntc_start:
 
 main_thread:
 			dw kw_bssinit, ntc_bss, ntc_bss_size		; the arrays: do they fit, clear them
+
+			; MEM.bas 5: If CybSys.Ask(7, 0) = 255 Then Print "MEM: not in this CyborgOS" : End
 			dw p_cybsys_ask_c, lit_7, lit_0
 			dw kw_vtov, var_cybsys_ask_ask, tmp0
 			dw kw_cpeqvl, tmp0, 255
@@ -38,30 +44,48 @@ main_thread:
 			dw kw_printnl
 			dw kw_stop
 if1_1:
+
+			; MEM.bas 6: host = CybSys.ByteAt(1)                          ' 0 the CPC, 1 the ZX Spectrum Next, 2 the CPC's C0 build, 3 the MSX, 4 a vCPC
 			dw p_cybsys_byteat_c, lit_1
 			dw kw_vtov, var_cybsys_byteat_byteat, var_host
+
+			; MEM.bas 7: te = CybSys.WordAt(2) : tp = CybSys.WordAt(4) : pg = CybSys.WordAt(6)
 			dw p_cybsys_wordat_c, lit_2
 			dw kw_vtov, var_cybsys_wordat_wordat, var_te
 			dw p_cybsys_wordat_c, lit_4
 			dw kw_vtov, var_cybsys_wordat_wordat, var_tp
 			dw p_cybsys_wordat_c, lit_6
 			dw kw_vtov, var_cybsys_wordat_wordat, var_pg
+
+			; MEM.bas 8: a = CybSys.TextAt(8)
 			dw p_cybsys_textat_c, lit_8
 			dw kw_strcpy, var_a, var_cybsys_textat_textat
+
+			; MEM.bas 9: If host = 1 Then
 			dw kw_cpeqvl, var_host, 1
 			dw kw_goto_iffalse_n, if2_1
+
+			; MEM.bas 10: Print "#0000-#003F  restarts, the interrupt (#0038), the bank switch (#0044)"
 			dw kw_printstrvar, str1
 			dw kw_printnl
+
+			; MEM.bas 11: Print "#0040-#3FFF  CyborgOS: C0 (the kernel is in a bank of its own)"
 			dw kw_printstrvar, str2
 			dw kw_printnl
+
+			; MEM.bas 12: Print "#4000-#7FFF  the window (the banks' 16K pages: MMU slots 2, 3); main RAM's own: kept"
 			dw kw_printstrvar, str3
 			dw kw_printnl
+
+			; MEM.bas 13: Print "#8000-#"; H4(te - 1); "  CyborgOS, its arrays, the memory tables"
 			dw kw_addl, var_te, -1, tmp0
 			dw p_h4_c, tmp0
 			dw kw_printstrvar, str4
 			dw kw_printstrvar, var_h4_h4
 			dw kw_printstrvar, str5
 			dw kw_printnl
+
+			; MEM.bas 14: If tp > te Then Print "#"; H4(te); "-#"; H4(tp - 1); "  free"   ' (none free: no line - it read #A3F0-#A3EF)
 			dw kw_scpgtvv, var_tp, var_te
 			dw kw_goto_iffalse_n, if3_1
 			dw p_h4_c, var_te
@@ -74,36 +98,60 @@ if1_1:
 			dw kw_printstrvar, str8
 			dw kw_printnl
 if3_1:
+
+			; MEM.bas 15: Print "#"; H4(tp); "-#BFFF  the stack"
 			dw p_h4_c, var_tp
 			dw kw_printstrvar, str6
 			dw kw_printstrvar, var_h4_h4
 			dw kw_printstrvar, str9
 			dw kw_printnl
+
+			; MEM.bas 16: Print "#C000-#DFFF  MMU slot 6: the boot archive A: read through it; Layer 2 drawn"
 			dw kw_printstrvar, str10
 			dw kw_printnl
+
+			; MEM.bas 17: Print "#E000-#FFFF  the text screen (tilemap #E000-#E9FF, tiles #EC00-#F3FF), the boot stub"
 			dw kw_printstrvar, str11
 			dw kw_printnl
+
+			; MEM.bas 18: Print
 			dw kw_printnl
+
+			; MEM.bas 19: Print "The 16K banks above the NEX's own, Layer 2 and the boot archive (B a slot's or"
 			dw kw_printstrvar, str12
 			dw kw_printnl
+
+			; MEM.bas 20: Print "the kernel's, U the hypervisor's, RAM discs; - free):"
 			dw kw_printstrvar, str13
 			dw kw_printnl
+
+			; MEM.bas 21: ElseIf host = 3 Then                             ' the MSX: CYBORGOS.COM under MSX-DOS 2 / Nextor
 			dw if2_e_go
 if2_1:
 			dw kw_cpeqvl, var_host, 3
 			dw kw_goto_iffalse_n, if2_2
+
+			; MEM.bas 22: Print "#0000-#00FF  MSX-DOS 2's page zero (the BDOS call, the interrupt)"
 			dw kw_printstrvar, str14
 			dw kw_printnl
+
+			; MEM.bas 23: Print "#0100-#3FFF  CyborgOS: C0, CYBORGOS.COM (the kernel is in a bank of its own)"
 			dw kw_printstrvar, str15
 			dw kw_printnl
+
+			; MEM.bas 24: Print "#4000-#7FFF  the window (the mapper's 16K segments)"
 			dw kw_printstrvar, str16
 			dw kw_printnl
+
+			; MEM.bas 25: Print "#8000-#"; H4(te - 1); "  CyborgOS, its arrays, the memory tables"
 			dw kw_addl, var_te, -1, tmp0
 			dw p_h4_c, tmp0
 			dw kw_printstrvar, str4
 			dw kw_printstrvar, var_h4_h4
 			dw kw_printstrvar, str5
 			dw kw_printnl
+
+			; MEM.bas 26: If tp > te Then Print "#"; H4(te); "-#"; H4(tp - 1); "  free"   ' (none free: no line - it read #A3F0-#A3EF)
 			dw kw_scpgtvv, var_tp, var_te
 			dw kw_goto_iffalse_n, if4_1
 			dw p_h4_c, var_te
@@ -116,45 +164,77 @@ if2_1:
 			dw kw_printstrvar, str8
 			dw kw_printnl
 if4_1:
+
+			; MEM.bas 27: Print "#"; H4(tp); "-#BFFF  the stack"
 			dw p_h4_c, var_tp
 			dw kw_printstrvar, str6
 			dw kw_printstrvar, var_h4_h4
 			dw kw_printstrvar, str9
 			dw kw_printnl
+
+			; MEM.bas 28: Print "#C000-#FFFF  the interrupt stub; MSX-DOS 2 (from the top of the TPA)"
 			dw kw_printstrvar, str17
 			dw kw_printnl
+
+			; MEM.bas 29: Print
 			dw kw_printnl
+
+			; MEM.bas 30: Print "The mapper's 16K segments (B a slot's or the kernel's, U the hypervisor's, RAM"
 			dw kw_printstrvar, str18
 			dw kw_printnl
+
+			; MEM.bas 31: Print "discs; - free):"
 			dw kw_printstrvar, str19
 			dw kw_printnl
+
+			; MEM.bas 32: ElseIf host = 4 Then                             ' a vCPC (cyborg-os-vcpc): no CPC under it
 			dw if2_e_go
 if2_2:
 			dw kw_cpeqvl, var_host, 4
 			dw kw_goto_iffalse_n, if2_3
+
+			; MEM.bas 33: Print "A vCPC: CyborgOS with no CPC under it - C0 is the host's own program, the"
 			dw kw_printstrvar, str20
 			dw kw_printnl
+
+			; MEM.bas 34: Print "kernel and the programs run on its Z80 in the banks (main RAM: none in use)"
 			dw kw_printstrvar, str21
 			dw kw_printnl
+
+			; MEM.bas 35: Print
 			dw kw_printnl
+
+			; MEM.bas 36: Print "Banks (B a slot's or the kernel's, U a store's; - free):"
 			dw kw_printstrvar, str22
 			dw kw_printnl
+
+			; MEM.bas 37: ElseIf host = 2 Then                             ' the CPC's C0 build: no kernel bank, code at #C000
 			dw if2_e_go
 if2_3:
 			dw kw_cpeqvl, var_host, 2
 			dw kw_goto_iffalse_n, if2_4
+
+			; MEM.bas 38: Print "#0000-#003F  firmware restarts"
 			dw kw_printstrvar, str23
 			dw kw_printnl
+
+			; MEM.bas 39: Print "#0040-#3FFF  CyborgOS"
 			dw kw_printstrvar, str24
 			dw kw_printnl
+
+			; MEM.bas 40: Print "#4000-#7FFF  the screen; the window (the banks' pages)"
 			dw kw_printstrvar, str25
 			dw kw_printnl
+
+			; MEM.bas 41: Print "#8000-#"; H4(te - 1); "  CyborgOS's data, its arrays, the memory tables"
 			dw kw_addl, var_te, -1, tmp0
 			dw p_h4_c, tmp0
 			dw kw_printstrvar, str4
 			dw kw_printstrvar, var_h4_h4
 			dw kw_printstrvar, str26
 			dw kw_printnl
+
+			; MEM.bas 42: If tp > te Then Print "#"; H4(te); "-#"; H4(tp - 1); "  free"   ' (none free: no line - it read #A3F0-#A3EF)
 			dw kw_scpgtvv, var_tp, var_te
 			dw kw_goto_iffalse_n, if5_1
 			dw p_h4_c, var_te
@@ -167,30 +247,50 @@ if2_3:
 			dw kw_printstrvar, str8
 			dw kw_printnl
 if5_1:
+
+			; MEM.bas 43: Print "#"; H4(tp); "-#BFFF  firmware and ROMs"
 			dw p_h4_c, var_tp
 			dw kw_printstrvar, str6
 			dw kw_printstrvar, var_h4_h4
 			dw kw_printstrvar, str27
 			dw kw_printnl
+
+			; MEM.bas 44: Print "#C000-#FFFF  CyborgOS (code)"
 			dw kw_printstrvar, str28
 			dw kw_printnl
+
+			; MEM.bas 45: Print
 			dw kw_printnl
+
+			; MEM.bas 46: Print "Banks (B a slot's, U the hypervisor's, RAM discs; - free):"
 			dw kw_printstrvar, str29
 			dw kw_printnl
+
+			; MEM.bas 47: Else
 			dw if2_e_go
 if2_4:
+
+			; MEM.bas 48: Print "#0000-#003F  firmware restarts"
 			dw kw_printstrvar, str23
 			dw kw_printnl
+
+			; MEM.bas 49: Print "#0040-#3FFF  CyborgOS: C0 (the kernel is in a bank of its own)"
 			dw kw_printstrvar, str2
 			dw kw_printnl
+
+			; MEM.bas 50: Print "#4000-#7FFF  the window (the banks' pages); main RAM's own: kept, a 2nd screen"
 			dw kw_printstrvar, str30
 			dw kw_printnl
+
+			; MEM.bas 51: Print "#8000-#"; H4(te - 1); "  CyborgOS, its arrays, the disc buffers, the memory tables"
 			dw kw_addl, var_te, -1, tmp0
 			dw p_h4_c, tmp0
 			dw kw_printstrvar, str4
 			dw kw_printstrvar, var_h4_h4
 			dw kw_printstrvar, str31
 			dw kw_printnl
+
+			; MEM.bas 52: If tp > te Then Print "#"; H4(te); "-#"; H4(tp - 1); "  free"   ' (none free: no line - it read #A3F0-#A3EF)
 			dw kw_scpgtvv, var_tp, var_te
 			dw kw_goto_iffalse_n, if6_1
 			dw p_h4_c, var_te
@@ -203,21 +303,35 @@ if2_4:
 			dw kw_printstrvar, str8
 			dw kw_printnl
 if6_1:
+
+			; MEM.bas 53: Print "#"; H4(tp); "-#BFFF  firmware and ROMs"
 			dw p_h4_c, var_tp
 			dw kw_printstrvar, str6
 			dw kw_printstrvar, var_h4_h4
 			dw kw_printstrvar, str27
 			dw kw_printnl
+
+			; MEM.bas 54: Print "#C000-#FFFF  screen"
 			dw kw_printstrvar, str32
 			dw kw_printnl
+
+			; MEM.bas 55: Print
 			dw kw_printnl
+
+			; MEM.bas 56: Print "Banks (B a slot's or the kernel's, U the hypervisor's, RAM discs; - free):"
 			dw kw_printstrvar, str33
 			dw kw_printnl
+
+			; MEM.bas 57: End If
 if2_e:
+
+			; MEM.bas 58: For j = 2 To pg Step 64
 			dw kw_ltov, 2, var_j
 			dw kw_vtov, var_pg, for7_l
 			dw kw_forupv_n, var_j, for7_l, for7_e
 for7_t:
+
+			; MEM.bas 59: Print Map(j); "  "; Map(j + 32)
 			dw p_map_c, var_j
 			dw kw_printstrvar, var_map_map
 			dw kw_addl, var_j, 32, tmp0
@@ -225,19 +339,31 @@ for7_t:
 			dw kw_printstrvar, str34
 			dw kw_printstrvar, var_map_map
 			dw kw_printnl
+
+			; MEM.bas 60: Next
 			dw kw_nextupv_n, var_j, 64, for7_l, for7_t
 for7_e:
+
+			; MEM.bas 61: Print
 			dw kw_printnl
+
+			; MEM.bas 62: Print a
 			dw kw_printstrvar, var_a
 			dw kw_printnl
+
+			; MEM.bas 63: If host = 0 Or host = 2 Then                     ' (the CPC: pages NTC's runtime left out so their tables fit
 			dw kw_cpeqvl, var_host, 0
 			dw kw_ftov, tmp0
 			dw kw_cpeqvl, var_host, 2
 			dw kw_ftov, tmp1
 			dw kw_orvv, tmp0, tmp1, tmp0
 			dw kw_goto_ifzero_n, tmp0, if8_1
+
+			; MEM.bas 64: j = CybSys.WordAt(60)                          ' under the top - ROMs' workspace takes room: the total says
 			dw p_cybsys_wordat_c, lit_60
 			dw kw_vtov, var_cybsys_wordat_wordat, var_j
+
+			; MEM.bas 65: If j > 0 Then Print "Not mapped: "; j * 16; "K (no room for their page tables)"   ' the RAM, the map
 			dw kw_scpgtvl, var_j, 0
 			dw kw_goto_iffalse_n, if9_1
 			dw kw_mulvl, var_j, 16, tmp0
@@ -246,6 +372,8 @@ for7_e:
 			dw kw_printstrvar, str36
 			dw kw_printnl
 if9_1:
+
+			; MEM.bas 66: End If                                           ' only these)
 if8_1:
 			dw kw_stop
 
@@ -254,9 +382,17 @@ if8_1:
 ; ============================================================
 
 p_map:
+
+			; MEM.bas 70: Dim r As Integer
+
+			; MEM.bas 71: CybSys.SetWord 2, p
 			dw p_cybsys_setword_c, lit_2, var_map_p
+
+			; MEM.bas 72: r = CybSys.Ask(8, 0)
 			dw p_cybsys_ask_c, lit_8, lit_0
 			dw kw_vtov, var_cybsys_ask_ask, var_map_r
+
+			; MEM.bas 73: Map = CybSys.TextAt(4)
 			dw p_cybsys_textat_c, lit_4
 			dw kw_strcpy, var_map_map, var_cybsys_textat_textat
 			dw p_map_r
@@ -266,6 +402,8 @@ p_map:
 ; ============================================================
 
 p_h4:
+
+			; MEM.bas 78: H4 = Right$("000" + Hex$(v), 4)
 			dw kw_strhex, stmp1, var_h4_v
 			dw kw_strcpy, stmp0, str37
 			dw kw_strcat, stmp0, stmp1
@@ -277,8 +415,12 @@ p_h4:
 ; ============================================================
 
 p_cybsys_ask:
+
+			; CybSys.cls 19: b(0) = op : b(1) = v
 			dw kw_vtolptr8, var_cybsys_ask_op, arr_cybsys_b
 			dw kw_vtolptr8, var_cybsys_ask_v, arr_cybsys_b+1
+
+			; CybSys.cls 20: Ask = Bdos(131, VarPtr(b))
 			dw p_cybsys_bdos_c, lit_131, vp_arr_cybsys_b
 			dw kw_vtov, var_cybsys_bdos_bdos, var_cybsys_ask_ask
 			dw p_cybsys_ask_r
@@ -288,6 +430,8 @@ p_cybsys_ask:
 ; ============================================================
 
 p_cybsys_byteat:
+
+			; CybSys.cls 191: ByteAt = b(i)
 			dw kw_aget8, arr_cybsys_b, var_cybsys_byteat_i, var_cybsys_byteat_byteat
 			dw p_cybsys_byteat_r
 
@@ -296,6 +440,8 @@ p_cybsys_byteat:
 ; ============================================================
 
 p_cybsys_wordat:
+
+			; CybSys.cls 194: WordAt = b(i) + b(i + 1) * 256
 			dw kw_aget8, arr_cybsys_b, var_cybsys_wordat_i, tmp0
 			dw kw_addl, var_cybsys_wordat_i, 1, tmp1
 			dw kw_aget8, arr_cybsys_b, tmp1, tmp1
@@ -308,6 +454,8 @@ p_cybsys_wordat:
 ; ============================================================
 
 p_cybsys_setword:
+
+			; CybSys.cls 197: b(i) = v And 255 : b(i + 1) = ((v And &HFF00) \ 256) And 255   ' (And first: #8000 on, negative)
 			dw kw_andvl, var_cybsys_setword_v, 255, tmp1
 			dw kw_aset8, arr_cybsys_b, var_cybsys_setword_i, tmp1
 			dw kw_addl, var_cybsys_setword_i, 1, tmp0
@@ -322,23 +470,39 @@ p_cybsys_setword:
 ; ============================================================
 
 p_cybsys_textat:
+
+			; CybSys.cls 200: Dim k As Integer, n As Integer, s As String Max 60
+
+			; CybSys.cls 201: s = ""
 			dw kw_strcpy, var_cybsys_textat_s, str40
+
+			; CybSys.cls 202: n = b(i)
 			dw kw_aget8, arr_cybsys_b, var_cybsys_textat_i, var_cybsys_textat_n
+
+			; CybSys.cls 203: If n > 63 - i Then n = 63 - i                  ' (the block is 64 bytes: a length past its end not believed)
 			dw kw_sublv, 63, var_cybsys_textat_i, tmp1
 			dw kw_scpgtvv, var_cybsys_textat_n, tmp1
 			dw kw_goto_iffalse_n, if15_1
 			dw kw_sublv, 63, var_cybsys_textat_i, var_cybsys_textat_n
 if15_1:
+
+			; CybSys.cls 204: For k = 1 To n
 			dw kw_ltov, 1, var_cybsys_textat_k
 			dw kw_vtov, var_cybsys_textat_n, for16_l
 			dw kw_forupv_n, var_cybsys_textat_k, for16_l, for16_e
 for16_t:
+
+			; CybSys.cls 205: s = s + Chr$(b(i + k))
 			dw kw_add, var_cybsys_textat_i, var_cybsys_textat_k, tmp1
 			dw kw_aget8, arr_cybsys_b, tmp1, tmp1
 			dw kw_strchr, stmp1, tmp1
 			dw kw_strcat, var_cybsys_textat_s, stmp1
+
+			; CybSys.cls 206: Next
 			dw kw_next1v_n, var_cybsys_textat_k, for16_l, for16_t
 for16_e:
+
+			; CybSys.cls 207: TextAt = s
 			dw kw_strcpy, var_cybsys_textat_textat, var_cybsys_textat_s
 			dw p_cybsys_textat_r
 
@@ -347,7 +511,9 @@ for16_e:
 ; ============================================================
 
 p_cybsys_bdos:
-			dw asm_1_351_n
+
+			; CybSys.cls 363: #asm
+			dw asm_1_363_n
 			dw p_cybsys_bdos_r
 
 ; ============================================================
@@ -394,15 +560,12 @@ p_h4_r:		; end of h4
 			jp ntc_xn
 p_cybsys_ask_c:		; call ask (normal)
 			pop hl			; op
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_cybsys_ask_op), de
+			ld de, var_cybsys_ask_op		; (the block of 2 parameters)
+			ldi
+			ldi
 			pop hl			; v
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_cybsys_ask_v), de
+			ldi
+			ldi
 			ld hl, 0
 			ld (var_cybsys_ask_ask), hl
 			ld (p_cybsys_ask_rs), sp
@@ -441,15 +604,12 @@ p_cybsys_wordat_r:		; end of wordat
 			jp ntc_xn
 p_cybsys_setword_c:		; call setword (normal)
 			pop hl			; i
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_cybsys_setword_i), de
+			ld de, var_cybsys_setword_i		; (the block of 2 parameters)
+			ldi
+			ldi
 			pop hl			; v
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_cybsys_setword_v), de
+			ldi
+			ldi
 			ld (p_cybsys_setword_rs), sp
 			ld sp, p_cybsys_setword
 			jp ntc_xn
@@ -466,7 +626,6 @@ p_cybsys_textat_c:		; call textat (normal)
 			ld (var_cybsys_textat_textat), a
 			ld hl, 0
 			ld (var_cybsys_textat_k), hl
-			ld hl, 0
 			ld (var_cybsys_textat_n), hl
 			xor a
 			ld (var_cybsys_textat_s), a
@@ -478,15 +637,12 @@ p_cybsys_textat_r:		; end of textat
 			jp ntc_xn
 p_cybsys_bdos_c:		; call bdos (normal)
 			pop hl			; f
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_cybsys_bdos_f), de
+			ld de, var_cybsys_bdos_f		; (the block of 2 parameters)
+			ldi
+			ldi
 			pop hl			; d
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_cybsys_bdos_d), de
+			ldi
+			ldi
 			ld hl, 0
 			ld (var_cybsys_bdos_bdos), hl
 			ld (p_cybsys_bdos_rs), sp
@@ -500,19 +656,19 @@ p_cybsys_bdos_r:		; end of bdos
 ; Inline assembly (#asm ... #endasm)
 ; ============================================================
 
-asm_1_351_n:		; #asm, CybSys.cls line 351 (normal)
-            ld (var_cybsys_hsp), sp
-            ld sp, (ntc_csp)
-            ld a, (var_cybsys_bdos_f)
-            ld c, a
-            ld de, (var_cybsys_bdos_d)
-            ei                      ; (CP/M's BDOS: interrupts on)
-            call 5
-            di                      ; (off before SP is the threaded code again: it comes back with them on)
-            ld l, a
-            ld h, 0
-            ld (var_cybsys_bdos_bdos), hl
-            ld sp, (var_cybsys_hsp)
+asm_1_363_n:		; #asm, CybSys.cls line 363 (normal)
+            ld (var_cybsys_hsp), sp		; CybSys.cls 364
+            ld sp, (ntc_csp)		; CybSys.cls 365
+            ld a, (var_cybsys_bdos_f)		; CybSys.cls 366
+            ld c, a		; CybSys.cls 367
+            ld de, (var_cybsys_bdos_d)		; CybSys.cls 368
+            ei                      ; (CP/M's BDOS: interrupts on) [369]
+            call 5		; CybSys.cls 370
+            di                      ; (off before SP is the threaded code again: it comes back with them on) [371]
+            ld l, a		; CybSys.cls 372
+            ld h, 0		; CybSys.cls 373
+            ld (var_cybsys_bdos_bdos), hl		; CybSys.cls 374
+            ld sp, (var_cybsys_hsp)		; CybSys.cls 375
 			ret			; end of #asm
 
 
@@ -543,16 +699,16 @@ var_map_r:			dw 0
 p_h4_rs:			dw 0
 var_h4_v:			dw 0
 p_cybsys_ask_rs:			dw 0
-var_cybsys_ask_op:			dw 0
-var_cybsys_ask_v:			dw 0
+var_cybsys_ask_op:			dw 0, 0		; parameters, one block
+var_cybsys_ask_v		equ var_cybsys_ask_op + 2
 var_cybsys_bdos_bdos:			dw 0
 p_cybsys_byteat_rs:			dw 0
 var_cybsys_byteat_i:			dw 0
 p_cybsys_wordat_rs:			dw 0
 var_cybsys_wordat_i:			dw 0
 p_cybsys_setword_rs:			dw 0
-var_cybsys_setword_i:			dw 0
-var_cybsys_setword_v:			dw 0
+var_cybsys_setword_i:			dw 0, 0		; parameters, one block
+var_cybsys_setword_v		equ var_cybsys_setword_i + 2
 p_cybsys_textat_rs:			dw 0
 var_cybsys_textat_i:			dw 0
 var_cybsys_textat_k:			dw 0
@@ -561,8 +717,8 @@ var_cybsys_textat_n:			dw 0
 var_cybsys_textat_s:			ds 61
 for16_l:			dw 0
 p_cybsys_bdos_rs:			dw 0
-var_cybsys_bdos_f:			dw 0
-var_cybsys_bdos_d:			dw 0
+var_cybsys_bdos_f:			dw 0, 0		; parameters, one block
+var_cybsys_bdos_d		equ var_cybsys_bdos_f + 2
 var_cybsys_hsp:			dw 0
 tmp0:			dw 0
 tmp1:			dw 0
@@ -706,9 +862,11 @@ ntc_stop_back:
 ntc_xn:
 			ld (ntc_ip), sp
 			ld sp, (ntc_csp)
+	IF NTC_INTS					; (;@ints 0: a platform that never lets interrupts in - the Next's dot commands)
 			ei
 			nop					; an interrupt can be taken here
 			di
+	ENDIF
 			ld sp, (ntc_ip)
 			ret
 
@@ -1766,6 +1924,7 @@ ntc_mt1:
 
 
 ntc_end:				; the end of the program (and of its file)
+			DISPLAY "NTC memory: program ", /H, ntc_start, "-", /H, ntc_end - 1, " arrays ", /H, ntc_bss, "-", /H, ntc_free - 1, " stack ntc_cpmstack down (the platform's)"
 ; arrays: after the program, not in its file - kw_bssinit checks they fit and clears them
 ntc_bssfrom	equ ntc_end + 256		; (after the real stack: ntc_cpmstack)
 ntc_bss		equ ntc_bssfrom

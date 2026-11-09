@@ -12,7 +12,11 @@ NTC_MEMBANKS	equ 64		; Option Memory: the most 64K banks the Memory class looks 
 NTC_ROMENABLE	equ 0		; Option RomEnable (cpcfw, cpcmin): the start code starts the ROMs
 NTC_ROMLIB	equ 0		; 1 = the library is the keyword ROM (Library: ROM; ntcRomAsm builds it)
 NTC_WINHOLE	equ 0		; 1 = the program is built round an Option Reserve range over the window #4000-#7FFF
+NTC_WINPAGED	equ 0		; 1 = page 0 code may sit under the window (Option Memory Paged, not Reserved): the Memory class never hands out page 1 (main RAM's own #4000-#7FFF) when the code reaches past #4000
 NTC_BUFSIZE	equ 2048		; the library's buffer (ntc_buf: FileSystem, Memory.Copy): Option Buffer
+NTC_ISLN	equ 1		; interrupt classes (Option Class Interrupt): the slots ntc_isl has (8 bytes each)
+NTC_INTS	equ 1		; 0 = the platform never lets interrupts in (;@ints 0: ntc_xn's safe point has no ei)
+NTC_PLATRSV	equ 0		; 1 = the platform's fixed areas (;@reserved) are Reserved in the memory map: the build goes round them (the old top-of-RAM asserts are off)
 NTC_CPMGFX	equ 1		; 1 = CP/M: Graphics draws on an Amstrad CPC's screen (2.2: #C000, Plus: block 1 from common memory)
 
 ntc_start:
@@ -31,30 +35,60 @@ ntc_start:
 
 main_thread:
 			dw kw_bssinit, ntc_bss, ntc_bss_size		; the arrays: do they fit, clear them
+
+			; PROBE.bas 25: plan = 1 : dry = 1
 			dw kw_ltov, 1, var_plan
 			dw kw_ltov, 1, var_dry
+
+			; PROBE.bas 26: ln = Trim$(CybSys.Tail())
 			dw p_cybsys_tail_c
 			dw kw_strcpy, stmp0, var_cybsys_tail_tail
 			dw kw_strtrim, var_ln, stmp0
+
+			; PROBE.bas 27: If ln <> "" Then
 			dw kw_strcmpne, var_ln, str0
 			dw kw_goto_iffalse_n, if1_1
+
+			; PROBE.bas 28: one = 1
 			dw kw_ltov, 1, var_one
+
+			; PROBE.bas 29: Run ln
 			dw p_run_c, var_ln
+
+			; PROBE.bas 30: End
 			dw kw_stop
+
+			; PROBE.bas 31: End If
 if1_1:
+
+			; PROBE.bas 32: Print "PROBE: the decision services' test drive (HELP; DRY ON - models not changed)"
 			dw kw_printstrvar, str1
 			dw kw_printnl
+
+			; PROBE.bas 33: Do
 do2_t:
+
+			; PROBE.bas 34: ln = ""
 			dw kw_strcpy, var_ln, str0
+
+			; PROBE.bas 35: Input "probe> ", ln
 			dw kw_printstrvar, str2
 			dw kw_inputstr, var_ln
+
+			; PROBE.bas 36: ln = Trim$(ln)
 			dw kw_strtrim, var_ln, var_ln
+
+			; PROBE.bas 37: If ln <> "" Then
 			dw kw_strcmpne, var_ln, str0
 			dw kw_goto_iffalse_n, do2_t
+
+			; PROBE.bas 38: c = UCase$(Word(ln, 0))
 			dw p_word_c, var_ln, lit_0
 			dw kw_strcpy, stmp0, var_word_word
 			dw kw_strucase, stmp0, stmp0
 			dw kw_strcpy, var_c, stmp0
+
+			; PROBE.bas 39: If c = "QUIT" Or c = "Q" Or c = "EXIT" Then Exit Do
 			dw kw_strcmpeq, var_c, str3
 			dw kw_ftov, tmp0
 			dw kw_strcmpeq, var_c, str4
@@ -66,10 +100,18 @@ do2_t:
 			dw kw_goto_ifzero_n, tmp0, if4_1
 			dw do2_e_go
 if4_1:
+
+			; PROBE.bas 40: Run ln
 			dw p_run_c, var_ln
+
+			; PROBE.bas 41: End If
 if3_1:
+
+			; PROBE.bas 42: Loop
 			dw do2_t_go
 do2_e:
+
+			; PROBE.bas 43: End
 			dw kw_stop
 
 ; ============================================================
@@ -77,7 +119,13 @@ do2_e:
 ; ============================================================
 
 p_word:
+
+			; PROBE.bas 47: Dim k As Integer
+
+			; PROBE.bas 48: s = Trim$(s)
 			dw kw_strtrim, var_word_s, var_word_s
+
+			; PROBE.bas 49: Do While n > 0 And s <> ""
 do5_t:
 			dw kw_scpgtvl, var_word_n, 0
 			dw kw_ftov, tmp2
@@ -85,7 +133,11 @@ do5_t:
 			dw kw_ftov, tmp3
 			dw kw_andvv, tmp2, tmp3, tmp2
 			dw kw_goto_ifzero_n, tmp2, do5_e
+
+			; PROBE.bas 50: k = InStr(s, " ")
 			dw kw_strinstr, lit_1, var_word_s, str6, var_word_k
+
+			; PROBE.bas 51: If k = 0 Then s = "" Else s = Trim$(Mid$(s, k + 1))
 			dw kw_cpeqvl, var_word_k, 0
 			dw kw_goto_iffalse_n, if6_1
 			dw kw_strcpy, var_word_s, str0
@@ -95,15 +147,25 @@ if6_1:
 			dw kw_strmid, stmp2, var_word_s, tmp3, lit_255
 			dw kw_strtrim, var_word_s, stmp2
 if6_e:
+
+			; PROBE.bas 52: n = n - 1
 			dw kw_dec, var_word_n
+
+			; PROBE.bas 53: Loop
 			dw do5_t_go
 do5_e:
+
+			; PROBE.bas 54: k = InStr(s, " ")
 			dw kw_strinstr, lit_1, var_word_s, str6, var_word_k
+
+			; PROBE.bas 55: If k > 0 Then s = Left$(s, k - 1)
 			dw kw_scpgtvl, var_word_k, 0
 			dw kw_goto_iffalse_n, if7_1
 			dw kw_addl, var_word_k, -1, tmp3
 			dw kw_strleft, var_word_s, var_word_s, tmp3
 if7_1:
+
+			; PROBE.bas 56: Word = s
 			dw kw_strcpy, var_word_word, var_word_s
 			dw p_word_r
 
@@ -112,7 +174,13 @@ if7_1:
 ; ============================================================
 
 p_rest:
+
+			; PROBE.bas 61: Dim k As Integer
+
+			; PROBE.bas 62: s = Trim$(s)
 			dw kw_strtrim, var_rest_s, var_rest_s
+
+			; PROBE.bas 63: Do While n > 0 And s <> ""
 do8_t:
 			dw kw_scpgtvl, var_rest_n, 0
 			dw kw_ftov, tmp1
@@ -120,7 +188,11 @@ do8_t:
 			dw kw_ftov, tmp2
 			dw kw_andvv, tmp1, tmp2, tmp1
 			dw kw_goto_ifzero_n, tmp1, do8_e
+
+			; PROBE.bas 64: k = InStr(s, " ")
 			dw kw_strinstr, lit_1, var_rest_s, str6, var_rest_k
+
+			; PROBE.bas 65: If k = 0 Then s = "" Else s = Trim$(Mid$(s, k + 1))
 			dw kw_cpeqvl, var_rest_k, 0
 			dw kw_goto_iffalse_n, if9_1
 			dw kw_strcpy, var_rest_s, str0
@@ -130,9 +202,15 @@ if9_1:
 			dw kw_strmid, stmp1, var_rest_s, tmp2, lit_255
 			dw kw_strtrim, var_rest_s, stmp1
 if9_e:
+
+			; PROBE.bas 66: n = n - 1
 			dw kw_dec, var_rest_n
+
+			; PROBE.bas 67: Loop
 			dw do8_t_go
 do8_e:
+
+			; PROBE.bas 68: Rest = s
 			dw kw_strcpy, var_rest_rest, var_rest_s
 			dw p_rest_r
 
@@ -141,9 +219,13 @@ do8_e:
 ; ============================================================
 
 p_pcall:
+
+			; PROBE.bas 73: PCall = CybSys.PortCall(UCase$(p), m)
 			dw kw_strucase, stmp0, var_pcall_p
 			dw p_cybsys_portcall_c, stmp0, var_pcall_m
 			dw kw_strcpy, var_pcall_pcall, var_cybsys_portcall_portcall
+
+			; PROBE.bas 74: If CybSys.PortStatus() <> 0 Then Print "No port "; UCase$(p); " (PORTS: the services running)" : PCall = ""
 			dw p_cybsys_portstatus_c
 			dw kw_vtov, var_cybsys_portstatus_portstatus, tmp0
 			dw kw_cpnevl, tmp0, 0
@@ -162,36 +244,64 @@ if10_1:
 ; ============================================================
 
 p_run:
+
+			; PROBE.bas 79: Dim p As String Max 8
+
+			; PROBE.bas 80: c = UCase$(Word(s, 0))
 			dw p_word_c, var_run_s, lit_0
 			dw kw_strcpy, stmp0, var_word_word
 			dw kw_strucase, stmp0, stmp0
 			dw kw_strcpy, var_c, stmp0
+
+			; PROBE.bas 81: If c = "HELP" Or c = "?" Then
 			dw kw_strcmpeq, var_c, str9
 			dw kw_ftov, tmp0
 			dw kw_strcmpeq, var_c, str10
 			dw kw_ftov, tmp1
 			dw kw_orvv, tmp0, tmp1, tmp0
 			dw kw_goto_ifzero_n, tmp0, if11_1
+
+			; PROBE.bas 82: Print "model tag tag:level ...    a decision (RAT), with its plan (PLAN ON)"
 			dw kw_printstrvar, str11
 			dw kw_printnl
+
+			; PROBE.bas 83: Print "PORTS                      the services running"
 			dw kw_printstrvar, str12
 			dw kw_printnl
+
+			; PROBE.bas 84: Print "SHOW model [tag ...]       its lines, or those tags' N R L D"
 			dw kw_printstrvar, str13
 			dw kw_printnl
+
+			; PROBE.bas 85: Print "LIKE / DISLIKE model tag [n]   a like up / down n"
 			dw kw_printstrvar, str14
 			dw kw_printnl
+
+			; PROBE.bas 86: Print "SET model [cat\]tag\..\x   a weight set to x (cat N R L D; none L)"
 			dw kw_printstrvar, str15
 			dw kw_printnl
+
+			; PROBE.bas 87: Print "SAVE model                 its weights saved"
 			dw kw_printstrvar, str16
 			dw kw_printnl
+
+			; PROBE.bas 88: Print "ASK port message           any port asked (NEURAL: ASK DUNGEON Q ...)"
 			dw kw_printstrvar, str17
 			dw kw_printnl
+
+			; PROBE.bas 89: Print "TRY model tag ...          a dry run this once (nothing learnt)"
 			dw kw_printstrvar, str18
 			dw kw_printnl
+
+			; PROBE.bas 90: Print "RUN model tag ...          a real run this once (the habit learnt)"
 			dw kw_printstrvar, str19
 			dw kw_printnl
+
+			; PROBE.bas 91: Print "PLAN ON|OFF  DRY ON|OFF (nothing learnt)  QUIT"
 			dw kw_printstrvar, str20
 			dw kw_printnl
+
+			; PROBE.bas 92: Print "(PLAN "; OnOff(plan); ", DRY "; OnOff(dry); ")"
 			dw p_onoff_c, var_plan
 			dw kw_printstrvar, str21
 			dw kw_printstrvar, var_onoff_onoff
@@ -200,15 +310,25 @@ p_run:
 			dw kw_printstrvar, var_onoff_onoff
 			dw kw_printstrvar, str23
 			dw kw_printnl
+
+			; PROBE.bas 93: ElseIf c = "PORTS" Then
 			dw if11_e_go
 if11_1:
 			dw kw_strcmpeq, var_c, str24
 			dw kw_goto_iffalse_n, if11_2
+
+			; PROBE.bas 94: n = 0
 			dw kw_ztov, var_n
+
+			; PROBE.bas 95: For i = 0 To 7
 			dw kw_ztov, var_i
 for12_t:
+
+			; PROBE.bas 96: p = CybSys.PortName(i)
 			dw p_cybsys_portname_c, var_i
 			dw kw_strcpy, var_run_p, var_cybsys_portname_portname
+
+			; PROBE.bas 97: If p <> "" Then Print Left$(p + "         ", 9); "slot "; CybSys.PortSlot() : n = n + 1
 			dw kw_strcmpne, var_run_p, str0
 			dw kw_goto_iffalse_n, if13_1
 			dw kw_strcpy, stmp0, var_run_p
@@ -221,48 +341,70 @@ for12_t:
 			dw kw_printnl
 			dw kw_inc, var_n
 if13_1:
+
+			; PROBE.bas 98: Next
 			dw kw_next1l_n, var_i, 7, for12_t
 for12_e:
+
+			; PROBE.bas 99: If n = 0 Then Print "No services running"
 			dw kw_cpeqvl, var_n, 0
 			dw kw_goto_iffalse_n, if11_e
 			dw kw_printstrvar, str27
 			dw kw_printnl
 if14_1:
+
+			; PROBE.bas 100: ElseIf c = "PLAN" Then
 			dw if11_e_go
 if11_2:
 			dw kw_strcmpeq, var_c, str28
 			dw kw_goto_iffalse_n, if11_3
+
+			; PROBE.bas 101: plan = (UCase$(Word(s, 1)) <> "OFF")
 			dw p_word_c, var_run_s, lit_1
 			dw kw_strcpy, stmp0, var_word_word
 			dw kw_strucase, stmp0, stmp0
 			dw kw_strcmpne, stmp0, str29
 			dw kw_ftov, var_plan
+
+			; PROBE.bas 102: Print "PLAN "; OnOff(plan)
 			dw p_onoff_c, var_plan
 			dw kw_printstrvar, str30
 			dw kw_printstrvar, var_onoff_onoff
 			dw kw_printnl
+
+			; PROBE.bas 103: ElseIf c = "DRY" Then
 			dw if11_e_go
 if11_3:
 			dw kw_strcmpeq, var_c, str31
 			dw kw_goto_iffalse_n, if11_4
+
+			; PROBE.bas 104: dry = (UCase$(Word(s, 1)) <> "OFF")
 			dw p_word_c, var_run_s, lit_1
 			dw kw_strcpy, stmp0, var_word_word
 			dw kw_strucase, stmp0, stmp0
 			dw kw_strcmpne, stmp0, str29
 			dw kw_ftov, var_dry
+
+			; PROBE.bas 105: Print "DRY "; OnOff(dry)
 			dw p_onoff_c, var_dry
 			dw kw_printstrvar, str32
 			dw kw_printstrvar, var_onoff_onoff
 			dw kw_printnl
+
+			; PROBE.bas 106: ElseIf c = "SHOW" Then
 			dw if11_e_go
 if11_4:
 			dw kw_strcmpeq, var_c, str33
 			dw kw_goto_iffalse_n, if11_5
+
+			; PROBE.bas 107: Show Word(s, 1), Rest(s, 2)
 			dw p_word_c, var_run_s, lit_1
 			dw kw_strcpy, stmp0, var_word_word
 			dw p_rest_c, var_run_s, lit_2
 			dw kw_strcpy, stmp1, var_rest_rest
 			dw p_show_c, stmp0, stmp1
+
+			; PROBE.bas 108: ElseIf c = "LIKE" Or c = "DISLIKE" Then
 			dw if11_e_go
 if11_5:
 			dw kw_strcmpeq, var_c, str34
@@ -271,7 +413,11 @@ if11_5:
 			dw kw_ftov, tmp1
 			dw kw_orvv, tmp0, tmp1, tmp0
 			dw kw_goto_ifzero_n, tmp0, if11_6
+
+			; PROBE.bas 109: w = "1"
 			dw kw_strcpy, var_w, str36
+
+			; PROBE.bas 110: If Word(s, 3) <> "" Then w = Word(s, 3)
 			dw p_word_c, var_run_s, lit_3
 			dw kw_strcpy, stmp0, var_word_word
 			dw kw_strcmpne, stmp0, str0
@@ -279,6 +425,8 @@ if11_5:
 			dw p_word_c, var_run_s, lit_3
 			dw kw_strcpy, var_w, var_word_word
 if15_1:
+
+			; PROBE.bas 111: If c = "LIKE" Then a = "P " Else a = "X "
 			dw kw_strcmpeq, var_c, str34
 			dw kw_goto_iffalse_n, if16_1
 			dw kw_strcpy, var_a, str37
@@ -286,6 +434,8 @@ if15_1:
 if16_1:
 			dw kw_strcpy, var_a, str38
 if16_e:
+
+			; PROBE.bas 112: a = PCall(Word(s, 1), a + Word(s, 2) + " " + w)
 			dw p_word_c, var_run_s, lit_1
 			dw kw_strcpy, stmp0, var_word_word
 			dw p_word_c, var_run_s, lit_2
@@ -296,6 +446,8 @@ if16_e:
 			dw kw_strcat, stmp1, var_w
 			dw p_pcall_c, stmp0, stmp1
 			dw kw_strcpy, var_a, var_pcall_pcall
+
+			; PROBE.bas 113: If a <> "" Then Show Word(s, 1), Word(s, 2)
 			dw kw_strcmpne, var_a, str0
 			dw kw_goto_iffalse_n, if11_e
 			dw p_word_c, var_run_s, lit_1
@@ -304,10 +456,14 @@ if16_e:
 			dw kw_strcpy, stmp1, var_word_word
 			dw p_show_c, stmp0, stmp1
 if17_1:
+
+			; PROBE.bas 114: ElseIf c = "SET" Then                       ' (SET model [cat\]tag\tag\x: a weight set, as a sensor would)
 			dw if11_e_go
 if11_6:
 			dw kw_strcmpeq, var_c, str39
 			dw kw_goto_iffalse_n, if11_7
+
+			; PROBE.bas 115: a = PCall(Word(s, 1), "V " + Word(s, 2))
 			dw p_word_c, var_run_s, lit_1
 			dw kw_strcpy, stmp0, var_word_word
 			dw p_word_c, var_run_s, lit_2
@@ -316,6 +472,8 @@ if11_6:
 			dw kw_strcat, stmp1, stmp2
 			dw p_pcall_c, stmp0, stmp1
 			dw kw_strcpy, var_a, var_pcall_pcall
+
+			; PROBE.bas 116: If a = "ok" Then Print "set" Else If a <> "" Then Print "? (no such branch)"
 			dw kw_strcmpeq, var_a, str41
 			dw kw_goto_iffalse_n, if18_1
 			dw kw_printstrvar, str42
@@ -328,70 +486,106 @@ if18_1:
 			dw kw_printnl
 if19_1:
 if18_e:
+
+			; PROBE.bas 117: ElseIf c = "SAVE" Then
 			dw if11_e_go
 if11_7:
 			dw kw_strcmpeq, var_c, str44
 			dw kw_goto_iffalse_n, if11_8
+
+			; PROBE.bas 118: a = PCall(Word(s, 1), "S")
 			dw p_word_c, var_run_s, lit_1
 			dw kw_strcpy, stmp0, var_word_word
 			dw p_pcall_c, stmp0, str45
 			dw kw_strcpy, var_a, var_pcall_pcall
+
+			; PROBE.bas 119: If a <> "" Then Print "saved"
 			dw kw_strcmpne, var_a, str0
 			dw kw_goto_iffalse_n, if11_e
 			dw kw_printstrvar, str46
 			dw kw_printnl
 if20_1:
+
+			; PROBE.bas 120: ElseIf c = "ASK" Then
 			dw if11_e_go
 if11_8:
 			dw kw_strcmpeq, var_c, str47
 			dw kw_goto_iffalse_n, if11_9
+
+			; PROBE.bas 121: a = PCall(Word(s, 1), Rest(s, 2))
 			dw p_word_c, var_run_s, lit_1
 			dw kw_strcpy, stmp0, var_word_word
 			dw p_rest_c, var_run_s, lit_2
 			dw kw_strcpy, stmp1, var_rest_rest
 			dw p_pcall_c, stmp0, stmp1
 			dw kw_strcpy, var_a, var_pcall_pcall
+
+			; PROBE.bas 122: If a <> "" Then Print a
 			dw kw_strcmpne, var_a, str0
 			dw kw_goto_iffalse_n, if11_e
 			dw kw_printstrvar, var_a
 			dw kw_printnl
 if21_1:
+
+			; PROBE.bas 123: ElseIf Word(s, 1) = "" Then
 			dw if11_e_go
 if11_9:
 			dw p_word_c, var_run_s, lit_1
 			dw kw_strcpy, stmp0, var_word_word
 			dw kw_strcmpeq, stmp0, str0
 			dw kw_goto_iffalse_n, if11_10
+
+			; PROBE.bas 124: Print "? (HELP)"
 			dw kw_printstrvar, str48
 			dw kw_printnl
+
+			; PROBE.bas 125: Else
 			dw if11_e_go
 if11_10:
+
+			; PROBE.bas 126: n = dry                                   ' a decision: RAT asked, ? the plan, ~ dry
 			dw kw_vtov, var_dry, var_n
+
+			; PROBE.bas 127: If c = "TRY" Then n = 1 : s = Rest(s, 1)  ' (TRY: dry this once; RUN: for real this once)
 			dw kw_strcmpeq, var_c, str49
 			dw kw_goto_iffalse_n, if22_1
 			dw kw_ltov, 1, var_n
 			dw p_rest_c, var_run_s, lit_1
 			dw kw_strcpy, var_run_s, var_rest_rest
 if22_1:
+
+			; PROBE.bas 128: If c = "RUN" Then n = 0 : s = Rest(s, 1)
 			dw kw_strcmpeq, var_c, str50
 			dw kw_goto_iffalse_n, if23_1
 			dw kw_ztov, var_n
 			dw p_rest_c, var_run_s, lit_1
 			dw kw_strcpy, var_run_s, var_rest_rest
 if23_1:
+
+			; PROBE.bas 129: a = ""
 			dw kw_strcpy, var_a, str0
+
+			; PROBE.bas 130: If plan Then a = "?"
 			dw kw_goto_ifzero_n, var_plan, if24_1
 			dw kw_strcpy, var_a, str10
 if24_1:
+
+			; PROBE.bas 131: If n Then a = a + "~"
 			dw kw_goto_ifzero_n, var_n, if25_1
 			dw kw_strcat, var_a, str51
 if25_1:
+
+			; PROBE.bas 132: a = PCall("RAT", a + s)
 			dw kw_strcpy, stmp1, var_a
 			dw kw_strcat, stmp1, var_run_s
 			dw p_pcall_c, str52, stmp1
 			dw kw_strcpy, var_a, var_pcall_pcall
+
+			; PROBE.bas 133: If a = "?" Then
 			dw kw_strcmpeq, var_a, str10
 			dw kw_goto_iffalse_n, if26_1
+
+			; PROBE.bas 134: Print "? (no model "; UCase$(Word(s, 0)); " - PORTS - or no tags)"
 			dw p_word_c, var_run_s, lit_0
 			dw kw_strcpy, stmp0, var_word_word
 			dw kw_strucase, stmp0, stmp0
@@ -399,30 +593,50 @@ if25_1:
 			dw kw_printstrvar, stmp0
 			dw kw_printstrvar, str54
 			dw kw_printnl
+
+			; PROBE.bas 135: ElseIf a <> "" Then
 			dw if26_e_go
 if26_1:
 			dw kw_strcmpne, var_a, str0
 			dw kw_goto_iffalse_n, if26_2
+
+			; PROBE.bas 136: j = InStr(a, "|")
 			dw kw_strinstr, lit_1, var_a, str55, var_j
+
+			; PROBE.bas 137: If j = 0 Then
 			dw kw_cpeqvl, var_j, 0
 			dw kw_goto_iffalse_n, if27_1
+
+			; PROBE.bas 138: Print "-> "; a
 			dw kw_printstrvar, str56
 			dw kw_printstrvar, var_a
 			dw kw_printnl
+
+			; PROBE.bas 139: Else
 			dw if27_e_go
 if27_1:
+
+			; PROBE.bas 140: Print "-> "; Trim$(Left$(a, j - 1))
 			dw kw_addl, var_j, -1, tmp1
 			dw kw_strleft, stmp0, var_a, tmp1
 			dw kw_strtrim, stmp0, stmp0
 			dw kw_printstrvar, str56
 			dw kw_printstrvar, stmp0
 			dw kw_printnl
+
+			; PROBE.bas 141: a = Mid$(a, j + 1)
 			dw kw_addl, var_j, 1, tmp1
 			dw kw_strmid, var_a, var_a, tmp1, lit_255
+
+			; PROBE.bas 142: Do While a <> ""                      ' the plan, a line a stage
 do28_t:
 			dw kw_strcmpne, var_a, str0
 			dw kw_goto_iffalse_n, do28_e
+
+			; PROBE.bas 143: j = InStr(a, "|")
 			dw kw_strinstr, lit_1, var_a, str55, var_j
+
+			; PROBE.bas 144: If j = 0 Then w = a : a = "" Else w = Left$(a, j - 1) : a = Mid$(a, j + 1)
 			dw kw_cpeqvl, var_j, 0
 			dw kw_goto_iffalse_n, if29_1
 			dw kw_strcpy, var_w, var_a
@@ -434,6 +648,8 @@ if29_1:
 			dw kw_addl, var_j, 1, tmp1
 			dw kw_strmid, var_a, var_a, tmp1, lit_255
 if29_e:
+
+			; PROBE.bas 145: If Trim$(w) <> "" Then Print "   "; Trim$(w)
 			dw kw_strtrim, stmp0, var_w
 			dw kw_strcmpne, stmp0, str0
 			dw kw_goto_iffalse_n, do28_t
@@ -442,11 +658,19 @@ if29_e:
 			dw kw_printstrvar, stmp0
 			dw kw_printnl
 if30_1:
+
+			; PROBE.bas 146: Loop
 			dw do28_t_go
 do28_e:
+
+			; PROBE.bas 147: End If
 if27_e:
+
+			; PROBE.bas 148: End If
 if26_2:
 if26_e:
+
+			; PROBE.bas 149: End If
 if11_e:
 			dw p_run_r
 
@@ -455,21 +679,35 @@ if11_e:
 ; ============================================================
 
 p_show:
+
+			; PROBE.bas 154: Dim t As String Max 20
+
+			; PROBE.bas 155: If md = "" Then Print "SHOW model [tag ...]" : Exit Sub
 			dw kw_strcmpeq, var_show_md, str0
 			dw kw_goto_iffalse_n, if31_1
 			dw kw_printstrvar, str58
 			dw kw_printnl
 			dw p_show_r
 if31_1:
+
+			; PROBE.bas 156: If tags = "" Then
 			dw kw_strcmpeq, var_show_tags, str0
 			dw kw_goto_iffalse_n, if32_1
+
+			; PROBE.bas 157: n = 0
 			dw kw_ztov, var_n
+
+			; PROBE.bas 158: Do
 do33_t:
+
+			; PROBE.bas 159: a = PCall(md, "D" + Str$(n))
 			dw kw_strstr, stmp2, var_n
 			dw kw_strcpy, stmp1, str59
 			dw kw_strcat, stmp1, stmp2
 			dw p_pcall_c, var_show_md, stmp1
 			dw kw_strcpy, var_a, var_pcall_pcall
+
+			; PROBE.bas 160: If a = "" Or a = "end" Then Exit Do
 			dw kw_strcmpeq, var_a, str0
 			dw kw_ftov, tmp0
 			dw kw_strcmpeq, var_a, str60
@@ -478,15 +716,27 @@ do33_t:
 			dw kw_goto_ifzero_n, tmp0, if34_1
 			dw do33_e_go
 if34_1:
+
+			; PROBE.bas 161: j = InStr(a, " ")
 			dw kw_strinstr, lit_1, var_a, str6, var_j
+
+			; PROBE.bas 162: If j = 0 Then
 			dw kw_cpeqvl, var_j, 0
 			dw kw_goto_iffalse_n, if35_1
+
+			; PROBE.bas 163: Print a                               ' (a category)
 			dw kw_printstrvar, var_a
 			dw kw_printnl
+
+			; PROBE.bas 164: Else
 			dw if35_e_go
 if35_1:
+
+			; PROBE.bas 165: w = Rest(a, 1)                        ' "depth name weight"
 			dw p_rest_c, var_a, lit_1
 			dw kw_strcpy, var_w, var_rest_rest
+
+			; PROBE.bas 166: Print Space$(Val(Word(w, 0)) * 2); Word(w, 1); " "; Word(w, 2)
 			dw p_word_c, var_w, lit_0
 			dw kw_strcpy, stmp0, var_word_word
 			dw kw_strval, stmp0, tmp0
@@ -499,10 +749,18 @@ if35_1:
 			dw kw_printstrvar, str6
 			dw kw_printstrvar, var_word_word
 			dw kw_printnl
+
+			; PROBE.bas 167: End If
 if35_e:
+
+			; PROBE.bas 168: n = n + 1
 			dw kw_inc, var_n
+
+			; PROBE.bas 169: Loop
 			dw do33_t_go
 do33_e:
+
+			; PROBE.bas 170: If a = "end" And n = 0 Then Print "(empty)"
 			dw kw_strcmpeq, var_a, str60
 			dw kw_ftov, tmp0
 			dw kw_cpeqvl, var_n, 0
@@ -512,28 +770,50 @@ do33_e:
 			dw kw_printstrvar, str61
 			dw kw_printnl
 if36_1:
+
+			; PROBE.bas 171: Exit Sub
 			dw p_show_r
+
+			; PROBE.bas 172: End If
 if32_1:
+
+			; PROBE.bas 173: w = PCall(md, "W " + tags)
 			dw kw_strcpy, stmp1, str62
 			dw kw_strcat, stmp1, var_show_tags
 			dw p_pcall_c, var_show_md, stmp1
 			dw kw_strcpy, var_w, var_pcall_pcall
+
+			; PROBE.bas 174: If w = "" Then Exit Sub
 			dw kw_strcmpeq, var_w, str0
 			dw kw_goto_iffalse_n, if37_1
 			dw p_show_r
 if37_1:
+
+			; PROBE.bas 175: Print "tag                N    R    L    D   (-: not in it)"
 			dw kw_printstrvar, str63
 			dw kw_printnl
+
+			; PROBE.bas 176: i = 0
 			dw kw_ztov, var_i
+
+			; PROBE.bas 177: Do
 do38_t:
+
+			; PROBE.bas 178: t = Word(tags, i)
 			dw p_word_c, var_show_tags, var_i
 			dw kw_strcpy, var_show_t, var_word_word
+
+			; PROBE.bas 179: If t = "" Then Exit Do
 			dw kw_strcmpeq, var_show_t, str0
 			dw kw_goto_iffalse_n, if39_1
 			dw do38_e_go
 if39_1:
+
+			; PROBE.bas 180: a = Word(w, i)
 			dw p_word_c, var_w, var_i
 			dw kw_strcpy, var_a, var_word_word
+
+			; PROBE.bas 181: Print Left$(t + Space$(15), 15); Num(a, 0); Num(a, 1); Num(a, 2); Num(a, 3)
 			dw kw_strspace, stmp1, lit_15
 			dw kw_strcpy, stmp0, var_show_t
 			dw kw_strcat, stmp0, stmp1
@@ -548,7 +828,11 @@ if39_1:
 			dw p_num_c, var_a, lit_3
 			dw kw_printstrvar, var_num_num
 			dw kw_printnl
+
+			; PROBE.bas 182: i = i + 1
 			dw kw_inc, var_i
+
+			; PROBE.bas 183: Loop
 			dw do38_t_go
 do38_e:
 			dw p_show_r
@@ -558,10 +842,18 @@ do38_e:
 ; ============================================================
 
 p_num:
+
+			; PROBE.bas 188: Dim j As Integer, v As String Max 8
+
+			; PROBE.bas 189: Do While k > 0
 do40_t:
 			dw kw_scpgtvl, var_num_k, 0
 			dw kw_goto_iffalse_n, do40_e
+
+			; PROBE.bas 190: j = InStr(s, ",")
 			dw kw_strinstr, lit_1, var_num_s, str64, var_num_j
+
+			; PROBE.bas 191: If j = 0 Then s = "" Else s = Mid$(s, j + 1)
 			dw kw_cpeqvl, var_num_j, 0
 			dw kw_goto_iffalse_n, if41_1
 			dw kw_strcpy, var_num_s, str0
@@ -570,16 +862,28 @@ if41_1:
 			dw kw_addl, var_num_j, 1, tmp1
 			dw kw_strmid, var_num_s, var_num_s, tmp1, lit_255
 if41_e:
+
+			; PROBE.bas 192: k = k - 1
 			dw kw_dec, var_num_k
+
+			; PROBE.bas 193: Loop
 			dw do40_t_go
 do40_e:
+
+			; PROBE.bas 194: j = InStr(s, ",")
 			dw kw_strinstr, lit_1, var_num_s, str64, var_num_j
+
+			; PROBE.bas 195: If j > 0 Then s = Left$(s, j - 1)
 			dw kw_scpgtvl, var_num_j, 0
 			dw kw_goto_iffalse_n, if42_1
 			dw kw_addl, var_num_j, -1, tmp1
 			dw kw_strleft, var_num_s, var_num_s, tmp1
 if42_1:
+
+			; PROBE.bas 196: v = s
 			dw kw_strcpy, var_num_v, var_num_s
+
+			; PROBE.bas 197: If v = "-1" Or v = "" Then v = "-"
 			dw kw_strcmpeq, var_num_v, str65
 			dw kw_ftov, tmp0
 			dw kw_strcmpeq, var_num_v, str0
@@ -588,6 +892,8 @@ if42_1:
 			dw kw_goto_ifzero_n, tmp0, if43_1
 			dw kw_strcpy, var_num_v, str66
 if43_1:
+
+			; PROBE.bas 198: Num = Right$("     " + v, 5)
 			dw kw_strcpy, stmp0, str67
 			dw kw_strcat, stmp0, var_num_v
 			dw kw_strright, var_num_num, stmp0, lit_5
@@ -598,6 +904,8 @@ if43_1:
 ; ============================================================
 
 p_onoff:
+
+			; PROBE.bas 202: If v Then OnOff = "ON" Else OnOff = "OFF"
 			dw kw_goto_ifzero_n, var_onoff_v, if44_1
 			dw kw_strcpy, var_onoff_onoff, str68
 			dw if44_e_go
@@ -611,8 +919,12 @@ if44_e:
 ; ============================================================
 
 p_cybsys_ask:
+
+			; CybSys.cls 19: b(0) = op : b(1) = v
 			dw kw_vtolptr8, var_cybsys_ask_op, arr_cybsys_b
 			dw kw_vtolptr8, var_cybsys_ask_v, arr_cybsys_b+1
+
+			; CybSys.cls 20: Ask = Bdos(131, VarPtr(b))
 			dw p_cybsys_bdos_c, lit_131, vp_arr_cybsys_b
 			dw kw_vtov, var_cybsys_bdos_bdos, var_cybsys_ask_ask
 			dw p_cybsys_ask_r
@@ -622,26 +934,52 @@ p_cybsys_ask:
 ; ============================================================
 
 p_cybsys_portcall:
+
+			; CybSys.cls 260: Dim r As Integer
+
+			; CybSys.cls 261: PortCall = ""
 			dw kw_strcpy, var_cybsys_portcall_portcall, str0
+
+			; CybSys.cls 262: PutMsg msg
 			dw p_cybsys_putmsg_c, var_cybsys_portcall_msg
+
+			; CybSys.cls 263: Do
 do54_t:
+
+			; CybSys.cls 264: r = Pt(30, nm, pn)                           ' (1: another call in the box - its turn first)
 			dw p_cybsys_pt_c, lit_30, var_cybsys_portcall_nm, var_cybsys_pn
 			dw kw_vtov, var_cybsys_pt_pt, var_cybsys_portcall_r
+
+			; CybSys.cls 265: Loop While r = 1
 			dw kw_cpeqvl, var_cybsys_portcall_r, 1
 			dw kw_goto_iftrue_n, do54_t
 do54_e:
+
+			; CybSys.cls 266: ps = r
 			dw kw_vtov, var_cybsys_portcall_r, var_cybsys_ps
+
+			; CybSys.cls 267: If r <> 0 Then Exit Function
 			dw kw_cpnevl, var_cybsys_portcall_r, 0
 			dw kw_goto_iffalse_n, if55_1
 			dw p_cybsys_portcall_r
 if55_1:
+
+			; CybSys.cls 268: Do
 do56_t:
+
+			; CybSys.cls 269: r = Pt(31, nm, 0)                            ' (1: not answered yet)
 			dw p_cybsys_pt_c, lit_31, var_cybsys_portcall_nm, lit_0
 			dw kw_vtov, var_cybsys_pt_pt, var_cybsys_portcall_r
+
+			; CybSys.cls 270: Loop While r = 1
 			dw kw_cpeqvl, var_cybsys_portcall_r, 1
 			dw kw_goto_iftrue_n, do56_t
 do56_e:
+
+			; CybSys.cls 271: ps = r
 			dw kw_vtov, var_cybsys_portcall_r, var_cybsys_ps
+
+			; CybSys.cls 272: If r = 0 Then PortCall = GetMsg()
 			dw kw_cpeqvl, var_cybsys_portcall_r, 0
 			dw kw_goto_iffalse_n, if57_1
 			dw p_cybsys_getmsg_c
@@ -654,8 +992,14 @@ if57_1:
 ; ============================================================
 
 p_cybsys_portname:
+
+			; CybSys.cls 290: Dim k As Integer, t As String Max 8
+
+			; CybSys.cls 291: t = "" : b(10) = 0
 			dw kw_strcpy, var_cybsys_portname_t, str0
 			dw kw_ltolptr8, 0, arr_cybsys_b+10
+
+			; CybSys.cls 292: If Ask(34, i) = 0 And b(10) <> 0 Then
 			dw p_cybsys_ask_c, lit_34, var_cybsys_portname_i
 			dw kw_vtov, var_cybsys_ask_ask, tmp0
 			dw kw_cpeqvl, tmp0, 0
@@ -665,8 +1009,12 @@ p_cybsys_portname:
 			dw kw_ftov, tmp1
 			dw kw_andvv, tmp0, tmp1, tmp0
 			dw kw_goto_ifzero_n, tmp0, if59_1
+
+			; CybSys.cls 293: For k = 2 To 9
 			dw kw_ltov, 2, var_cybsys_portname_k
 for60_t:
+
+			; CybSys.cls 294: If b(k) > 32 Then t = t + Chr$(b(k))
 			dw kw_aget8, arr_cybsys_b, var_cybsys_portname_k, tmp0
 			dw kw_scpgtvl, tmp0, 32
 			dw kw_goto_iffalse_n, if61_1
@@ -674,10 +1022,18 @@ for60_t:
 			dw kw_strchr, stmp1, tmp1
 			dw kw_strcat, var_cybsys_portname_t, stmp1
 if61_1:
+
+			; CybSys.cls 295: Next
 			dw kw_next1l_n, var_cybsys_portname_k, 9, for60_t
 for60_e:
+
+			; CybSys.cls 296: End If
 if59_1:
+
+			; CybSys.cls 297: psl = b(10)
 			dw kw_lptrtov8, arr_cybsys_b+10, var_cybsys_psl
+
+			; CybSys.cls 298: PortName = t
 			dw kw_strcpy, var_cybsys_portname_portname, var_cybsys_portname_t
 			dw p_cybsys_portname_r
 
@@ -686,6 +1042,8 @@ if59_1:
 ; ============================================================
 
 p_cybsys_portslot:
+
+			; CybSys.cls 301: PortSlot = psl
 			dw kw_vtov, var_cybsys_psl, var_cybsys_portslot_portslot
 			dw p_cybsys_portslot_r
 
@@ -694,6 +1052,8 @@ p_cybsys_portslot:
 ; ============================================================
 
 p_cybsys_portstatus:
+
+			; CybSys.cls 304: PortStatus = ps
 			dw kw_vtov, var_cybsys_ps, var_cybsys_portstatus_portstatus
 			dw p_cybsys_portstatus_r
 
@@ -702,10 +1062,20 @@ p_cybsys_portstatus:
 ; ============================================================
 
 p_cybsys_pt:
+
+			; CybSys.cls 307: Dim k As Integer, a As Integer
+
+			; CybSys.cls 308: nm = UCase$(nm)
 			dw kw_strucase, var_cybsys_pt_nm, var_cybsys_pt_nm
+
+			; CybSys.cls 309: b(0) = op
 			dw kw_vtolptr8, var_cybsys_pt_op, arr_cybsys_b
+
+			; CybSys.cls 310: For k = 1 To 8
 			dw kw_ltov, 1, var_cybsys_pt_k
 for62_t:
+
+			; CybSys.cls 311: If k <= Len(nm) Then b(k + 1) = Asc(Mid$(nm, k, 1)) Else b(k + 1) = 32
 			dw kw_strlen, var_cybsys_pt_nm, tmp1
 			dw kw_scplevv, var_cybsys_pt_k, tmp1
 			dw kw_goto_iffalse_n, if63_1
@@ -718,18 +1088,30 @@ if63_1:
 			dw kw_addl, var_cybsys_pt_k, 1, tmp0
 			dw kw_aset8, arr_cybsys_b, tmp0, lit_32
 if63_e:
+
+			; CybSys.cls 312: Next
 			dw kw_next1l_n, var_cybsys_pt_k, 8, for62_t
 for62_e:
+
+			; CybSys.cls 313: a = VarPtr(pm)
 			dw kw_vtov, vp_arr_cybsys_pm, var_cybsys_pt_a
+
+			; CybSys.cls 314: b(10) = a And 255 : b(11) = ((a And &HFF00) \ 256) And 255
 			dw kw_andvl, var_cybsys_pt_a, 255, tmp1
 			dw kw_vtolptr8, tmp1, arr_cybsys_b+10
 			dw kw_andvl, var_cybsys_pt_a, -256, tmp1
 			dw kw_divvl, tmp1, 256, tmp1
 			dw kw_andvl, tmp1, 255, tmp1
 			dw kw_vtolptr8, tmp1, arr_cybsys_b+11
+
+			; CybSys.cls 315: b(12) = n
 			dw kw_vtolptr8, var_cybsys_pt_n, arr_cybsys_b+12
+
+			; CybSys.cls 316: Pt = Bdos(131, VarPtr(b))
 			dw p_cybsys_bdos_c, lit_131, vp_arr_cybsys_b
 			dw kw_vtov, var_cybsys_bdos_bdos, var_cybsys_pt_pt
+
+			; CybSys.cls 317: pn = b(12)
 			dw kw_lptrtov8, arr_cybsys_b+12, var_cybsys_pn
 			dw p_cybsys_pt_r
 
@@ -738,19 +1120,31 @@ for62_e:
 ; ============================================================
 
 p_cybsys_putmsg:
+
+			; CybSys.cls 320: Dim k As Integer
+
+			; CybSys.cls 321: pn = Len(msg)
 			dw kw_strlen, var_cybsys_putmsg_msg, var_cybsys_pn
+
+			; CybSys.cls 322: If pn > 128 Then pn = 128
 			dw kw_scpgtvl, var_cybsys_pn, 128
 			dw kw_goto_iffalse_n, if64_1
 			dw kw_ltov, 128, var_cybsys_pn
 if64_1:
+
+			; CybSys.cls 323: For k = 1 To pn
 			dw kw_ltov, 1, var_cybsys_putmsg_k
 			dw kw_vtov, var_cybsys_pn, for65_l
 			dw kw_forupv_n, var_cybsys_putmsg_k, for65_l, for65_e
 for65_t:
+
+			; CybSys.cls 324: pm(k - 1) = Asc(Mid$(msg, k, 1))
 			dw kw_addl, var_cybsys_putmsg_k, -1, tmp0
 			dw kw_strmid, stmp1, var_cybsys_putmsg_msg, var_cybsys_putmsg_k, lit_1
 			dw kw_strasc, stmp1, tmp1
 			dw kw_aset8, arr_cybsys_pm, tmp0, tmp1
+
+			; CybSys.cls 325: Next
 			dw kw_next1v_n, var_cybsys_putmsg_k, for65_l, for65_t
 for65_e:
 			dw p_cybsys_putmsg_r
@@ -760,14 +1154,24 @@ for65_e:
 ; ============================================================
 
 p_cybsys_getmsg:
+
+			; CybSys.cls 328: Dim k As Integer
+
+			; CybSys.cls 329: GetMsg = ""
 			dw kw_strcpy, var_cybsys_getmsg_getmsg, str0
+
+			; CybSys.cls 330: For k = 0 To pn - 1
 			dw kw_ztov, var_cybsys_getmsg_k
 			dw kw_addl, var_cybsys_pn, -1, for66_l
 			dw kw_forupv_n, var_cybsys_getmsg_k, for66_l, for66_e
 for66_t:
+
+			; CybSys.cls 331: GetMsg = GetMsg + Chr$(pm(k))
 			dw kw_aget8, arr_cybsys_pm, var_cybsys_getmsg_k, tmp1
 			dw kw_strchr, stmp1, tmp1
 			dw kw_strcat, var_cybsys_getmsg_getmsg, stmp1
+
+			; CybSys.cls 332: Next
 			dw kw_next1v_n, var_cybsys_getmsg_k, for66_l, for66_t
 for66_e:
 			dw p_cybsys_getmsg_r
@@ -777,28 +1181,48 @@ for66_e:
 ; ============================================================
 
 p_cybsys_tail:
+
+			; CybSys.cls 340: Dim k As Integer, n As Integer, m As Integer, c As Integer
+
+			; CybSys.cls 341: Tail = Trim$(System.CommandLine())
 			dw fn_system_commandline, var_system_commandline_commandline
 			dw kw_strcpy, stmp0, var_system_commandline_commandline
 			dw kw_strtrim, stmp0, stmp0
 			dw kw_strcpy, var_cybsys_tail_tail, stmp0
+
+			; CybSys.cls 342: m = Len(Tail)
 			dw kw_strlen, var_cybsys_tail_tail, var_cybsys_tail_m
+
+			; CybSys.cls 343: n = Peek(&HF68F)
 			dw kw_lptrtov8, -2417, var_cybsys_tail_n
+
+			; CybSys.cls 344: If n > 70 Then n = 70
 			dw kw_scpgtvl, var_cybsys_tail_n, 70
 			dw kw_goto_iffalse_n, if67_1
 			dw kw_ltov, 70, var_cybsys_tail_n
 if67_1:
+
+			; CybSys.cls 345: Do While n > 0                                 ' (the line's end: spaces after it left out)
 do68_t:
 			dw kw_scpgtvl, var_cybsys_tail_n, 0
 			dw kw_goto_iffalse_n, do68_e
+
+			; CybSys.cls 346: If Peek(&HF68F + n) <> 32 Then Exit Do
 			dw kw_addl, var_cybsys_tail_n, -2417, tmp0
 			dw kw_vptrtov8, tmp0, tmp0
 			dw kw_cpnevl, tmp0, 32
 			dw kw_goto_iffalse_n, if69_1
 			dw do68_e_go
 if69_1:
+
+			; CybSys.cls 347: n = n - 1
 			dw kw_dec, var_cybsys_tail_n
+
+			; CybSys.cls 348: Loop
 			dw do68_t_go
 do68_e:
+
+			; CybSys.cls 349: If n < m Or m = 0 Then Exit Function
 			dw kw_scpltvv, var_cybsys_tail_n, var_cybsys_tail_m
 			dw kw_ftov, tmp0
 			dw kw_cpeqvl, var_cybsys_tail_m, 0
@@ -807,14 +1231,20 @@ do68_e:
 			dw kw_goto_ifzero_n, tmp0, if70_1
 			dw p_cybsys_tail_r
 if70_1:
+
+			; CybSys.cls 350: For k = 1 To m                                 ' its last m characters: the tail, in capitals?
 			dw kw_ltov, 1, var_cybsys_tail_k
 			dw kw_vtov, var_cybsys_tail_m, for71_l
 			dw kw_forupv_n, var_cybsys_tail_k, for71_l, for71_e
 for71_t:
+
+			; CybSys.cls 351: c = Peek(&HF68F + n - m + k)
 			dw kw_addl, var_cybsys_tail_n, -2417, tmp0
 			dw kw_subvv, tmp0, var_cybsys_tail_m, tmp0
 			dw kw_add, tmp0, var_cybsys_tail_k, tmp0
 			dw kw_vptrtov8, tmp0, var_cybsys_tail_c
+
+			; CybSys.cls 352: If c >= 97 And c <= 122 Then c = c - 32
 			dw kw_scpgevl, var_cybsys_tail_c, 97
 			dw kw_ftov, tmp0
 			dw kw_scplevl, var_cybsys_tail_c, 122
@@ -823,25 +1253,37 @@ for71_t:
 			dw kw_goto_ifzero_n, tmp0, if72_1
 			dw kw_addl, var_cybsys_tail_c, -32, var_cybsys_tail_c
 if72_1:
+
+			; CybSys.cls 353: If c <> Asc(Mid$(Tail, k, 1)) Then Exit Function
 			dw kw_strmid, stmp1, var_cybsys_tail_tail, var_cybsys_tail_k, lit_1
 			dw kw_strasc, stmp1, tmp1
 			dw kw_cpnevv, var_cybsys_tail_c, tmp1
 			dw kw_goto_iffalse_n, if73_1
 			dw p_cybsys_tail_r
 if73_1:
+
+			; CybSys.cls 354: Next
 			dw kw_next1v_n, var_cybsys_tail_k, for71_l, for71_t
 for71_e:
+
+			; CybSys.cls 355: Tail = ""
 			dw kw_strcpy, var_cybsys_tail_tail, str0
+
+			; CybSys.cls 356: For k = 1 To m
 			dw kw_ltov, 1, var_cybsys_tail_k
 			dw kw_vtov, var_cybsys_tail_m, for74_l
 			dw kw_forupv_n, var_cybsys_tail_k, for74_l, for74_e
 for74_t:
+
+			; CybSys.cls 357: Tail = Tail + Chr$(Peek(&HF68F + n - m + k))
 			dw kw_addl, var_cybsys_tail_n, -2417, tmp1
 			dw kw_subvv, tmp1, var_cybsys_tail_m, tmp1
 			dw kw_add, tmp1, var_cybsys_tail_k, tmp1
 			dw kw_vptrtov8, tmp1, tmp1
 			dw kw_strchr, stmp1, tmp1
 			dw kw_strcat, var_cybsys_tail_tail, stmp1
+
+			; CybSys.cls 358: Next
 			dw kw_next1v_n, var_cybsys_tail_k, for74_l, for74_t
 for74_e:
 			dw p_cybsys_tail_r
@@ -851,7 +1293,9 @@ for74_e:
 ; ============================================================
 
 p_cybsys_bdos:
-			dw asm_1_351_n
+
+			; CybSys.cls 363: #asm
+			dw asm_1_363_n
 			dw p_cybsys_bdos_r
 
 ; ============================================================
@@ -1115,15 +1559,12 @@ p_onoff_r:		; end of onoff
 			jp ntc_xn
 p_cybsys_ask_c:		; call ask (normal)
 			pop hl			; op
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_cybsys_ask_op), de
+			ld de, var_cybsys_ask_op		; (the block of 2 parameters)
+			ldi
+			ldi
 			pop hl			; v
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_cybsys_ask_v), de
+			ldi
+			ldi
 			ld hl, 0
 			ld (var_cybsys_ask_ask), hl
 			ld (p_cybsys_ask_rs), sp
@@ -1234,9 +1675,7 @@ p_cybsys_pt_si1_e:
 			ld (var_cybsys_pt_n), de
 			ld hl, 0
 			ld (var_cybsys_pt_pt), hl
-			ld hl, 0
 			ld (var_cybsys_pt_k), hl
-			ld hl, 0
 			ld (var_cybsys_pt_a), hl
 			ld (p_cybsys_pt_rs), sp
 			ld sp, p_cybsys_pt
@@ -1283,11 +1722,8 @@ p_cybsys_tail_c:		; call tail (normal)
 			ld (var_cybsys_tail_tail), a
 			ld hl, 0
 			ld (var_cybsys_tail_k), hl
-			ld hl, 0
 			ld (var_cybsys_tail_n), hl
-			ld hl, 0
 			ld (var_cybsys_tail_m), hl
-			ld hl, 0
 			ld (var_cybsys_tail_c), hl
 			ld (p_cybsys_tail_rs), sp
 			ld sp, p_cybsys_tail
@@ -1297,15 +1733,12 @@ p_cybsys_tail_r:		; end of tail
 			jp ntc_xn
 p_cybsys_bdos_c:		; call bdos (normal)
 			pop hl			; f
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_cybsys_bdos_f), de
+			ld de, var_cybsys_bdos_f		; (the block of 2 parameters)
+			ldi
+			ldi
 			pop hl			; d
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_cybsys_bdos_d), de
+			ldi
+			ldi
 			ld hl, 0
 			ld (var_cybsys_bdos_bdos), hl
 			ld (p_cybsys_bdos_rs), sp
@@ -1319,24 +1752,24 @@ p_cybsys_bdos_r:		; end of bdos
 ; Inline assembly (#asm ... #endasm)
 ; ============================================================
 
-asm_1_351_n:		; #asm, CybSys.cls line 351 (normal)
-            ld (var_cybsys_hsp), sp
-            ld sp, (ntc_csp)
-            ld a, (var_cybsys_bdos_f)
-            ld c, a
-            ld de, (var_cybsys_bdos_d)
-            ei                      ; (CP/M's BDOS: interrupts on)
-            call 5
-            di                      ; (off before SP is the threaded code again: it comes back with them on)
-            ld l, a
-            ld h, 0
-            ld (var_cybsys_bdos_bdos), hl
-            ld sp, (var_cybsys_hsp)
+asm_1_363_n:		; #asm, CybSys.cls line 363 (normal)
+            ld (var_cybsys_hsp), sp		; CybSys.cls 364
+            ld sp, (ntc_csp)		; CybSys.cls 365
+            ld a, (var_cybsys_bdos_f)		; CybSys.cls 366
+            ld c, a		; CybSys.cls 367
+            ld de, (var_cybsys_bdos_d)		; CybSys.cls 368
+            ei                      ; (CP/M's BDOS: interrupts on) [369]
+            call 5		; CybSys.cls 370
+            di                      ; (off before SP is the threaded code again: it comes back with them on) [371]
+            ld l, a		; CybSys.cls 372
+            ld h, 0		; CybSys.cls 373
+            ld (var_cybsys_bdos_bdos), hl		; CybSys.cls 374
+            ld sp, (var_cybsys_hsp)		; CybSys.cls 375
 			ret			; end of #asm
 
 fn_system_commandline:		; function commandline (asm keyword), System.cls line 68
-            pop hl
-            jp ntc_cmdget
+            pop hl		; System.cls 69
+            jp ntc_cmdget		; System.cls 70
 			ret			; end of #asm
 
 
@@ -1356,14 +1789,14 @@ var_c:			ds 13
 			db 128			; capacity
 var_word_word:			ds 129
 p_word_rs:			dw 0
+var_word_n:			dw 0
 			db 128			; capacity
 var_word_s:			ds 129
-var_word_n:			dw 0
 var_word_k:			dw 0
 p_rest_rs:			dw 0
+var_rest_n:			dw 0
 			db 128			; capacity
 var_rest_s:			ds 129
-var_rest_n:			dw 0
 			db 128			; capacity
 var_rest_rest:			ds 129
 var_rest_k:			dw 0
@@ -1404,17 +1837,17 @@ var_show_t:			ds 21
 			db 128			; capacity
 var_num_num:			ds 129
 p_num_rs:			dw 0
+var_num_k:			dw 0
 			db 128			; capacity
 var_num_s:			ds 129
-var_num_k:			dw 0
 var_num_j:			dw 0
 			db 8			; capacity
 var_num_v:			ds 9
 p_onoff_rs:			dw 0
 var_onoff_v:			dw 0
 p_cybsys_ask_rs:			dw 0
-var_cybsys_ask_op:			dw 0
-var_cybsys_ask_v:			dw 0
+var_cybsys_ask_op:			dw 0, 0		; parameters, one block
+var_cybsys_ask_v		equ var_cybsys_ask_op + 2
 var_cybsys_ask_ask:			dw 0
 var_cybsys_bdos_bdos:			dw 0
 p_cybsys_portcall_rs:			dw 0
@@ -1438,9 +1871,9 @@ p_cybsys_portslot_rs:			dw 0
 p_cybsys_portstatus_rs:			dw 0
 p_cybsys_pt_rs:			dw 0
 var_cybsys_pt_op:			dw 0
+var_cybsys_pt_n:			dw 0
 			db 128			; capacity
 var_cybsys_pt_nm:			ds 129
-var_cybsys_pt_n:			dw 0
 var_cybsys_pt_k:			dw 0
 var_cybsys_pt_a:			dw 0
 p_cybsys_putmsg_rs:			dw 0
@@ -1461,8 +1894,8 @@ var_system_commandline_commandline:			ds 129
 for71_l:			dw 0
 for74_l:			dw 0
 p_cybsys_bdos_rs:			dw 0
-var_cybsys_bdos_f:			dw 0
-var_cybsys_bdos_d:			dw 0
+var_cybsys_bdos_f:			dw 0, 0		; parameters, one block
+var_cybsys_bdos_d		equ var_cybsys_bdos_f + 2
 var_cybsys_hsp:			dw 0
 tmp0:			dw 0
 tmp1:			dw 0
@@ -1659,9 +2092,11 @@ ntc_stop_back:
 ntc_xn:
 			ld (ntc_ip), sp
 			ld sp, (ntc_csp)
+	IF NTC_INTS					; (;@ints 0: a platform that never lets interrupts in - the Next's dot commands)
 			ei
 			nop					; an interrupt can be taken here
 			di
+	ENDIF
 			ld sp, (ntc_ip)
 			ret
 
@@ -3337,6 +3772,7 @@ ntc_mt1:
 
 
 ntc_end:				; the end of the program (and of its file)
+			DISPLAY "NTC memory: program ", /H, ntc_start, "-", /H, ntc_end - 1, " arrays ", /H, ntc_bss, "-", /H, ntc_free - 1, " stack ntc_cpmstack down (the platform's)"
 ; arrays: after the program, not in its file - kw_bssinit checks they fit and clears them
 ntc_bssfrom	equ ntc_end + 256		; (after the real stack: ntc_cpmstack)
 ntc_bss		equ ntc_bssfrom

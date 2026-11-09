@@ -252,10 +252,11 @@ function cosRun(objCtx_a)
 		return { data: arrData, sym: (objCtx_a.stage[objT.folder + '/' + objT.name + '.sym'] !== undefined) ? cosSym(cosBytesStr(objCtx_a.stage[objT.folder + '/' + objT.name + '.sym'])) : {} };
 	}
 	objR.stale = {};
-	// what a line names: out:PROJECT, gen:NAME, build:PATH, or a project file
+	// what a line names: out:PROJECT, gen:NAME, build:PATH, stage:FOLDER/FILE (another file sjasmplus
+	// wrote in a project's stage folder: CYBORGOS.PAG, Option WindowFile's), or a project file
 	function ref(strRef_a, strWhere_a)
 	{
-		var arrM = String(strRef_a).match(/^(out|gen|build):(.*)$/);
+		var arrM = String(strRef_a).match(/^(out|gen|build|stage):(.*)$/);
 		var objB = null;
 
 		if (arrM === null)
@@ -265,6 +266,14 @@ function cosRun(objCtx_a)
 				throw new Error(strWhere_a + ': no ' + strRef_a + ' in the project');
 			}
 			return cosStrBytes(objCtx_a.project.files[strRef_a]);
+		}
+		if (arrM[1] === 'stage')
+		{
+			if ((objCtx_a.stage[arrM[2]] === undefined) || objR.stale[arrM[2].split('/')[0]])
+			{
+				throw new Error(strWhere_a + ': ' + strRef_a + ' is not assembled');
+			}
+			return objCtx_a.stage[arrM[2]];
 		}
 		if (arrM[1] === 'gen')
 		{

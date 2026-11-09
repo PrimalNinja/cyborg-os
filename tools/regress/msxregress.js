@@ -17,6 +17,7 @@
 // a prompt line's cursor ("1> _", the V9990's "1> ?") left out of the comparison: whether it's
 // showing is where its blink is when the screen is read, not a fault
 function noCursor(s) { return s.replace(/^(\d+>) ?[_?]?[ \t]*$/mg, '$1'); }
+function verMask(s) { return s.replace(/CyborgOS \d{8}\.\d{3} \(/g, 'CyborgOS YYYYMMDD.NNN ('); }   // VER: the build number changes every build
 var fs = require('fs'), path = require('path'), cp = require('child_process'), os = require('os');
 
 var COS = path.join(__dirname, '..', '..');
@@ -37,7 +38,7 @@ var TESTS = [
 	['slot2', 'run 2 ticker;{49,2}~~~~~~~~~~~~', 500], ['lines', 'lines', 700],
 	['files', 'copy ratmodel.txt x.txt;rename x.txt y.txt;dir y.txt;era y.txt;mkdir t1;dir t1/;rmdir t1', 2500],
 	['rd_copy', 'ramdisc f 32;copy help.cyb f:;dir f:', 2500], ['cd', 'cd help;dir', 1500],
-	['net', 'net', 300], ['quit', 'quit', 300],
+	['net', 'net', 300], ['ver', 'ver', 300], ['quit', 'quit', 300],      // (ver: the build number's digits masked in the compare)
 	// the console on a V9990 (a GFX9000 at #60 in the harness: NTC_V9990=1 - V9.cls; the screen read
 	// off its picture); NOV9990 on the command line leaves it alone
 	['v9_dir', 'dir', 1500, { NTC_V9990: '1' }], ['v9_ps', 'ps', 300, { NTC_V9990: '1' }],
@@ -88,7 +89,7 @@ TESTS.forEach(function(t)
 		console.log('NEW  ' + t[0] + ' (no reference: --ref)');
 		intFail++;
 	}
-	else if (noCursor(fs.readFileSync(strRef, 'latin1')) === noCursor(strOut))
+	else if (verMask(noCursor(fs.readFileSync(strRef, 'latin1'))) === verMask(noCursor(strOut)))
 	{
 		console.log('ok   ' + t[0]);
 	}

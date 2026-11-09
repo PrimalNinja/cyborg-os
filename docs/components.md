@@ -61,6 +61,7 @@ numbers must stay as written.)
 | 42 | NETSTAT |
 | 43 | LANG |
 | 44 | AUTOEXEC |
+| 80 | VER - the version in every bank's page zero (#0051), src/bas/Version.cls from build-info |
 
 | # | Component |
 |---|---|

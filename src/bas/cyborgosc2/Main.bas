@@ -25,9 +25,15 @@
 Option PressAnyKeyOnEnd "Press a key"     ' at the end: a message and a key (a RUN" program resets when it ends)
 Option Explicit
 Option NoTurbo                    ' normal mode only (interrupt classes, the clock): one copy of each keyword
+Option CompactCalls               ' <--- NEW  the call / return stubs through shared routines (NTC 20261109-1): ~450 bytes less
+                                  '           main RAM, so the Memory class's page tables fit below UniDOS's RAM (#A309)
 Option RomEnable All              ' every background ROM (the disc ROM in 7 - AMSDOS, UniDOS ... - and any
                                   ' others: an IDE / SD interface's, the M4's), for files
 Option Memory Paged &H4000, &H4000     ' the window the slots' banks are reached through (built round)
+Option Memory Reserved &H4000, &H4000  ' <--- NEW  the hypervisor itself stays out of the window: some page is always in it once C0 runs (its own, the services', a slot's - base block 1 never comes back), so none of its code can sit there (NTC 20261107-6 no longer reserves Paged by itself)
+Option Memory Safe &H0040, &H3FC0      ' <--- NEW  never under a page: the Safe classes' code goes here first, the rest fills on
+Option Memory Safe &H8000, &H2300      ' <--- NEW  ... and here (up to #A2FF: UniDOS with an IDE node takes RAM from #A309)
+Option Safe "C0" = Hyp, Ent, Hot, V9   ' <--- NEW  the classes that run while a slot's bank is in the window: always mapped
 Option Buffer Size 128            ' Memory.Copy's buffer: 128 bytes a go (PRIMAL's copy buffer) - FileSystem,
                                   ' which needs 2K, isn't used (Hyp.FileCall)
 #If NTC_LIBRARY_ROM Then

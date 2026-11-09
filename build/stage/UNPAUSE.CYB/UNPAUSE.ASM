@@ -12,7 +12,11 @@ NTC_MEMBANKS	equ 64		; Option Memory: the most 64K banks the Memory class looks 
 NTC_ROMENABLE	equ 0		; Option RomEnable (cpcfw, cpcmin): the start code starts the ROMs
 NTC_ROMLIB	equ 0		; 1 = the library is the keyword ROM (Library: ROM; ntcRomAsm builds it)
 NTC_WINHOLE	equ 0		; 1 = the program is built round an Option Reserve range over the window #4000-#7FFF
+NTC_WINPAGED	equ 0		; 1 = page 0 code may sit under the window (Option Memory Paged, not Reserved): the Memory class never hands out page 1 (main RAM's own #4000-#7FFF) when the code reaches past #4000
 NTC_BUFSIZE	equ 2048		; the library's buffer (ntc_buf: FileSystem, Memory.Copy): Option Buffer
+NTC_ISLN	equ 1		; interrupt classes (Option Class Interrupt): the slots ntc_isl has (8 bytes each)
+NTC_INTS	equ 1		; 0 = the platform never lets interrupts in (;@ints 0: ntc_xn's safe point has no ei)
+NTC_PLATRSV	equ 0		; 1 = the platform's fixed areas (;@reserved) are Reserved in the memory map: the build goes round them (the old top-of-RAM asserts are off)
 NTC_CPMGFX	equ 1		; 1 = CP/M: Graphics draws on an Amstrad CPC's screen (2.2: #C000, Plus: block 1 from common memory)
 
 ntc_start:
@@ -31,42 +35,45 @@ ntc_start:
 
 main_thread:
 			dw kw_bssinit, ntc_bss, ntc_bss_size		; the arrays: do they fit, clear them
-			dw kw_strcpy, var_nm, str0
-			dw kw_ltov, 1, var_i
-			dw kw_lptrtov8, -2344, for1_l
-			dw kw_forupv_n, var_i, for1_l, for1_e
-for1_t:
-			dw kw_scpgtvl, var_i, 12
-			dw kw_goto_iffalse_n, if2_1
-			dw for1_e_go
-if2_1:
-			dw kw_addl, var_i, -2344, tmp1
-			dw kw_vptrtov8, tmp1, tmp1
-			dw kw_strchr, stmp1, tmp1
-			dw kw_strcat, var_nm, stmp1
-			dw kw_next1v_n, var_i, for1_l, for1_t
-for1_e:
+
+			; UNPAUSE.bas 7: a = Trim$(System.CommandLine())
 			dw fn_system_commandline, var_system_commandline_commandline
 			dw kw_strcpy, stmp0, var_system_commandline_commandline
 			dw kw_strtrim, stmp0, stmp0
 			dw kw_strcpy, var_a, stmp0
+
+			; UNPAUSE.bas 8: If a = "" Then
 			dw kw_strcmpeq, var_a, str0
-			dw kw_goto_iffalse_n, if3_1
+			dw kw_goto_iffalse_n, if1_1
+
+			; UNPAUSE.bas 9: n = 0
 			dw kw_ztov, var_n
+
+			; UNPAUSE.bas 10: s = 1
 			dw kw_ltov, 1, var_s
-do4_t:
+
+			; UNPAUSE.bas 11: Do
+do2_t:
+
+			; UNPAUSE.bas 12: r = CybSys.State(s)
 			dw p_cybsys_state_c, var_s
 			dw kw_vtov, var_cybsys_state_state, var_r
+
+			; UNPAUSE.bas 13: If r = 255 Then Exit Do
 			dw kw_cpeqvl, var_r, 255
-			dw kw_goto_iffalse_n, if5_1
-			dw do4_e_go
-if5_1:
+			dw kw_goto_iffalse_n, if3_1
+			dw do2_e_go
+if3_1:
+
+			; UNPAUSE.bas 14: If r = 3 Then
 			dw kw_cpeqvl, var_r, 3
-			dw kw_goto_iffalse_n, if6_1
+			dw kw_goto_iffalse_n, if4_1
+
+			; UNPAUSE.bas 15: If CybSys.Ask(0, s) = 0 Then Print "slot "; Num(s); " paused: "; CybSys.TextAt(4)
 			dw p_cybsys_ask_c, lit_0, var_s
 			dw kw_vtov, var_cybsys_ask_ask, tmp0
 			dw kw_cpeqvl, tmp0, 0
-			dw kw_goto_iffalse_n, if7_1
+			dw kw_goto_iffalse_n, if5_1
 			dw p_num_c, var_s
 			dw kw_printstrvar, str1
 			dw kw_printstrvar, var_num_num
@@ -74,95 +81,84 @@ if5_1:
 			dw kw_printstrvar, str2
 			dw kw_printstrvar, var_cybsys_textat_textat
 			dw kw_printnl
-if7_1:
+if5_1:
+
+			; UNPAUSE.bas 16: n = n + 1
 			dw kw_inc, var_n
-if6_1:
+
+			; UNPAUSE.bas 17: End If
+if4_1:
+
+			; UNPAUSE.bas 18: s = s + 1
 			dw kw_inc, var_s
-			dw do4_t_go
-do4_e:
+
+			; UNPAUSE.bas 19: Loop
+			dw do2_t_go
+do2_e:
+
+			; UNPAUSE.bas 20: If s = 1 Then Print "UNPAUSE needs CyborgOS" : End
 			dw kw_cpeqvl, var_s, 1
-			dw kw_goto_iffalse_n, if8_1
+			dw kw_goto_iffalse_n, if6_1
 			dw kw_printstrvar, str3
 			dw kw_printnl
 			dw kw_stop
-if8_1:
+if6_1:
+
+			; UNPAUSE.bas 21: If n = 0 Then Print "No slot is paused"
 			dw kw_cpeqvl, var_n, 0
-			dw kw_goto_iffalse_n, if9_1
+			dw kw_goto_iffalse_n, if7_1
 			dw kw_printstrvar, str4
 			dw kw_printnl
-if9_1:
+if7_1:
+
+			; UNPAUSE.bas 22: End
 			dw kw_stop
-if3_1:
+
+			; UNPAUSE.bas 23: End If
+if1_1:
+
+			; UNPAUSE.bas 24: s = Val(a)
 			dw kw_strval, var_a, var_s
-			dw kw_strleft, stmp0, var_nm, lit_7
-			dw kw_strcmpeq, stmp0, str5
-			dw kw_goto_iffalse_n, if10_1
+
+			; UNPAUSE.bas 25: r = CybSys.Pause(s, 0)
 			dw p_cybsys_pause_c, var_s, lit_0
 			dw kw_vtov, var_cybsys_pause_pause, var_r
+
+			; UNPAUSE.bas 26: If r = 0 Then
 			dw kw_cpeqvl, var_r, 0
-			dw kw_goto_iffalse_n, if11_1
+			dw kw_goto_iffalse_n, if8_1
+
+			; UNPAUSE.bas 27: Print "slot "; Num(s); " goes on"
+			dw p_num_c, var_s
+			dw kw_printstrvar, str1
+			dw kw_printstrvar, var_num_num
+			dw kw_printstrvar, str5
+			dw kw_printnl
+
+			; UNPAUSE.bas 28: ElseIf r = 1 Then
+			dw if8_e_go
+if8_1:
+			dw kw_cpeqvl, var_r, 1
+			dw kw_goto_iffalse_n, if8_2
+
+			; UNPAUSE.bas 29: Print "slot "; Num(s); " is not paused"
 			dw p_num_c, var_s
 			dw kw_printstrvar, str1
 			dw kw_printstrvar, var_num_num
 			dw kw_printstrvar, str6
 			dw kw_printnl
-			dw if10_e_go
-if11_1:
-			dw kw_cpeqvl, var_r, 1
-			dw kw_goto_iffalse_n, if11_2
-			dw p_num_c, var_s
-			dw kw_printstrvar, str1
-			dw kw_printstrvar, var_num_num
+
+			; UNPAUSE.bas 30: Else
+			dw if8_e_go
+if8_2:
+
+			; UNPAUSE.bas 31: Print "no slot "; a
 			dw kw_printstrvar, str7
-			dw kw_printnl
-			dw if10_e_go
-if11_2:
-			dw kw_printstrvar, str8
 			dw kw_printstrvar, var_a
 			dw kw_printnl
-if11_e:
-			dw if10_e_go
-if10_1:
-			dw p_cybsys_pause_c, var_s, lit_m1
-			dw kw_vtov, var_cybsys_pause_pause, var_r
-			dw kw_cpeqvl, var_r, 0
-			dw kw_goto_iffalse_n, if12_1
-			dw p_num_c, var_s
-			dw kw_printstrvar, str1
-			dw kw_printstrvar, var_num_num
-			dw p_num_c, var_s
-			dw kw_printstrvar, str9
-			dw kw_printstrvar, var_num_num
-			dw kw_printstrvar, str10
-			dw kw_printnl
-			dw if12_e_go
-if12_1:
-			dw kw_cpeqvl, var_r, 1
-			dw kw_goto_iffalse_n, if12_2
-			dw p_cybsys_state_c, var_s
-			dw kw_vtov, var_cybsys_state_state, tmp0
-			dw kw_cpeqvl, tmp0, 3
-			dw kw_goto_iffalse_n, if13_1
-			dw p_num_c, var_s
-			dw kw_printstrvar, str1
-			dw kw_printstrvar, var_num_num
-			dw kw_printstrvar, str11
-			dw kw_printnl
-			dw if12_e_go
-if13_1:
-			dw p_num_c, var_s
-			dw kw_printstrvar, str1
-			dw kw_printstrvar, var_num_num
-			dw kw_printstrvar, str12
-			dw kw_printnl
-if13_e:
-			dw if12_e_go
-if12_2:
-			dw kw_printstrvar, str8
-			dw kw_printstrvar, var_a
-			dw kw_printnl
-if12_e:
-if10_e:
+
+			; UNPAUSE.bas 32: End If
+if8_e:
 			dw kw_stop
 
 ; ============================================================
@@ -170,6 +166,8 @@ if10_e:
 ; ============================================================
 
 p_num:
+
+			; UNPAUSE.bas 35: Num = Trim$(Str$(v))
 			dw kw_strstr, stmp0, var_num_v
 			dw kw_strtrim, stmp0, stmp0
 			dw kw_strcpy, var_num_num, stmp0
@@ -180,8 +178,12 @@ p_num:
 ; ============================================================
 
 p_cybsys_ask:
+
+			; CybSys.cls 19: b(0) = op : b(1) = v
 			dw kw_vtolptr8, var_cybsys_ask_op, arr_cybsys_b
 			dw kw_vtolptr8, var_cybsys_ask_v, arr_cybsys_b+1
+
+			; CybSys.cls 20: Ask = Bdos(131, VarPtr(b))
 			dw p_cybsys_bdos_c, lit_131, vp_arr_cybsys_b
 			dw kw_vtov, var_cybsys_bdos_bdos, var_cybsys_ask_ask
 			dw p_cybsys_ask_r
@@ -191,10 +193,16 @@ p_cybsys_ask:
 ; ============================================================
 
 p_cybsys_pause:
+
+			; CybSys.cls 27: b(2) = 0
 			dw kw_ltolptr8, 0, arr_cybsys_b+2
-			dw kw_goto_ifzero_n, var_cybsys_pause_p, if14_1
+
+			; CybSys.cls 28: If p Then b(2) = 1
+			dw kw_goto_ifzero_n, var_cybsys_pause_p, if9_1
 			dw kw_ltolptr8, 1, arr_cybsys_b+2
-if14_1:
+if9_1:
+
+			; CybSys.cls 29: Pause = Ask(5, s)
 			dw p_cybsys_ask_c, lit_5, var_cybsys_pause_s
 			dw kw_vtov, var_cybsys_ask_ask, var_cybsys_pause_pause
 			dw p_cybsys_pause_r
@@ -204,7 +212,11 @@ if14_1:
 ; ============================================================
 
 p_cybsys_state:
+
+			; CybSys.cls 35: b(2) = 2
 			dw kw_ltolptr8, 2, arr_cybsys_b+2
+
+			; CybSys.cls 36: State = Ask(5, s)
 			dw p_cybsys_ask_c, lit_5, var_cybsys_state_s
 			dw kw_vtov, var_cybsys_ask_ask, var_cybsys_state_state
 			dw p_cybsys_state_r
@@ -214,23 +226,39 @@ p_cybsys_state:
 ; ============================================================
 
 p_cybsys_textat:
+
+			; CybSys.cls 200: Dim k As Integer, n As Integer, s As String Max 60
+
+			; CybSys.cls 201: s = ""
 			dw kw_strcpy, var_cybsys_textat_s, str0
+
+			; CybSys.cls 202: n = b(i)
 			dw kw_aget8, arr_cybsys_b, var_cybsys_textat_i, var_cybsys_textat_n
+
+			; CybSys.cls 203: If n > 63 - i Then n = 63 - i                  ' (the block is 64 bytes: a length past its end not believed)
 			dw kw_sublv, 63, var_cybsys_textat_i, tmp1
 			dw kw_scpgtvv, var_cybsys_textat_n, tmp1
-			dw kw_goto_iffalse_n, if19_1
+			dw kw_goto_iffalse_n, if14_1
 			dw kw_sublv, 63, var_cybsys_textat_i, var_cybsys_textat_n
-if19_1:
+if14_1:
+
+			; CybSys.cls 204: For k = 1 To n
 			dw kw_ltov, 1, var_cybsys_textat_k
-			dw kw_vtov, var_cybsys_textat_n, for20_l
-			dw kw_forupv_n, var_cybsys_textat_k, for20_l, for20_e
-for20_t:
+			dw kw_vtov, var_cybsys_textat_n, for15_l
+			dw kw_forupv_n, var_cybsys_textat_k, for15_l, for15_e
+for15_t:
+
+			; CybSys.cls 205: s = s + Chr$(b(i + k))
 			dw kw_add, var_cybsys_textat_i, var_cybsys_textat_k, tmp1
 			dw kw_aget8, arr_cybsys_b, tmp1, tmp1
 			dw kw_strchr, stmp1, tmp1
 			dw kw_strcat, var_cybsys_textat_s, stmp1
-			dw kw_next1v_n, var_cybsys_textat_k, for20_l, for20_t
-for20_e:
+
+			; CybSys.cls 206: Next
+			dw kw_next1v_n, var_cybsys_textat_k, for15_l, for15_t
+for15_e:
+
+			; CybSys.cls 207: TextAt = s
 			dw kw_strcpy, var_cybsys_textat_textat, var_cybsys_textat_s
 			dw p_cybsys_textat_r
 
@@ -239,7 +267,9 @@ for20_e:
 ; ============================================================
 
 p_cybsys_bdos:
-			dw asm_1_351_n
+
+			; CybSys.cls 363: #asm
+			dw asm_1_363_n
 			dw p_cybsys_bdos_r
 
 ; ============================================================
@@ -251,15 +281,11 @@ p_cybsys_bdos:
 ;   turbo mode ends with ret, normal mode with jp ntc_xn
 ; ============================================================
 
-for1_e_go:			ld sp, for1_e
+do2_e_go:			ld sp, do2_e
 			jp ntc_xn
-do4_e_go:			ld sp, do4_e
+do2_t_go:			ld sp, do2_t
 			jp ntc_xn
-do4_t_go:			ld sp, do4_t
-			jp ntc_xn
-if10_e_go:			ld sp, if10_e
-			jp ntc_xn
-if12_e_go:			ld sp, if12_e
+if8_e_go:			ld sp, if8_e
 			jp ntc_xn
 
 p_num_c:		; call num (normal)
@@ -278,15 +304,12 @@ p_num_r:		; end of num
 			jp ntc_xn
 p_cybsys_ask_c:		; call ask (normal)
 			pop hl			; op
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_cybsys_ask_op), de
+			ld de, var_cybsys_ask_op		; (the block of 2 parameters)
+			ldi
+			ldi
 			pop hl			; v
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_cybsys_ask_v), de
+			ldi
+			ldi
 			ld hl, 0
 			ld (var_cybsys_ask_ask), hl
 			ld (p_cybsys_ask_rs), sp
@@ -297,15 +320,12 @@ p_cybsys_ask_r:		; end of ask
 			jp ntc_xn
 p_cybsys_pause_c:		; call pause (normal)
 			pop hl			; s
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_cybsys_pause_s), de
+			ld de, var_cybsys_pause_s		; (the block of 2 parameters)
+			ldi
+			ldi
 			pop hl			; p
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_cybsys_pause_p), de
+			ldi
+			ldi
 			ld hl, 0
 			ld (var_cybsys_pause_pause), hl
 			ld (p_cybsys_pause_rs), sp
@@ -338,7 +358,6 @@ p_cybsys_textat_c:		; call textat (normal)
 			ld (var_cybsys_textat_textat), a
 			ld hl, 0
 			ld (var_cybsys_textat_k), hl
-			ld hl, 0
 			ld (var_cybsys_textat_n), hl
 			xor a
 			ld (var_cybsys_textat_s), a
@@ -350,15 +369,12 @@ p_cybsys_textat_r:		; end of textat
 			jp ntc_xn
 p_cybsys_bdos_c:		; call bdos (normal)
 			pop hl			; f
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_cybsys_bdos_f), de
+			ld de, var_cybsys_bdos_f		; (the block of 2 parameters)
+			ldi
+			ldi
 			pop hl			; d
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_cybsys_bdos_d), de
+			ldi
+			ldi
 			ld hl, 0
 			ld (var_cybsys_bdos_bdos), hl
 			ld (p_cybsys_bdos_rs), sp
@@ -372,24 +388,24 @@ p_cybsys_bdos_r:		; end of bdos
 ; Inline assembly (#asm ... #endasm)
 ; ============================================================
 
-asm_1_351_n:		; #asm, CybSys.cls line 351 (normal)
-            ld (var_cybsys_hsp), sp
-            ld sp, (ntc_csp)
-            ld a, (var_cybsys_bdos_f)
-            ld c, a
-            ld de, (var_cybsys_bdos_d)
-            ei                      ; (CP/M's BDOS: interrupts on)
-            call 5
-            di                      ; (off before SP is the threaded code again: it comes back with them on)
-            ld l, a
-            ld h, 0
-            ld (var_cybsys_bdos_bdos), hl
-            ld sp, (var_cybsys_hsp)
+asm_1_363_n:		; #asm, CybSys.cls line 363 (normal)
+            ld (var_cybsys_hsp), sp		; CybSys.cls 364
+            ld sp, (ntc_csp)		; CybSys.cls 365
+            ld a, (var_cybsys_bdos_f)		; CybSys.cls 366
+            ld c, a		; CybSys.cls 367
+            ld de, (var_cybsys_bdos_d)		; CybSys.cls 368
+            ei                      ; (CP/M's BDOS: interrupts on) [369]
+            call 5		; CybSys.cls 370
+            di                      ; (off before SP is the threaded code again: it comes back with them on) [371]
+            ld l, a		; CybSys.cls 372
+            ld h, 0		; CybSys.cls 373
+            ld (var_cybsys_bdos_bdos), hl		; CybSys.cls 374
+            ld sp, (var_cybsys_hsp)		; CybSys.cls 375
 			ret			; end of #asm
 
 fn_system_commandline:		; function commandline (asm keyword), System.cls line 68
-            pop hl
-            jp ntc_cmdget
+            pop hl		; System.cls 69
+            jp ntc_cmdget		; System.cls 70
 			ret			; end of #asm
 
 
@@ -397,10 +413,6 @@ fn_system_commandline:		; function commandline (asm keyword), System.cls line 68
 ; Variables
 ; ============================================================
 
-			db 12			; capacity
-var_nm:			ds 13
-var_i:			dw 0
-for1_l:			dw 0
 			db 20			; capacity
 var_a:			ds 21
 			db 60			; capacity
@@ -418,12 +430,12 @@ var_cybsys_pause_pause:			dw 0
 p_num_rs:			dw 0
 var_num_v:			dw 0
 p_cybsys_ask_rs:			dw 0
-var_cybsys_ask_op:			dw 0
-var_cybsys_ask_v:			dw 0
+var_cybsys_ask_op:			dw 0, 0		; parameters, one block
+var_cybsys_ask_v		equ var_cybsys_ask_op + 2
 var_cybsys_bdos_bdos:			dw 0
 p_cybsys_pause_rs:			dw 0
-var_cybsys_pause_s:			dw 0
-var_cybsys_pause_p:			dw 0
+var_cybsys_pause_s:			dw 0, 0		; parameters, one block
+var_cybsys_pause_p		equ var_cybsys_pause_s + 2
 p_cybsys_state_rs:			dw 0
 var_cybsys_state_s:			dw 0
 p_cybsys_textat_rs:			dw 0
@@ -432,10 +444,10 @@ var_cybsys_textat_k:			dw 0
 var_cybsys_textat_n:			dw 0
 			db 60			; capacity
 var_cybsys_textat_s:			ds 61
-for20_l:			dw 0
+for15_l:			dw 0
 p_cybsys_bdos_rs:			dw 0
-var_cybsys_bdos_f:			dw 0
-var_cybsys_bdos_d:			dw 0
+var_cybsys_bdos_f:			dw 0, 0		; parameters, one block
+var_cybsys_bdos_d		equ var_cybsys_bdos_f + 2
 var_cybsys_hsp:			dw 0
 tmp0:			dw 0
 tmp1:			dw 0
@@ -449,8 +461,6 @@ ltmp1:			dw 0, 0
 ; numbers passed by address (read only)
 lit_0:			dw 0
 lit_4:			dw 4
-lit_7:			dw 7
-lit_m1:			dw -1
 vp_arr_cybsys_b:			dw arr_cybsys_b
 lit_131:			dw 131
 lit_5:			dw 5
@@ -462,6 +472,7 @@ lit_36:			dw 36
 lit_20:			dw 20
 lit_3:			dw 3
 lit_41:			dw 41
+lit_7:			dw 7
 lit_6:			dw 6
 llit_256:			dw 256, 0
 lit_16:			dw 16
@@ -484,18 +495,13 @@ vp_arr_cybsys_pm:			dw arr_cybsys_pm
 str0:			db 0
 str1:			db "slot ", 0
 str2:			db " paused: ", 0
-str3:			db "PAUSE needs CyborgOS", 0
+str3:			db "UNPAUSE needs CyborgOS", 0
 str4:			db "No slot is paused", 0
-str5:			db "UNPAUSE", 0
-str6:			db " goes on", 0
-str7:			db " is not paused", 0
-str8:			db "no slot ", 0
-str9:			db " paused (UNPAUSE ", 0
-str10:			db " to go on)", 0
-str11:			db " is paused already", 0
-str12:			db " runs no program (or is this one)", 0
-str13:			db "esxDOS", 0
-str14:			db "UniDOS", 0
+str5:			db " goes on", 0
+str6:			db " is not paused", 0
+str7:			db "no slot ", 0
+str8:			db "esxDOS", 0
+str9:			db "UniDOS", 0
 
 ; ============================================================
 ; Keyword library (used)
@@ -512,9 +518,6 @@ str14:			db "UniDOS", 0
 ntc_next:		ret				; IX target that continues the thread
 ntc_csp:		dw 0			; caller SP, for kw_stop (and the normal mode stack)
 ntc_ip:			dw 0			; normal mode: thread position while out of the thread
-
-;## ntc_d_gnlo @data
-ntc_gnlo:		db 0			; ntc_getn: low byte
 
 ;## ntc_d_nmode @data
 ntc_nmode:		db 0			; 1 = running in normal mode (waits let interrupts in)
@@ -554,9 +557,11 @@ ntc_stop_back:
 ntc_xn:
 			ld (ntc_ip), sp
 			ld sp, (ntc_csp)
+	IF NTC_INTS					; (;@ints 0: a platform that never lets interrupts in - the Next's dot commands)
 			ei
 			nop					; an interrupt can be taken here
 			di
+	ENDIF
 			ld sp, (ntc_ip)
 			ret
 
@@ -750,22 +755,6 @@ kw_add:
 			ld (hl), d
 			ret
 
-;## kw_addl
-;kw_addl, <var>, <literal>, <destvar>
-kw_addl:
-			pop hl
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			pop hl
-			add hl, de
-			ex de, hl
-			pop hl
-			ld (hl), e
-			inc hl
-			ld (hl), d
-			ret
-
 ;## kw_sublv
 ;kw_sublv, <literal>, <var>, <destvar>  - literal - var
 kw_sublv:
@@ -865,15 +854,6 @@ kw_scpgtvv:
 			ld l, a
 			jp ntc_cmp_sgt
 
-;## kw_scpgtvl ntc_cmp
-kw_scpgtvl:
-			pop hl
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			pop hl
-			jp ntc_cmp_sgt
-
 ;## kw_cpeqvl ntc_cmp
 kw_cpeqvl:
 			pop hl
@@ -882,31 +862,6 @@ kw_cpeqvl:
 			ld d, (hl)
 			pop hl
 			jp ntc_cmp_eq
-
-;## kw_lptrtov8
-;kw_lptrtov8, <literaladdr>, <destvar>  - PEEK(literal)
-kw_lptrtov8:
-			pop hl
-			ld a, (hl)
-			pop hl
-			ld (hl), a
-			inc hl
-			ld (hl), 0
-			ret
-
-;## kw_vptrtov8
-;kw_vptrtov8, <addrvar>, <destvar>  - PEEK(var)
-kw_vptrtov8:
-			pop hl
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld a, (de)
-			pop hl
-			ld (hl), a
-			inc hl
-			ld (hl), 0
-			ret
 
 ;## kw_ltolptr8
 ;kw_ltolptr8, <literal>, <literaladdr>  - POKE literal, literal
@@ -1178,54 +1133,6 @@ ntc_atoi_store:
 			ld (hl), e
 			inc hl
 			ld (hl), d
-			ret
-
-;## ntc_getn ntc_data
-; BC = address of a word: A = its value limited to 0..255
-; (below 0 = 0, above 255 = 255). jp (ix) back. Keeps DE, HL.
-ntc_getn:
-			ld a, (bc)
-			ld (ntc_gnlo), a
-			inc bc
-			ld a, (bc)
-			or a
-			jp m, ntc_gn_zero
-			jr nz, ntc_gn_max
-			ld a, (ntc_gnlo)
-			jp (ix)
-ntc_gn_zero:
-			xor a
-			jp (ix)
-ntc_gn_max:
-			ld a, 255
-			jp (ix)
-
-;## kw_strleft ntc_getn
-;kw_strleft, <dest>, <src>, <nvar>  - Left$(src, n)
-kw_strleft:
-			pop de
-			pop hl
-			pop bc
-			ld ix, ntc_sl_n
-			jp ntc_getn
-ntc_sl_n:
-			ld b, a
-; copy up to B chars from HL to DE, then the 0
-ntc_strncpy:
-			inc b
-ntc_sn_loop:
-			dec b
-			jr z, ntc_sn_end
-			ld a, (hl)
-			or a
-			jr z, ntc_sn_end
-			ld (de), a
-			inc hl
-			inc de
-			jr ntc_sn_loop
-ntc_sn_end:
-			xor a
-			ld (de), a
 			ret
 
 ;## kw_strchr
@@ -1571,6 +1478,7 @@ ntc_mt1:
 
 
 ntc_end:				; the end of the program (and of its file)
+			DISPLAY "NTC memory: program ", /H, ntc_start, "-", /H, ntc_end - 1, " arrays ", /H, ntc_bss, "-", /H, ntc_free - 1, " stack ntc_cpmstack down (the platform's)"
 ; arrays: after the program, not in its file - kw_bssinit checks they fit and clears them
 ntc_bssfrom	equ ntc_end + 256		; (after the real stack: ntc_cpmstack)
 ntc_bss		equ ntc_bssfrom

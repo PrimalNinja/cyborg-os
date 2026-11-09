@@ -2,7 +2,8 @@ CyborgOS - build info
 ======================
 
 Build number: YYYYMMDD-N
-  YYYYMMDD is the UTC date the archive was built. N starts at 1 each day and is
+  YYYYMMDD is the date the archive was built, Australia/Sydney local time (the
+  maintainer's day; entries before 20261109-1 used the UTC date). N starts at 1 each day and is
   incremented by 1 on EVERY build, whether or not that build was taken (applied).
   The number counts builds, not releases.
 
@@ -26,6 +27,194 @@ Packaging rule (what goes in the archive) - READ THIS BEFORE ZIPPING
 
 History (newest first)
 ======================
+
+20261109-1
+----------
+- The CPC boot "CyborgOS needs 320K (a 256K expansion) or more" on a real machine with UniDOS
+  and an IDE node (1984, WinAPE, 20261108-3): the Memory class's page tables go after the
+  hypervisor's arrays (ntc_free, #A2DD) up to the ROMs' RAM (UniDOS + IDE: #A309, so #A2F9):
+  28 bytes, 2 banks. Fixed in the compiler, not in the hypervisor's code: NTC 20261109-1's
+  Option CompactCalls (cyborgosc2/Main.bas, one line) - the call / return stubs through shared
+  routines, a procedure's Integer parameters and locals one block copied in / cleared by
+  ntc_pcallb - takes 752 bytes out of C2's main RAM: ntc_free is #9FED, 780 bytes below #A2F9,
+  room for the whole 4MB table (771 bytes). The harness regression now boots with UniDOS's RAM
+  top (#A308) too: tools/regress/cosregress.js 'unidos' (mem with NTC_ROMTOP=0xA308), and any
+  test whose screen says "CyborgOS needs" fails.
+- VER's version bytes moved to #0051 (word) / #0053 (byte) in all four Hyp.cls page-zero
+  images (20261108-3 had them at #0049 - inside the Next image's pivot code, so the Next's VER
+  printed garbage, "1991-516.121"); CybSys.VersionDate / VersionNum read #51 / #53. The MSX
+  image's IFDEF branch has them too.
+- Build numbers: the date is now the maintainer's local (Australia/Sydney) date, not UTC.
+- NTC synced to 20261109-1 (tools/cosbuild/src/js).
+
+20261108-3
+----------
+- VER (todo 85, the first half): CyborgOS's version, shown as YYYYMMDD.NNN - the build number
+  this file's top entry gives. The builder (tools/cosbuild/src/cli.js, stampVersion, at every
+  run / build) writes it to src/bas/Version.cls as two Consts (DATE = (year - 2000) * 512 +
+  month * 32 + day, NUM = the day's number); every hypervisor build (the four Hyp.cls: c2, c0,
+  Next, MSX) puts them in each bank's page zero at Install - #0051 the word, #0053 the byte, in
+  the padding before the default FCB (CP/M's BIOS area: free) - so a slot reads its machine's own
+  version with no kernel call and no byte of the hypervisor's RAM (the page-zero image is in the
+  staged window page). CybSys.VersionDate / VersionNum read them; VER.CYB (cmds/VER.bas, help/
+  VER.HLP; on disc 9, the flat disc 8, the Next and MSX folders) prints "CyborgOS 20261108.003
+  (CPC)" with the host. From now on: add the build-info entry FIRST, then build - VER shows what
+  the entry says. Still to do from 85: the C9 01 header in every .CYB and "VER name" (needs
+  bytes in the bank stubs: the Next's and the MSX's are at their limit, #F240).
+- No other change: the hypervisors differ from 20261108-2 only by the three bytes in page zero
+  (C2 free from #A2DD as before). Suites: cosregress (C2) 56 ok, 2 differ (keyman, v9_help - as
+  every run), C0 49 ok, 1 differ (keyman), msxregress 28 ok, 1 differ (help's cursor), vCPC 20 ok
+  ALL PASS - each suite has a ver test now (the number's digits masked in the compare; the MSX
+  dir / cd listings' refs take VER.CYB / VER.HLP). README, the user guide, components (80) and
+  todo 85 updated.
+
+20261108-2
+----------
+- Rebuilt with NTC 20261108-2 (the ZX Spectrum Next dot command platforms, zxndot / zxndotl,
+  and the compiler changes that came with them: NTC_INTS, the ROM builder's IFDEF list). Nothing
+  in it touches the CPC, MSX or Next output: CYBORGOS.BIN (C2) and CYBC0.BIN (C0) are
+  byte-identical to 20261108-1's, the card images and dsk/ dskc0/ regenerated all the same
+  (tools/sdinstall/cards.sh). tools/cosbuild/src/js/ synced from NTC/src.
+- Suites against this build: cosregress.js (C2) 55 ok, 2 differ (keyman: UNSIGNAL's random prefix
+  length; v9_help: the cursor glyph on the V9990 read-back - as every run); C0 48 ok, 1 differ
+  (keyman); msxregress 27 ok, 1 differ (help: the cursor underscore); vCPC 19 ok, ALL PASS.
+- Memory as 20261108-1: C2 free from #A2DD (#A2F9 the limit, 28 spare), C0 free from #944C.
+
+20261108-1
+----------
+Boots again on a CPC with UniDOS and an IDE node (the ROMs' RAM from #A309): C2's program and
+arrays now end at #A2DD, under the #A2F9 line (28 bytes spare). It had ended at #A39F since the
+Nov 5 additions (Serve's PAGE / COPY ops, Memory.PagesCut, the lists), and no build since had
+booted on that card - the regression's romram test took the ROMs' RAM from #A3FF, so it passed.
+- No hypervisor source change for the size: the 194 bytes come from NTC 20261108-1 (ntc_isl sized
+  to the one interrupt class: -120; one ld hl, 0 per call stub: -69; both behaviour-identical).
+- cyborgosc2/Main.bas: Option Memory Safe #0040-#3FFF and #8000-#A2FF with Option Safe "C0" =
+  Hyp, Ent, Hot, V9 (the classes that run with a slot's bank in the window), and the Reserved
+  window line kept: under C2 some page is always in the window once it runs (its own, the
+  services', a slot's - base block 1 never comes back), so none of the hypervisor's code can sit
+  there and the map can't free that 16K; tried (Paged from bank 1 + the page image staged in the
+  screen as CYBORGOS.PAG, Option WindowFile) and the boot halted in the hypervisor's page. Layout
+  unchanged by the Safe lines (the Safe classes' procedures go first at #015F, the rest fills on).
+- cyborgosc0/Main.bas (the flat C0 build) gets the same map lines - Reserved #4000-#7FFF (the
+  screen, and in the file the #C000 code's image), the two Safe ranges, Option Safe "C0" = Hyp,
+  Ent, Hot (no V9 in that project) - so both hypervisor mains state the map. Option HighCode's
+  own layout does not place safe code (NTC.md), so in C0 they document it: CYBC0.BIN is
+  byte-identical with and without them (Hyp and Ent are in main RAM by Option Place; Hot.Tick is
+  in the #C000 code, as before).
+- tools/regress/cosregress.js: the romram test's NTC_ROMTOP is 0xA308 now (UniDOS with an IDE
+  node), so a C2 that runs over the real line fails the suite.
+- Built on NTC 20261108-1 as finished: the Memory class no longer hands out page 1 (main RAM's
+  #4000-#7FFF) under Paged code (NTC_WINPAGED) - not CyborgOS's case (its window is Reserved:
+  NTC_WINPAGED 0), the CPC binaries are unchanged by it.
+- Memory, main RAM (the ROMs' RAM from #A309 on the card):
+    C2 (dsk/, the card's CYBORGOS.BIN): program #0040-#8DAF, arrays #8DB0-#A2DC, free from #A2DD
+        (#A2F9 is the limit: 28 bytes spare); #4000-#7FFF Reserved (the window: always a page in
+        it); Safe #0040-#3FFF holds the Safe classes' code #015F-#0448, then the rest; Safe
+        #8000-#A2FF: no safe code reached it (the fill got there after all were placed).
+    C0 (dskc0/, CYBC0.BIN): code #0040-#3FFF and #8000-#8C76, arrays to #944B, free from #944C;
+        #4000-#7FFF the screen (in the file that 16K is the #C000 code's image, copied up at
+        boot); #C000-#FF49 the HighCode part.
+- Rebuilt: CPC c2 (dsk/) and c0 (dskc0/), Next (next/, next/z, NEX, ARC), MSX, the card images
+  (cards/). COSCYB.INC: CYBORGOS.BIN 36336 bytes, arrays end #A2DD; CYBC0.BIN unchanged in main RAM
+  (#944C; its #C000 code shorter).
+Verification (this build)
+- cosregress.js (C2, ROMs' RAM from #A308): 55 ok, 2 differ - keyman's "enc N bytes" is UNSIGNAL's
+  random prefix / suffix (ROUNDTRIP ok; the ref holds one draw), v9_help's "-- more --" line
+  carries the cursor glyph on the V9990 text read-back (timing); mem and v9_novdp refs updated to
+  the new addresses. C0 (--dsk=build/dskc0): 48 ok, 1 differ (keyman, the same draw). msxregress:
+  27 ok, 1 differ (help: the cursor underscore on the "-- more --" line, timing; mem's ref updated
+  to the new addresses - 193 bytes freed there too). vCPC (tools/regress/vcpctest.sh against
+  build/next/CYBORGOS): 19 ok, ALL PASS.
+- NTC BASIC full regression (the compiler this is built with, NTC 20261108-1): 960 ok, ALL PASS.
+
+20261107-3
+----------
+Rebuild of 20261107-2 on the final NTC 20261107-6 compiler (the page-to-page far keyword fix and the
+audit fixes - the report, the Safe-over-Reserved refusal, the out-of-memory asserts). No CyborgOS
+source change. Every build output byte-identical to 20261107-2 (CyborgOS uses no far keyword calls
+between pages); the Next card images rebuilt and re-zipped into cards/ all the same.
+- vCPC (tools/regress/vcpctest.sh against build/next/CYBORGOS): 19 ok, 0 fail - ALL PASS.
+- cosregress C2 / C0 and msxregress: the binaries are the ones 20261107-2 ran them on (57 / 49 / 28,
+  all pass); not re-run.
+- NTC BASIC full regression (the compiler this is built with): 959 ok, 0 fail.
+
+20261107-2
+----------
+Rebuild on NTC BASIC 20261107-6 (the memory map done per NTC's docs/memory-map.md: Option Memory
+Paged no longer reserves the window - page-0 code may sit under it; Safe first fit over all ranges;
+platform default Reserved; Reserved ZeroFill | Skip).
+- One source change, the line the new map requires: the hypervisor mains - src/bas/cyborgos/Main.bas,
+  cyborgosc2/Main.bas, cyborgosmsx/Main.bas - get "Option Memory Reserved &H4000, &H4000" beside
+  their "Option Memory Paged &H4000, &H4000" (marked ' <--- NEW). The hypervisor's own code runs
+  while a slot's bank is paged into the window, so none of it may sit under #4000-#7FFF; with Paged
+  alone the new compiler would fill the window with it. The C0 build (Option HighCode) needs nothing:
+  its layout treats a Paged window as built round.
+- NTC compiler re-synced into the builder (tools/cosbuild: ntc_compiler.js, ntc_lib.js and the rest,
+  the 20261107-6 set) and everything rebuilt: CPC c2 (build/dsk) and c0 (build/dskc0), the Next
+  (build/next, next/z, CYBORGOS.NEX, the ARC), MSX (build/msx). The Next card images rebuilt from
+  the cards/ bases (tools/sdinstall/cards.sh) and re-zipped into cards/.
+- Against the 20261107-1313 build: 361 of 363 build outputs byte-identical (every hypervisor, kernel,
+  loader, command, disc, NEX). GEN.CYB and MIND.CYB differ: NTC's Net.cls (the coprocessor path, BDOS
+  131 op 41 - a vCPC or the Pi's MIND answering Feed) is newer than the copy the builder had bundled;
+  cos-disk8.dsk differs for the same two files only.
+Verification (this build)
+- vCPC (cyborg-os-vcpc tools/regress/vcpctest.sh against build/next/CYBORGOS): 19 ok, 0 fail - ALL
+  PASS (ps, dir, help, ipconfig, gui, mem, speed, rats, pause, dump, rmove, rcopy + word/prog,
+  slotd_off, protect + off, lists, gru).
+- cosregress.js (C2 split, CPC harness): 57 ok, 0 fail - ALL PASS.
+- cosregress.js --dsk=build/dskc0 (C0 flat): 49 ok, 0 fail - ALL PASS.
+- msxregress.js (MSX harness): 28 tests, 0 failed.
+- NTC BASIC full regression (the compiler this is built with): 959 ok, 0 fail.
+- Next suites (nextkeys / nextrun / nettest) not run: need ZEsarUX, not in the build container.
+
+20261107-1
+----------
+Rebuild of build/ from the canonical cyborg-os_5 upload (NTC compiler in tools/cosbuild + sjasmplus).
+No CyborgOS source change since 20261106-2 - this corrects a STALE build/ against that source.
+- The shipped build/ predated the command split: DUMP.CYB == REVIVE.CYB and RCOPY.CYB == RMOVE.CYB
+  were byte-identical (the old single binary under both names). Now rebuilt correctly split -
+  DUMP.CYB dump-only (12438), REVIVE.CYB revive-only (12086); RCOPY/RMOVE the thin front-ends -
+  everywhere they appear (build/stage, build/msx/CYBORGOS, build/next/CYBORGOS/C, build/next/z/.../C).
+  PAUSE/UNPAUSE likewise.
+- Removed ONLY LKILL.CYB and LT.CYB from build/extra (no source, no layout entry - the linked-list
+  test cleanup). LSTTEST and PROTTEST stay (they still have source). Everything else in build/ is
+  preserved: build/next/NEXTZXOS/ + AUTOEXEC.BAS (and next/z), build/next/CYBORGOS.ARC (refreshed
+  from the fresh build), build/gui/ (GUI/GUIDEMO .CYB/.ASM/.sym), build/dsk/mon-test.dsk,
+  build/cpcfw, build/cpcfwrom, build/cpm, build/zxn. Nothing else dropped.
+- Products rebuilt: CPC 320K (dsk/ 9 discs + dskc0/ 8, CYBORGOS.Z), ZX Next (CYBORGOS.NEX + ARC +
+  next/ , next/z/), MSX2 (msx/CYBORGOS.COM). The Next SD images ARE built this time (seeded from
+  cards/cyborgos-next-sd.img): next/cyborgos-next-sd.img and next/z/cyborgos-next-sd-z.img, FAT16
+  181 files in /CYBORGOS, re-zipped into cards/*.img.zip (not left raw under build/).
+- Verified in the vCPC (cyborg-os-vcpc): tools/regress/vcpctest.sh 19/19 PASS against
+  build/next/CYBORGOS (ps, dir, help, ipconfig, gui, mem, speed, rats, pause, dump, rmove, rcopy +
+  word/prog, slotd_off, protect + off, lists, gru).
+
+20261106-2
+----------
+Split the three self-named command pairs into separate sources, so behaviour no longer depends on
+the program's filename. The old pattern read its own name from the bank (Peek(&HF6D8)) and branched -
+BusyBox-style argv[0] dispatch, which silently breaks the moment a .CYB is renamed (wrong for
+loadable commands). Audited the whole tree: these were the ONLY self-name branches; every other
+#F6D8 / NMLEN use is the kernel's per-slot name table (PS/TOP) or a target slot's name written on
+dump/revive/receive - all legitimate, left alone.
+- DUMP / REVIVE: were one source (DUMP.bas) choosing the op from the name. Now DUMP.bas (dump only)
+  and REVIVE.bas (revive only); the name-peek and the opposite sub are gone from each.
+- PAUSE / UNPAUSE: same - PAUSE.bas and UNPAUSE.bas, each hardwired to its one job.
+- RMOVE / RCOPY: these two are one operation with a move/copy flag (not opposites), ~360 shared
+  network lines. The shared code moved into a new class CybXfer.cls (Public Run(mv)); RCOPY.bas is
+  CybXfer.Run(0), RMOVE.bas is CybXfer.Run(-1) - the flag is explicit in the front-end, never read
+  from the filename. Semantics unchanged: copy = pause/copy/unpause, move = pause/copy/terminate.
+- The unsplit originals kept beside as DUMP.bas.old, PAUSE.bas.old, RCOPY.bas.old (reference).
+- CyborgOS.layout.json: REVIVE.CYB now compiles REVIVE.bas, UNPAUSE.CYB compiles UNPAUSE.bas,
+  RCOPY.CYB and RMOVE.CYB each compile their own front-end + CybXfer.cls (+ CybSys.cls, SlotFrame.cls).
+- Builder: cos_core.js cosCompile now passes sourcecomments: true (was false), so every staged .ASM
+  carries its originating source line as a comment - traceable builds. No NTC change (NTC already
+  defaults comments on; only CyborgOS was forcing them off).
+- Rebuilt all targets with sjasmplus (c2 build/dsk, c0 build/dskc0, Next build/next, MSX build/msx);
+  build clean. Regression ALL PASS: C2 57, C0 49, MSX 28. The dump and pause cases exercise the
+  DUMP/REVIVE and PAUSE/UNPAUSE splits; RMOVE/RCOPY are covered by the vCPC networked-pair suite.
+- Parked (want the current SVN trunk, not this cos5 base): removing LSTTEST, the stale LKILL/LT/LTD
+  artifacts, and RAWYING/RAWYANG.
 
 20261106-1
 ----------

@@ -4,9 +4,9 @@ CyborgOS slot 1 of 4 - Control + 1-4, Control + ESC TOP, HELP                   
 1> run 2 keyman                                                                 [-]
 KEYMAN.CYB runs in slot 2
 1> ckey
-E -> ok 006F
+E -> ok 006D
 D -> ok 0029
-ROUNDTRIP ok enc 111 bytes
+ROUNDTRIP ok enc 109 bytes
 
 [CKEY.CYB ended]
 1>
