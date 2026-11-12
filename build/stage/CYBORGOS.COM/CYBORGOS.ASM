@@ -944,7 +944,7 @@ fn_hyp_info_hi_p0:		; Hyp.cls 3242
             ds #44 - #3B		; Hyp.cls 3251
     IFDEF NTC_MSXDOS		; Hyp.cls 3252
             ds #51 - #44                        ; (MSX: no #0044 glue - the switch is in page 3: sb_hout / sb_hin at HISW) <--- CHANGED [3253]
-            dw 13673                   ; #0051: CyborgOS's version - the build's date (VER: as below)             <--- NEW [3254]
+            dw 13674                   ; #0051: CyborgOS's version - the build's date (VER: as below)             <--- NEW [3254]
             db 1                    ; #0053: ... and its number that day                                     <--- NEW [3255]
             ds #5C - #54                                                                                               ; <--- NEW [3256]
     ELSE		; Hyp.cls 3257
@@ -952,7 +952,7 @@ fn_hyp_info_hi_p0:		; Hyp.cls 3242
             db #C3		; Hyp.cls 3259
             dw fn_hyp_info_sb_land                          ; #0046: this bank switched in [3260]
             ds #51 - #49                                                                                               ; <--- NEW [3261]
-            dw 13673                   ; #0051: CyborgOS's version - the build's date, (year - 2000) * 512 + <--- NEW [3262]
+            dw 13674                   ; #0051: CyborgOS's version - the build's date, (year - 2000) * 512 + <--- NEW [3262]
             db 1                    ; #0053: month * 32 + day, and its number that day (VER reads them: <--- NEW [3263]
             ds #5C - #54                        ; CybSys.VersionDate / VersionNum; src/bas/Version.cls, the builder's) <--- CHANGED [3264]
     ENDIF		; Hyp.cls 3265

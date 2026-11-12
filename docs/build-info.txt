@@ -28,6 +28,14 @@ Packaging rule (what goes in the archive) - READ THIS BEFORE ZIPPING
 History (newest first)
 ======================
 
+20261110-1
+----------
+- Rebuilt with NTC 20261110-2: the Next's NEX start stub no longer rewrites DivMMC's entry-point
+  registers (#B8, #B9, #BB) and selects ROM 0 at the start; the SD drive's esxDOS calls (ROM 3
+  in, rst 8, ROM 0 back) are as before. Four NTC games built with the old stub crashed on a real
+  Next at their first esxDOS call; CyborgOS's Next build has not been run on a real Next yet, so
+  this is the build to try there. Nothing else changed.
+
 20261109-1
 ----------
 - The CPC boot "CyborgOS needs 320K (a 256K expansion) or more" on a real machine with UniDOS

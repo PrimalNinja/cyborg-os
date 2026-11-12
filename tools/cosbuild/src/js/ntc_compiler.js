@@ -72,13 +72,17 @@ function ntcCompile(input_a, objOptions_a)
 	var intBufSize = 2048;		// Option Buffer [address], size / Option Buffer Size n: its size (FileSystem on a CPC needs 2048)
 	var objWindowFile = null;	// Option WindowFile "NAME.EXT", address: the ; @window data written as its own file (SAVEAMSDOS), staged at that address - the program loads it there and copies it where it runs; the window itself is then free for code
 	var objNexData = null;		// Option NexData "file", blocks (zxn): the file's 16K blocks in the NEX's banks
-	// the banks Option NexData fills, in order: not 0, 5 (the screen and the start stub), 8-10 (the
-	// program), 12-21 (Graphics: Layer 2's two buffers); past 47 a 2MB Next
-	var ZXN_NEXBANKS = [1, 2, 3, 4, 6, 7, 11].concat(Array.apply(null, Array(90)).map(function(x_a, i_a) { return 22 + i_a; }));
+	// the banks Option NexData fills, in order: not 0, 5 (the screen and the start stub), 7 (+3DOS's
+	// workspace: NextZXOS pages it over #C000-#FFFF for every file call, esxDOS's included - a data
+	// block there crashed the real machine at the first F_OPEN, 20261110-1), 8-10 (the program),
+	// 12-21 (Graphics: Layer 2's two buffers); past 47 a 2MB Next. Bank 1 is NextZXOS's RAM disc
+	// (M:): a block there loses the RAM disc, not the DOS
+	var ZXN_NEXBANKS = [1, 2, 3, 4, 6, 11].concat(Array.apply(null, Array(90)).map(function(x_a, i_a) { return 22 + i_a; }));
+	var ZXN_NEXLOW = 6;			// the low banks of that list (below 22)
 	// Option Page ... Loaded n on the Next: RAM page n's 16K bank, the same one Option Memory
 	// CPCExpansion's mem_sel maps for page n - page 2 is ZXN_FIRSTBANK (bank 22, or above
-	// Option NexData's blocks when they run past the 7 low banks)
-	function zxnPageBank(intPage_a) { return 22 + Math.max(0, ((objNexData !== null) ? objNexData.blocks : 0) - 7) + intPage_a - 2; }
+	// Option NexData's blocks when they run past the 6 low banks)
+	function zxnPageBank(intPage_a) { return 22 + Math.max(0, ((objNexData !== null) ? objNexData.blocks : 0) - ZXN_NEXLOW) + intPage_a - 2; }
 	var arrRomEnable = null;	// Option RomEnable (cpcfw): null none, ['all'], or ROM numbers
 	var objStack = null;		// Option Stack: { addr, file, line } - the real stack's start
 	var strTerminal = 'none';	// Option Terminal (CP/M): none, vt52, ansi		// platform class names the project replaces with its own
@@ -8656,36 +8660,26 @@ function ntcCompile(input_a, objOptions_a)
 			'and %11100111',
 			'out (c), a',
 			'dec b',
-			'; DivMMC: its automatic paging stays as NextZXOS left it (on) - turning it off and on',
-			'; again loses esxDOS\'s state in some emulators - but its entry points are cut to RST 8',
-			'; with ROM 3 selected (#B8 = 2, #B9 = 0: the RST vectors need ROM 3; #BB = 0: no #3Dxx,',
-			'; #0066, tape traps). A program never does rst 8 with ROM 3 in, so nothing pages it in;',
-			'; CyborgOS\'s SD drive does exactly that for its esxDOS calls (ROM 3 in slots 0-1, rst 8).',
-			'; Tested on NextZXOS 2.06H (JNEXT, 2026-10-21): esxDOS calls work with these - when the NEX',
-			'; is started by NextZXOS (the browser, .nexload, an autoexec), not loaded as a snapshot,',
-			'; which skips the DOS\'s own set-up and leaves every call answering "nonsense" (2)',
-			'ld a, #B8',
-			'out (c), a',
-			'inc b',
-			'ld a, 2',
-			'out (c), a',
-			'dec b',
-			'ld a, #B9',
-			'out (c), a',
-			'inc b',
-			'xor a',
-			'out (c), a',
-			'dec b',
-			'ld a, #BB',
-			'out (c), a',
-			'inc b',
-			'xor a',
-			'out (c), a',
-			'dec b',
+			'; DivMMC: its automatic paging and its entry points stay exactly as NextZXOS left them',
+			'; (NextRegs #B8-#BB untouched). Until 20261110-2 the stub cut them to "rst 8 with ROM 3"',
+			'; (#B8 = 2, #B9 = 0, #BB = 0): every emulator ran that; four games crashed on a real Next',
+			'; at their first esxDOS call, and #BB = 0 also cleared bit 6, the 0x1FF8-0x1FFF exit the DOS',
+			'; leaves its memory by - the emulators do not model those registers (ZEsarUX ignores them),',
+			'; so nothing here can prove it; the DOS\'s own setting is the one every working NEX runs',
+			'; with. NextZXOS\'s setting traps rst 8',
+			'; (and #0038, #3Dxx, the tape entries) only with ROM 3 paged, which a program never has',
+			'; except round an esxDOS call (the FileSystem class, CyborgOS\'s SD drive: ROM 3 in',
+			'; slots 0-1, rst 8, ROM 3 off), so nothing pages DivMMC in by accident',
 			'; (no out (#E3): DivMMC\'s memory is already out when a NEX starts - .nexload leaves it so -',
 			'; and writing the port selects its RAM bank 0 and drops MAPRAM, which loses NextZXOS\'s esxDOS',
 			'; state: its file handles are in DivMMC RAM. With it untouched, RST 8 calls work from the program',
 			'; (automap on, the ROM in slots 0-1 for the call: CyborgOS\'s SD drive does that)',
+			'ld a, #8E\t\t; the 128K paging: normal mode, ROM 0 (no change to slots 6-7: bit 3 = 0). NextZXOS\'s',
+			'out (c), a\t\t; DivMMC entry points (rst 8, #0038, #3Dxx, the tape addresses) trap only with ROM 3',
+			'inc b\t\t\t; selected: with ROM 0 none can, whatever a slot holds; an esxDOS call selects ROM 3',
+			'xor a\t\t\t; round its rst 8 and puts ROM 0 back (the FileSystem class, CyborgOS\'s SD drive)',
+			'out (c), a',
+			'dec b',
 			'ld a, 7\t\t\t; CPU speed: 28MHz',
 			'out (c), a',
 			'inc b',
@@ -9693,7 +9687,7 @@ function ntcCompile(input_a, objOptions_a)
 				}
 				else if (zxnPageBank(objPage.loaded) > 111)
 				{
-					arrErrors.push({ file: objPage.srcfile, line: objPage.line, msg: 'Option Page "' + objPage.name + '": page ' + objPage.loaded + ' is bank ' + zxnPageBank(objPage.loaded) + ', past the Next\'s 2MB (pages 2 - 91; 2 - 27 on a 1MB Next; fewer with Option NexData past 7 blocks)' });
+					arrErrors.push({ file: objPage.srcfile, line: objPage.line, msg: 'Option Page "' + objPage.name + '": page ' + objPage.loaded + ' is bank ' + zxnPageBank(objPage.loaded) + ', past the Next\'s 2MB (pages 2 - 91; 2 - 27 on a 1MB Next; fewer with Option NexData past 6 blocks)' });
 				}
 				arrPageOrder.forEach(function(strOther_a)
 				{
@@ -12154,9 +12148,9 @@ function ntcCompile(input_a, objOptions_a)
 		arrAsm.push('; the ZX Spectrum Next: NTC_ZXN defined (a DEFINE - sjasmplus\'s IFDEF tests those, not labels)');
 		arrAsm.push(strIndent + 'DEFINE NTC_ZXN');
 		// the Memory class's banks start above the program, the screen, Layer 2 and the low banks (bank 22,
-		// page 44) - and above Option NexData's blocks when they run past the 7 low banks (1-4, 6, 7, 11)
+		// page 44) - and above Option NexData's blocks when they run past the 6 low banks (1-4, 6, 11)
 		// into bank 22 on: a data block is not RAM for the pool
-		var intFirstBank = 22 + Math.max(0, ((objNexData !== null) ? objNexData.blocks : 0) - 7);
+		var intFirstBank = 22 + Math.max(0, ((objNexData !== null) ? objNexData.blocks : 0) - ZXN_NEXLOW);
 		arrAsm.push('ZXN_FIRSTBANK\tequ ' + intFirstBank + '\t\t; first free 16K bank (page ' + (2 * intFirstBank) + '), above the program/screen/low banks' + ((intFirstBank > 22) ? ' and Option NexData\'s blocks' : ''));
 		arrAsm.push('ZXN_MAXBANK\tequ ' + (112 - intFirstBank) + '\t\t; scan range: banks ' + intFirstBank + '-111 (a 2MB Next has 112 16K banks, pages 0-223; the MMU has no page past 223 - a higher page number is not RAM)');
 	}

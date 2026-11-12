@@ -1064,7 +1064,7 @@ fn_hyp_info_hi_p0:		; Hyp.cls 3339
             inc b                               ; #253B [3354]
             ld a, 16                            ; the hypervisor's slot-0 page; slot 0 flips HERE, next byte (#0051) is its receiver [3355]
             out (c), a		; Hyp.cls 3356
-            dw 13673                   ; #0051: CyborgOS's version (VER: as below)                               <--- NEW [3357]
+            dw 13674                   ; #0051: CyborgOS's version (VER: as below)                               <--- NEW [3357]
             db 1                    ; #0053                                                                   <--- NEW [3358]
             ds #5C - #54                        ; (no #0046 landing on zxn: hyp->task arrives high via sb_hin -> sb_land) <--- CHANGED [3359]
     ELSE		; Hyp.cls 3360
@@ -1072,7 +1072,7 @@ fn_hyp_info_hi_p0:		; Hyp.cls 3339
             db #C3		; Hyp.cls 3362
             dw fn_hyp_info_sb_land                          ; #0046: this bank switched in [3363]
             ds #51 - #49                                                                                               ; <--- NEW [3364]
-            dw 13673                   ; #0051: CyborgOS's version - the build's date, (year - 2000) * 512 + <--- NEW [3365]
+            dw 13674                   ; #0051: CyborgOS's version - the build's date, (year - 2000) * 512 + <--- NEW [3365]
             db 1                    ; #0053: month * 32 + day, and its number that day (VER reads them: <--- NEW [3366]
             ds #5C - #54                        ; CybSys.VersionDate / VersionNum; src/bas/Version.cls, the builder's) <--- CHANGED [3367]
     ENDIF		; Hyp.cls 3368
@@ -6223,8 +6223,8 @@ NTC_PLATRSV	equ 1		; 1 = the platform's fixed areas (;@reserved) are Reserved in
 NTC_ZXIRQ	equ 1		; 1 = the interrupt handler (ntc_irq) is in the program: Frame catches up its lost ticks
 ; the ZX Spectrum Next: NTC_ZXN defined (a DEFINE - sjasmplus's IFDEF tests those, not labels)
 			DEFINE NTC_ZXN
-ZXN_FIRSTBANK	equ 25		; first free 16K bank (page 50), above the program/screen/low banks and Option NexData's blocks
-ZXN_MAXBANK	equ 87		; scan range: banks 25-111 (a 2MB Next has 112 16K banks, pages 0-223; the MMU has no page past 223 - a higher page number is not RAM)
+ZXN_FIRSTBANK	equ 26		; first free 16K bank (page 52), above the program/screen/low banks and Option NexData's blocks
+ZXN_MAXBANK	equ 86		; scan range: banks 26-111 (a 2MB Next has 112 16K banks, pages 0-223; the MMU has no page past 223 - a higher page number is not RAM)
 ; the interrupt handler passes 1 in C at a frame's interrupt (ntc_isl_tick: not the CPC's vertical sync)
 			DEFINE NTC_ISLC
 NTC_CPMGFX	equ 0		; 1 = CP/M: Graphics draws on an Amstrad CPC's screen (2.2: #C000, Plus: block 1 from common memory)
@@ -24131,7 +24131,7 @@ ntc_plat_rmr:
 
 
 ; Option NexData: the data's 16K blocks are in these banks (the NEX file loads them)
-ntc_nexdata:	db 10, 1, 2, 3, 4, 6, 7, 11, 22, 23, 24
+ntc_nexdata:	db 10, 1, 2, 3, 4, 6, 11, 22, 23, 24, 25
 ntc_rg465_e:
 ntc_end:				; the end of the program (and of its file)
 var_kdin_n		equ var_kdin_p + 2
@@ -24269,19 +24269,19 @@ ntc_memtab	equ ntc_free
 			MMU 0 1, 12
 			org #0000
 			INCBIN "CYBORGOS.ARC", 65536, 16384
-			MMU 0 1, 14
-			org #0000
-			INCBIN "CYBORGOS.ARC", 81920, 16384
 			MMU 0 1, 22
 			org #0000
-			INCBIN "CYBORGOS.ARC", 98304, 16384
+			INCBIN "CYBORGOS.ARC", 81920, 16384
 			MMU 0 1, 44
 			org #0000
-			INCBIN "CYBORGOS.ARC", 114688, 16384
+			INCBIN "CYBORGOS.ARC", 98304, 16384
 			MMU 0 1, 46
 			org #0000
-			INCBIN "CYBORGOS.ARC", 131072, 16384
+			INCBIN "CYBORGOS.ARC", 114688, 16384
 			MMU 0 1, 48
+			org #0000
+			INCBIN "CYBORGOS.ARC", 131072, 16384
+			MMU 0 1, 50
 			org #0000
 			INCBIN "CYBORGOS.ARC", 147456, 16384
 			MMU 3, 11			; page 11 (bank 5's second half) at #6000 to assemble the stub
@@ -24296,36 +24296,26 @@ zxn_boot:
 			and %11100111
 			out (c), a
 			dec b
-; DivMMC: its automatic paging stays as NextZXOS left it (on) - turning it off and on
-; again loses esxDOS's state in some emulators - but its entry points are cut to RST 8
-; with ROM 3 selected (#B8 = 2, #B9 = 0: the RST vectors need ROM 3; #BB = 0: no #3Dxx,
-; #0066, tape traps). A program never does rst 8 with ROM 3 in, so nothing pages it in;
-; CyborgOS's SD drive does exactly that for its esxDOS calls (ROM 3 in slots 0-1, rst 8).
-; Tested on NextZXOS 2.06H (JNEXT, 2026-10-21): esxDOS calls work with these - when the NEX
-; is started by NextZXOS (the browser, .nexload, an autoexec), not loaded as a snapshot,
-; which skips the DOS's own set-up and leaves every call answering "nonsense" (2)
-			ld a, #B8
-			out (c), a
-			inc b
-			ld a, 2
-			out (c), a
-			dec b
-			ld a, #B9
-			out (c), a
-			inc b
-			xor a
-			out (c), a
-			dec b
-			ld a, #BB
-			out (c), a
-			inc b
-			xor a
-			out (c), a
-			dec b
+; DivMMC: its automatic paging and its entry points stay exactly as NextZXOS left them
+; (NextRegs #B8-#BB untouched). Until 20261110-2 the stub cut them to "rst 8 with ROM 3"
+; (#B8 = 2, #B9 = 0, #BB = 0): every emulator ran that; four games crashed on a real Next
+; at their first esxDOS call, and #BB = 0 also cleared bit 6, the 0x1FF8-0x1FFF exit the DOS
+; leaves its memory by - the emulators do not model those registers (ZEsarUX ignores them),
+; so nothing here can prove it; the DOS's own setting is the one every working NEX runs
+; with. NextZXOS's setting traps rst 8
+; (and #0038, #3Dxx, the tape entries) only with ROM 3 paged, which a program never has
+; except round an esxDOS call (the FileSystem class, CyborgOS's SD drive: ROM 3 in
+; slots 0-1, rst 8, ROM 3 off), so nothing pages DivMMC in by accident
 ; (no out (#E3): DivMMC's memory is already out when a NEX starts - .nexload leaves it so -
 ; and writing the port selects its RAM bank 0 and drops MAPRAM, which loses NextZXOS's esxDOS
 ; state: its file handles are in DivMMC RAM. With it untouched, RST 8 calls work from the program
 ; (automap on, the ROM in slots 0-1 for the call: CyborgOS's SD drive does that)
+			ld a, #8E		; the 128K paging: normal mode, ROM 0 (no change to slots 6-7: bit 3 = 0). NextZXOS's
+			out (c), a		; DivMMC entry points (rst 8, #0038, #3Dxx, the tape addresses) trap only with ROM 3
+			inc b			; selected: with ROM 0 none can, whatever a slot holds; an esxDOS call selects ROM 3
+			xor a			; round its rst 8 and puts ROM 0 back (the FileSystem class, CyborgOS's SD drive)
+			out (c), a
+			dec b
 			ld a, 7			; CPU speed: 28MHz
 			out (c), a
 			inc b
@@ -24360,5 +24350,5 @@ zxn_mmu:	db #50, 16, #51, 17, #52, 18, #54, 20, #55, 21, #56, 10, #57, 11
 			SAVENEX OPEN "NTC.NEX", zxn_boot, #7E00
 			SAVENEX CORE 3, 0, 0
 			SAVENEX CFG 0
-			SAVENEX BANK 5, 2, 1, 3, 4, 6, 7, 8, 9, 10, 11, 22, 23, 24
+			SAVENEX BANK 5, 2, 1, 3, 4, 6, 8, 9, 10, 11, 22, 23, 24, 25
 			SAVENEX CLOSE

@@ -149,7 +149,7 @@ fn_hyp_info_hi_rg:		; Hyp.cls 2307
             db #C3		; Hyp.cls 2319
             dw fn_hyp_info_sb_land                          ; #0046: this bank switched in [2320]
             ds #51 - #49                                                                                               ; <--- NEW [2321]
-            dw 13673                   ; #0051: CyborgOS's version - the build's date, (year - 2000) * 512 + <--- NEW [2322]
+            dw 13674                   ; #0051: CyborgOS's version - the build's date, (year - 2000) * 512 + <--- NEW [2322]
             db 1                    ; #0053: month * 32 + day, and its number that day (VER reads them: <--- NEW [2323]
             ds #5C - #54                        ; CybSys.VersionDate / VersionNum; src/bas/Version.cls, the builder's) <--- CHANGED [2324]
             db 0, "           "                 ; #005C: the default FCB [2325]
