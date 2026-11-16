@@ -1,5 +1,6 @@
 ' FG: a slot to the front, in CyborgOS (build for cpm, with CybSys.cls)
 '   FG slot
+Option ByRef
 Option Explicit
 Dim a As String Max 20, r As Integer
 a = Trim$(System.CommandLine())

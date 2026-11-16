@@ -17,6 +17,7 @@
 ' The screen's pointer: the next line wanted. -1 joins it live (from its last MODE), 0 replays it;
 ' a screen wiped starts again from 0. Lines past the pointer are asked for again at once while
 ' there are more (drained), else once a second.
+Option ByRef
 Option Explicit
 Option Terminal VT52
 Const BUF = &H9000                         ' 4K: an answer
@@ -265,7 +266,7 @@ Sub NewLine()
 End Sub
 
 ' text at the stream's cursor: a run at a time (up to the window's right edge), wrapping
-Sub PrintText(ByVal s As String, ByVal nl As Integer)
+Sub PrintText(ByVal s As String, nl As Integer)
   Dim k As Integer, m As Integer, x As Integer, y As Integer, j As Integer
   k = 1
   Do While k <= Len(s)
@@ -284,7 +285,7 @@ Sub PrintText(ByVal s As String, ByVal nl As Integer)
   If nl Then NewLine
 End Sub
 
-Function Clamp(ByVal v As Integer, ByVal lo As Integer, ByVal hi As Integer) As Integer
+Function Clamp(ByVal v As Integer, lo As Integer, ByVal hi As Integer) As Integer
   If v < lo Then v = lo
   If v > hi Then v = hi
   Clamp = v
@@ -293,7 +294,7 @@ End Function
 ' a line from the screen: an 8BML-dialect line (m1:l5,5:p"Hello" - a letter, its parameters, a colon
 ' between commands: tools/vdu/README.md) turned into the word form a command at a time; a word-form
 ' line as it is
-Sub Feed(ByVal s As String)
+Sub Feed(s As String)
   Dim k As Integer, c As String Max 1, w As String Max 255, pr As String Max 255, np As Integer
   Dim q As Integer, ch As String Max 1
   k = 1
@@ -392,7 +393,7 @@ End Sub
 
 ' the screen, live (or rolling, or replayed): its lines past the pointer drawn; ESC quits, any other
 ' key goes to its writer
-Sub View(ByVal sid As String, ByVal rl As Integer, ByVal rp As Integer)
+Sub View(sid As String, ByVal rl As Integer, ByVal rp As Integer)
   Dim ch As Integer, more As Integer, hd As String Max 60
   roll = rl : part = 0
   SetMode 1
@@ -441,7 +442,7 @@ End Sub
 
 ' lines to the screen (\ between them): as few GETs as keep each address under 250 characters -
 ' the events' count (-1: it failed)
-Function Put(ByVal sid As String, ByVal k As String, ByVal s As String) As Long
+Function Put(sid As String, k As String, ByVal s As String) As Long
   Dim t As String Max 255, e As String Max 255, p As String Max 120, j As Integer
   Put = -1
   p = "a=put&s=" + sid + "&k=" + k + "&c="

@@ -6,7 +6,8 @@
 			DEVICE AMSTRADCPC6128		; for SAVEAMSDOS at the end
 			org #0100
 
-NTC_TERM	equ 1		; Option Terminal: 0 none, 1 VT52, 2 ANSI (CP/M)
+NTC_TERM	equ 1		; Option Terminal: 0 none, 1 VT52, 2 ANSI, 3 ADM-3A, 4 Televideo (CP/M)
+NTC_TERM_RT	equ 0		; 1: the program calls StdIO.SetTerminal (the terminal is chosen while it runs)
 NTC_STRMAX	equ 72		; the longest string (library buffers, temps)
 NTC_MEMBANKS	equ 64		; Option Memory: the most 64K banks the Memory class looks for
 NTC_ROMENABLE	equ 0		; Option RomEnable (cpcfw, cpcmin): the start code starts the ROMs
@@ -36,7 +37,7 @@ ntc_start:
 main_thread:
 			dw kw_bssinit, ntc_bss, ntc_bss_size		; the arrays: do they fit, clear them
 
-			; NTPTEST.bas 22: If Rd(&H80) <> &H51 Then Print "No W5100S at &FD20-&FD23 (its version register: "; Hex2(Rd(&H80)); ")" : End
+			; NTPTEST.bas 23: If Rd(&H80) <> &H51 Then Print "No W5100S at &FD20-&FD23 (its version register: "; Hex2(Rd(&H80)); ")" : End
 			dw p_rd_c, lit_128
 			dw kw_vtov, var_rd_rd, tmp0
 			dw kw_cpnevl, tmp0, 81
@@ -51,18 +52,18 @@ main_thread:
 			dw kw_stop
 if1_1:
 
-			; NTPTEST.bas 23: a = Trim$(CybSys.Tail())
+			; NTPTEST.bas 24: a = Trim$(CybSys.Tail())
 			dw p_cybsys_tail_c
 			dw kw_strcpy, stmp0, var_cybsys_tail_tail
 			dw kw_strtrim, var_a, stmp0
 
-			; NTPTEST.bas 24: If a = "" Then a = "216.239.35.0"
+			; NTPTEST.bas 25: If a = "" Then a = "216.239.35.0"
 			dw kw_strcmpeq, var_a, str2
 			dw kw_goto_iffalse_n, if2_1
 			dw kw_strcpy, var_a, str3
 if2_1:
 
-			; NTPTEST.bas 25: If Not ParseIp(a) Then Print "NTPTEST [a.b.c.d]   (an IP address)" : End
+			; NTPTEST.bas 26: If Not ParseIp(a) Then Print "NTPTEST [a.b.c.d]   (an IP address)" : End
 			dw p_parseip_c, var_a
 			dw kw_vtov, var_parseip_parseip, tmp0
 			dw kw_notv, tmp0, tmp0
@@ -72,11 +73,11 @@ if2_1:
 			dw kw_stop
 if3_1:
 
-			; NTPTEST.bas 26: r = CybSys.Claim("W5100", 0)
+			; NTPTEST.bas 27: r = CybSys.Claim("W5100", 0)
 			dw p_cybsys_claim_c, str5, lit_0
 			dw kw_vtov, var_cybsys_claim_claim, var_r
 
-			; NTPTEST.bas 27: If r <> 0 And r <> 255 Then Print "The Net4CPC is claimed by slot "; Trim$(Str$(r)); " (CLAIMS)" : End
+			; NTPTEST.bas 28: If r <> 0 And r <> 255 Then Print "The Net4CPC is claimed by slot "; Trim$(Str$(r)); " (CLAIMS)" : End
 			dw kw_cpnevl, var_r, 0
 			dw kw_ftov, tmp0
 			dw kw_cpnevl, var_r, 255
@@ -92,7 +93,7 @@ if3_1:
 			dw kw_stop
 if4_1:
 
-			; NTPTEST.bas 28: Print "Net4CPC: W5100S, IP "; IpAt(&HF); " gateway "; IpAt(1); " MAC "; Mac()
+			; NTPTEST.bas 29: Print "Net4CPC: W5100S, IP "; IpAt(&HF); " gateway "; IpAt(1); " MAC "; Mac()
 			dw p_ipat_c, lit_15
 			dw kw_printstrvar, str8
 			dw kw_printstrvar, var_ipat_ipat
@@ -104,7 +105,7 @@ if4_1:
 			dw kw_printstrvar, var_mac_mac
 			dw kw_printnl
 
-			; NTPTEST.bas 29: If Rd(&HF) = 0 Then Print "(no IP address set: NCFG on the real board; 1984's host sockets don't mind)"
+			; NTPTEST.bas 30: If Rd(&HF) = 0 Then Print "(no IP address set: NCFG on the real board; 1984's host sockets don't mind)"
 			dw p_rd_c, lit_15
 			dw kw_vtov, var_rd_rd, tmp0
 			dw kw_cpeqvl, tmp0, 0
@@ -113,20 +114,20 @@ if4_1:
 			dw kw_printnl
 if5_1:
 
-			; NTPTEST.bas 31: Cmd &H10                                       ' close, in case
+			; NTPTEST.bas 32: Cmd &H10                                       ' close, in case
 			dw p_cmd_c, lit_16
 
-			; NTPTEST.bas 32: Wr S, 2                                        ' UDP
+			; NTPTEST.bas 33: Wr S, 2                                        ' UDP
 			dw p_wr_c, lit_1792, lit_2
 
-			; NTPTEST.bas 33: Wr S + 4, &H30 : Wr S + 5, &H39                ' from port 12345
+			; NTPTEST.bas 34: Wr S + 4, &H30 : Wr S + 5, &H39                ' from port 12345
 			dw p_wr_c, lit_1796, lit_48
 			dw p_wr_c, lit_1797, lit_57
 
-			; NTPTEST.bas 34: Cmd 1                                          ' open
+			; NTPTEST.bas 35: Cmd 1                                          ' open
 			dw p_cmd_c, lit_1
 
-			; NTPTEST.bas 35: If Rd(S + 3) <> &H22 Then Print "Socket 3 didn't open as UDP (its state: "; Hex2(Rd(S + 3)); ")" : Fin
+			; NTPTEST.bas 36: If Rd(S + 3) <> &H22 Then Print "Socket 3 didn't open as UDP (its state: "; Hex2(Rd(S + 3)); ")" : Fin
 			dw p_rd_c, lit_1795
 			dw kw_vtov, var_rd_rd, tmp0
 			dw kw_cpnevl, tmp0, 34
@@ -141,7 +142,7 @@ if5_1:
 			dw p_fin_c
 if6_1:
 
-			; NTPTEST.bas 36: For i = 0 To 3 : Wr S + 12 + i, ip(i) : Next   ' to the server's port 123
+			; NTPTEST.bas 37: For i = 0 To 3 : Wr S + 12 + i, ip(i) : Next   ' to the server's port 123
 			dw kw_ztov, var_i
 for7_t:
 			dw kw_addl, var_i, 1804, tmp0
@@ -150,21 +151,21 @@ for7_t:
 			dw kw_next1l_n, var_i, 3, for7_t
 for7_e:
 
-			; NTPTEST.bas 37: Wr S + 16, 0 : Wr S + 17, 123
+			; NTPTEST.bas 38: Wr S + 16, 0 : Wr S + 17, 123
 			dw p_wr_c, lit_1808, lit_0
 			dw p_wr_c, lit_1809, lit_123
 
-			; NTPTEST.bas 39: For i = 0 To 47 : pk(i) = 0 : Next             ' the request: LI 0, version 3, mode 3 (client)
+			; NTPTEST.bas 40: For i = 0 To 47 : pk(i) = 0 : Next             ' the request: LI 0, version 3, mode 3 (client)
 			dw kw_ztov, var_i
 for8_t:
 			dw kw_asetl, arr_pk, var_i, 0
 			dw kw_next1l_n, var_i, 47, for8_t
 for8_e:
 
-			; NTPTEST.bas 40: pk(0) = &H1B
+			; NTPTEST.bas 41: pk(0) = &H1B
 			dw kw_ltov, 27, arr_pk
 
-			; NTPTEST.bas 41: p = Rd(S + 36) * 256 + Rd(S + 37)              ' TX_WR: where the data goes
+			; NTPTEST.bas 42: p = Rd(S + 36) * 256 + Rd(S + 37)              ' TX_WR: where the data goes
 			dw p_rd_c, lit_1828
 			dw kw_vtov, var_rd_rd, tmp0
 			dw kw_mulvl, tmp0, 256, tmp0
@@ -172,25 +173,25 @@ for8_e:
 			dw kw_vtov, var_rd_rd, tmp1
 			dw kw_add, tmp0, tmp1, var_p
 
-			; NTPTEST.bas 42: For i = 0 To 47
+			; NTPTEST.bas 43: For i = 0 To 47
 			dw kw_ztov, var_i
 for9_t:
 
-			; NTPTEST.bas 43: Wr TXB + ((p + i) And &H7FF), pk(i)
+			; NTPTEST.bas 44: Wr TXB + ((p + i) And &H7FF), pk(i)
 			dw kw_add, var_p, var_i, tmp1
 			dw kw_andvl, tmp1, 2047, tmp1
 			dw kw_addl, tmp1, 22528, tmp0
 			dw kw_aget, arr_pk, var_i, tmp1
 			dw p_wr_c, tmp0, tmp1
 
-			; NTPTEST.bas 44: Next
+			; NTPTEST.bas 45: Next
 			dw kw_next1l_n, var_i, 47, for9_t
 for9_e:
 
-			; NTPTEST.bas 45: p = p + 48
+			; NTPTEST.bas 46: p = p + 48
 			dw kw_addl, var_p, 48, var_p
 
-			; NTPTEST.bas 46: Wr S + 36, ((p And &HFF00) \ 256) And 255 : Wr S + 37, p And 255   ' (And first: #8000 on is negative)
+			; NTPTEST.bas 47: Wr S + 36, ((p And &HFF00) \ 256) And 255 : Wr S + 37, p And 255   ' (And first: #8000 on is negative)
 			dw kw_andvl, var_p, -256, tmp1
 			dw kw_divvl, tmp1, 256, tmp1
 			dw kw_andvl, tmp1, 255, tmp1
@@ -198,17 +199,17 @@ for9_e:
 			dw kw_andvl, var_p, 255, tmp1
 			dw p_wr_c, lit_1829, tmp1
 
-			; NTPTEST.bas 47: Wr S + 2, &HFF                                 ' (its flags cleared)
+			; NTPTEST.bas 48: Wr S + 2, &HFF                                 ' (its flags cleared)
 			dw p_wr_c, lit_1794, lit_255
 
-			; NTPTEST.bas 48: Cmd &H20                                       ' send
+			; NTPTEST.bas 49: Cmd &H20                                       ' send
 			dw p_cmd_c, lit_32
 
-			; NTPTEST.bas 49: t = CybSys.Clock()
+			; NTPTEST.bas 50: t = CybSys.Clock()
 			dw p_cybsys_clock_c
 			dw kw_vtov, var_cybsys_clock_clock, var_t
 
-			; NTPTEST.bas 50: Do While (Rd(S + 2) And &H18) = 0              ' SEND_OK or TIMEOUT
+			; NTPTEST.bas 51: Do While (Rd(S + 2) And &H18) = 0              ' SEND_OK or TIMEOUT
 do10_t:
 			dw p_rd_c, lit_1794
 			dw kw_vtov, var_rd_rd, tmp0
@@ -216,7 +217,7 @@ do10_t:
 			dw kw_cpeqvl, tmp0, 0
 			dw kw_goto_iffalse_n, do10_e
 
-			; NTPTEST.bas 51: If CybSys.Clock() - t > 900 Then Exit Do
+			; NTPTEST.bas 52: If CybSys.Clock() - t > 900 Then Exit Do
 			dw p_cybsys_clock_c
 			dw kw_vtov, var_cybsys_clock_clock, tmp0
 			dw kw_subvv, tmp0, var_t, tmp0
@@ -225,11 +226,11 @@ do10_t:
 			dw do10_e_go
 if11_1:
 
-			; NTPTEST.bas 52: Loop
+			; NTPTEST.bas 53: Loop
 			dw do10_t_go
 do10_e:
 
-			; NTPTEST.bas 53: If (Rd(S + 2) And 8) <> 0 Then Print "Sent, but no route to "; a; " (TIMEOUT: no ARP answer)" : Fin
+			; NTPTEST.bas 54: If (Rd(S + 2) And 8) <> 0 Then Print "Sent, but no route to "; a; " (TIMEOUT: no ARP answer)" : Fin
 			dw p_rd_c, lit_1794
 			dw kw_vtov, var_rd_rd, tmp0
 			dw kw_andvl, tmp0, 8, tmp0
@@ -242,17 +243,17 @@ do10_e:
 			dw p_fin_c
 if12_1:
 
-			; NTPTEST.bas 54: Print "Sent to "; a; ":123, waiting ..."
+			; NTPTEST.bas 55: Print "Sent to "; a; ":123, waiting ..."
 			dw kw_printstrvar, str15
 			dw kw_printstrvar, var_a
 			dw kw_printstrvar, str16
 			dw kw_printnl
 
-			; NTPTEST.bas 55: t = CybSys.Clock()
+			; NTPTEST.bas 56: t = CybSys.Clock()
 			dw p_cybsys_clock_c
 			dw kw_vtov, var_cybsys_clock_clock, var_t
 
-			; NTPTEST.bas 56: Do While Rd(S + 38) * 256 + Rd(S + 39) < 8     ' RX_RSR: a packet waiting
+			; NTPTEST.bas 57: Do While Rd(S + 38) * 256 + Rd(S + 39) < 8     ' RX_RSR: a packet waiting
 do13_t:
 			dw p_rd_c, lit_1830
 			dw kw_vtov, var_rd_rd, tmp0
@@ -263,7 +264,7 @@ do13_t:
 			dw kw_scpltvl, tmp0, 8
 			dw kw_goto_iffalse_n, do13_e
 
-			; NTPTEST.bas 57: If CybSys.Clock() - t > 1500 Then Print "No answer in 5 seconds" : Fin
+			; NTPTEST.bas 58: If CybSys.Clock() - t > 1500 Then Print "No answer in 5 seconds" : Fin
 			dw p_cybsys_clock_c
 			dw kw_vtov, var_cybsys_clock_clock, tmp0
 			dw kw_subvv, tmp0, var_t, tmp0
@@ -274,11 +275,11 @@ do13_t:
 			dw p_fin_c
 if14_1:
 
-			; NTPTEST.bas 58: Loop
+			; NTPTEST.bas 59: Loop
 			dw do13_t_go
 do13_e:
 
-			; NTPTEST.bas 59: p = Rd(S + 40) * 256 + Rd(S + 41)              ' RX_RD
+			; NTPTEST.bas 60: p = Rd(S + 40) * 256 + Rd(S + 41)              ' RX_RD
 			dw p_rd_c, lit_1832
 			dw kw_vtov, var_rd_rd, tmp0
 			dw kw_mulvl, tmp0, 256, tmp0
@@ -286,7 +287,7 @@ do13_e:
 			dw kw_vtov, var_rd_rd, tmp1
 			dw kw_add, tmp0, tmp1, var_p
 
-			; NTPTEST.bas 60: n = Rx(p + 6) * 256 + Rx(p + 7)                ' the 8 byte header: its IP, port, length
+			; NTPTEST.bas 61: n = Rx(p + 6) * 256 + Rx(p + 7)                ' the 8 byte header: its IP, port, length
 			dw kw_addl, var_p, 6, tmp0
 			dw p_rx_c, tmp0
 			dw kw_vtov, var_rx_rx, tmp0
@@ -296,7 +297,7 @@ do13_e:
 			dw kw_vtov, var_rx_rx, tmp1
 			dw kw_add, tmp0, tmp1, var_n
 
-			; NTPTEST.bas 61: Print "Answer from "; Trim$(Str$(Rx(p))); "."; Trim$(Str$(Rx(p + 1))); "."; Trim$(Str$(Rx(p + 2))); "."; Trim$(Str$(Rx(p + 3))); ", "; Trim$(Str$(n)); " bytes"
+			; NTPTEST.bas 62: Print "Answer from "; Trim$(Str$(Rx(p))); "."; Trim$(Str$(Rx(p + 1))); "."; Trim$(Str$(Rx(p + 2))); "."; Trim$(Str$(Rx(p + 3))); ", "; Trim$(Str$(n)); " bytes"
 			dw p_rx_c, var_p
 			dw kw_vtov, var_rx_rx, tmp0
 			dw kw_strstr, stmp0, tmp0
@@ -331,11 +332,11 @@ do13_e:
 			dw kw_printstrvar, str21
 			dw kw_printnl
 
-			; NTPTEST.bas 62: If n >= 48 Then
+			; NTPTEST.bas 63: If n >= 48 Then
 			dw kw_scpgevl, var_n, 48
 			dw kw_goto_iffalse_n, if15_1
 
-			; NTPTEST.bas 63: For i = 0 To 47 : pk(i) = Rx(p + 8 + i) : Next
+			; NTPTEST.bas 64: For i = 0 To 47 : pk(i) = Rx(p + 8 + i) : Next
 			dw kw_ztov, var_i
 for16_t:
 			dw kw_addl, var_p, 8, tmp1
@@ -345,14 +346,14 @@ for16_t:
 			dw kw_next1l_n, var_i, 47, for16_t
 for16_e:
 
-			; NTPTEST.bas 64: End If
+			; NTPTEST.bas 65: End If
 if15_1:
 
-			; NTPTEST.bas 65: p = p + 8 + n
+			; NTPTEST.bas 66: p = p + 8 + n
 			dw kw_addl, var_p, 8, tmp0
 			dw kw_add, tmp0, var_n, var_p
 
-			; NTPTEST.bas 66: Wr S + 40, ((p And &HFF00) \ 256) And 255 : Wr S + 41, p And 255
+			; NTPTEST.bas 67: Wr S + 40, ((p And &HFF00) \ 256) And 255 : Wr S + 41, p And 255
 			dw kw_andvl, var_p, -256, tmp1
 			dw kw_divvl, tmp1, 256, tmp1
 			dw kw_andvl, tmp1, 255, tmp1
@@ -360,10 +361,10 @@ if15_1:
 			dw kw_andvl, var_p, 255, tmp1
 			dw p_wr_c, lit_1833, tmp1
 
-			; NTPTEST.bas 67: Cmd &H40                                       ' recv: the packet read
+			; NTPTEST.bas 68: Cmd &H40                                       ' recv: the packet read
 			dw p_cmd_c, lit_64
 
-			; NTPTEST.bas 68: If n < 48 Then Print "Too short for NTP" : Fin
+			; NTPTEST.bas 69: If n < 48 Then Print "Too short for NTP" : Fin
 			dw kw_scpltvl, var_n, 48
 			dw kw_goto_iffalse_n, if17_1
 			dw kw_printstrvar, str22
@@ -371,42 +372,42 @@ if15_1:
 			dw p_fin_c
 if17_1:
 
-			; NTPTEST.bas 70: hi = pk(40) * 256& + pk(41)
+			; NTPTEST.bas 71: hi = pk(40) * 256& + pk(41)
 			dw kw_l_itol, arr_pk+80, ltmp0
 			dw kw_l_mul, ltmp0, llit_256, ltmp0
 			dw kw_l_itol, arr_pk+82, ltmp1
 			dw kw_l_add, ltmp0, ltmp1, var_hi
 
-			; NTPTEST.bas 71: lo = pk(42) * 256& + pk(43)
+			; NTPTEST.bas 72: lo = pk(42) * 256& + pk(43)
 			dw kw_l_itol, arr_pk+84, ltmp0
 			dw kw_l_mul, ltmp0, llit_256, ltmp0
 			dw kw_l_itol, arr_pk+86, ltmp1
 			dw kw_l_add, ltmp0, ltmp1, var_lo
 
-			; NTPTEST.bas 72: u = (hi - &H83AA&) * 65536& + (lo - &H7E80&)
+			; NTPTEST.bas 73: u = (hi - &H83AA&) * 65536& + (lo - &H7E80&)
 			dw kw_l_sub, var_hi, llit_33706, ltmp0
 			dw kw_l_mul, ltmp0, llit_65536, ltmp0
 			dw kw_l_sub, var_lo, llit_32384, ltmp1
 			dw kw_l_add, ltmp0, ltmp1, var_u
 
-			; NTPTEST.bas 73: dy = u \ 86400&
+			; NTPTEST.bas 74: dy = u \ 86400&
 			dw kw_l_div, var_u, llit_86400, var_dy
 
-			; NTPTEST.bas 74: sc = u - dy * 86400&
+			; NTPTEST.bas 75: sc = u - dy * 86400&
 			dw kw_l_mul, var_dy, llit_86400, ltmp1
 			dw kw_l_sub, var_u, ltmp1, var_sc
 
-			; NTPTEST.bas 76: dy = dy + 719468&
+			; NTPTEST.bas 77: dy = dy + 719468&
 			dw kw_l_add, var_dy, llit_719468, var_dy
 
-			; NTPTEST.bas 77: era = dy \ 146097&
+			; NTPTEST.bas 78: era = dy \ 146097&
 			dw kw_l_div, var_dy, llit_146097, var_era
 
-			; NTPTEST.bas 78: doe = dy - era * 146097&
+			; NTPTEST.bas 79: doe = dy - era * 146097&
 			dw kw_l_mul, var_era, llit_146097, ltmp1
 			dw kw_l_sub, var_dy, ltmp1, var_doe
 
-			; NTPTEST.bas 79: yoe = (doe - doe \ 1460& + doe \ 36524& - doe \ 146096&) \ 365&
+			; NTPTEST.bas 80: yoe = (doe - doe \ 1460& + doe \ 36524& - doe \ 146096&) \ 365&
 			dw kw_l_div, var_doe, llit_1460, ltmp1
 			dw kw_l_sub, var_doe, ltmp1, ltmp0
 			dw kw_l_div, var_doe, llit_36524, ltmp1
@@ -415,11 +416,11 @@ if17_1:
 			dw kw_l_sub, ltmp0, ltmp1, ltmp0
 			dw kw_l_div, ltmp0, llit_365, var_yoe
 
-			; NTPTEST.bas 80: yy = yoe + era * 400&
+			; NTPTEST.bas 81: yy = yoe + era * 400&
 			dw kw_l_mul, var_era, llit_400, ltmp1
 			dw kw_l_add, var_yoe, ltmp1, var_yy
 
-			; NTPTEST.bas 81: doy = doe - (365& * yoe + yoe \ 4& - yoe \ 100&)
+			; NTPTEST.bas 82: doy = doe - (365& * yoe + yoe \ 4& - yoe \ 100&)
 			dw kw_l_mul, llit_365, var_yoe, ltmp1
 			dw kw_l_div, var_yoe, llit_4, ltmp2
 			dw kw_l_add, ltmp1, ltmp2, ltmp1
@@ -428,19 +429,19 @@ if17_1:
 			dw kw_l_sub, ltmp1, ltmp2, ltmp1
 			dw kw_l_sub, var_doe, ltmp1, var_doy
 
-			; NTPTEST.bas 82: mp = (5& * doy + 2&) \ 153&
+			; NTPTEST.bas 83: mp = (5& * doy + 2&) \ 153&
 			dw kw_l_mul, llit_5, var_doy, ltmp0
 			dw kw_l_add, ltmp0, llit_2, ltmp0
 			dw kw_l_div, ltmp0, llit_153, var_mp
 
-			; NTPTEST.bas 83: dd = doy - (153& * mp + 2&) \ 5& + 1&
+			; NTPTEST.bas 84: dd = doy - (153& * mp + 2&) \ 5& + 1&
 			dw kw_l_mul, llit_153, var_mp, ltmp1
 			dw kw_l_add, ltmp1, llit_2, ltmp1
 			dw kw_l_div, ltmp1, llit_5, ltmp1
 			dw kw_l_sub, var_doy, ltmp1, ltmp0
 			dw kw_l_add, ltmp0, llit_1, var_dd
 
-			; NTPTEST.bas 84: If mp < 10 Then mo = mp + 3& Else mo = mp - 9&
+			; NTPTEST.bas 85: If mp < 10 Then mo = mp + 3& Else mo = mp - 9&
 			dw kw_l_cplt, var_mp, llit_10
 			dw kw_goto_iffalse_n, if18_1
 			dw kw_l_add, var_mp, llit_3, var_mo
@@ -449,13 +450,13 @@ if18_1:
 			dw kw_l_sub, var_mp, llit_9, var_mo
 if18_e:
 
-			; NTPTEST.bas 85: If mo <= 2 Then yy = yy + 1&
+			; NTPTEST.bas 86: If mo <= 2 Then yy = yy + 1&
 			dw kw_l_cple, var_mo, llit_2
 			dw kw_goto_iffalse_n, if19_1
 			dw kw_l_add, var_yy, llit_1, var_yy
 if19_1:
 
-			; NTPTEST.bas 86: Print "NTP: "; Trim$(Str$(yy)); "-"; Two(mo); "-"; Two(dd); " "; Two(sc \ 3600&); ":"; Two((sc \ 60&) Mod 60&); ":"; Two(sc Mod 60&); " UTC"
+			; NTPTEST.bas 87: Print "NTP: "; Trim$(Str$(yy)); "-"; Two(mo); "-"; Two(dd); " "; Two(sc \ 3600&); ":"; Two((sc \ 60&) Mod 60&); ":"; Two(sc Mod 60&); " UTC"
 			dw kw_l_str, stmp0, var_yy
 			dw kw_strtrim, stmp0, stmp0
 			dw kw_printstrvar, str23
@@ -482,7 +483,7 @@ if19_1:
 			dw kw_printstrvar, str27
 			dw kw_printnl
 
-			; NTPTEST.bas 87: Fin
+			; NTPTEST.bas 88: Fin
 			dw p_fin_c
 			dw kw_stop
 
@@ -492,14 +493,14 @@ if19_1:
 
 p_fin:
 
-			; NTPTEST.bas 91: Cmd &H10
+			; NTPTEST.bas 92: Cmd &H10
 			dw p_cmd_c, lit_16
 
-			; NTPTEST.bas 92: r = CybSys.Release("W5100", 0)
+			; NTPTEST.bas 93: r = CybSys.Release("W5100", 0)
 			dw p_cybsys_release_c, str5, lit_0
 			dw kw_vtov, var_cybsys_release_release, var_r
 
-			; NTPTEST.bas 93: End
+			; NTPTEST.bas 94: End
 			dw kw_stop
 
 ; ============================================================
@@ -508,16 +509,16 @@ p_fin:
 
 p_rd:
 
-			; NTPTEST.bas 98: Out &HFD21, (ad \ 256) And 255
+			; NTPTEST.bas 99: Out &HFD21, (ad \ 256) And 255
 			dw kw_divvl, var_rd_ad, 256, tmp3
 			dw kw_andvl, tmp3, 255, tmp3
 			dw kw_out, lit_m735, tmp3
 
-			; NTPTEST.bas 99: Out &HFD22, ad And 255
+			; NTPTEST.bas 100: Out &HFD22, ad And 255
 			dw kw_andvl, var_rd_ad, 255, tmp3
 			dw kw_out, lit_m734, tmp3
 
-			; NTPTEST.bas 100: Rd = Inp(&HFD23) And 255
+			; NTPTEST.bas 101: Rd = Inp(&HFD23) And 255
 			dw kw_inp, lit_m733, tmp2
 			dw kw_andvl, tmp2, 255, var_rd_rd
 			dw p_rd_r
@@ -528,16 +529,16 @@ p_rd:
 
 p_wr:
 
-			; NTPTEST.bas 103: Out &HFD21, (ad \ 256) And 255
+			; NTPTEST.bas 104: Out &HFD21, (ad \ 256) And 255
 			dw kw_divvl, var_wr_ad, 256, tmp1
 			dw kw_andvl, tmp1, 255, tmp1
 			dw kw_out, lit_m735, tmp1
 
-			; NTPTEST.bas 104: Out &HFD22, ad And 255
+			; NTPTEST.bas 105: Out &HFD22, ad And 255
 			dw kw_andvl, var_wr_ad, 255, tmp1
 			dw kw_out, lit_m734, tmp1
 
-			; NTPTEST.bas 105: Out &HFD23, v
+			; NTPTEST.bas 106: Out &HFD23, v
 			dw kw_out, lit_m733, var_wr_v
 			dw p_wr_r
 
@@ -547,7 +548,7 @@ p_wr:
 
 p_rx:
 
-			; NTPTEST.bas 109: Rx = Rd(RXB + (o And &H7FF))
+			; NTPTEST.bas 110: Rx = Rd(RXB + (o And &H7FF))
 			dw kw_andvl, var_rx_o, 2047, tmp2
 			dw kw_addl, tmp2, 30720, tmp1
 			dw p_rd_c, tmp1
@@ -560,16 +561,17 @@ p_rx:
 
 p_cmd:
 
-			; NTPTEST.bas 113: Dim k As Integer
+			; NTPTEST.bas 114: Dim k As Integer
 
-			; NTPTEST.bas 114: Wr S + 1, c
-			dw p_wr_c, lit_1793, var_cmd_c
+			; NTPTEST.bas 115: Wr S + 1, c
+ntc_rf1:
+			dw p_wr_c, lit_1793, 0
 
-			; NTPTEST.bas 115: For k = 1 To 500
+			; NTPTEST.bas 116: For k = 1 To 500
 			dw kw_ltov, 1, var_cmd_k
 for20_t:
 
-			; NTPTEST.bas 116: If Rd(S + 1) = 0 Then Exit For
+			; NTPTEST.bas 117: If Rd(S + 1) = 0 Then Exit For
 			dw p_rd_c, lit_1793
 			dw kw_vtov, var_rd_rd, tmp0
 			dw kw_cpeqvl, tmp0, 0
@@ -577,7 +579,7 @@ for20_t:
 			dw for20_e_go
 if21_1:
 
-			; NTPTEST.bas 117: Next
+			; NTPTEST.bas 118: Next
 			dw kw_next1l_n, var_cmd_k, 500, for20_t
 for20_e:
 			dw p_cmd_r
@@ -588,30 +590,32 @@ for20_e:
 
 p_parseip:
 
-			; NTPTEST.bas 122: Dim k As Integer, j As Integer, c As Integer, v As Integer
+			; NTPTEST.bas 123: Dim k As Integer, j As Integer, c As Integer, v As Integer
 
-			; NTPTEST.bas 123: ParseIp = 0
+			; NTPTEST.bas 124: ParseIp = 0
 			dw kw_ztov, var_parseip_parseip
 
-			; NTPTEST.bas 124: j = 0 : v = -1
+			; NTPTEST.bas 125: j = 0 : v = -1
 			dw kw_ztov, var_parseip_j
 			dw kw_ltov, -1, var_parseip_v
 
-			; NTPTEST.bas 125: For k = 1 To Len(s)
+			; NTPTEST.bas 126: For k = 1 To Len(s)
 			dw kw_ltov, 1, var_parseip_k
-			dw kw_strlen, var_parseip_s, for22_l
+ntc_rf2:
+			dw kw_strlen, 0, for22_l
 			dw kw_forupv_n, var_parseip_k, for22_l, for22_e
 for22_t:
 
-			; NTPTEST.bas 126: c = Asc(Mid$(s, k, 1))
-			dw kw_strmid, stmp0, var_parseip_s, var_parseip_k, lit_1
+			; NTPTEST.bas 127: c = Asc(Mid$(s, k, 1))
+ntc_rf3:
+			dw kw_strmid, stmp0, 0, var_parseip_k, lit_1
 			dw kw_strasc, stmp0, var_parseip_c
 
-			; NTPTEST.bas 127: If c = 46 Then
+			; NTPTEST.bas 128: If c = 46 Then
 			dw kw_cpeqvl, var_parseip_c, 46
 			dw kw_goto_iffalse_n, if23_1
 
-			; NTPTEST.bas 128: If v < 0 Or v > 255 Or j > 2 Then Exit Function
+			; NTPTEST.bas 129: If v < 0 Or v > 255 Or j > 2 Then Exit Function
 			dw kw_scpltvl, var_parseip_v, 0
 			dw kw_ftov, tmp0
 			dw kw_scpgtvl, var_parseip_v, 255
@@ -624,12 +628,12 @@ for22_t:
 			dw p_parseip_r
 if24_1:
 
-			; NTPTEST.bas 129: ip(j) = v : j = j + 1 : v = -1
+			; NTPTEST.bas 130: ip(j) = v : j = j + 1 : v = -1
 			dw kw_aset, arr_ip, var_parseip_j, var_parseip_v
 			dw kw_inc, var_parseip_j
 			dw kw_ltov, -1, var_parseip_v
 
-			; NTPTEST.bas 130: ElseIf c >= 48 And c <= 57 Then
+			; NTPTEST.bas 131: ElseIf c >= 48 And c <= 57 Then
 			dw if23_e_go
 if23_1:
 			dw kw_scpgevl, var_parseip_c, 48
@@ -639,32 +643,32 @@ if23_1:
 			dw kw_andvv, tmp0, tmp1, tmp0
 			dw kw_goto_ifzero_n, tmp0, if23_2
 
-			; NTPTEST.bas 131: If v < 0 Then v = 0
+			; NTPTEST.bas 132: If v < 0 Then v = 0
 			dw kw_scpltvl, var_parseip_v, 0
 			dw kw_goto_iffalse_n, if25_1
 			dw kw_ztov, var_parseip_v
 if25_1:
 
-			; NTPTEST.bas 132: v = v * 10 + c - 48
+			; NTPTEST.bas 133: v = v * 10 + c - 48
 			dw kw_mulvl, var_parseip_v, 10, tmp0
 			dw kw_add, tmp0, var_parseip_c, tmp0
 			dw kw_addl, tmp0, -48, var_parseip_v
 
-			; NTPTEST.bas 133: Else
+			; NTPTEST.bas 134: Else
 			dw if23_e_go
 if23_2:
 
-			; NTPTEST.bas 134: Exit Function
+			; NTPTEST.bas 135: Exit Function
 			dw p_parseip_r
 
-			; NTPTEST.bas 135: End If
+			; NTPTEST.bas 136: End If
 if23_e:
 
-			; NTPTEST.bas 136: Next
+			; NTPTEST.bas 137: Next
 			dw kw_next1v_n, var_parseip_k, for22_l, for22_t
 for22_e:
 
-			; NTPTEST.bas 137: If j <> 3 Or v < 0 Or v > 255 Then Exit Function
+			; NTPTEST.bas 138: If j <> 3 Or v < 0 Or v > 255 Then Exit Function
 			dw kw_cpnevl, var_parseip_j, 3
 			dw kw_ftov, tmp0
 			dw kw_scpltvl, var_parseip_v, 0
@@ -677,10 +681,10 @@ for22_e:
 			dw p_parseip_r
 if26_1:
 
-			; NTPTEST.bas 138: ip(3) = v
+			; NTPTEST.bas 139: ip(3) = v
 			dw kw_vtov, var_parseip_v, arr_ip+6
 
-			; NTPTEST.bas 139: ParseIp = -1
+			; NTPTEST.bas 140: ParseIp = -1
 			dw kw_ltov, -1, var_parseip_parseip
 			dw p_parseip_r
 
@@ -690,7 +694,7 @@ if26_1:
 
 p_ipat:
 
-			; NTPTEST.bas 143: IpAt = Trim$(Str$(Rd(ad))) + "." + Trim$(Str$(Rd(ad + 1))) + "." + Trim$(Str$(Rd(ad + 2))) + "." + Trim$(Str$(Rd(ad + 3)))
+			; NTPTEST.bas 144: IpAt = Trim$(Str$(Rd(ad))) + "." + Trim$(Str$(Rd(ad + 1))) + "." + Trim$(Str$(Rd(ad + 2))) + "." + Trim$(Str$(Rd(ad + 3)))
 			dw p_rd_c, var_ipat_ad
 			dw kw_vtov, var_rd_rd, tmp0
 			dw kw_strstr, stmp0, tmp0
@@ -725,16 +729,16 @@ p_ipat:
 
 p_mac:
 
-			; NTPTEST.bas 146: Dim k As Integer, m As String Max 20
+			; NTPTEST.bas 147: Dim k As Integer, m As String Max 20
 
-			; NTPTEST.bas 147: m = ""
+			; NTPTEST.bas 148: m = ""
 			dw kw_strcpy, var_mac_m, str2
 
-			; NTPTEST.bas 148: For k = 9 To 14
+			; NTPTEST.bas 149: For k = 9 To 14
 			dw kw_ltov, 9, var_mac_k
 for27_t:
 
-			; NTPTEST.bas 149: m = m + Right$("0" + Hex$(Rd(k)), 2)
+			; NTPTEST.bas 150: m = m + Right$("0" + Hex$(Rd(k)), 2)
 			dw p_rd_c, var_mac_k
 			dw kw_vtov, var_rd_rd, tmp2
 			dw kw_strhex, stmp2, tmp2
@@ -743,17 +747,17 @@ for27_t:
 			dw kw_strright, stmp1, stmp1, lit_2
 			dw kw_strcat, var_mac_m, stmp1
 
-			; NTPTEST.bas 150: If k < 14 Then m = m + ":"
+			; NTPTEST.bas 151: If k < 14 Then m = m + ":"
 			dw kw_scpltvl, var_mac_k, 14
 			dw kw_goto_iffalse_n, if28_1
 			dw kw_strcat, var_mac_m, str26
 if28_1:
 
-			; NTPTEST.bas 151: Next
+			; NTPTEST.bas 152: Next
 			dw kw_next1l_n, var_mac_k, 14, for27_t
 for27_e:
 
-			; NTPTEST.bas 152: Mac = m
+			; NTPTEST.bas 153: Mac = m
 			dw kw_strcpy, var_mac_mac, var_mac_m
 			dw p_mac_r
 
@@ -763,7 +767,7 @@ for27_e:
 
 p_two:
 
-			; NTPTEST.bas 155: Two = Right$("0" + Trim$(Str$(v)), 2)
+			; NTPTEST.bas 156: Two = Right$("0" + Trim$(Str$(v)), 2)
 			dw kw_l_str, stmp1, var_two_v
 			dw kw_strtrim, stmp1, stmp1
 			dw kw_strcpy, stmp0, str28
@@ -777,7 +781,7 @@ p_two:
 
 p_hex2:
 
-			; NTPTEST.bas 158: Hex2 = "&" + Right$("0" + Hex$(v), 2)
+			; NTPTEST.bas 159: Hex2 = "&" + Right$("0" + Hex$(v), 2)
 			dw kw_strhex, stmp2, var_hex2_v
 			dw kw_strcpy, stmp1, str28
 			dw kw_strcat, stmp1, stmp2
@@ -792,11 +796,12 @@ p_hex2:
 
 p_cybsys_ask:
 
-			; CybSys.cls 19: b(0) = op : b(1) = v
-			dw kw_vtolptr8, var_cybsys_ask_op, arr_cybsys_b
+			; CybSys.cls 20: b(0) = op : b(1) = v
+ntc_rf4:
+			dw kw_vtolptr8, 0, arr_cybsys_b
 			dw kw_vtolptr8, var_cybsys_ask_v, arr_cybsys_b+1
 
-			; CybSys.cls 20: Ask = Bdos(131, VarPtr(b))
+			; CybSys.cls 21: Ask = Bdos(131, VarPtr(b))
 			dw p_cybsys_bdos_c, lit_131, vp_arr_cybsys_b
 			dw kw_vtov, var_cybsys_bdos_bdos, var_cybsys_ask_ask
 			dw p_cybsys_ask_r
@@ -807,15 +812,15 @@ p_cybsys_ask:
 
 p_cybsys_clock:
 
-			; CybSys.cls 91: b(6) = 0 : b(7) = 0
+			; CybSys.cls 92: b(6) = 0 : b(7) = 0
 			dw kw_ltolptr8, 0, arr_cybsys_b+6
 			dw kw_ltolptr8, 0, arr_cybsys_b+7
 
-			; CybSys.cls 92: Clock = Ask(20, 3)
+			; CybSys.cls 93: Clock = Ask(20, 3)
 			dw p_cybsys_ask_c, lit_20, lit_3
 			dw kw_vtov, var_cybsys_ask_ask, var_cybsys_clock_clock
 
-			; CybSys.cls 93: Clock = b(6) + b(7) * 256
+			; CybSys.cls 94: Clock = b(6) + b(7) * 256
 			dw kw_lptrtov8, arr_cybsys_b+6, tmp0
 			dw kw_lptrtov8, arr_cybsys_b+7, tmp1
 			dw kw_mulvl, tmp1, 256, tmp1
@@ -828,8 +833,9 @@ p_cybsys_clock:
 
 p_cybsys_claim:
 
-			; CybSys.cls 220: Claim = Cl(16, nm, u)
-			dw p_cybsys_cl_c, lit_16, var_cybsys_claim_nm, var_cybsys_claim_u
+			; CybSys.cls 221: Claim = Cl(16, nm, u)
+ntc_rf5:
+			dw p_cybsys_cl_c, lit_16, 0, 0
 			dw kw_vtov, var_cybsys_cl_cl, var_cybsys_claim_claim
 			dw p_cybsys_claim_r
 
@@ -839,8 +845,9 @@ p_cybsys_claim:
 
 p_cybsys_release:
 
-			; CybSys.cls 223: Release = Cl(17, nm, u)
-			dw p_cybsys_cl_c, lit_17, var_cybsys_release_nm, var_cybsys_release_u
+			; CybSys.cls 224: Release = Cl(17, nm, u)
+ntc_rf6:
+			dw p_cybsys_cl_c, lit_17, 0, 0
 			dw kw_vtov, var_cybsys_cl_cl, var_cybsys_release_release
 			dw p_cybsys_release_r
 
@@ -850,20 +857,22 @@ p_cybsys_release:
 
 p_cybsys_cl:
 
-			; CybSys.cls 232: Dim k As Integer
+			; CybSys.cls 233: Dim k As Integer
 
-			; CybSys.cls 233: nm = UCase$(nm)
+			; CybSys.cls 234: nm = UCase$(nm)
 			dw kw_strucase, var_cybsys_cl_nm, var_cybsys_cl_nm
 
-			; CybSys.cls 234: b(0) = op : b(1) = u
-			dw kw_vtolptr8, var_cybsys_cl_op, arr_cybsys_b
-			dw kw_vtolptr8, var_cybsys_cl_u, arr_cybsys_b+1
+			; CybSys.cls 235: b(0) = op : b(1) = u
+ntc_rf7:
+			dw kw_vtolptr8, 0, arr_cybsys_b
+ntc_rf8:
+			dw kw_vtolptr8, 0, arr_cybsys_b+1
 
-			; CybSys.cls 235: For k = 1 To 8
+			; CybSys.cls 236: For k = 1 To 8
 			dw kw_ltov, 1, var_cybsys_cl_k
 for36_t:
 
-			; CybSys.cls 236: If k <= Len(nm) Then b(k + 1) = Asc(Mid$(nm, k, 1)) Else b(k + 1) = 32
+			; CybSys.cls 237: If k <= Len(nm) Then b(k + 1) = Asc(Mid$(nm, k, 1)) Else b(k + 1) = 32
 			dw kw_strlen, var_cybsys_cl_nm, tmp1
 			dw kw_scplevv, var_cybsys_cl_k, tmp1
 			dw kw_goto_iffalse_n, if37_1
@@ -877,11 +886,11 @@ if37_1:
 			dw kw_aset8, arr_cybsys_b, tmp0, lit_32
 if37_e:
 
-			; CybSys.cls 237: Next
+			; CybSys.cls 238: Next
 			dw kw_next1l_n, var_cybsys_cl_k, 8, for36_t
 for36_e:
 
-			; CybSys.cls 238: Cl = Bdos(131, VarPtr(b))
+			; CybSys.cls 239: Cl = Bdos(131, VarPtr(b))
 			dw p_cybsys_bdos_c, lit_131, vp_arr_cybsys_b
 			dw kw_vtov, var_cybsys_bdos_bdos, var_cybsys_cl_cl
 			dw p_cybsys_cl_r
@@ -892,31 +901,31 @@ for36_e:
 
 p_cybsys_tail:
 
-			; CybSys.cls 340: Dim k As Integer, n As Integer, m As Integer, c As Integer
+			; CybSys.cls 341: Dim k As Integer, n As Integer, m As Integer, c As Integer
 
-			; CybSys.cls 341: Tail = Trim$(System.CommandLine())
+			; CybSys.cls 342: Tail = Trim$(System.CommandLine())
 			dw fn_system_commandline, var_system_commandline_commandline
 			dw kw_strcpy, stmp0, var_system_commandline_commandline
 			dw kw_strtrim, var_cybsys_tail_tail, stmp0
 
-			; CybSys.cls 342: m = Len(Tail)
+			; CybSys.cls 343: m = Len(Tail)
 			dw kw_strlen, var_cybsys_tail_tail, var_cybsys_tail_m
 
-			; CybSys.cls 343: n = Peek(&HF68F)
+			; CybSys.cls 344: n = Peek(&HF68F)
 			dw kw_lptrtov8, -2417, var_cybsys_tail_n
 
-			; CybSys.cls 344: If n > 70 Then n = 70
+			; CybSys.cls 345: If n > 70 Then n = 70
 			dw kw_scpgtvl, var_cybsys_tail_n, 70
 			dw kw_goto_iffalse_n, if51_1
 			dw kw_ltov, 70, var_cybsys_tail_n
 if51_1:
 
-			; CybSys.cls 345: Do While n > 0                                 ' (the line's end: spaces after it left out)
+			; CybSys.cls 346: Do While n > 0                                 ' (the line's end: spaces after it left out)
 do52_t:
 			dw kw_scpgtvl, var_cybsys_tail_n, 0
 			dw kw_goto_iffalse_n, do52_e
 
-			; CybSys.cls 346: If Peek(&HF68F + n) <> 32 Then Exit Do
+			; CybSys.cls 347: If Peek(&HF68F + n) <> 32 Then Exit Do
 			dw kw_addl, var_cybsys_tail_n, -2417, tmp0
 			dw kw_vptrtov8, tmp0, tmp0
 			dw kw_cpnevl, tmp0, 32
@@ -924,14 +933,14 @@ do52_t:
 			dw do52_e_go
 if53_1:
 
-			; CybSys.cls 347: n = n - 1
+			; CybSys.cls 348: n = n - 1
 			dw kw_dec, var_cybsys_tail_n
 
-			; CybSys.cls 348: Loop
+			; CybSys.cls 349: Loop
 			dw do52_t_go
 do52_e:
 
-			; CybSys.cls 349: If n < m Or m = 0 Then Exit Function
+			; CybSys.cls 350: If n < m Or m = 0 Then Exit Function
 			dw kw_scpltvv, var_cybsys_tail_n, var_cybsys_tail_m
 			dw kw_ftov, tmp0
 			dw kw_cpeqvl, var_cybsys_tail_m, 0
@@ -941,19 +950,19 @@ do52_e:
 			dw p_cybsys_tail_r
 if54_1:
 
-			; CybSys.cls 350: For k = 1 To m                                 ' its last m characters: the tail, in capitals?
+			; CybSys.cls 351: For k = 1 To m                                 ' its last m characters: the tail, in capitals?
 			dw kw_ltov, 1, var_cybsys_tail_k
 			dw kw_vtov, var_cybsys_tail_m, for55_l
 			dw kw_forupv_n, var_cybsys_tail_k, for55_l, for55_e
 for55_t:
 
-			; CybSys.cls 351: c = Peek(&HF68F + n - m + k)
+			; CybSys.cls 352: c = Peek(&HF68F + n - m + k)
 			dw kw_addl, var_cybsys_tail_n, -2417, tmp0
 			dw kw_subvv, tmp0, var_cybsys_tail_m, tmp0
 			dw kw_add, tmp0, var_cybsys_tail_k, tmp0
 			dw kw_vptrtov8, tmp0, var_cybsys_tail_c
 
-			; CybSys.cls 352: If c >= 97 And c <= 122 Then c = c - 32
+			; CybSys.cls 353: If c >= 97 And c <= 122 Then c = c - 32
 			dw kw_scpgevl, var_cybsys_tail_c, 97
 			dw kw_ftov, tmp0
 			dw kw_scplevl, var_cybsys_tail_c, 122
@@ -963,7 +972,7 @@ for55_t:
 			dw kw_addl, var_cybsys_tail_c, -32, var_cybsys_tail_c
 if56_1:
 
-			; CybSys.cls 353: If c <> Asc(Mid$(Tail, k, 1)) Then Exit Function
+			; CybSys.cls 354: If c <> Asc(Mid$(Tail, k, 1)) Then Exit Function
 			dw kw_strmid, stmp1, var_cybsys_tail_tail, var_cybsys_tail_k, lit_1
 			dw kw_strasc, stmp1, tmp1
 			dw kw_cpnevv, var_cybsys_tail_c, tmp1
@@ -971,20 +980,20 @@ if56_1:
 			dw p_cybsys_tail_r
 if57_1:
 
-			; CybSys.cls 354: Next
+			; CybSys.cls 355: Next
 			dw kw_next1v_n, var_cybsys_tail_k, for55_l, for55_t
 for55_e:
 
-			; CybSys.cls 355: Tail = ""
+			; CybSys.cls 356: Tail = ""
 			dw kw_strcpy, var_cybsys_tail_tail, str2
 
-			; CybSys.cls 356: For k = 1 To m
+			; CybSys.cls 357: For k = 1 To m
 			dw kw_ltov, 1, var_cybsys_tail_k
 			dw kw_vtov, var_cybsys_tail_m, for58_l
 			dw kw_forupv_n, var_cybsys_tail_k, for58_l, for58_e
 for58_t:
 
-			; CybSys.cls 357: Tail = Tail + Chr$(Peek(&HF68F + n - m + k))
+			; CybSys.cls 358: Tail = Tail + Chr$(Peek(&HF68F + n - m + k))
 			dw kw_addl, var_cybsys_tail_n, -2417, tmp1
 			dw kw_subvv, tmp1, var_cybsys_tail_m, tmp1
 			dw kw_add, tmp1, var_cybsys_tail_k, tmp1
@@ -992,7 +1001,7 @@ for58_t:
 			dw kw_strchr, stmp1, tmp1
 			dw kw_strcat, var_cybsys_tail_tail, stmp1
 
-			; CybSys.cls 358: Next
+			; CybSys.cls 359: Next
 			dw kw_next1v_n, var_cybsys_tail_k, for58_l, for58_t
 for58_e:
 			dw p_cybsys_tail_r
@@ -1003,8 +1012,8 @@ for58_e:
 
 p_cybsys_bdos:
 
-			; CybSys.cls 363: #asm
-			dw asm_1_363_n
+			; CybSys.cls 364: #asm
+			dw asm_1_364_n
 			dw p_cybsys_bdos_r
 
 ; ============================================================
@@ -1086,10 +1095,7 @@ p_rx_r:		; end of rx
 			jp ntc_xn
 p_cmd_c:		; call cmd (normal)
 			pop hl			; c
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_cmd_c), de
+			ld (ntc_rf1 + 4), hl		; (by reference: var_cmd_c)
 			ld hl, 0
 			ld (var_cmd_k), hl
 			ld (p_cmd_rs), sp
@@ -1100,19 +1106,8 @@ p_cmd_r:		; end of cmd
 			jp ntc_xn
 p_parseip_c:		; call parseip (normal)
 			pop hl			; s
-			ld de, var_parseip_s
-			ld b, 72
-p_parseip_si0:
-			ld a, (hl)
-			ld (de), a
-			or a
-			jr z, p_parseip_si0_e
-			inc hl
-			inc de
-			djnz p_parseip_si0
-			xor a
-			ld (de), a
-p_parseip_si0_e:
+			ld (ntc_rf2 + 2), hl		; (by reference: var_parseip_s)
+			ld (ntc_rf3 + 4), hl		; (by reference: var_parseip_s)
 			ld hl, 0
 			ld (var_parseip_parseip), hl
 			ld (var_parseip_k), hl
@@ -1181,12 +1176,12 @@ p_hex2_r:		; end of hex2
 			jp ntc_xn
 p_cybsys_ask_c:		; call ask (normal)
 			pop hl			; op
-			ld de, var_cybsys_ask_op		; (the block of 2 parameters)
-			ldi
-			ldi
+			ld (ntc_rf4 + 2), hl		; (by reference: var_cybsys_ask_op)
 			pop hl			; v
-			ldi
-			ldi
+			ld e, (hl)
+			inc hl
+			ld d, (hl)
+			ld (var_cybsys_ask_v), de
 			ld hl, 0
 			ld (var_cybsys_ask_ask), hl
 			ld (p_cybsys_ask_rs), sp
@@ -1206,24 +1201,9 @@ p_cybsys_clock_r:		; end of clock
 			jp ntc_xn
 p_cybsys_claim_c:		; call claim (normal)
 			pop hl			; nm
-			ld de, var_cybsys_claim_nm
-			ld b, 72
-p_cybsys_claim_si0:
-			ld a, (hl)
-			ld (de), a
-			or a
-			jr z, p_cybsys_claim_si0_e
-			inc hl
-			inc de
-			djnz p_cybsys_claim_si0
-			xor a
-			ld (de), a
-p_cybsys_claim_si0_e:
+			ld (ntc_rf5 + 4), hl		; (by reference: var_cybsys_claim_nm)
 			pop hl			; u
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_cybsys_claim_u), de
+			ld (ntc_rf5 + 6), hl		; (by reference: var_cybsys_claim_u)
 			ld hl, 0
 			ld (var_cybsys_claim_claim), hl
 			ld (p_cybsys_claim_rs), sp
@@ -1234,24 +1214,9 @@ p_cybsys_claim_r:		; end of claim
 			jp ntc_xn
 p_cybsys_release_c:		; call release (normal)
 			pop hl			; nm
-			ld de, var_cybsys_release_nm
-			ld b, 72
-p_cybsys_release_si0:
-			ld a, (hl)
-			ld (de), a
-			or a
-			jr z, p_cybsys_release_si0_e
-			inc hl
-			inc de
-			djnz p_cybsys_release_si0
-			xor a
-			ld (de), a
-p_cybsys_release_si0_e:
+			ld (ntc_rf6 + 4), hl		; (by reference: var_cybsys_release_nm)
 			pop hl			; u
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_cybsys_release_u), de
+			ld (ntc_rf6 + 6), hl		; (by reference: var_cybsys_release_u)
 			ld hl, 0
 			ld (var_cybsys_release_release), hl
 			ld (p_cybsys_release_rs), sp
@@ -1262,10 +1227,7 @@ p_cybsys_release_r:		; end of release
 			jp ntc_xn
 p_cybsys_cl_c:		; call cl (normal)
 			pop hl			; op
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_cybsys_cl_op), de
+			ld (ntc_rf7 + 2), hl		; (by reference: var_cybsys_cl_op)
 			pop hl			; nm
 			ld de, var_cybsys_cl_nm
 			ld b, 72
@@ -1281,10 +1243,7 @@ p_cybsys_cl_si1:
 			ld (de), a
 p_cybsys_cl_si1_e:
 			pop hl			; u
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_cybsys_cl_u), de
+			ld (ntc_rf8 + 2), hl		; (by reference: var_cybsys_cl_u)
 			ld hl, 0
 			ld (var_cybsys_cl_cl), hl
 			ld (var_cybsys_cl_k), hl
@@ -1329,19 +1288,19 @@ p_cybsys_bdos_r:		; end of bdos
 ; Inline assembly (#asm ... #endasm)
 ; ============================================================
 
-asm_1_363_n:		; #asm, CybSys.cls line 363 (normal)
-            ld (var_cybsys_hsp), sp		; CybSys.cls 364
-            ld sp, (ntc_csp)		; CybSys.cls 365
-            ld a, (var_cybsys_bdos_f)		; CybSys.cls 366
-            ld c, a		; CybSys.cls 367
-            ld de, (var_cybsys_bdos_d)		; CybSys.cls 368
-            ei                      ; (CP/M's BDOS: interrupts on) [369]
-            call 5		; CybSys.cls 370
-            di                      ; (off before SP is the threaded code again: it comes back with them on) [371]
-            ld l, a		; CybSys.cls 372
-            ld h, 0		; CybSys.cls 373
-            ld (var_cybsys_bdos_bdos), hl		; CybSys.cls 374
-            ld sp, (var_cybsys_hsp)		; CybSys.cls 375
+asm_1_364_n:		; #asm, CybSys.cls line 364 (normal)
+            ld (var_cybsys_hsp), sp		; CybSys.cls 365
+            ld sp, (ntc_csp)		; CybSys.cls 366
+            ld a, (var_cybsys_bdos_f)		; CybSys.cls 367
+            ld c, a		; CybSys.cls 368
+            ld de, (var_cybsys_bdos_d)		; CybSys.cls 369
+            ei                      ; (CP/M's BDOS: interrupts on) [370]
+            call 5		; CybSys.cls 371
+            di                      ; (off before SP is the threaded code again: it comes back with them on) [372]
+            ld l, a		; CybSys.cls 373
+            ld h, 0		; CybSys.cls 374
+            ld (var_cybsys_bdos_bdos), hl		; CybSys.cls 375
+            ld sp, (var_cybsys_hsp)		; CybSys.cls 376
 			ret			; end of #asm
 
 fn_system_commandline:		; function commandline (asm keyword), System.cls line 68
@@ -1399,11 +1358,8 @@ var_wr_v		equ var_wr_ad + 2
 p_rx_rs:			dw 0
 var_rx_o:			dw 0
 p_cmd_rs:			dw 0
-var_cmd_c:			dw 0
 var_cmd_k:			dw 0
 p_parseip_rs:			dw 0
-			db 72			; capacity
-var_parseip_s:			ds 73
 var_parseip_k:			dw 0
 var_parseip_j:			dw 0
 var_parseip_c:			dw 0
@@ -1420,23 +1376,14 @@ var_two_v:			dw 0, 0
 p_hex2_rs:			dw 0
 var_hex2_v:			dw 0
 p_cybsys_ask_rs:			dw 0
-var_cybsys_ask_op:			dw 0, 0		; parameters, one block
-var_cybsys_ask_v		equ var_cybsys_ask_op + 2
+var_cybsys_ask_v:			dw 0
 var_cybsys_ask_ask:			dw 0
 var_cybsys_bdos_bdos:			dw 0
 p_cybsys_clock_rs:			dw 0
 p_cybsys_claim_rs:			dw 0
-var_cybsys_claim_u:			dw 0
-			db 72			; capacity
-var_cybsys_claim_nm:			ds 73
 var_cybsys_cl_cl:			dw 0
 p_cybsys_release_rs:			dw 0
-var_cybsys_release_u:			dw 0
-			db 72			; capacity
-var_cybsys_release_nm:			ds 73
 p_cybsys_cl_rs:			dw 0
-var_cybsys_cl_op:			dw 0
-var_cybsys_cl_u:			dw 0
 			db 72			; capacity
 var_cybsys_cl_nm:			ds 73
 var_cybsys_cl_k:			dw 0

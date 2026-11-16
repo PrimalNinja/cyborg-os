@@ -6,7 +6,8 @@
 			DEVICE AMSTRADCPC6128		; for SAVEAMSDOS at the end
 			org #0100
 
-NTC_TERM	equ 1		; Option Terminal: 0 none, 1 VT52, 2 ANSI (CP/M)
+NTC_TERM	equ 1		; Option Terminal: 0 none, 1 VT52, 2 ANSI, 3 ADM-3A, 4 Televideo (CP/M)
+NTC_TERM_RT	equ 0		; 1: the program calls StdIO.SetTerminal (the terminal is chosen while it runs)
 NTC_STRMAX	equ 250		; the longest string (library buffers, temps)
 NTC_MEMBANKS	equ 64		; Option Memory: the most 64K banks the Memory class looks for
 NTC_ROMENABLE	equ 0		; Option RomEnable (cpcfw, cpcmin): the start code starts the ROMs
@@ -35,17 +36,17 @@ ntc_start:
 main_thread:
 			dw kw_bssinit, ntc_bss, ntc_bss_size		; the arrays: do they fit, clear them
 
-			; KERNEL.bas 104: Doke KB + 16, 0                   ' (no answer unless C0 runs this)
+			; KERNEL.bas 105: Doke KB + 16, 0                   ' (no answer unless C0 runs this)
 			dw kw_ltolptr, 0, -4592
 
-			; KERNEL.bas 105: kr = KOp(26, 0, 0, 0, 0)            ' BOOT: what C0 found
+			; KERNEL.bas 106: kr = KOp(26, 0, 0, 0, 0)            ' BOOT: what C0 found
 			dw p_kop_c, lit_26, lit_0, lit_0, lit_0, lit_0
 			dw kw_vtov, var_kop_kop, var_kr
 
-			; KERNEL.bas 106: ns = kr
+			; KERNEL.bas 107: ns = kr
 			dw kw_vtov, var_kr, var_ns
 
-			; KERNEL.bas 107: If ns < 1 Or ns > MAXS Then End               ' (not run by C0 - typed as a command: nothing to do)
+			; KERNEL.bas 108: If ns < 1 Or ns > MAXS Then End               ' (not run by C0 - typed as a command: nothing to do)
 			dw kw_scpltvl, var_ns, 1
 			dw kw_ftov, tmp0
 			dw kw_scpgtvl, var_ns, 20
@@ -55,67 +56,67 @@ main_thread:
 			dw kw_stop
 if1_1:
 
-			; KERNEL.bas 108: bd = Deek(KB + 18) : host = Deek(KB + 20) : mz = Deek(KB + 22) : lnmax = Deek(KB + 24) : nosysz = Deek(KB + 26)
+			; KERNEL.bas 109: bd = Deek(KB + 18) : host = Deek(KB + 20) : mz = Deek(KB + 22) : lnmax = Deek(KB + 24) : nosysz = Deek(KB + 26)
 			dw kw_lptrtov, -4590, var_bd
 			dw kw_lptrtov, -4588, var_host
 			dw kw_lptrtov, -4586, var_mz
 			dw kw_lptrtov, -4584, var_lnmax
 			dw kw_lptrtov, -4582, var_nosysz
 
-			; KERNEL.bas 109: For i = 1 To ns
+			; KERNEL.bas 110: For i = 1 To ns
 			dw kw_ltov, 1, var_i
 			dw kw_vtov, var_ns, for2_l
 			dw kw_forupv_n, var_i, for2_l, for2_e
 for2_t:
 
-			; KERNEL.bas 110: wk(i) = -1
+			; KERNEL.bas 111: wk(i) = -1
 			dw kw_asetl, arr_wk, var_i, -1
 
-			; KERNEL.bas 111: Next
+			; KERNEL.bas 112: Next
 			dw kw_next1v_n, var_i, for2_l, for2_t
 for2_e:
 
-			; KERNEL.bas 112: ob = Space$(82)
+			; KERNEL.bas 113: ob = Space$(82)
 			dw kw_strspace, stmp0, lit_82
 			dw kw_strcpy, var_ob, stmp0
 
-			; KERNEL.bas 113: SetFront 1
+			; KERNEL.bas 114: SetFront 1
 			dw p_setfront_c, lit_1
 
-			; KERNEL.bas 114: OpenSlot 1
+			; KERNEL.bas 115: OpenSlot 1
 			dw p_openslot_c, lit_1
 
-			; KERNEL.bas 115: If mz Then                                      ' no RAM discs survived a reset: the system drive Z made
+			; KERNEL.bas 116: If mz Then                                      ' no RAM discs survived a reset: the system drive Z made
 			dw kw_goto_ifzero_n, var_mz, if3_1
 
-			; KERNEL.bas 116: a = "RAMDISC" : b = "Z SYSTEM " + Chr$(bd)    ' (the files CYBORGOS.Z names copied to a RAM disc); the
+			; KERNEL.bas 117: a = "RAMDISC" : b = "Z SYSTEM " + Chr$(bd)    ' (the files CYBORGOS.Z names copied to a RAM disc); the
 			dw kw_strcpy, var_a, str0
 			dw kw_strchr, stmp1, var_bd
 			dw kw_strcpy, var_b, str1
 			dw kw_strcat, var_b, stmp1
 
-			; KERNEL.bas 117: StartTask 1, 1                                ' command line waits for it (WAIT)
+			; KERNEL.bas 118: StartTask 1, 1                                ' command line waits for it (WAIT)
 			dw p_starttask_c, lit_1, lit_1
 
-			; KERNEL.bas 118: If st(1) = 2 Then wt = 1
+			; KERNEL.bas 119: If st(1) = 2 Then wt = 1
 			dw kw_cpeqvl, arr_st+2, 2
 			dw kw_goto_iffalse_n, if4_1
 			dw kw_ltov, 1, var_wt
 if4_1:
 
-			; KERNEL.bas 119: End If
+			; KERNEL.bas 120: End If
 if3_1:
 
-			; KERNEL.bas 120: bd = KOp(33, 0, 0, 0, 0)                          ' (BOOTDONE: the Next's D:, the services' boot drive)
+			; KERNEL.bas 121: bd = KOp(33, 0, 0, 0, 0)                          ' (BOOTDONE: the Next's D:, the services' boot drive)
 			dw p_kop_c, lit_33, lit_0, lit_0, lit_0, lit_0
 			dw kw_vtov, var_kop_kop, var_bd
 
-			; KERNEL.bas 121: ax = (Deek(KB + 18) = 0)                          ' AUTOEXEC: unless Shift was held at boot (BOOTDONE says)
+			; KERNEL.bas 122: ax = (Deek(KB + 18) = 0)                          ' AUTOEXEC: unless Shift was held at boot (BOOTDONE says)
 			dw kw_lptrtov, -4590, tmp0
 			dw kw_cpeqvl, tmp0, 0
 			dw kw_ftov, var_ax
 
-			; KERNEL.bas 122: If ax And wt = 0 Then StartAuto                   ' (nothing to wait for: now; else when RAMDISC ends)
+			; KERNEL.bas 123: If ax And wt = 0 Then StartAuto                   ' (nothing to wait for: now; else when RAMDISC ends)
 			dw kw_cpeqvl, var_wt, 0
 			dw kw_ftov, tmp1
 			dw kw_andvv, var_ax, tmp1, tmp0
@@ -123,34 +124,34 @@ if3_1:
 			dw p_startauto_c
 if5_1:
 
-			; KERNEL.bas 123: If host = 0 Then                                ' the CPC: the kernel runs the slots (their settings from
+			; KERNEL.bas 124: If host = 0 Then                                ' the CPC: the kernel runs the slots (their settings from
 			dw kw_cpeqvl, var_host, 0
 			dw kw_goto_iffalse_n, if6_1
 
-			; KERNEL.bas 124: For i = 1 To ns                               ' C0) and counts the interrupts itself
+			; KERNEL.bas 125: For i = 1 To ns                               ' C0) and counts the interrupts itself
 			dw kw_ltov, 1, var_i
 			dw kw_vtov, var_ns, for7_l
 			dw kw_forupv_n, var_i, for7_l, for7_e
 for7_t:
 
-			; KERNEL.bas 125: sgt(i) = KOp(36, i, 0, 0, 0)
+			; KERNEL.bas 126: sgt(i) = KOp(36, i, 0, 0, 0)
 			dw p_kop_c, lit_36, var_i, lit_0, lit_0, lit_0
 			dw kw_aset, arr_sgt, var_i, var_kop_kop
 
-			; KERNEL.bas 126: Next
+			; KERNEL.bas 127: Next
 			dw kw_next1v_n, var_i, for7_l, for7_t
 for7_e:
 
-			; KERNEL.bas 127: KInit
+			; KERNEL.bas 128: KInit
 			dw fn_kinit
 
-			; KERNEL.bas 128: End If
+			; KERNEL.bas 129: End If
 if6_1:
 
-			; KERNEL.bas 129: kl = "qwertyuiop[]asdfghjkl;'zxcvbnm,.`QWERTYUIOP{}ASDFGHJKL:""ZXCVBNM<>~"                ' (the Russian layout: these keys give the KOI8-R letters below - JCUKEN)
+			; KERNEL.bas 130: kl = "qwertyuiop[]asdfghjkl;'zxcvbnm,.`QWERTYUIOP{}ASDFGHJKL:""ZXCVBNM<>~"                ' (the Russian layout: these keys give the KOI8-R letters below - JCUKEN)
 			dw kw_strcpy, var_kl, str2
 
-			; KERNEL.bas 130: kr8 = Chr$(202) + Chr$(195) + Chr$(213) + Chr$(203) + Chr$(197) + Chr$(206) + Chr$(199) + Chr$(219) + Chr$(221) + Chr$(218) + Chr$(200) + Chr$(223) + Chr$(198) + Chr$(217) + Chr$(215) + Chr$(193) + Chr$(208) + Chr$(210) + Chr$(207) + Chr$(204) + Chr$(196) + Chr$(214) + Chr$(220) + Chr$(209) + Chr$(222) + Chr$(211) + Chr$(205) + Chr$(201) + Chr$(212) + Chr$(216) + Chr$(194) + Chr$(192) + Chr$(163) + Chr$(234) + Chr$(227) + Chr$(245) + Chr$(235) + Chr$(229) + Chr$(238) + Chr$(231) + Chr$(251) + Chr$(253) + Chr$(250) + Chr$(232) + Chr$(255) + Chr$(230) + Chr$(249) + Chr$(247) + Chr$(225) + Chr$(240) + Chr$(242) + Chr$(239) + Chr$(236) + Chr$(228) + Chr$(246) + Chr$(252) + Chr$(241) + Chr$(254) + Chr$(243) + Chr$(237) + Chr$(233) + Chr$(244) + Chr$(248) + Chr$(226) + Chr$(224) + Chr$(179)
+			; KERNEL.bas 131: kr8 = Chr$(202) + Chr$(195) + Chr$(213) + Chr$(203) + Chr$(197) + Chr$(206) + Chr$(199) + Chr$(219) + Chr$(221) + Chr$(218) + Chr$(200) + Chr$(223) + Chr$(198) + Chr$(217) + Chr$(215) + Chr$(193) + Chr$(208) + Chr$(210) + Chr$(207) + Chr$(204) + Chr$(196) + Chr$(214) + Chr$(220) + Chr$(209) + Chr$(222) + Chr$(211) + Chr$(205) + Chr$(201) + Chr$(212) + Chr$(216) + Chr$(194) + Chr$(192) + Chr$(163) + Chr$(234) + Chr$(227) + Chr$(245) + Chr$(235) + Chr$(229) + Chr$(238) + Chr$(231) + Chr$(251) + Chr$(253) + Chr$(250) + Chr$(232) + Chr$(255) + Chr$(230) + Chr$(249) + Chr$(247) + Chr$(225) + Chr$(240) + Chr$(242) + Chr$(239) + Chr$(236) + Chr$(228) + Chr$(246) + Chr$(252) + Chr$(241) + Chr$(254) + Chr$(243) + Chr$(237) + Chr$(233) + Chr$(244) + Chr$(248) + Chr$(226) + Chr$(224) + Chr$(179)
 			dw kw_strcpy, stmp0, str3
 			dw kw_strcat, stmp0, str4
 			dw kw_strcat, stmp0, str5
@@ -221,13 +222,13 @@ if6_1:
 			dw kw_strcpy, var_kr8, stmp0
 			dw kw_strcat, var_kr8, str68
 
-			; KERNEL.bas 131: Do
+			; KERNEL.bas 132: Do
 do8_t:
 
-			; KERNEL.bas 134: i = 0
+			; KERNEL.bas 135: i = 0
 			dw kw_ztov, var_i
 
-			; KERNEL.bas 135: If pk = 0 And wt = 0 Then
+			; KERNEL.bas 136: If pk = 0 And wt = 0 Then
 			dw kw_cpeqvl, var_pk, 0
 			dw kw_ftov, tmp0
 			dw kw_cpeqvl, var_wt, 0
@@ -235,14 +236,14 @@ do8_t:
 			dw kw_andvv, tmp0, tmp1, tmp0
 			dw kw_goto_ifzero_n, tmp0, if9_1
 
-			; KERNEL.bas 136: If front = 0 Then
+			; KERNEL.bas 137: If front = 0 Then
 			dw kw_cpeqvl, var_front, 0
 			dw kw_goto_iffalse_n, if10_1
 
-			; KERNEL.bas 137: i = 1
+			; KERNEL.bas 138: i = 1
 			dw kw_ltov, 1, var_i
 
-			; KERNEL.bas 138: ElseIf st(front) <> 2 Or kq(front) = 0 Then
+			; KERNEL.bas 139: ElseIf st(front) <> 2 Or kq(front) = 0 Then
 			dw if10_e_go
 if10_1:
 			dw kw_aget, arr_st, var_front, tmp0
@@ -254,30 +255,30 @@ if10_1:
 			dw kw_orvv, tmp0, tmp1, tmp0
 			dw kw_goto_ifzero_n, tmp0, if10_2
 
-			; KERNEL.bas 139: i = 1
+			; KERNEL.bas 140: i = 1
 			dw kw_ltov, 1, var_i
 
-			; KERNEL.bas 140: End If
+			; KERNEL.bas 141: End If
 if10_2:
 if10_e:
 
-			; KERNEL.bas 141: End If
+			; KERNEL.bas 142: End If
 if9_1:
 
-			; KERNEL.bas 142: hk = KOp(22, i, 0, 0, 0)
+			; KERNEL.bas 143: hk = KOp(22, i, 0, 0, 0)
 			dw p_kop_c, lit_22, var_i, lit_0, lit_0, lit_0
 			dw kw_vtov, var_kop_kop, var_hk
 
-			; KERNEL.bas 143: k = Deek(KB + 18) : kc = Deek(KB + 20) : kh = Deek(KB + 22)        ' (with i and no system key: the key, Control, the system key held)
+			; KERNEL.bas 144: k = Deek(KB + 18) : kc = Deek(KB + 20) : kh = Deek(KB + 22)        ' (with i and no system key: the key, Control, the system key held)
 			dw kw_lptrtov, -4590, var_k
 			dw kw_lptrtov, -4588, var_kc
 			dw kw_lptrtov, -4586, var_kh
 
-			; KERNEL.bas 144: If hk = TOPKEY Then
+			; KERNEL.bas 145: If hk = TOPKEY Then
 			dw kw_cpeqvl, var_hk, 99
 			dw kw_goto_iffalse_n, if11_1
 
-			; KERNEL.bas 145: If front = 0 Then ToFront back Else ShowTop      ' Control + ESC: TOP, and again: back
+			; KERNEL.bas 146: If front = 0 Then ToFront back Else ShowTop      ' Control + ESC: TOP, and again: back
 			dw kw_cpeqvl, var_front, 0
 			dw kw_goto_iffalse_n, if12_1
 			dw p_tofront_c, var_back
@@ -286,7 +287,7 @@ if12_1:
 			dw p_showtop_c
 if12_e:
 
-			; KERNEL.bas 146: ElseIf hk > 0 And hk <= ns Then
+			; KERNEL.bas 147: ElseIf hk > 0 And hk <= ns Then
 			dw if11_e_go
 if11_1:
 			dw kw_scpgtvl, var_hk, 0
@@ -296,14 +297,14 @@ if11_1:
 			dw kw_andvv, tmp0, tmp1, tmp0
 			dw kw_goto_ifzero_n, tmp0, if11_2
 
-			; KERNEL.bas 147: ToFront hk
+			; KERNEL.bas 148: ToFront hk
 			dw p_tofront_c, var_hk
 
-			; KERNEL.bas 148: End If
+			; KERNEL.bas 149: End If
 if11_2:
 if11_e:
 
-			; KERNEL.bas 149: If pk <> 0 And wt = 0 Then                    ' (a key left by a program: after WAIT's prompt)
+			; KERNEL.bas 150: If pk <> 0 And wt = 0 Then                    ' (a key left by a program: after WAIT's prompt)
 			dw kw_cpnevl, var_pk, 0
 			dw kw_ftov, tmp0
 			dw kw_cpeqvl, var_wt, 0
@@ -311,20 +312,20 @@ if11_e:
 			dw kw_andvv, tmp0, tmp1, tmp0
 			dw kw_goto_ifzero_n, tmp0, if13_1
 
-			; KERNEL.bas 150: k = pk : pk = 0
+			; KERNEL.bas 151: k = pk : pk = 0
 			dw kw_vtov, var_pk, var_k
 			dw kw_ztov, var_pk
 
-			; KERNEL.bas 151: KeyIn k
+			; KERNEL.bas 152: KeyIn k
 			dw p_keyin_c, var_k
 
-			; KERNEL.bas 152: ElseIf wt = 0 Then
+			; KERNEL.bas 153: ElseIf wt = 0 Then
 			dw if13_e_go
 if13_1:
 			dw kw_cpeqvl, var_wt, 0
 			dw kw_goto_iffalse_n, if13_2
 
-			; KERNEL.bas 154: If front = 0 Or st(front) <> 2 Or kq(front) = 0 Then
+			; KERNEL.bas 155: If front = 0 Or st(front) <> 2 Or kq(front) = 0 Then
 			dw kw_cpeqvl, var_front, 0
 			dw kw_ftov, tmp0
 			dw kw_aget, arr_st, var_front, tmp1
@@ -337,7 +338,7 @@ if13_1:
 			dw kw_orvv, tmp0, tmp1, tmp0
 			dw kw_goto_ifzero_n, tmp0, if13_e
 
-			; KERNEL.bas 155: If hk <> 0 Or i = 0 Then                   ' (the front slot changed: its key asked for now)
+			; KERNEL.bas 156: If hk <> 0 Or i = 0 Then                   ' (the front slot changed: its key asked for now)
 			dw kw_cpnevl, var_hk, 0
 			dw kw_ftov, tmp0
 			dw kw_cpeqvl, var_i, 0
@@ -345,18 +346,18 @@ if13_1:
 			dw kw_orvv, tmp0, tmp1, tmp0
 			dw kw_goto_ifzero_n, tmp0, if15_1
 
-			; KERNEL.bas 156: k = KOp(32, 0, 0, 0, 0)
+			; KERNEL.bas 157: k = KOp(32, 0, 0, 0, 0)
 			dw p_kop_c, lit_32, lit_0, lit_0, lit_0, lit_0
 			dw kw_vtov, var_kop_kop, var_k
 
-			; KERNEL.bas 157: kc = Deek(KB + 18) : kh = Deek(KB + 20)
+			; KERNEL.bas 158: kc = Deek(KB + 18) : kh = Deek(KB + 20)
 			dw kw_lptrtov, -4590, var_kc
 			dw kw_lptrtov, -4588, var_kh
 
-			; KERNEL.bas 158: End If
+			; KERNEL.bas 159: End If
 if15_1:
 
-			; KERNEL.bas 159: If k = 32 And kc <> 0 And lang = 1 And front <> 0 Then     ' Control + Space, Russian: the layout
+			; KERNEL.bas 160: If k = 32 And kc <> 0 And lang = 1 And front <> 0 Then     ' Control + Space, Russian: the layout
 			dw kw_cpeqvl, var_k, 32
 			dw kw_ftov, tmp0
 			dw kw_cpnevl, var_kc, 0
@@ -370,10 +371,10 @@ if15_1:
 			dw kw_andvv, tmp0, tmp1, tmp0
 			dw kw_goto_ifzero_n, tmp0, if16_1
 
-			; KERNEL.bas 160: rul = Not rul                                            ' (Latin / JCUKEN), R in the strip
+			; KERNEL.bas 161: rul = Not rul                                            ' (Latin / JCUKEN), R in the strip
 			dw kw_notv, var_rul, var_rul
 
-			; KERNEL.bas 161: en = Left$("[" + N(front) + "]" + IIf(rul, "R", " ") + "   ", 4)
+			; KERNEL.bas 162: en = Left$("[" + N(front) + "]" + IIf(rul, "R", " ") + "   ", 4)
 			dw p_n_c, var_front
 			dw kw_strcpy, stmp1, var_n_n
 			dw kw_strcpy, stmp0, str69
@@ -393,16 +394,16 @@ ch17_e:
 			dw kw_strleft, stmp0, stmp0, lit_4
 			dw kw_strcpy, var_en, stmp0
 
-			; KERNEL.bas 162: ToSlot front, CSTRIP, VarPtr(en), 4
+			; KERNEL.bas 163: ToSlot front, CSTRIP, VarPtr(en), 4
 			dw p_toslot_c, var_front, lit_m2422, vp_var_en, lit_4
 
-			; KERNEL.bas 163: k = 0
+			; KERNEL.bas 164: k = 0
 			dw kw_ztov, var_k
 
-			; KERNEL.bas 164: End If
+			; KERNEL.bas 165: End If
 if16_1:
 
-			; KERNEL.bas 165: If k <> 0 And (kc = 0 Or (k < 32 And kh = 0)) Then KeyIn k   ' (Control + a letter: the program's)
+			; KERNEL.bas 166: If k <> 0 And (kc = 0 Or (k < 32 And kh = 0)) Then KeyIn k   ' (Control + a letter: the program's)
 			dw kw_cpnevl, var_k, 0
 			dw kw_ftov, tmp0
 			dw kw_cpeqvl, var_kc, 0
@@ -418,7 +419,7 @@ if16_1:
 			dw p_keyin_c, var_k
 if18_1:
 
-			; KERNEL.bas 166: If Len(tq) > 0 And k = 0 Then TypeLine       ' (lines waiting to be typed: AUTOEXEC's)
+			; KERNEL.bas 167: If Len(tq) > 0 And k = 0 Then TypeLine       ' (lines waiting to be typed: AUTOEXEC's)
 			dw kw_strlen, var_tq, tmp0
 			dw kw_scpgtvl, tmp0, 0
 			dw kw_ftov, tmp0
@@ -429,10 +430,10 @@ if18_1:
 			dw p_typeline_c
 if19_1:
 
-			; KERNEL.bas 167: End If
+			; KERNEL.bas 168: End If
 if14_1:
 
-			; KERNEL.bas 168: ElseIf Running() = 0 Then
+			; KERNEL.bas 169: ElseIf Running() = 0 Then
 			dw if13_e_go
 if13_2:
 			dw p_running_c
@@ -440,42 +441,42 @@ if13_2:
 			dw kw_cpeqvl, tmp0, 0
 			dw kw_goto_iffalse_n, if13_3
 
-			; KERNEL.bas 169: Prompt wt : wt = 0          ' WAIT: nothing runs any more
+			; KERNEL.bas 170: Prompt wt : wt = 0          ' WAIT: nothing runs any more
 			dw p_prompt_c, var_wt
 			dw kw_ztov, var_wt
 
-			; KERNEL.bas 170: End If
+			; KERNEL.bas 171: End If
 if13_3:
 if13_e:
 
-			; KERNEL.bas 171: If ck - td >= 300 Then Roll
+			; KERNEL.bas 172: If ck - td >= 300 Then Roll
 			dw kw_subvv, var_ck, var_td, tmp0
 			dw kw_scpgevl, tmp0, 300
 			dw kw_goto_iffalse_n, if20_1
 			dw p_roll_c
 if20_1:
 
-			; KERNEL.bas 172: If front <> 0 Then
+			; KERNEL.bas 173: If front <> 0 Then
 			dw kw_cpnevl, var_front, 0
 			dw kw_goto_iffalse_n, if21_1
 
-			; KERNEL.bas 173: If ck - tc >= 150 Then                       ' the cursor flashes (0.5 s) - not for a slot with its
+			; KERNEL.bas 174: If ck - tc >= 150 Then                       ' the cursor flashes (0.5 s) - not for a slot with its
 			dw kw_subvv, var_ck, var_tc, tmp0
 			dw kw_scpgevl, tmp0, 150
 			dw kw_goto_iffalse_n, if22_1
 
-			; KERNEL.bas 174: tc = ck                                    ' own colours (the CPC's GUI: the screen is its picture)
+			; KERNEL.bas 175: tc = ck                                    ' own colours (the CPC's GUI: the screen is its picture)
 			dw kw_vtov, var_ck, var_tc
 
-			; KERNEL.bas 175: If host = 1 Then
+			; KERNEL.bas 176: If host = 1 Then
 			dw kw_cpeqvl, var_host, 1
 			dw kw_goto_iffalse_n, if23_1
 
-			; KERNEL.bas 176: kr = KOp(8, front, 0, -3, 1)
+			; KERNEL.bas 177: kr = KOp(8, front, 0, -3, 1)
 			dw p_kop_c, lit_8, var_front, lit_0, lit_m3, lit_1
 			dw kw_vtov, var_kop_kop, var_kr
 
-			; KERNEL.bas 177: ElseIf RB(front, CINK) = 0 Then
+			; KERNEL.bas 178: ElseIf RB(front, CINK) = 0 Then
 			dw if23_e_go
 if23_1:
 			dw p_rb_c, var_front, lit_m2331
@@ -483,32 +484,32 @@ if23_1:
 			dw kw_cpeqvl, tmp0, 0
 			dw kw_goto_iffalse_n, if23_2
 
-			; KERNEL.bas 178: kr = KOp(8, front, 0, -3, 1)
+			; KERNEL.bas 179: kr = KOp(8, front, 0, -3, 1)
 			dw p_kop_c, lit_8, var_front, lit_0, lit_m3, lit_1
 			dw kw_vtov, var_kop_kop, var_kr
 
-			; KERNEL.bas 179: End If
+			; KERNEL.bas 180: End If
 if23_2:
 if23_e:
 
-			; KERNEL.bas 180: End If
+			; KERNEL.bas 181: End If
 if22_1:
 
-			; KERNEL.bas 181: End If
+			; KERNEL.bas 182: End If
 if21_1:
 
-			; KERNEL.bas 182: RunNext
+			; KERNEL.bas 183: RunNext
 			dw p_runnext_c
 
-			; KERNEL.bas 183: Loop Until quit
+			; KERNEL.bas 184: Loop Until quit
 			dw kw_goto_ifzero_n, var_quit, do8_t
 do8_e:
 
-			; KERNEL.bas 184: kr = KOp(27, runs, 0, 0, 0)                       ' QUIT: C0 puts the screen back and ends
+			; KERNEL.bas 185: kr = KOp(27, runs, 0, 0, 0)                       ' QUIT: C0 puts the screen back and ends
 			dw p_kop_c, lit_27, var_runs, lit_0, lit_0, lit_0
 			dw kw_vtov, var_kop_kop, var_kr
 
-			; KERNEL.bas 185: End
+			; KERNEL.bas 186: End
 			dw kw_stop
 
 ; ============================================================
@@ -517,8 +518,8 @@ do8_e:
 
 p_kop:
 
-			; KERNEL.bas 191: #asm
-			dw asm_0_191_n
+			; KERNEL.bas 192: #asm
+			dw asm_0_192_n
 			dw p_kop_r
 
 ; ============================================================
@@ -527,8 +528,8 @@ p_kop:
 
 p_kd:
 
-			; KERNEL.bas 219: #asm
-			dw asm_0_219_n
+			; KERNEL.bas 220: #asm
+			dw asm_0_220_n
 			dw p_kd_r
 
 ; ============================================================
@@ -537,8 +538,8 @@ p_kd:
 
 p_ks:
 
-			; KERNEL.bas 233: #asm
-			dw asm_0_233_n
+			; KERNEL.bas 234: #asm
+			dw asm_0_234_n
 			dw p_ks_r
 
 ; ============================================================
@@ -547,8 +548,9 @@ p_ks:
 
 p_rb:
 
-			; KERNEL.bas 249: RB = KOp(1, t, a, 0, 0)
-			dw p_kop_c, lit_1, var_rb_t, var_rb_a, lit_0, lit_0
+			; KERNEL.bas 250: RB = KOp(1, t, a, 0, 0)
+ntc_rf1:
+			dw p_kop_c, lit_1, 0, var_rb_a, lit_0, lit_0
 			dw kw_vtov, var_kop_kop, var_rb_rb
 			dw p_rb_r
 
@@ -558,8 +560,9 @@ p_rb:
 
 p_wb:
 
-			; KERNEL.bas 252: kr = KOp(2, t, a, v, 0)
-			dw p_kop_c, lit_2, var_wb_t, var_wb_a, var_wb_v, lit_0
+			; KERNEL.bas 253: kr = KOp(2, t, a, v, 0)
+ntc_rf2:
+			dw p_kop_c, lit_2, 0, var_wb_a, var_wb_v, lit_0
 			dw kw_vtov, var_kop_kop, var_kr
 			dw p_wb_r
 
@@ -569,8 +572,9 @@ p_wb:
 
 p_rw:
 
-			; KERNEL.bas 255: RW = KOp(3, t, a, 0, 0)
-			dw p_kop_c, lit_3, var_rw_t, var_rw_a, lit_0, lit_0
+			; KERNEL.bas 256: RW = KOp(3, t, a, 0, 0)
+ntc_rf3:
+			dw p_kop_c, lit_3, 0, var_rw_a, lit_0, lit_0
 			dw kw_vtov, var_kop_kop, var_rw_rw
 			dw p_rw_r
 
@@ -580,8 +584,9 @@ p_rw:
 
 p_ww:
 
-			; KERNEL.bas 258: kr = KOp(4, t, a, v, 0)
-			dw p_kop_c, lit_4, var_ww_t, var_ww_a, var_ww_v, lit_0
+			; KERNEL.bas 259: kr = KOp(4, t, a, v, 0)
+ntc_rf4:
+			dw p_kop_c, lit_4, 0, var_ww_a, var_ww_v, lit_0
 			dw kw_vtov, var_kop_kop, var_kr
 			dw p_ww_r
 
@@ -591,11 +596,12 @@ p_ww:
 
 p_toslot:
 
-			; KERNEL.bas 263: KD p, n
+			; KERNEL.bas 264: KD p, n
 			dw p_kd_c, var_toslot_p, var_toslot_n
 
-			; KERNEL.bas 264: kr = KOp(5, t, a, n, 0)
-			dw p_kop_c, lit_5, var_toslot_t, var_toslot_a, var_toslot_n, lit_0
+			; KERNEL.bas 265: kr = KOp(5, t, a, n, 0)
+ntc_rf5:
+			dw p_kop_c, lit_5, 0, 0, var_toslot_n, lit_0
 			dw kw_vtov, var_kop_kop, var_kr
 			dw p_toslot_r
 
@@ -605,22 +611,26 @@ p_toslot:
 
 p_setst:
 
-			; KERNEL.bas 275: st(t) = v
-			dw kw_aset, arr_st, var_setst_t, var_setst_v
+			; KERNEL.bas 276: st(t) = v
+ntc_rf6:
+			dw kw_aset, arr_st, 0, 0
 
-			; KERNEL.bas 276: kr = KOp(24, t, IIf(v = 3, 2, v), 0, 0)
-			dw kw_cpeqvl, var_setst_v, 3
+			; KERNEL.bas 277: kr = KOp(24, t, IIf(v = 3, 2, v), 0, 0)
+ntc_rf7:
+			dw kw_cpeqvl, 0, 3
 			dw kw_ftov, tmp2
 			dw kw_goto_ifzero_n, tmp2, ch24_0
 			dw kw_ltov, 2, tmp2
 			dw ch24_e_go
 ch24_0:
-			dw kw_vtov, var_setst_v, tmp2
+ntc_rf8:
+			dw kw_vtov, 0, tmp2
 			dw ch24_e_go
 ch24_1:
 			dw kw_ztov, tmp2
 ch24_e:
-			dw p_kop_c, lit_24, var_setst_t, tmp2, lit_0, lit_0
+ntc_rf9:
+			dw p_kop_c, lit_24, 0, tmp2, lit_0, lit_0
 			dw kw_vtov, var_kop_kop, var_kr
 			dw p_setst_r
 
@@ -630,11 +640,13 @@ ch24_e:
 
 p_setfront:
 
-			; KERNEL.bas 281: front = f
-			dw kw_vtov, var_setfront_f, var_front
+			; KERNEL.bas 282: front = f
+ntc_rf10:
+			dw kw_vtov, 0, var_front
 
-			; KERNEL.bas 282: kr = KOp(25, f, 0, 0, 0)
-			dw p_kop_c, lit_25, var_setfront_f, lit_0, lit_0, lit_0
+			; KERNEL.bas 283: kr = KOp(25, f, 0, 0, 0)
+ntc_rf11:
+			dw p_kop_c, lit_25, 0, lit_0, lit_0, lit_0
 			dw kw_vtov, var_kop_kop, var_kr
 			dw p_setfront_r
 
@@ -644,22 +656,22 @@ p_setfront:
 
 p_running:
 
-			; KERNEL.bas 287: Dim j As Integer
+			; KERNEL.bas 288: Dim j As Integer
 
-			; KERNEL.bas 288: For j = 1 To ns
+			; KERNEL.bas 289: For j = 1 To ns
 			dw kw_ltov, 1, var_running_j
 			dw kw_vtov, var_ns, for25_l
 			dw kw_forupv_n, var_running_j, for25_l, for25_e
 for25_t:
 
-			; KERNEL.bas 289: If st(j) = 2 Then Running = Running + 1
+			; KERNEL.bas 290: If st(j) = 2 Then Running = Running + 1
 			dw kw_aget, arr_st, var_running_j, tmp0
 			dw kw_cpeqvl, tmp0, 2
 			dw kw_goto_iffalse_n, if26_1
 			dw kw_inc, var_running_running
 if26_1:
 
-			; KERNEL.bas 290: Next
+			; KERNEL.bas 291: Next
 			dw kw_next1v_n, var_running_j, for25_l, for25_t
 for25_e:
 			dw p_running_r
@@ -670,23 +682,23 @@ for25_e:
 
 p_ready:
 
-			; KERNEL.bas 296: Ready = 0
+			; KERNEL.bas 297: Ready = 0
 			dw kw_ztov, var_ready_ready
 
-			; KERNEL.bas 297: If t < 1 Then Exit Function
+			; KERNEL.bas 298: If t < 1 Then Exit Function
 			dw kw_scpltvl, var_ready_t, 1
 			dw kw_goto_iffalse_n, if27_1
 			dw p_ready_r
 if27_1:
 
-			; KERNEL.bas 298: If st(t) <> 2 Then Exit Function
+			; KERNEL.bas 299: If st(t) <> 2 Then Exit Function
 			dw kw_aget, arr_st, var_ready_t, tmp0
 			dw kw_cpnevl, tmp0, 2
 			dw kw_goto_iffalse_n, if28_1
 			dw p_ready_r
 if28_1:
 
-			; KERNEL.bas 299: If wk(t) = ck And kq(t) = 0 Then Exit Function
+			; KERNEL.bas 300: If wk(t) = ck And kq(t) = 0 Then Exit Function
 			dw kw_aget, arr_wk, var_ready_t, tmp0
 			dw kw_cpeqvv, tmp0, var_ck
 			dw kw_ftov, tmp0
@@ -698,12 +710,12 @@ if28_1:
 			dw p_ready_r
 if29_1:
 
-			; KERNEL.bas 300: If nz(t) > 0 Then                              ' (a nap: a tick off each time the clock has moved on)
+			; KERNEL.bas 301: If nz(t) > 0 Then                              ' (a nap: a tick off each time the clock has moved on)
 			dw kw_aget, arr_nz, var_ready_t, tmp0
 			dw kw_scpgtvl, tmp0, 0
 			dw kw_goto_iffalse_n, if30_1
 
-			; KERNEL.bas 301: If wk(t) <> ck Then nz(t) = nz(t) - 1 : wk(t) = ck
+			; KERNEL.bas 302: If wk(t) <> ck Then nz(t) = nz(t) - 1 : wk(t) = ck
 			dw kw_aget, arr_wk, var_ready_t, tmp0
 			dw kw_cpnevv, tmp0, var_ck
 			dw kw_goto_iffalse_n, if31_1
@@ -713,7 +725,7 @@ if29_1:
 			dw kw_aset, arr_wk, var_ready_t, var_ck
 if31_1:
 
-			; KERNEL.bas 302: If nz(t) > 0 And kq(t) = 0 Then Exit Function
+			; KERNEL.bas 303: If nz(t) > 0 And kq(t) = 0 Then Exit Function
 			dw kw_aget, arr_nz, var_ready_t, tmp0
 			dw kw_scpgtvl, tmp0, 0
 			dw kw_ftov, tmp0
@@ -725,10 +737,10 @@ if31_1:
 			dw p_ready_r
 if32_1:
 
-			; KERNEL.bas 303: End If
+			; KERNEL.bas 304: End If
 if30_1:
 
-			; KERNEL.bas 304: Ready = -1
+			; KERNEL.bas 305: Ready = -1
 			dw kw_ltov, -1, var_ready_ready
 			dw p_ready_r
 
@@ -738,81 +750,81 @@ if30_1:
 
 p_runnext:
 
-			; KERNEL.bas 309: Dim n As Integer, t As Integer, r As Integer, c As Integer, q As Integer, h As Integer
+			; KERNEL.bas 310: Dim n As Integer, t As Integer, r As Integer, c As Integer, q As Integer, h As Integer
 
-			; KERNEL.bas 310: fr = Not fr
+			; KERNEL.bas 311: fr = Not fr
 			dw kw_notv, var_fr, var_fr
 
-			; KERNEL.bas 311: If fr Then
+			; KERNEL.bas 312: If fr Then
 			dw kw_goto_ifzero_n, var_fr, if33_1
 
-			; KERNEL.bas 312: If Ready(front) Then t = front
+			; KERNEL.bas 313: If Ready(front) Then t = front
 			dw p_ready_c, var_front
 			dw kw_goto_ifzero_n, var_ready_ready, if34_1
 			dw kw_vtov, var_front, var_runnext_t
 if34_1:
 
-			; KERNEL.bas 313: End If
+			; KERNEL.bas 314: End If
 if33_1:
 
-			; KERNEL.bas 314: If t = 0 Then
+			; KERNEL.bas 315: If t = 0 Then
 			dw kw_cpeqvl, var_runnext_t, 0
 			dw kw_goto_iffalse_n, if35_1
 
-			; KERNEL.bas 315: For n = 1 To ns
+			; KERNEL.bas 316: For n = 1 To ns
 			dw kw_ltov, 1, var_runnext_n
 			dw kw_vtov, var_ns, for36_l
 			dw kw_forupv_n, var_runnext_n, for36_l, for36_e
 for36_t:
 
-			; KERNEL.bas 316: cur = cur + 1
+			; KERNEL.bas 317: cur = cur + 1
 			dw kw_inc, var_cur
 
-			; KERNEL.bas 317: If cur > ns Then cur = 1
+			; KERNEL.bas 318: If cur > ns Then cur = 1
 			dw kw_scpgtvv, var_cur, var_ns
 			dw kw_goto_iffalse_n, if37_1
 			dw kw_ltov, 1, var_cur
 if37_1:
 
-			; KERNEL.bas 318: If cur <> front Then
+			; KERNEL.bas 319: If cur <> front Then
 			dw kw_cpnevv, var_cur, var_front
 			dw kw_goto_iffalse_n, if38_1
 
-			; KERNEL.bas 319: If Ready(cur) Then t = cur : Exit For
+			; KERNEL.bas 320: If Ready(cur) Then t = cur : Exit For
 			dw p_ready_c, var_cur
 			dw kw_goto_ifzero_n, var_ready_ready, if39_1
 			dw kw_vtov, var_cur, var_runnext_t
 			dw for36_e_go
 if39_1:
 
-			; KERNEL.bas 320: End If
+			; KERNEL.bas 321: End If
 if38_1:
 
-			; KERNEL.bas 321: Next
+			; KERNEL.bas 322: Next
 			dw kw_next1v_n, var_runnext_n, for36_l, for36_t
 for36_e:
 
-			; KERNEL.bas 322: End If
+			; KERNEL.bas 323: End If
 if35_1:
 
-			; KERNEL.bas 323: If t = 0 Then
+			; KERNEL.bas 324: If t = 0 Then
 			dw kw_cpeqvl, var_runnext_t, 0
 			dw kw_goto_iffalse_n, if40_1
 
-			; KERNEL.bas 324: If Ready(front) Then t = front
+			; KERNEL.bas 325: If Ready(front) Then t = front
 			dw p_ready_c, var_front
 			dw kw_goto_ifzero_n, var_ready_ready, if41_1
 			dw kw_vtov, var_front, var_runnext_t
 if41_1:
 
-			; KERNEL.bas 325: End If
+			; KERNEL.bas 326: End If
 if40_1:
 
-			; KERNEL.bas 326: If t = 0 Then
+			; KERNEL.bas 327: If t = 0 Then
 			dw kw_cpeqvl, var_runnext_t, 0
 			dw kw_goto_iffalse_n, if42_1
 
-			; KERNEL.bas 327: If Running() = 0 Then kr = KOp(23, 0, 0, 0, 0)   ' nothing to run: wait a frame (a program waiting
+			; KERNEL.bas 328: If Running() = 0 Then kr = KOp(23, 0, 0, 0, 0)   ' nothing to run: wait a frame (a program waiting
 			dw p_running_c
 			dw kw_vtov, var_running_running, tmp0
 			dw kw_cpeqvl, tmp0, 0
@@ -821,26 +833,26 @@ if40_1:
 			dw kw_vtov, var_kop_kop, var_kr
 if43_1:
 
-			; KERNEL.bas 328: Exit Sub                                       ' for a key looks again when the clock moves on)
+			; KERNEL.bas 329: Exit Sub                                       ' for a key looks again when the clock moves on)
 			dw p_runnext_r
 
-			; KERNEL.bas 329: End If
+			; KERNEL.bas 330: End If
 if42_1:
 
-			; KERNEL.bas 330: If host = 0 Then RunDirect t : Exit Sub         ' (the CPC: the kernel runs the slot itself)
+			; KERNEL.bas 331: If host = 0 Then RunDirect t : Exit Sub         ' (the CPC: the kernel runs the slot itself)
 			dw kw_cpeqvl, var_host, 0
 			dw kw_goto_iffalse_n, if44_1
 			dw p_rundirect_c, var_runnext_t
 			dw p_runnext_r
 if44_1:
 
-			; KERNEL.bas 331: n = 0
+			; KERNEL.bas 332: n = 0
 			dw kw_ztov, var_runnext_n
 
-			; KERNEL.bas 332: Do
+			; KERNEL.bas 333: Do
 do45_t:
 
-			; KERNEL.bas 338: r = KOp(12, t, ra(t), kq(t), (TURNS - q) + 256 * (32 - n))
+			; KERNEL.bas 339: r = KOp(12, t, ra(t), kq(t), (TURNS - q) + 256 * (32 - n))
 			dw kw_aget, arr_ra, var_runnext_t, tmp2
 			dw kw_aget, arr_kq, var_runnext_t, tmp3
 			dw kw_sublv, 3, var_runnext_q, tmp4
@@ -850,40 +862,40 @@ do45_t:
 			dw p_kop_c, lit_12, var_runnext_t, tmp2, tmp3, tmp4
 			dw kw_vtov, var_kop_kop, var_runnext_r
 
-			; KERNEL.bas 339: kfn = Deek(KB + 18) : karg = Deek(KB + 20) : c = Deek(KB + 22)
+			; KERNEL.bas 340: kfn = Deek(KB + 18) : karg = Deek(KB + 20) : c = Deek(KB + 22)
 			dw kw_lptrtov, -4590, var_kfn
 			dw kw_lptrtov, -4588, var_karg
 			dw kw_lptrtov, -4586, var_runnext_c
 
-			; KERNEL.bas 340: h = Deek(KB + 26) - Deek(KB + 28)                          ' (its runs, its slices: the calls C0 answered)
+			; KERNEL.bas 341: h = Deek(KB + 26) - Deek(KB + 28)                          ' (its runs, its slices: the calls C0 answered)
 			dw kw_lptrtov, -4582, tmp0
 			dw kw_lptrtov, -4580, tmp1
 			dw kw_subvv, tmp0, tmp1, var_runnext_h
 
-			; KERNEL.bas 341: tn(t) = tn(t) + Deek(KB + 26)
+			; KERNEL.bas 342: tn(t) = tn(t) + Deek(KB + 26)
 			dw kw_aget, arr_tn, var_runnext_t, tmp1
 			dw kw_lptrtov, -4582, tmp2
 			dw kw_add, tmp1, tmp2, tmp1
 			dw kw_aset, arr_tn, var_runnext_t, tmp1
 
-			; KERNEL.bas 342: If tn(t) < 0 Then tn(t) = 32767              ' (a vCPC: past 32767 a second - kept at the top, not wrapped)
+			; KERNEL.bas 343: If tn(t) < 0 Then tn(t) = 32767              ' (a vCPC: past 32767 a second - kept at the top, not wrapped)
 			dw kw_aget, arr_tn, var_runnext_t, tmp0
 			dw kw_scpltvl, tmp0, 0
 			dw kw_goto_iffalse_n, if46_1
 			dw kw_asetl, arr_tn, var_runnext_t, 32767
 if46_1:
 
-			; KERNEL.bas 343: q = q + Deek(KB + 28)
+			; KERNEL.bas 344: q = q + Deek(KB + 28)
 			dw kw_lptrtov, -4580, tmp1
 			dw kw_add, var_runnext_q, tmp1, var_runnext_q
 
-			; KERNEL.bas 344: If r = 1 Then h = h - 1
+			; KERNEL.bas 345: If r = 1 Then h = h - 1
 			dw kw_cpeqvl, var_runnext_r, 1
 			dw kw_goto_iffalse_n, if47_1
 			dw kw_dec, var_runnext_h
 if47_1:
 
-			; KERNEL.bas 345: If h > 0 Then nb(t) = nb(t) + h : wk(t) = -1 : n = n + h
+			; KERNEL.bas 346: If h > 0 Then nb(t) = nb(t) + h : wk(t) = -1 : n = n + h
 			dw kw_scpgtvl, var_runnext_h, 0
 			dw kw_goto_iffalse_n, if48_1
 			dw kw_aget, arr_nb, var_runnext_t, tmp1
@@ -893,22 +905,22 @@ if47_1:
 			dw kw_add, var_runnext_n, var_runnext_h, var_runnext_n
 if48_1:
 
-			; KERNEL.bas 346: If kq(t) <> 0 Then
+			; KERNEL.bas 347: If kq(t) <> 0 Then
 			dw kw_aget, arr_kq, var_runnext_t, tmp0
 			dw kw_cpnevl, tmp0, 0
 			dw kw_goto_iffalse_n, if49_1
 
-			; KERNEL.bas 347: If Deek(KB + 24) = 0 Then kq(t) = 0               ' the program took its key
+			; KERNEL.bas 348: If Deek(KB + 24) = 0 Then kq(t) = 0               ' the program took its key
 			dw kw_lptrtov, -4584, tmp0
 			dw kw_cpeqvl, tmp0, 0
 			dw kw_goto_iffalse_n, if50_1
 			dw kw_asetl, arr_kq, var_runnext_t, 0
 if50_1:
 
-			; KERNEL.bas 348: End If
+			; KERNEL.bas 349: End If
 if49_1:
 
-			; KERNEL.bas 349: If c > 0 Then nc(t) = nc(t) + c
+			; KERNEL.bas 350: If c > 0 Then nc(t) = nc(t) + c
 			dw kw_scpgtvl, var_runnext_c, 0
 			dw kw_goto_iffalse_n, if51_1
 			dw kw_aget, arr_nc, var_runnext_t, tmp1
@@ -916,20 +928,20 @@ if49_1:
 			dw kw_aset, arr_nc, var_runnext_t, tmp1
 if51_1:
 
-			; KERNEL.bas 350: If r = 0 Then Exit Do                        ' its slices used up: the turn is over
+			; KERNEL.bas 351: If r = 0 Then Exit Do                        ' its slices used up: the turn is over
 			dw kw_cpeqvl, var_runnext_r, 0
 			dw kw_goto_iffalse_n, if52_1
 			dw do45_e_go
 if52_1:
 
-			; KERNEL.bas 351: If r = 2 Then ra(t) = kfn : Exit Do          ' (C0's answer, for its next run)
+			; KERNEL.bas 352: If r = 2 Then ra(t) = kfn : Exit Do          ' (C0's answer, for its next run)
 			dw kw_cpeqvl, var_runnext_r, 2
 			dw kw_goto_iffalse_n, if53_1
 			dw kw_aset, arr_ra, var_runnext_t, var_kfn
 			dw do45_e_go
 if53_1:
 
-			; KERNEL.bas 352: If r = 3 Then ra(t) = kfn : wk(t) = ck : Exit Do
+			; KERNEL.bas 353: If r = 3 Then ra(t) = kfn : wk(t) = ck : Exit Do
 			dw kw_cpeqvl, var_runnext_r, 3
 			dw kw_goto_iffalse_n, if54_1
 			dw kw_aset, arr_ra, var_runnext_t, var_kfn
@@ -937,16 +949,16 @@ if53_1:
 			dw do45_e_go
 if54_1:
 
-			; KERNEL.bas 353: c = kfn
+			; KERNEL.bas 354: c = kfn
 			dw kw_vtov, var_kfn, var_runnext_c
 
-			; KERNEL.bas 354: Bdos t
+			; KERNEL.bas 355: Bdos t
 			dw p_bdos_c, var_runnext_t
 
-			; KERNEL.bas 359: n = n + 1
+			; KERNEL.bas 360: n = n + 1
 			dw kw_inc, var_runnext_n
 
-			; KERNEL.bas 360: If c = 131 Or c = 128 Then c = 13
+			; KERNEL.bas 361: If c = 131 Or c = 128 Then c = 13
 			dw kw_cpeqvl, var_runnext_c, 131
 			dw kw_ftov, tmp0
 			dw kw_cpeqvl, var_runnext_c, 128
@@ -956,7 +968,7 @@ if54_1:
 			dw kw_ltov, 13, var_runnext_c
 if55_1:
 
-			; KERNEL.bas 361: If c < 13 Or c > 36 Or n >= 32 Or st(t) <> 2 Or wk(t) <> -1 Then Exit Do   ' (asleep: a port's wait)
+			; KERNEL.bas 362: If c < 13 Or c > 36 Or n >= 32 Or st(t) <> 2 Or wk(t) <> -1 Then Exit Do   ' (asleep: a port's wait)
 			dw kw_scpltvl, var_runnext_c, 13
 			dw kw_ftov, tmp0
 			dw kw_scpgtvl, var_runnext_c, 36
@@ -977,7 +989,7 @@ if55_1:
 			dw do45_e_go
 if56_1:
 
-			; KERNEL.bas 362: Loop
+			; KERNEL.bas 363: Loop
 			dw do45_t_go
 do45_e:
 			dw p_runnext_r
@@ -988,36 +1000,36 @@ do45_e:
 
 p_rundirect:
 
-			; KERNEL.bas 371: Dim n As Integer, r As Integer, c As Integer, rl As Integer
+			; KERNEL.bas 372: Dim n As Integer, r As Integer, c As Integer, rl As Integer
 
-			; KERNEL.bas 372: rl = TURNS * 6
+			; KERNEL.bas 373: rl = TURNS * 6
 			dw kw_ltov, 18, var_rundirect_rl
 
-			; KERNEL.bas 373: Do
+			; KERNEL.bas 374: Do
 do57_t:
 
-			; KERNEL.bas 374: r = KRun(sgt(t), ra(t), ke(t), rl)
+			; KERNEL.bas 375: r = KRun(sgt(t), ra(t), ke(t), rl)
 			dw kw_aget, arr_sgt, var_rundirect_t, tmp0
 			dw kw_aget, arr_ra, var_rundirect_t, tmp1
 			dw kw_aget, arr_ke, var_rundirect_t, tmp2
 			dw p_krun_c, tmp0, tmp1, tmp2, var_rundirect_rl
 			dw kw_vtov, var_krun_krun, var_rundirect_r
 
-			; KERNEL.bas 375: rl = krn
+			; KERNEL.bas 376: rl = krn
 			dw kw_vtov, var_krn, var_rundirect_rl
 
-			; KERNEL.bas 376: ke(t) = 0
+			; KERNEL.bas 377: ke(t) = 0
 			dw kw_asetl, arr_ke, var_rundirect_t, 0
 
-			; KERNEL.bas 377: tn(t) = tn(t) + 1
+			; KERNEL.bas 378: tn(t) = tn(t) + 1
 			dw kw_aget, arr_tn, var_rundirect_t, tmp1
 			dw kw_inc, tmp1
 			dw kw_aset, arr_tn, var_rundirect_t, tmp1
 
-			; KERNEL.bas 378: c = kcnt
+			; KERNEL.bas 379: c = kcnt
 			dw kw_vtov, var_kcnt, var_rundirect_c
 
-			; KERNEL.bas 379: If c > 0 Then kr = KOp(35, t, c, 0, 0) : nc(t) = nc(t) + c : ke(t) = 1   ' (CONO; taken - E 1 next run)
+			; KERNEL.bas 380: If c > 0 Then kr = KOp(35, t, c, 0, 0) : nc(t) = nc(t) + c : ke(t) = 1   ' (CONO; taken - E 1 next run)
 			dw kw_scpgtvl, var_rundirect_c, 0
 			dw kw_goto_iffalse_n, if58_1
 			dw p_kop_c, lit_35, var_rundirect_t, var_rundirect_c, lit_0, lit_0
@@ -1028,12 +1040,12 @@ do57_t:
 			dw kw_asetl, arr_ke, var_rundirect_t, 1
 if58_1:
 
-			; KERNEL.bas 380: If kq(t) <> 0 Then
+			; KERNEL.bas 381: If kq(t) <> 0 Then
 			dw kw_aget, arr_kq, var_rundirect_t, tmp0
 			dw kw_cpnevl, tmp0, 0
 			dw kw_goto_iffalse_n, if59_1
 
-			; KERNEL.bas 381: If RB(t, KEY) = 0 Then kq(t) = 0           ' the program took its key
+			; KERNEL.bas 382: If RB(t, KEY) = 0 Then kq(t) = 0           ' the program took its key
 			dw p_rb_c, var_rundirect_t, lit_m2431
 			dw kw_vtov, var_rb_rb, tmp0
 			dw kw_cpeqvl, tmp0, 0
@@ -1041,25 +1053,25 @@ if58_1:
 			dw kw_asetl, arr_kq, var_rundirect_t, 0
 if60_1:
 
-			; KERNEL.bas 382: End If
+			; KERNEL.bas 383: End If
 if59_1:
 
-			; KERNEL.bas 383: If r = 0 Then Exit Do                        ' its turn used up
+			; KERNEL.bas 384: If r = 0 Then Exit Do                        ' its turn used up
 			dw kw_cpeqvl, var_rundirect_r, 0
 			dw kw_goto_iffalse_n, if61_1
 			dw do57_e_go
 if61_1:
 
-			; KERNEL.bas 384: c = kfn
+			; KERNEL.bas 385: c = kfn
 			dw kw_vtov, var_kfn, var_rundirect_c
 
-			; KERNEL.bas 385: Bdos t
+			; KERNEL.bas 386: Bdos t
 			dw p_bdos_c, var_rundirect_t
 
-			; KERNEL.bas 386: n = n + 1
+			; KERNEL.bas 387: n = n + 1
 			dw kw_inc, var_rundirect_n
 
-			; KERNEL.bas 387: If c = 131 Or c = 128 Then c = 13
+			; KERNEL.bas 388: If c = 131 Or c = 128 Then c = 13
 			dw kw_cpeqvl, var_rundirect_c, 131
 			dw kw_ftov, tmp0
 			dw kw_cpeqvl, var_rundirect_c, 128
@@ -1069,7 +1081,7 @@ if61_1:
 			dw kw_ltov, 13, var_rundirect_c
 if62_1:
 
-			; KERNEL.bas 388: If c < 13 Or c > 36 Or n >= 32 Or st(t) <> 2 Or wk(t) <> -1 Then Exit Do   ' (asleep: a key's wait)
+			; KERNEL.bas 389: If c < 13 Or c > 36 Or n >= 32 Or st(t) <> 2 Or wk(t) <> -1 Then Exit Do   ' (asleep: a key's wait)
 			dw kw_scpltvl, var_rundirect_c, 13
 			dw kw_ftov, tmp0
 			dw kw_scpgtvl, var_rundirect_c, 36
@@ -1090,7 +1102,7 @@ if62_1:
 			dw do57_e_go
 if63_1:
 
-			; KERNEL.bas 389: Loop
+			; KERNEL.bas 390: Loop
 			dw do57_t_go
 do57_e:
 			dw p_rundirect_r
@@ -1101,8 +1113,8 @@ do57_e:
 
 p_krun:
 
-			; KERNEL.bas 396: #asm
-			dw asm_0_396_n
+			; KERNEL.bas 397: #asm
+			dw asm_0_397_n
 			dw p_krun_r
 
 ; ============================================================
@@ -1111,69 +1123,69 @@ p_krun:
 
 p_bdos:
 
-			; KERNEL.bas 556: Dim f As Integer, a As Integer
+			; KERNEL.bas 557: Dim f As Integer, a As Integer
 
-			; KERNEL.bas 557: f = kfn : a = 0
+			; KERNEL.bas 558: f = kfn : a = 0
 			dw kw_vtov, var_kfn, var_bdos_f
 			dw kw_ztov, var_bdos_a
 
-			; KERNEL.bas 558: nb(t) = nb(t) + 1
+			; KERNEL.bas 559: nb(t) = nb(t) + 1
 			dw kw_aget, arr_nb, var_bdos_t, tmp1
 			dw kw_inc, tmp1
 			dw kw_aset, arr_nb, var_bdos_t, tmp1
 
-			; KERNEL.bas 559: wk(t) = -1
+			; KERNEL.bas 560: wk(t) = -1
 			dw kw_asetl, arr_wk, var_bdos_t, -1
 
-			; KERNEL.bas 560: Select Case f
+			; KERNEL.bas 561: Select Case f
 			dw kw_vtov, var_bdos_f, var_bdos___sel64
 
-			; KERNEL.bas 561: Case 0
+			; KERNEL.bas 562: Case 0
 			dw kw_cpeqvl, var_bdos___sel64, 0
 			dw kw_goto_iffalse_n, sel64_1
 sel64_b1:
 
-			; KERNEL.bas 562: EndTask t
+			; KERNEL.bas 563: EndTask t
 			dw p_endtask_c, var_bdos_t
 
-			; KERNEL.bas 563: Exit Sub
+			; KERNEL.bas 564: Exit Sub
 			dw p_bdos_r
 
-			; KERNEL.bas 565: Case 131                      ' CyborgOS's own commands (PS, KILL, MEM ...)
+			; KERNEL.bas 566: Case 131                      ' CyborgOS's own commands (PS, KILL, MEM ...)
 sel64_1:
 			dw kw_cpeqvl, var_bdos___sel64, 131
 			dw kw_goto_iffalse_n, sel64_2
 sel64_b2:
 
-			; KERNEL.bas 566: a = Sys(t, karg)
+			; KERNEL.bas 567: a = Sys(t, karg)
 			dw p_sys_c, var_bdos_t, var_karg
 			dw kw_vtov, var_sys_sys, var_bdos_a
 
-			; KERNEL.bas 567: Case 129                      ' the stub's key wait (BDOS 1, 10, BIOS CONIN): sleep till a key
+			; KERNEL.bas 568: Case 129                      ' the stub's key wait (BDOS 1, 10, BIOS CONIN): sleep till a key
 			dw sel64_e_go
 sel64_2:
 			dw kw_cpeqvl, var_bdos___sel64, 129
 			dw kw_goto_iffalse_n, sel64_3
 sel64_b3:
 
-			; KERNEL.bas 568: If kq(t) = 0 Then wk(t) = ck
+			; KERNEL.bas 569: If kq(t) = 0 Then wk(t) = ck
 			dw kw_aget, arr_kq, var_bdos_t, tmp0
 			dw kw_cpeqvl, tmp0, 0
 			dw kw_goto_iffalse_n, sel64_e
 			dw kw_aset, arr_wk, var_bdos_t, var_ck
 if65_1:
 
-			; KERNEL.bas 569: Case Else
+			; KERNEL.bas 570: Case Else
 			dw sel64_e_go
 sel64_3:
 
-			; KERNEL.bas 570: a = 255
+			; KERNEL.bas 571: a = 255
 			dw kw_ltov, 255, var_bdos_a
 
-			; KERNEL.bas 571: End Select
+			; KERNEL.bas 572: End Select
 sel64_e:
 
-			; KERNEL.bas 572: ra(t) = a
+			; KERNEL.bas 573: ra(t) = a
 			dw kw_aset, arr_ra, var_bdos_t, var_bdos_a
 			dw p_bdos_r
 
@@ -1183,9 +1195,9 @@ sel64_e:
 
 p_sys:
 
-			; KERNEL.bas 587: Dim o As Integer, s As Integer, q As Integer, d1 As Integer, d2 As Integer, d3 As Integer
+			; KERNEL.bas 588: Dim o As Integer, s As Integer, q As Integer, d1 As Integer, d2 As Integer, d3 As Integer
 
-			; KERNEL.bas 588: o = RW(t, p) : s = ((o And &HFF00) \ 256) And 255 : o = o And 255   ' (the op, the slot or value: one word -
+			; KERNEL.bas 589: o = RW(t, p) : s = ((o And &HFF00) \ 256) And 255 : o = o And 255   ' (the op, the slot or value: one word -
 			dw p_rw_c, var_sys_t, var_sys_p
 			dw kw_vtov, var_rw_rw, var_sys_o
 			dw kw_andvl, var_sys_o, -256, tmp0
@@ -1193,11 +1205,11 @@ p_sys:
 			dw kw_andvl, tmp0, 255, var_sys_s
 			dw kw_andvl, var_sys_o, 255, var_sys_o
 
-			; KERNEL.bas 590: If o = 4 Then
+			; KERNEL.bas 591: If o = 4 Then
 			dw kw_cpeqvl, var_sys_o, 4
 			dw kw_goto_iffalse_n, if66_1
 
-			; KERNEL.bas 591: If Running() > 1 Then wt = t
+			; KERNEL.bas 592: If Running() > 1 Then wt = t
 			dw p_running_c
 			dw kw_vtov, var_running_running, tmp0
 			dw kw_scpgtvl, tmp0, 1
@@ -1205,32 +1217,32 @@ p_sys:
 			dw kw_vtov, var_sys_t, var_wt
 if67_1:
 
-			; KERNEL.bas 592: Exit Function
+			; KERNEL.bas 593: Exit Function
 			dw p_sys_r
 
-			; KERNEL.bas 593: ElseIf o = 6 Then                               ' TOP once: Word(2) 1 every slot (TOP FULL), else the open ones
+			; KERNEL.bas 594: ElseIf o = 6 Then                               ' TOP once: Word(2) 1 every slot (TOP FULL), else the open ones
 if66_1:
 			dw kw_cpeqvl, var_sys_o, 6
 			dw kw_goto_iffalse_n, if66_2
 
-			; KERNEL.bas 594: txs = t
+			; KERNEL.bas 595: txs = t
 			dw kw_vtov, var_sys_t, var_txs
 
-			; KERNEL.bas 595: TopLines front, 0, RB(t, p + 2)
+			; KERNEL.bas 596: TopLines front, 0, RB(t, p + 2)
 			dw kw_addl, var_sys_p, 2, tmp3
 			dw p_rb_c, var_sys_t, tmp3
 			dw kw_vtov, var_rb_rb, tmp2
 			dw p_toplines_c, var_front, lit_0, tmp2
 
-			; KERNEL.bas 596: Exit Function
+			; KERNEL.bas 597: Exit Function
 			dw p_sys_r
 
-			; KERNEL.bas 597: ElseIf o = 9 Then                               ' MODE: s 0-4 this slot's mode (its console
+			; KERNEL.bas 598: ElseIf o = 9 Then                               ' MODE: s 0-4 this slot's mode (its console
 if66_2:
 			dw kw_cpeqvl, var_sys_o, 9
 			dw kw_goto_iffalse_n, if66_3
 
-			; KERNEL.bas 598: If s = 255 Then Sys = RB(t, CMODE) : Exit Function   ' cleared), 255: which it is
+			; KERNEL.bas 599: If s = 255 Then Sys = RB(t, CMODE) : Exit Function   ' cleared), 255: which it is
 			dw kw_cpeqvl, var_sys_s, 255
 			dw kw_goto_iffalse_n, if68_1
 			dw p_rb_c, var_sys_t, lit_m2423
@@ -1238,20 +1250,20 @@ if66_2:
 			dw p_sys_r
 if68_1:
 
-			; KERNEL.bas 599: If s > 5 Then Sys = 255 : Exit Function
+			; KERNEL.bas 600: If s > 5 Then Sys = 255 : Exit Function
 			dw kw_scpgtvl, var_sys_s, 5
 			dw kw_goto_iffalse_n, if69_1
 			dw kw_ltov, 255, var_sys_sys
 			dw p_sys_r
 if69_1:
 
-			; KERNEL.bas 600: SetMode t, s
+			; KERNEL.bas 601: SetMode t, s
 			dw p_setmode_c, var_sys_t, var_sys_s
 
-			; KERNEL.bas 601: Exit Function
+			; KERNEL.bas 602: Exit Function
 			dw p_sys_r
 
-			; KERNEL.bas 602: ElseIf o >= 48 And o < 64 Then                 ' the lists (ListOp, below)
+			; KERNEL.bas 603: ElseIf o >= 48 And o < 64 Then                 ' the lists (ListOp, below)
 if66_3:
 			dw kw_scpgevl, var_sys_o, 48
 			dw kw_ftov, tmp0
@@ -1260,14 +1272,14 @@ if66_3:
 			dw kw_andvv, tmp0, tmp1, tmp0
 			dw kw_goto_ifzero_n, tmp0, if66_4
 
-			; KERNEL.bas 603: Sys = ListOp(t, p, o)
+			; KERNEL.bas 604: Sys = ListOp(t, p, o)
 			dw p_listop_c, var_sys_t, var_sys_p, var_sys_o
 			dw kw_vtov, var_listop_listop, var_sys_sys
 
-			; KERNEL.bas 604: Exit Function
+			; KERNEL.bas 605: Exit Function
 			dw p_sys_r
 
-			; KERNEL.bas 605: ElseIf o = 10 Or o = 11 Or o >= 13 Then         ' memory, the pointer, the store's blocks, tables,
+			; KERNEL.bas 606: ElseIf o = 10 Or o = 11 Or o >= 13 Then         ' memory, the pointer, the store's blocks, tables,
 if66_4:
 			dw kw_cpeqvl, var_sys_o, 10
 			dw kw_ftov, tmp0
@@ -1279,11 +1291,11 @@ if66_4:
 			dw kw_orvv, tmp0, tmp1, tmp0
 			dw kw_goto_ifzero_n, tmp0, if66_5
 
-			; KERNEL.bas 606: Sys = KOp(16, t, p, 0, 0)                      ' the claims (16-19), the network, the ports
+			; KERNEL.bas 607: Sys = KOp(16, t, p, 0, 0)                      ' the claims (16-19), the network, the ports
 			dw p_kop_c, lit_16, var_sys_t, var_sys_p, lit_0, lit_0
 			dw kw_vtov, var_kop_kop, var_sys_sys
 
-			; KERNEL.bas 607: If Sys = 1 And o >= 30 Then wk(t) = ck       ' (28-33): in the service page. A port's "not yet":
+			; KERNEL.bas 608: If Sys = 1 And o >= 30 Then wk(t) = ck       ' (28-33): in the service page. A port's "not yet":
 			dw kw_cpeqvl, var_sys_sys, 1
 			dw kw_ftov, tmp0
 			dw kw_scpgevl, var_sys_o, 30
@@ -1293,59 +1305,59 @@ if66_4:
 			dw kw_aset, arr_wk, var_sys_t, var_ck
 if70_1:
 
-			; KERNEL.bas 608: Exit Function                                ' the slot sleeps a tick, as for a key
+			; KERNEL.bas 609: Exit Function                                ' the slot sleeps a tick, as for a key
 			dw p_sys_r
 
-			; KERNEL.bas 609: ElseIf o = 12 Then                              ' the slot's store: Word(2) K (16K pages, 512K at most)
+			; KERNEL.bas 610: ElseIf o = 12 Then                              ' the slot's store: Word(2) K (16K pages, 512K at most)
 if66_5:
 			dw kw_cpeqvl, var_sys_o, 12
 			dw kw_goto_iffalse_n, if66_6
 
-			; KERNEL.bas 610: Sys = KOp(18, t, RW(t, p + 2), 0, 0)
+			; KERNEL.bas 611: Sys = KOp(18, t, RW(t, p + 2), 0, 0)
 			dw kw_addl, var_sys_p, 2, tmp3
 			dw p_rw_c, var_sys_t, tmp3
 			dw kw_vtov, var_rw_rw, tmp2
 			dw p_kop_c, lit_18, var_sys_t, tmp2, lit_0, lit_0
 			dw kw_vtov, var_kop_kop, var_sys_sys
 
-			; KERNEL.bas 611: Exit Function
+			; KERNEL.bas 612: Exit Function
 			dw p_sys_r
 
-			; KERNEL.bas 612: ElseIf o = 7 Then
+			; KERNEL.bas 613: ElseIf o = 7 Then
 if66_6:
 			dw kw_cpeqvl, var_sys_o, 7
 			dw kw_goto_iffalse_n, if66_7
 
-			; KERNEL.bas 613: WB t, p + 1, host                            ' the host, for MEM's map of main RAM: 0 the CPC, 1 the Next
+			; KERNEL.bas 614: WB t, p + 1, host                            ' the host, for MEM's map of main RAM: 0 the CPC, 1 the Next
 			dw kw_addl, var_sys_p, 1, tmp1
 			dw p_wb_c, var_sys_t, tmp1, var_host
 
-			; KERNEL.bas 614: kr = KOp(20, 0, 0, 0, 0)                       ' (MEMINFO: C0's main RAM, its pages)
+			; KERNEL.bas 615: kr = KOp(20, 0, 0, 0, 0)                       ' (MEMINFO: C0's main RAM, its pages)
 			dw p_kop_c, lit_20, lit_0, lit_0, lit_0, lit_0
 			dw kw_vtov, var_kop_kop, var_kr
 
-			; KERNEL.bas 615: WW t, p + 2, kr
+			; KERNEL.bas 616: WW t, p + 2, kr
 			dw kw_addl, var_sys_p, 2, tmp1
 			dw p_ww_c, var_sys_t, tmp1, var_kr
 
-			; KERNEL.bas 616: WW t, p + 4, Deek(KB + 18)
+			; KERNEL.bas 617: WW t, p + 4, Deek(KB + 18)
 			dw kw_addl, var_sys_p, 4, tmp1
 			dw kw_lptrtov, -4590, tmp2
 			dw p_ww_c, var_sys_t, tmp1, tmp2
 
-			; KERNEL.bas 617: WW t, p + 6, Deek(KB + 20)
+			; KERNEL.bas 618: WW t, p + 6, Deek(KB + 20)
 			dw kw_addl, var_sys_p, 6, tmp1
 			dw kw_lptrtov, -4588, tmp2
 			dw p_ww_c, var_sys_t, tmp1, tmp2
 
-			; KERNEL.bas 618: Totals
+			; KERNEL.bas 619: Totals
 			dw p_totals_c
 
-			; KERNEL.bas 619: PutEn t, p + 8
+			; KERNEL.bas 620: PutEn t, p + 8
 			dw kw_addl, var_sys_p, 8, tmp1
 			dw p_puten_c, var_sys_t, tmp1
 
-			; KERNEL.bas 620: WW t, p + 60, IIf(host = 0, Deek(KB + 26), 0)  ' (the CPC: pages left unmapped - MEMINFO's r5, Totals')
+			; KERNEL.bas 621: WW t, p + 60, IIf(host = 0, Deek(KB + 26), 0)  ' (the CPC: pages left unmapped - MEMINFO's r5, Totals')
 			dw kw_addl, var_sys_p, 60, tmp1
 			dw kw_cpeqvl, var_host, 0
 			dw kw_ftov, tmp2
@@ -1361,36 +1373,36 @@ ch71_1:
 ch71_e:
 			dw p_ww_c, var_sys_t, tmp1, tmp2
 
-			; KERNEL.bas 621: Exit Function
+			; KERNEL.bas 622: Exit Function
 			dw p_sys_r
 
-			; KERNEL.bas 622: ElseIf o = 8 Then
+			; KERNEL.bas 623: ElseIf o = 8 Then
 if66_7:
 			dw kw_cpeqvl, var_sys_o, 8
 			dw kw_goto_iffalse_n, if66_8
 
-			; KERNEL.bas 623: kr = KOp(21, RW(t, p + 2), 0, 0, 0)
+			; KERNEL.bas 624: kr = KOp(21, RW(t, p + 2), 0, 0, 0)
 			dw kw_addl, var_sys_p, 2, tmp2
 			dw p_rw_c, var_sys_t, tmp2
 			dw kw_vtov, var_rw_rw, tmp1
 			dw p_kop_c, lit_21, tmp1, lit_0, lit_0, lit_0
 			dw kw_vtov, var_kop_kop, var_kr
 
-			; KERNEL.bas 624: KS VarPtr(en), kr
+			; KERNEL.bas 625: KS VarPtr(en), kr
 			dw p_ks_c, vp_var_en, var_kr
 
-			; KERNEL.bas 625: PutEn t, p + 4
+			; KERNEL.bas 626: PutEn t, p + 4
 			dw kw_addl, var_sys_p, 4, tmp1
 			dw p_puten_c, var_sys_t, tmp1
 
-			; KERNEL.bas 626: Exit Function
+			; KERNEL.bas 627: Exit Function
 			dw p_sys_r
 
-			; KERNEL.bas 627: End If
+			; KERNEL.bas 628: End If
 if66_8:
 if66_e:
 
-			; KERNEL.bas 628: If o = 2 And s = 0 Then s = t
+			; KERNEL.bas 629: If o = 2 And s = 0 Then s = t
 			dw kw_cpeqvl, var_sys_o, 2
 			dw kw_ftov, tmp0
 			dw kw_cpeqvl, var_sys_s, 0
@@ -1400,10 +1412,10 @@ if66_e:
 			dw kw_vtov, var_sys_t, var_sys_s
 if72_1:
 
-			; KERNEL.bas 629: Sys = 255
+			; KERNEL.bas 630: Sys = 255
 			dw kw_ltov, 255, var_sys_sys
 
-			; KERNEL.bas 630: If s < 1 Or s > ns Then Exit Function
+			; KERNEL.bas 631: If s < 1 Or s > ns Then Exit Function
 			dw kw_scpltvl, var_sys_s, 1
 			dw kw_ftov, tmp0
 			dw kw_scpgtvv, var_sys_s, var_ns
@@ -1413,14 +1425,14 @@ if72_1:
 			dw p_sys_r
 if73_1:
 
-			; KERNEL.bas 631: Sys = 0
+			; KERNEL.bas 632: Sys = 0
 			dw kw_ztov, var_sys_sys
 
-			; KERNEL.bas 632: If o = 0 Then
+			; KERNEL.bas 633: If o = 0 Then
 			dw kw_cpeqvl, var_sys_o, 0
 			dw kw_goto_iffalse_n, if74_1
 
-			; KERNEL.bas 633: WW t, p + 2, st(s) + IIf(s = front, 256, 0)
+			; KERNEL.bas 634: WW t, p + 2, st(s) + IIf(s = front, 256, 0)
 			dw kw_addl, var_sys_p, 2, tmp1
 			dw kw_aget, arr_st, var_sys_s, tmp2
 			dw kw_cpeqvv, var_sys_s, var_front
@@ -1437,27 +1449,27 @@ ch75_e:
 			dw kw_add, tmp2, tmp3, tmp2
 			dw p_ww_c, var_sys_t, tmp1, tmp2
 
-			; KERNEL.bas 634: en = ""
+			; KERNEL.bas 635: en = ""
 			dw kw_strcpy, var_en, str73
 
-			; KERNEL.bas 635: If st(s) >= 2 Then GetNm s
+			; KERNEL.bas 636: If st(s) >= 2 Then GetNm s
 			dw kw_aget, arr_st, var_sys_s, tmp0
 			dw kw_scpgevl, tmp0, 2
 			dw kw_goto_iffalse_n, if76_1
 			dw p_getnm_c, var_sys_s
 if76_1:
 
-			; KERNEL.bas 636: PutEn t, p + 4
+			; KERNEL.bas 637: PutEn t, p + 4
 			dw kw_addl, var_sys_p, 4, tmp1
 			dw p_puten_c, var_sys_t, tmp1
 
-			; KERNEL.bas 637: ElseIf o = 1 Then
+			; KERNEL.bas 638: ElseIf o = 1 Then
 			dw if74_e_go
 if74_1:
 			dw kw_cpeqvl, var_sys_o, 1
 			dw kw_goto_iffalse_n, if74_2
 
-			; KERNEL.bas 638: If st(s) >= 2 Then EndTask s Else Sys = 1
+			; KERNEL.bas 639: If st(s) >= 2 Then EndTask s Else Sys = 1
 			dw kw_aget, arr_st, var_sys_s, tmp0
 			dw kw_scpgevl, tmp0, 2
 			dw kw_goto_iffalse_n, if77_1
@@ -1467,49 +1479,49 @@ if77_1:
 			dw kw_ltov, 1, var_sys_sys
 if77_e:
 
-			; KERNEL.bas 639: ElseIf o = 2 Then
+			; KERNEL.bas 640: ElseIf o = 2 Then
 			dw if74_e_go
 if74_2:
 			dw kw_cpeqvl, var_sys_o, 2
 			dw kw_goto_iffalse_n, if74_3
 
-			; KERNEL.bas 640: ResetSlot s
+			; KERNEL.bas 641: ResetSlot s
 			dw p_resetslot_c, var_sys_s
 
-			; KERNEL.bas 641: If s = t Then Prompt t                       ' (RESET of its own slot: the program gone)
+			; KERNEL.bas 642: If s = t Then Prompt t                       ' (RESET of its own slot: the program gone)
 			dw kw_cpeqvv, var_sys_s, var_sys_t
 			dw kw_goto_iffalse_n, if74_e
 			dw p_prompt_c, var_sys_t
 if78_1:
 
-			; KERNEL.bas 642: ElseIf o = 3 Then
+			; KERNEL.bas 643: ElseIf o = 3 Then
 			dw if74_e_go
 if74_3:
 			dw kw_cpeqvl, var_sys_o, 3
 			dw kw_goto_iffalse_n, if74_4
 
-			; KERNEL.bas 643: ToFront s
+			; KERNEL.bas 644: ToFront s
 			dw p_tofront_c, var_sys_s
 
-			; KERNEL.bas 644: ElseIf o = 5 Then                               ' PAUSE / UNPAUSE: Byte(2) 1 paused (the scheduler
+			; KERNEL.bas 645: ElseIf o = 5 Then                               ' PAUSE / UNPAUSE: Byte(2) 1 paused (the scheduler
 			dw if74_e_go
 if74_4:
 			dw kw_cpeqvl, var_sys_o, 5
 			dw kw_goto_iffalse_n, if74_5
 
-			; KERNEL.bas 645: o = RB(t, p + 2)                              ' passes it over, everything it had kept - its BDOS
+			; KERNEL.bas 646: o = RB(t, p + 2)                              ' passes it over, everything it had kept - its BDOS
 			dw kw_addl, var_sys_p, 2, tmp1
 			dw p_rb_c, var_sys_t, tmp1
 			dw kw_vtov, var_rb_rb, var_sys_o
 
-			; KERNEL.bas 646: If o = 2 Then                                 ' answer, its key - kept), 0 going on, 2 its state
+			; KERNEL.bas 647: If o = 2 Then                                 ' answer, its key - kept), 0 going on, 2 its state
 			dw kw_cpeqvl, var_sys_o, 2
 			dw kw_goto_iffalse_n, if79_1
 
-			; KERNEL.bas 647: Sys = st(s)
+			; KERNEL.bas 648: Sys = st(s)
 			dw kw_aget, arr_st, var_sys_s, var_sys_sys
 
-			; KERNEL.bas 648: ElseIf o = 1 And st(s) = 2 And s <> t Then
+			; KERNEL.bas 649: ElseIf o = 1 And st(s) = 2 And s <> t Then
 			dw if79_e_go
 if79_1:
 			dw kw_cpeqvl, var_sys_o, 1
@@ -1523,10 +1535,10 @@ if79_1:
 			dw kw_andvv, tmp0, tmp1, tmp0
 			dw kw_goto_ifzero_n, tmp0, if79_2
 
-			; KERNEL.bas 649: SetSt s, 3
+			; KERNEL.bas 650: SetSt s, 3
 			dw p_setst_c, var_sys_s, lit_3
 
-			; KERNEL.bas 650: ElseIf o = 0 And st(s) = 3 Then
+			; KERNEL.bas 651: ElseIf o = 0 And st(s) = 3 Then
 			dw if79_e_go
 if79_2:
 			dw kw_cpeqvl, var_sys_o, 0
@@ -1537,33 +1549,33 @@ if79_2:
 			dw kw_andvv, tmp0, tmp1, tmp0
 			dw kw_goto_ifzero_n, tmp0, if79_3
 
-			; KERNEL.bas 651: SetSt s, 2
+			; KERNEL.bas 652: SetSt s, 2
 			dw p_setst_c, var_sys_s, lit_2
 
-			; KERNEL.bas 652: wk(s) = -1
+			; KERNEL.bas 653: wk(s) = -1
 			dw kw_asetl, arr_wk, var_sys_s, -1
 
-			; KERNEL.bas 653: ElseIf o = 3 Then                             ' DUMP: its state into 12 bytes at the caller's Word(4) -
+			; KERNEL.bas 654: ElseIf o = 3 Then                             ' DUMP: its state into 12 bytes at the caller's Word(4) -
 			dw if79_e_go
 if79_3:
 			dw kw_cpeqvl, var_sys_o, 3
 			dw kw_goto_iffalse_n, if79_4
 
-			; KERNEL.bas 654: q = RW(t, p + 4)                            ' +0 st, +1 kq, +2 ra, +4 its drive, +5 a file open (1),
+			; KERNEL.bas 655: q = RW(t, p + 4)                            ' +0 st, +1 kq, +2 ra, +4 its drive, +5 a file open (1),
 			dw kw_addl, var_sys_p, 4, tmp1
 			dw p_rw_c, var_sys_t, tmp1
 			dw kw_vtov, var_rw_rw, var_sys_q
 
-			; KERNEL.bas 655: kr = KOp(37, s, 0, 0, 0)                    ' +6 its DMA, +8 the build's stamp (C0's SLOT)
+			; KERNEL.bas 656: kr = KOp(37, s, 0, 0, 0)                    ' +6 its DMA, +8 the build's stamp (C0's SLOT)
 			dw p_kop_c, lit_37, var_sys_s, lit_0, lit_0, lit_0
 			dw kw_vtov, var_kop_kop, var_kr
 
-			; KERNEL.bas 656: d1 = Deek(KB + 16) : d2 = Deek(KB + 18) : d3 = Deek(KB + 20)
+			; KERNEL.bas 657: d1 = Deek(KB + 16) : d2 = Deek(KB + 18) : d3 = Deek(KB + 20)
 			dw kw_lptrtov, -4592, var_sys_d1
 			dw kw_lptrtov, -4590, var_sys_d2
 			dw kw_lptrtov, -4588, var_sys_d3
 
-			; KERNEL.bas 657: WB t, q, st(s) : WB t, q + 1, kq(s) : WW t, q + 2, ra(s)
+			; KERNEL.bas 658: WB t, q, st(s) : WB t, q + 1, kq(s) : WW t, q + 2, ra(s)
 			dw kw_aget, arr_st, var_sys_s, tmp2
 			dw p_wb_c, var_sys_t, var_sys_q, tmp2
 			dw kw_addl, var_sys_q, 1, tmp1
@@ -1573,7 +1585,7 @@ if79_3:
 			dw kw_aget, arr_ra, var_sys_s, tmp2
 			dw p_ww_c, var_sys_t, tmp1, tmp2
 
-			; KERNEL.bas 658: WB t, q + 4, KOp(28, s, 0, 0, 0) : WB t, q + 5, IIf(d2 <> 0, 1, 0)
+			; KERNEL.bas 659: WB t, q + 4, KOp(28, s, 0, 0, 0) : WB t, q + 5, IIf(d2 <> 0, 1, 0)
 			dw kw_addl, var_sys_q, 4, tmp1
 			dw p_kop_c, lit_28, var_sys_s, lit_0, lit_0, lit_0
 			dw kw_vtov, var_kop_kop, tmp2
@@ -1592,7 +1604,7 @@ ch80_1:
 ch80_e:
 			dw p_wb_c, var_sys_t, tmp1, tmp2
 
-			; KERNEL.bas 659: WW t, q + 6, d1 : WW t, q + 8, d3 : WW t, q + 10, 0
+			; KERNEL.bas 660: WW t, q + 6, d1 : WW t, q + 8, d3 : WW t, q + 10, 0
 			dw kw_addl, var_sys_q, 6, tmp1
 			dw p_ww_c, var_sys_t, tmp1, var_sys_d1
 			dw kw_addl, var_sys_q, 8, tmp1
@@ -1600,7 +1612,7 @@ ch80_e:
 			dw kw_addl, var_sys_q, 10, tmp1
 			dw p_ww_c, var_sys_t, tmp1, lit_0
 
-			; KERNEL.bas 660: ElseIf o = 4 And st(s) < 2 And s <> t Then    ' REVIVE begins: a closed slot (or its command line)
+			; KERNEL.bas 661: ElseIf o = 4 And st(s) < 2 And s <> t Then    ' REVIVE begins: a closed slot (or its command line)
 			dw if79_e_go
 if79_4:
 			dw kw_cpeqvl, var_sys_o, 4
@@ -1614,22 +1626,22 @@ if79_4:
 			dw kw_andvv, tmp0, tmp1, tmp0
 			dw kw_goto_ifzero_n, tmp0, if79_5
 
-			; KERNEL.bas 661: FilesShut s                                 ' made one with a program, paused, whose bank the
+			; KERNEL.bas 662: FilesShut s                                 ' made one with a program, paused, whose bank the
 			dw p_filesshut_c, var_sys_s
 
-			; KERNEL.bas 662: kr = KOp(37, s, 3, 0, 0)                    ' caller then writes (its own words kept first)
+			; KERNEL.bas 663: kr = KOp(37, s, 3, 0, 0)                    ' caller then writes (its own words kept first)
 			dw p_kop_c, lit_37, var_sys_s, lit_3, lit_0, lit_0
 			dw kw_vtov, var_kop_kop, var_kr
 
-			; KERNEL.bas 663: SetSt s, 3
+			; KERNEL.bas 664: SetSt s, 3
 			dw p_setst_c, var_sys_s, lit_3
 
-			; KERNEL.bas 664: kq(s) = 0 : wk(s) = -1 : ra(s) = 0
+			; KERNEL.bas 665: kq(s) = 0 : wk(s) = -1 : ra(s) = 0
 			dw kw_asetl, arr_kq, var_sys_s, 0
 			dw kw_asetl, arr_wk, var_sys_s, -1
 			dw kw_asetl, arr_ra, var_sys_s, 0
 
-			; KERNEL.bas 665: ElseIf o = 5 And st(s) = 3 Then               ' REVIVE done: its bank its own again, the state from
+			; KERNEL.bas 666: ElseIf o = 5 And st(s) = 3 Then               ' REVIVE done: its bank its own again, the state from
 			dw if79_e_go
 if79_5:
 			dw kw_cpeqvl, var_sys_o, 5
@@ -1640,30 +1652,30 @@ if79_5:
 			dw kw_andvv, tmp0, tmp1, tmp0
 			dw kw_goto_ifzero_n, tmp0, if79_6
 
-			; KERNEL.bas 666: q = RW(t, p + 4)                            ' the 12 bytes at Word(4) (DUMP's) - it stays paused
+			; KERNEL.bas 667: q = RW(t, p + 4)                            ' the 12 bytes at Word(4) (DUMP's) - it stays paused
 			dw kw_addl, var_sys_p, 4, tmp1
 			dw p_rw_c, var_sys_t, tmp1
 			dw kw_vtov, var_rw_rw, var_sys_q
 
-			; KERNEL.bas 667: kr = KOp(37, s, 2, 0, 0)
+			; KERNEL.bas 668: kr = KOp(37, s, 2, 0, 0)
 			dw p_kop_c, lit_37, var_sys_s, lit_2, lit_0, lit_0
 			dw kw_vtov, var_kop_kop, var_kr
 
-			; KERNEL.bas 668: kr = KOp(37, s, 1, RW(t, q + 6), 0)
+			; KERNEL.bas 669: kr = KOp(37, s, 1, RW(t, q + 6), 0)
 			dw kw_addl, var_sys_q, 6, tmp4
 			dw p_rw_c, var_sys_t, tmp4
 			dw kw_vtov, var_rw_rw, tmp3
 			dw p_kop_c, lit_37, var_sys_s, lit_1, tmp3, lit_0
 			dw kw_vtov, var_kop_kop, var_kr
 
-			; KERNEL.bas 669: kr = KOp(29, s, RB(t, q + 4), 0, 0)
+			; KERNEL.bas 670: kr = KOp(29, s, RB(t, q + 4), 0, 0)
 			dw kw_addl, var_sys_q, 4, tmp3
 			dw p_rb_c, var_sys_t, tmp3
 			dw kw_vtov, var_rb_rb, tmp2
 			dw p_kop_c, lit_29, var_sys_s, tmp2, lit_0, lit_0
 			dw kw_vtov, var_kop_kop, var_kr
 
-			; KERNEL.bas 670: kq(s) = RB(t, q + 1) : ra(s) = RW(t, q + 2) : wk(s) = -1
+			; KERNEL.bas 671: kq(s) = RB(t, q + 1) : ra(s) = RW(t, q + 2) : wk(s) = -1
 			dw kw_addl, var_sys_q, 1, tmp2
 			dw p_rb_c, var_sys_t, tmp2
 			dw kw_aset, arr_kq, var_sys_s, var_rb_rb
@@ -1672,17 +1684,17 @@ if79_5:
 			dw kw_aset, arr_ra, var_sys_s, var_rw_rw
 			dw kw_asetl, arr_wk, var_sys_s, -1
 
-			; KERNEL.bas 671: nm(s) = ""                                  ' its program's name, from its bank (the dump's)
+			; KERNEL.bas 672: nm(s) = ""                                  ' its program's name, from its bank (the dump's)
 			dw kw_sset, arr_nm, var_sys_s, str73, 13
 
-			; KERNEL.bas 672: For d1 = 1 To RB(s, NMLEN)
+			; KERNEL.bas 673: For d1 = 1 To RB(s, NMLEN)
 			dw kw_ltov, 1, var_sys_d1
 			dw p_rb_c, var_sys_s, lit_m2344
 			dw kw_vtov, var_rb_rb, for81_l
 			dw kw_forupv_n, var_sys_d1, for81_l, for81_e
 for81_t:
 
-			; KERNEL.bas 673: If d1 <= 12 Then nm(s) = nm(s) + Chr$(RB(s, NMLEN + d1))
+			; KERNEL.bas 674: If d1 <= 12 Then nm(s) = nm(s) + Chr$(RB(s, NMLEN + d1))
 			dw kw_scplevl, var_sys_d1, 12
 			dw kw_goto_iffalse_n, if82_1
 			dw kw_sget, arr_nm, var_sys_s, stmp1, 13
@@ -1694,17 +1706,17 @@ for81_t:
 			dw kw_sset, arr_nm, var_sys_s, stmp1, 13
 if82_1:
 
-			; KERNEL.bas 674: Next
+			; KERNEL.bas 675: Next
 			dw kw_next1v_n, var_sys_d1, for81_l, for81_t
 for81_e:
 
-			; KERNEL.bas 675: If s = front Then ToFront s
+			; KERNEL.bas 676: If s = front Then ToFront s
 			dw kw_cpeqvv, var_sys_s, var_front
 			dw kw_goto_iffalse_n, if79_e
 			dw p_tofront_c, var_sys_s
 if83_1:
 
-			; KERNEL.bas 676: ElseIf o = 6 And st(s) < 2 And s <> t Then    ' RUN in slot s (SLOTD's: a program sent to it): the
+			; KERNEL.bas 677: ElseIf o = 6 And st(s) < 2 And s <> t Then    ' RUN in slot s (SLOTD's: a program sent to it): the
 			dw if79_e_go
 if79_6:
 			dw kw_cpeqvl, var_sys_o, 6
@@ -1718,22 +1730,22 @@ if79_6:
 			dw kw_andvv, tmp0, tmp1, tmp0
 			dw kw_goto_ifzero_n, tmp0, if79_7
 
-			; KERNEL.bas 677: q = RW(t, p + 4)                            ' name at the caller's Word(4) (its length, then it),
+			; KERNEL.bas 678: q = RW(t, p + 4)                            ' name at the caller's Word(4) (its length, then it),
 			dw kw_addl, var_sys_p, 4, tmp1
 			dw p_rw_c, var_sys_t, tmp1
 			dw kw_vtov, var_rw_rw, var_sys_q
 
-			; KERNEL.bas 678: a = ""                                      ' looked for as RUN looks (Z, the caller's drive, C/,
+			; KERNEL.bas 679: a = ""                                      ' looked for as RUN looks (Z, the caller's drive, C/,
 			dw kw_strcpy, var_a, str73
 
-			; KERNEL.bas 679: For d1 = 1 To RB(t, q)                      ' the boot drive); not found: 1
+			; KERNEL.bas 680: For d1 = 1 To RB(t, q)                      ' the boot drive); not found: 1
 			dw kw_ltov, 1, var_sys_d1
 			dw p_rb_c, var_sys_t, var_sys_q
 			dw kw_vtov, var_rb_rb, for84_l
 			dw kw_forupv_n, var_sys_d1, for84_l, for84_e
 for84_t:
 
-			; KERNEL.bas 680: If d1 <= 60 Then a = a + Chr$(RB(t, q + d1))
+			; KERNEL.bas 681: If d1 <= 60 Then a = a + Chr$(RB(t, q + d1))
 			dw kw_scplevl, var_sys_d1, 60
 			dw kw_goto_iffalse_n, if85_1
 			dw kw_add, var_sys_q, var_sys_d1, tmp2
@@ -1743,25 +1755,25 @@ for84_t:
 			dw kw_strcat, var_a, stmp1
 if85_1:
 
-			; KERNEL.bas 681: Next
+			; KERNEL.bas 682: Next
 			dw kw_next1v_n, var_sys_d1, for84_l, for84_t
 for84_e:
 
-			; KERNEL.bas 682: b = "" : bare = 0
+			; KERNEL.bas 683: b = "" : bare = 0
 			dw kw_strcpy, var_b, str73
 			dw kw_ztov, var_bare
 
-			; KERNEL.bas 683: StartTask t, s
+			; KERNEL.bas 684: StartTask t, s
 			dw p_starttask_c, var_sys_t, var_sys_s
 
-			; KERNEL.bas 684: If st(s) < 2 Then Sys = 1
+			; KERNEL.bas 685: If st(s) < 2 Then Sys = 1
 			dw kw_aget, arr_st, var_sys_s, tmp0
 			dw kw_scpltvl, tmp0, 2
 			dw kw_goto_iffalse_n, if79_e
 			dw kw_ltov, 1, var_sys_sys
 if86_1:
 
-			; KERNEL.bas 685: ElseIf o = 8 And s = t Then                   ' a nap: this slot sleeps Byte(3) ticks (1 at least:
+			; KERNEL.bas 686: ElseIf o = 8 And s = t Then                   ' a nap: this slot sleeps Byte(3) ticks (1 at least:
 			dw if79_e_go
 if79_7:
 			dw kw_cpeqvl, var_sys_o, 8
@@ -1771,21 +1783,21 @@ if79_7:
 			dw kw_andvv, tmp0, tmp1, tmp0
 			dw kw_goto_ifzero_n, tmp0, if79_8
 
-			; KERNEL.bas 686: wk(t) = ck                                  ' TASKMAN between its looks at the keys); a key ends it
+			; KERNEL.bas 687: wk(t) = ck                                  ' TASKMAN between its looks at the keys); a key ends it
 			dw kw_aset, arr_wk, var_sys_t, var_ck
 
-			; KERNEL.bas 687: nz(t) = RB(t, p + 3)
+			; KERNEL.bas 688: nz(t) = RB(t, p + 3)
 			dw kw_addl, var_sys_p, 3, tmp2
 			dw p_rb_c, var_sys_t, tmp2
 			dw kw_aset, arr_nz, var_sys_t, var_rb_rb
 
-			; KERNEL.bas 688: ElseIf o = 10 Then                            ' Type: Byte(3) bytes at Word(4) typed into slot s's command
+			; KERNEL.bas 689: ElseIf o = 10 Then                            ' Type: Byte(3) bytes at Word(4) typed into slot s's command
 			dw if79_e_go
 if79_8:
 			dw kw_cpeqvl, var_sys_o, 10
 			dw kw_goto_iffalse_n, if79_9
 
-			; KERNEL.bas 689: kr = RB(t, p + 4) + RB(t, p + 5) * 256     ' line, a line a prompt (lines end with 13; AUTOEXEC's)
+			; KERNEL.bas 690: kr = RB(t, p + 4) + RB(t, p + 5) * 256     ' line, a line a prompt (lines end with 13; AUTOEXEC's)
 			dw kw_addl, var_sys_p, 4, tmp1
 			dw p_rb_c, var_sys_t, tmp1
 			dw kw_vtov, var_rb_rb, tmp0
@@ -1795,7 +1807,7 @@ if79_8:
 			dw kw_mulvl, tmp1, 256, tmp1
 			dw kw_add, tmp0, tmp1, var_kr
 
-			; KERNEL.bas 690: For i = 1 To RB(t, p + 3)
+			; KERNEL.bas 691: For i = 1 To RB(t, p + 3)
 			dw kw_ltov, 1, var_i
 			dw kw_addl, var_sys_p, 3, tmp1
 			dw p_rb_c, var_sys_t, tmp1
@@ -1803,7 +1815,7 @@ if79_8:
 			dw kw_forupv_n, var_i, for87_l, for87_e
 for87_t:
 
-			; KERNEL.bas 691: If Len(tq) < 250 Then tq = tq + Chr$(RB(t, kr + i - 1))
+			; KERNEL.bas 692: If Len(tq) < 250 Then tq = tq + Chr$(RB(t, kr + i - 1))
 			dw kw_strlen, var_tq, tmp0
 			dw kw_scpltvl, tmp0, 250
 			dw kw_goto_iffalse_n, if88_1
@@ -1815,56 +1827,56 @@ for87_t:
 			dw kw_strcat, var_tq, stmp1
 if88_1:
 
-			; KERNEL.bas 692: Next
+			; KERNEL.bas 693: Next
 			dw kw_next1v_n, var_i, for87_l, for87_t
 for87_e:
 
-			; KERNEL.bas 693: tqs = s
+			; KERNEL.bas 694: tqs = s
 			dw kw_vtov, var_sys_s, var_tqs
 
-			; KERNEL.bas 694: Sys = 0
+			; KERNEL.bas 695: Sys = 0
 			dw kw_ztov, var_sys_sys
 
-			; KERNEL.bas 695: ElseIf o = 9 Then                             ' LANG: Byte(3) 255 the language (0 English, 1 Russian,
+			; KERNEL.bas 696: ElseIf o = 9 Then                             ' LANG: Byte(3) 255 the language (0 English, 1 Russian,
 			dw if79_e_go
 if79_9:
 			dw kw_cpeqvl, var_sys_o, 9
 			dw kw_goto_iffalse_n, if79_10
 
-			; KERNEL.bas 696: If RB(t, p + 3) <> 255 Then                 ' 2 Spanish), else set - and C0 told (LANG l: the vCPC's
+			; KERNEL.bas 697: If RB(t, p + 3) <> 255 Then                 ' 2 Spanish), else set - and C0 told (LANG l: the vCPC's
 			dw kw_addl, var_sys_p, 3, tmp1
 			dw p_rb_c, var_sys_t, tmp1
 			dw kw_vtov, var_rb_rb, tmp0
 			dw kw_cpnevl, tmp0, 255
 			dw kw_goto_iffalse_n, if89_1
 
-			; KERNEL.bas 697: lang = RB(t, p + 3)                       ' terminal shows it, the machines' fonts follow it)
+			; KERNEL.bas 698: lang = RB(t, p + 3)                       ' terminal shows it, the machines' fonts follow it)
 			dw kw_addl, var_sys_p, 3, tmp1
 			dw p_rb_c, var_sys_t, tmp1
 			dw kw_vtov, var_rb_rb, var_lang
 
-			; KERNEL.bas 698: kr = KOp(38, lang, 0, 0, 0)
+			; KERNEL.bas 699: kr = KOp(38, lang, 0, 0, 0)
 			dw p_kop_c, lit_38, var_lang, lit_0, lit_0, lit_0
 			dw kw_vtov, var_kop_kop, var_kr
 
-			; KERNEL.bas 699: End If
+			; KERNEL.bas 700: End If
 if89_1:
 
-			; KERNEL.bas 700: Sys = lang
+			; KERNEL.bas 701: Sys = lang
 			dw kw_vtov, var_lang, var_sys_sys
 
-			; KERNEL.bas 701: ElseIf o = 7 Then                             ' TASKMAN: its last second's turns, BDOS calls and
+			; KERNEL.bas 702: ElseIf o = 7 Then                             ' TASKMAN: its last second's turns, BDOS calls and
 			dw if79_e_go
 if79_10:
 			dw kw_cpeqvl, var_sys_o, 7
 			dw kw_goto_iffalse_n, if79_11
 
-			; KERNEL.bas 702: q = RW(t, p + 4)                            ' characters (TOP's figures) - 3 words at Word(4)
+			; KERNEL.bas 703: q = RW(t, p + 4)                            ' characters (TOP's figures) - 3 words at Word(4)
 			dw kw_addl, var_sys_p, 4, tmp1
 			dw p_rw_c, var_sys_t, tmp1
 			dw kw_vtov, var_rw_rw, var_sys_q
 
-			; KERNEL.bas 703: WW t, q, Rate(lt(s), ld) : WW t, q + 2, Rate(lb(s), ld) : WW t, q + 4, Rate(lc(s), ld)
+			; KERNEL.bas 704: WW t, q, Rate(lt(s), ld) : WW t, q + 2, Rate(lb(s), ld) : WW t, q + 4, Rate(lc(s), ld)
 			dw kw_aget, arr_lt, var_sys_s, tmp2
 			dw p_rate_c, tmp2, var_ld
 			dw kw_vtov, var_rate_rate, tmp2
@@ -1880,17 +1892,17 @@ if79_10:
 			dw kw_vtov, var_rate_rate, tmp2
 			dw p_ww_c, var_sys_t, tmp1, tmp2
 
-			; KERNEL.bas 704: Else
+			; KERNEL.bas 705: Else
 			dw if79_e_go
 if79_11:
 
-			; KERNEL.bas 705: Sys = 1                                     ' (nothing to do: not running, not paused, itself)
+			; KERNEL.bas 706: Sys = 1                                     ' (nothing to do: not running, not paused, itself)
 			dw kw_ltov, 1, var_sys_sys
 
-			; KERNEL.bas 706: End If
+			; KERNEL.bas 707: End If
 if79_e:
 
-			; KERNEL.bas 707: End If
+			; KERNEL.bas 708: End If
 if74_5:
 if74_e:
 			dw p_sys_r
@@ -1901,7 +1913,7 @@ if74_e:
 
 p_puten:
 
-			; KERNEL.bas 712: If Len(en) > 51 Then en = Left$(en, 51)        ' (CybSys's block is 64 bytes, the text at 4 or 8 in it, op 7's
+			; KERNEL.bas 713: If Len(en) > 51 Then en = Left$(en, 51)        ' (CybSys's block is 64 bytes, the text at 4 or 8 in it, op 7's
 			dw kw_strlen, var_en, tmp0
 			dw kw_scpgtvl, tmp0, 51
 			dw kw_goto_iffalse_n, if90_1
@@ -1909,16 +1921,17 @@ p_puten:
 			dw kw_strcpy, var_en, stmp0
 if90_1:
 
-			; KERNEL.bas 714: ob = Chr$(Len(en)) + en                        ' (empty: Chr$(0) - the 0 is the length)
+			; KERNEL.bas 715: ob = Chr$(Len(en)) + en                        ' (empty: Chr$(0) - the 0 is the length)
 			dw kw_strlen, var_en, tmp0
 			dw kw_strchr, stmp0, tmp0
 			dw kw_strcpy, var_ob, stmp0
 			dw kw_strcat, var_ob, var_en
 
-			; KERNEL.bas 715: ToSlot t, a, VarPtr(ob), Len(en) + 1
+			; KERNEL.bas 716: ToSlot t, a, VarPtr(ob), Len(en) + 1
 			dw kw_strlen, var_en, tmp3
 			dw kw_inc, tmp3
-			dw p_toslot_c, var_puten_t, var_puten_a, vp_var_ob, tmp3
+ntc_rf12:
+			dw p_toslot_c, 0, var_puten_a, vp_var_ob, tmp3
 			dw p_puten_r
 
 ; ============================================================
@@ -1927,18 +1940,18 @@ if90_1:
 
 p_hopen:
 
-			; KERNEL.bas 720: KD VarPtr(dn), Len(dn)
+			; KERNEL.bas 721: KD VarPtr(dn), Len(dn)
 			dw kw_strlen, var_dn, tmp1
 			dw p_kd_c, vp_var_dn, tmp1
 
-			; KERNEL.bas 721: HOpen = (KOp(13, 100, Len(dn), 0, 0) = 0)
+			; KERNEL.bas 722: HOpen = (KOp(13, 100, Len(dn), 0, 0) = 0)
 			dw kw_strlen, var_dn, tmp2
 			dw p_kop_c, lit_13, lit_100, tmp2, lit_0, lit_0
 			dw kw_vtov, var_kop_kop, tmp0
 			dw kw_cpeqvl, tmp0, 0
 			dw kw_ftov, var_hopen_hopen
 
-			; KERNEL.bas 722: KS VarPtr(dn), Len(dn)                          ' (NAME.CYB not there, NAME.COM: its name back)
+			; KERNEL.bas 723: KS VarPtr(dn), Len(dn)                          ' (NAME.CYB not there, NAME.COM: its name back)
 			dw kw_strlen, var_dn, tmp1
 			dw p_ks_c, vp_var_dn, tmp1
 			dw p_hopen_r
@@ -1949,7 +1962,7 @@ p_hopen:
 
 p_hclose:
 
-			; KERNEL.bas 725: kr = KOp(13, 102, 0, 0, 0)
+			; KERNEL.bas 726: kr = KOp(13, 102, 0, 0, 0)
 			dw p_kop_c, lit_13, lit_102, lit_0, lit_0, lit_0
 			dw kw_vtov, var_kop_kop, var_kr
 			dw p_hclose_r
@@ -1960,8 +1973,9 @@ p_hclose:
 
 p_filesshut:
 
-			; KERNEL.bas 730: kr = KOp(15, t, 0, 0, 0)
-			dw p_kop_c, lit_15, var_filesshut_t, lit_0, lit_0, lit_0
+			; KERNEL.bas 731: kr = KOp(15, t, 0, 0, 0)
+ntc_rf13:
+			dw p_kop_c, lit_15, 0, lit_0, lit_0, lit_0
 			dw kw_vtov, var_kop_kop, var_kr
 			dw p_filesshut_r
 
@@ -1971,8 +1985,9 @@ p_filesshut:
 
 p_storefree:
 
-			; KERNEL.bas 735: kr = KOp(18, t, 0, 0, 0)
-			dw p_kop_c, lit_18, var_storefree_t, lit_0, lit_0, lit_0
+			; KERNEL.bas 736: kr = KOp(18, t, 0, 0, 0)
+ntc_rf14:
+			dw p_kop_c, lit_18, 0, lit_0, lit_0, lit_0
 			dw kw_vtov, var_kop_kop, var_kr
 			dw p_storefree_r
 
@@ -1982,13 +1997,14 @@ p_storefree:
 
 p_puts:
 
-			; KERNEL.bas 744: KD VarPtr(s), Len(s)
+			; KERNEL.bas 745: KD VarPtr(s), Len(s)
 			dw kw_strlen, var_puts_s, tmp1
 			dw p_kd_c, vp_var_puts_s, tmp1
 
-			; KERNEL.bas 745: kr = KOp(7, t, Len(s), IIf(t = front, 1, 0), 0)
+			; KERNEL.bas 746: kr = KOp(7, t, Len(s), IIf(t = front, 1, 0), 0)
 			dw kw_strlen, var_puts_s, tmp2
-			dw kw_cpeqvv, var_puts_t, var_front
+ntc_rf15:
+			dw kw_cpeqvv, 0, var_front
 			dw kw_ftov, tmp3
 			dw kw_goto_ifzero_n, tmp3, ch91_0
 			dw kw_ltov, 1, tmp3
@@ -1999,7 +2015,8 @@ ch91_0:
 ch91_1:
 			dw kw_ztov, tmp3
 ch91_e:
-			dw p_kop_c, lit_7, var_puts_t, tmp2, tmp3, lit_0
+ntc_rf16:
+			dw p_kop_c, lit_7, 0, tmp2, tmp3, lit_0
 			dw kw_vtov, var_kop_kop, var_kr
 			dw p_puts_r
 
@@ -2009,11 +2026,12 @@ ch91_e:
 
 p_putln:
 
-			; KERNEL.bas 749: PutS t, s + Chr$(13) + Chr$(10)
+			; KERNEL.bas 750: PutS t, s + Chr$(13) + Chr$(10)
 			dw kw_strcpy, stmp1, var_putln_s
 			dw kw_strcat, stmp1, str75
 			dw kw_strcat, stmp1, str76
-			dw p_puts_c, var_putln_t, stmp1
+ntc_rf17:
+			dw p_puts_c, 0, stmp1
 			dw p_putln_r
 
 ; ============================================================
@@ -2022,11 +2040,12 @@ p_putln:
 
 p_putc:
 
-			; KERNEL.bas 754: KD VarPtr(c), 1                                ' (the Integer's low byte is the character)
+			; KERNEL.bas 755: KD VarPtr(c), 1                                ' (the Integer's low byte is the character)
 			dw p_kd_c, vp_var_putc_c, lit_1
 
-			; KERNEL.bas 755: kr = KOp(7, t, 1, IIf(t = front, 1, 0), 0)
-			dw kw_cpeqvv, var_putc_t, var_front
+			; KERNEL.bas 756: kr = KOp(7, t, 1, IIf(t = front, 1, 0), 0)
+ntc_rf18:
+			dw kw_cpeqvv, 0, var_front
 			dw kw_ftov, tmp3
 			dw kw_goto_ifzero_n, tmp3, ch92_0
 			dw kw_ltov, 1, tmp3
@@ -2037,7 +2056,8 @@ ch92_0:
 ch92_1:
 			dw kw_ztov, tmp3
 ch92_e:
-			dw p_kop_c, lit_7, var_putc_t, lit_1, tmp3, lit_0
+ntc_rf19:
+			dw p_kop_c, lit_7, 0, lit_1, tmp3, lit_0
 			dw kw_vtov, var_kop_kop, var_kr
 			dw p_putc_r
 
@@ -2047,10 +2067,11 @@ ch92_e:
 
 p_clst:
 
-			; KERNEL.bas 760: PutS t, Chr$(27) + "E"
+			; KERNEL.bas 761: PutS t, Chr$(27) + "E"
 			dw kw_strcpy, stmp1, str77
 			dw kw_strcat, stmp1, str78
-			dw p_puts_c, var_clst_t, stmp1
+ntc_rf20:
+			dw p_puts_c, 0, stmp1
 			dw p_clst_r
 
 ; ============================================================
@@ -2059,12 +2080,12 @@ p_clst:
 
 p_tofront:
 
-			; KERNEL.bas 765: Dim r As Integer
+			; KERNEL.bas 766: Dim r As Integer
 
-			; KERNEL.bas 766: SetFront t
+			; KERNEL.bas 767: SetFront t
 			dw p_setfront_c, var_tofront_t
 
-			; KERNEL.bas 767: If st(t) = 0 Then OpenSlot t : Exit Sub
+			; KERNEL.bas 768: If st(t) = 0 Then OpenSlot t : Exit Sub
 			dw kw_aget, arr_st, var_tofront_t, tmp0
 			dw kw_cpeqvl, tmp0, 0
 			dw kw_goto_iffalse_n, if93_1
@@ -2072,17 +2093,17 @@ p_tofront:
 			dw p_tofront_r
 if93_1:
 
-			; KERNEL.bas 768: r = KOp(9, RB(t, CMODE), 2, 0, 0)                ' the screen in its mode (cleared)
+			; KERNEL.bas 769: r = KOp(9, RB(t, CMODE), 2, 0, 0)                ' the screen in its mode (cleared)
 			dw p_rb_c, var_tofront_t, lit_m2423
 			dw kw_vtov, var_rb_rb, tmp1
 			dw p_kop_c, lit_9, tmp1, lit_2, lit_0, lit_0
 			dw kw_vtov, var_kop_kop, var_tofront_r
 
-			; KERNEL.bas 769: kr = KOp(8, t, 0, -1, 1)                         ' (Show: its whole page on the screen)
+			; KERNEL.bas 770: kr = KOp(8, t, 0, -1, 1)                         ' (Show: its whole page on the screen)
 			dw p_kop_c, lit_8, var_tofront_t, lit_0, lit_m1, lit_1
 			dw kw_vtov, var_kop_kop, var_kr
 
-			; KERNEL.bas 770: Inks t                                         ' (its own colours, if it set any: GUI's greens)
+			; KERNEL.bas 771: Inks t                                         ' (its own colours, if it set any: GUI's greens)
 			dw p_inks_c, var_tofront_t
 			dw p_tofront_r
 
@@ -2092,13 +2113,13 @@ if93_1:
 
 p_inks:
 
-			; KERNEL.bas 775: If host = 1 Then Exit Sub                      ' (the Next: none)
+			; KERNEL.bas 776: If host = 1 Then Exit Sub                      ' (the Next: none)
 			dw kw_cpeqvl, var_host, 1
 			dw kw_goto_iffalse_n, if94_1
 			dw p_inks_r
 if94_1:
 
-			; KERNEL.bas 776: If t = 0 Then kr = KOp(10, 0, 0, 0, 0) : Exit Sub
+			; KERNEL.bas 777: If t = 0 Then kr = KOp(10, 0, 0, 0, 0) : Exit Sub
 			dw kw_cpeqvl, var_inks_t, 0
 			dw kw_goto_iffalse_n, if95_1
 			dw p_kop_c, lit_10, lit_0, lit_0, lit_0, lit_0
@@ -2106,7 +2127,7 @@ if94_1:
 			dw p_inks_r
 if95_1:
 
-			; KERNEL.bas 777: kr = KOp(10, RB(t, CINK), RB(t, CINK + 1), RB(t, CINK + 2), 0)
+			; KERNEL.bas 778: kr = KOp(10, RB(t, CINK), RB(t, CINK + 1), RB(t, CINK + 2), 0)
 			dw p_rb_c, var_inks_t, lit_m2331
 			dw kw_vtov, var_rb_rb, tmp1
 			dw p_rb_c, var_inks_t, lit_m2330
@@ -2123,22 +2144,22 @@ if95_1:
 
 p_setmode:
 
-			; KERNEL.bas 784: Dim r As Integer
+			; KERNEL.bas 785: Dim r As Integer
 
-			; KERNEL.bas 785: WB t, CCOLS, KOp(9, m, 0, 0, 0)
+			; KERNEL.bas 786: WB t, CCOLS, KOp(9, m, 0, 0, 0)
 			dw p_kop_c, lit_9, var_setmode_m, lit_0, lit_0, lit_0
 			dw kw_vtov, var_kop_kop, tmp2
 			dw p_wb_c, var_setmode_t, lit_m2425, tmp2
 
-			; KERNEL.bas 786: WB t, CROWS, KOp(9, m, 1, 0, 0)
+			; KERNEL.bas 787: WB t, CROWS, KOp(9, m, 1, 0, 0)
 			dw p_kop_c, lit_9, var_setmode_m, lit_1, lit_0, lit_0
 			dw kw_vtov, var_kop_kop, tmp2
 			dw p_wb_c, var_setmode_t, lit_m2424, tmp2
 
-			; KERNEL.bas 787: WB t, CMODE, m
+			; KERNEL.bas 788: WB t, CMODE, m
 			dw p_wb_c, var_setmode_t, lit_m2423, var_setmode_m
 
-			; KERNEL.bas 788: en = Left$("[" + N(t) + "]   ", 4)
+			; KERNEL.bas 789: en = Left$("[" + N(t) + "]   ", 4)
 			dw p_n_c, var_setmode_t
 			dw kw_strcpy, stmp1, var_n_n
 			dw kw_strcpy, stmp0, str69
@@ -2147,23 +2168,23 @@ p_setmode:
 			dw kw_strleft, stmp0, stmp0, lit_4
 			dw kw_strcpy, var_en, stmp0
 
-			; KERNEL.bas 789: ToSlot t, CSTRIP, VarPtr(en), 4
+			; KERNEL.bas 790: ToSlot t, CSTRIP, VarPtr(en), 4
 			dw p_toslot_c, var_setmode_t, lit_m2422, vp_var_en, lit_4
 
-			; KERNEL.bas 790: If t = front Then r = KOp(9, m, 2, 0, 0)
+			; KERNEL.bas 791: If t = front Then r = KOp(9, m, 2, 0, 0)
 			dw kw_cpeqvv, var_setmode_t, var_front
 			dw kw_goto_iffalse_n, if96_1
 			dw p_kop_c, lit_9, var_setmode_m, lit_2, lit_0, lit_0
 			dw kw_vtov, var_kop_kop, var_setmode_r
 if96_1:
 
-			; KERNEL.bas 791: If t = front Then Inks t
+			; KERNEL.bas 792: If t = front Then Inks t
 			dw kw_cpeqvv, var_setmode_t, var_front
 			dw kw_goto_iffalse_n, if97_1
 			dw p_inks_c, var_setmode_t
 if97_1:
 
-			; KERNEL.bas 792: ClsT t
+			; KERNEL.bas 793: ClsT t
 			dw p_clst_c, var_setmode_t
 			dw p_setmode_r
 
@@ -2173,28 +2194,28 @@ if97_1:
 
 p_showtop:
 
-			; KERNEL.bas 798: Dim j As Integer
+			; KERNEL.bas 799: Dim j As Integer
 
-			; KERNEL.bas 799: If front <> 0 Then back = front
+			; KERNEL.bas 800: If front <> 0 Then back = front
 			dw kw_cpnevl, var_front, 0
 			dw kw_goto_iffalse_n, if98_1
 			dw kw_vtov, var_front, var_back
 if98_1:
 
-			; KERNEL.bas 800: SetFront 0
+			; KERNEL.bas 801: SetFront 0
 			dw p_setfront_c, lit_0
 
-			; KERNEL.bas 801: j = KOp(9, 0, 2, 0, 0)            ' TOP in MODE 2 (80 x 25), the screen cleared
+			; KERNEL.bas 802: j = KOp(9, 0, 2, 0, 0)            ' TOP in MODE 2 (80 x 25), the screen cleared
 			dw p_kop_c, lit_9, lit_0, lit_2, lit_0, lit_0
 			dw kw_vtov, var_kop_kop, var_showtop_j
 
-			; KERNEL.bas 802: Inks 0                          ' (the console's colours)
+			; KERNEL.bas 803: Inks 0                          ' (the console's colours)
 			dw p_inks_c, lit_0
 
-			; KERNEL.bas 803: txs = 0
+			; KERNEL.bas 804: txs = 0
 			dw kw_ztov, var_txs
 
-			; KERNEL.bas 804: TopLines back, 1, 1
+			; KERNEL.bas 805: TopLines back, 1, 1
 			dw p_toplines_c, var_back, lit_1, lit_1
 			dw p_showtop_r
 
@@ -2204,16 +2225,17 @@ if98_1:
 
 p_toplines:
 
-			; KERNEL.bas 810: Dim j As Integer, s As String Max 14                          ' (full 0: the slots not open left out - TOP typed)
+			; KERNEL.bas 811: Dim j As Integer, s As String Max 14                          ' (full 0: the slots not open left out - TOP typed)
 
-			; KERNEL.bas 811: txn = 0
+			; KERNEL.bas 812: txn = 0
 			dw kw_ztov, var_txn
 
-			; KERNEL.bas 812: TopAdd "CyborgOS TOP"
+			; KERNEL.bas 813: TopAdd "CyborgOS TOP"
 			dw p_topadd_c, str80
 
-			; KERNEL.bas 813: If keys Then TopAdd TK() + ": back, " + SK() + ": that slot" Else TopAdd ""   ' (25 rows: 20 slots)
-			dw kw_goto_ifzero_n, var_toplines_keys, if99_1
+			; KERNEL.bas 814: If keys Then TopAdd TK() + ": back, " + SK() + ": that slot" Else TopAdd ""   ' (25 rows: 20 slots)
+ntc_rf21:
+			dw kw_goto_ifzero_n, 0, if99_1
 			dw p_tk_c
 			dw kw_strcpy, stmp0, var_tk_tk
 			dw kw_strcat, stmp0, str81
@@ -2227,30 +2249,30 @@ if99_1:
 			dw p_topadd_c, str73
 if99_e:
 
-			; KERNEL.bas 814: If host = 1 Then
+			; KERNEL.bas 815: If host = 1 Then
 			dw kw_cpeqvl, var_host, 1
 			dw kw_goto_iffalse_n, if100_1
 
-			; KERNEL.bas 815: TopAdd "SLOT  STATE          PROGRAM         TURNS/S   BDOS/S  CHARS/S"
+			; KERNEL.bas 816: TopAdd "SLOT  STATE          PROGRAM         TURNS/S   BDOS/S  CHARS/S"
 			dw p_topadd_c, str83
 
-			; KERNEL.bas 816: Else
+			; KERNEL.bas 817: Else
 			dw if100_e_go
 if100_1:
 
-			; KERNEL.bas 817: TopAdd "SLOT  STATE          PROGRAM         TURNS/S   BDOS/S  CHARS/S   (last second)"
+			; KERNEL.bas 818: TopAdd "SLOT  STATE          PROGRAM         TURNS/S   BDOS/S  CHARS/S   (last second)"
 			dw p_topadd_c, str84
 
-			; KERNEL.bas 818: End If
+			; KERNEL.bas 819: End If
 if100_e:
 
-			; KERNEL.bas 819: For j = 1 To ns
+			; KERNEL.bas 820: For j = 1 To ns
 			dw kw_ltov, 1, var_toplines_j
 			dw kw_vtov, var_ns, for101_l
 			dw kw_forupv_n, var_toplines_j, for101_l, for101_e
 for101_t:
 
-			; KERNEL.bas 820: If st(j) = 0 And full = 0 Then
+			; KERNEL.bas 821: If st(j) = 0 And full = 0 Then
 			dw kw_aget, arr_st, var_toplines_j, tmp0
 			dw kw_cpeqvl, tmp0, 0
 			dw kw_ftov, tmp0
@@ -2259,70 +2281,70 @@ for101_t:
 			dw kw_andvv, tmp0, tmp1, tmp0
 			dw kw_goto_ifzero_n, tmp0, if102_1
 
-			; KERNEL.bas 821: s = ""
+			; KERNEL.bas 822: s = ""
 			dw kw_strcpy, var_toplines_s, str73
 
-			; KERNEL.bas 822: ElseIf st(j) = 0 Then
+			; KERNEL.bas 823: ElseIf st(j) = 0 Then
 			dw if102_e_go
 if102_1:
 			dw kw_aget, arr_st, var_toplines_j, tmp0
 			dw kw_cpeqvl, tmp0, 0
 			dw kw_goto_iffalse_n, if102_2
 
-			; KERNEL.bas 823: s = "-"
+			; KERNEL.bas 824: s = "-"
 			dw kw_strcpy, var_toplines_s, str85
 
-			; KERNEL.bas 824: ElseIf st(j) = 1 Then
+			; KERNEL.bas 825: ElseIf st(j) = 1 Then
 			dw if102_e_go
 if102_2:
 			dw kw_aget, arr_st, var_toplines_j, tmp0
 			dw kw_cpeqvl, tmp0, 1
 			dw kw_goto_iffalse_n, if102_3
 
-			; KERNEL.bas 825: s = "command line"
+			; KERNEL.bas 826: s = "command line"
 			dw kw_strcpy, var_toplines_s, str86
 
-			; KERNEL.bas 826: ElseIf st(j) = 3 Then
+			; KERNEL.bas 827: ElseIf st(j) = 3 Then
 			dw if102_e_go
 if102_3:
 			dw kw_aget, arr_st, var_toplines_j, tmp0
 			dw kw_cpeqvl, tmp0, 3
 			dw kw_goto_iffalse_n, if102_4
 
-			; KERNEL.bas 827: s = "paused"
+			; KERNEL.bas 828: s = "paused"
 			dw kw_strcpy, var_toplines_s, str87
 
-			; KERNEL.bas 828: ElseIf wk(j) >= 0 Then
+			; KERNEL.bas 829: ElseIf wk(j) >= 0 Then
 			dw if102_e_go
 if102_4:
 			dw kw_aget, arr_wk, var_toplines_j, tmp0
 			dw kw_scpgevl, tmp0, 0
 			dw kw_goto_iffalse_n, if102_5
 
-			; KERNEL.bas 829: s = "waiting (key)"
+			; KERNEL.bas 830: s = "waiting (key)"
 			dw kw_strcpy, var_toplines_s, str88
 
-			; KERNEL.bas 830: Else
+			; KERNEL.bas 831: Else
 			dw if102_e_go
 if102_5:
 
-			; KERNEL.bas 831: s = "running"
+			; KERNEL.bas 832: s = "running"
 			dw kw_strcpy, var_toplines_s, str89
 
-			; KERNEL.bas 832: End If
+			; KERNEL.bas 833: End If
 if102_e:
 
-			; KERNEL.bas 833: en = ""
+			; KERNEL.bas 834: en = ""
 			dw kw_strcpy, var_en, str73
 
-			; KERNEL.bas 834: If st(j) >= 2 Then GetNm j
+			; KERNEL.bas 835: If st(j) >= 2 Then GetNm j
 			dw kw_aget, arr_st, var_toplines_j, tmp0
 			dw kw_scpgevl, tmp0, 2
 			dw kw_goto_iffalse_n, if103_1
 			dw p_getnm_c, var_toplines_j
 if103_1:
 
-			; KERNEL.bas 835: If s <> "" Then TopAdd " " + Right$(" " + N(j), 2) + IIf(j = mark, "*", " ") + "  " + Left$(s + Space$(15), 15) + Left$(en + Space$(13), 13) + Pad(Rate(lt(j), ld)) + Pad(Rate(lb(j), ld)) + Pad(Rate(lc(j), ld))
+			; KERNEL.bas 836: If s <> "" Then TopAdd " " + Right$(" " + N(j), 2) + IIf(j = mark, "*", " ") + "  " + Left$(s + Space$(15), 15) + Left$(en + Space$(13), 13) + Pad(Rate(lt(j), ld)) + Pad(Rate(lb(j), ld)) + Pad(Rate(lc(j), ld))
 			dw kw_strcmpne, var_toplines_s, str73
 			dw kw_goto_iffalse_n, if104_1
 			dw p_n_c, var_toplines_j
@@ -2332,7 +2354,8 @@ if103_1:
 			dw kw_strright, stmp1, stmp1, lit_2
 			dw kw_strcpy, stmp0, str72
 			dw kw_strcat, stmp0, stmp1
-			dw kw_cpeqvv, var_toplines_j, var_toplines_mark
+ntc_rf22:
+			dw kw_cpeqvv, var_toplines_j, 0
 			dw kw_ftov, tmp1
 			dw kw_goto_ifzero_n, tmp1, ch105_0
 			dw kw_strcpy, stmp1, str90
@@ -2376,17 +2399,17 @@ ch105_e:
 			dw p_topadd_c, stmp0
 if104_1:
 
-			; KERNEL.bas 836: Next
+			; KERNEL.bas 837: Next
 			dw kw_next1v_n, var_toplines_j, for101_l, for101_t
 for101_e:
 
-			; KERNEL.bas 837: TopAdd ""
+			; KERNEL.bas 838: TopAdd ""
 			dw p_topadd_c, str73
 
-			; KERNEL.bas 838: Totals
+			; KERNEL.bas 839: Totals
 			dw p_totals_c
 
-			; KERNEL.bas 839: TopAdd en
+			; KERNEL.bas 840: TopAdd en
 			dw p_topadd_c, var_en
 			dw p_toplines_r
 
@@ -2396,11 +2419,11 @@ for101_e:
 
 p_totals:
 
-			; KERNEL.bas 844: kr = KOp(20, 0, 0, 0, 0)
+			; KERNEL.bas 845: kr = KOp(20, 0, 0, 0, 0)
 			dw p_kop_c, lit_20, lit_0, lit_0, lit_0, lit_0
 			dw kw_vtov, var_kop_kop, var_kr
 
-			; KERNEL.bas 845: en = "Total memory: " + N(Deek(KB + 22)) + " KB   Free memory: " + N(Deek(KB + 24) * 16) + " KB"
+			; KERNEL.bas 846: en = "Total memory: " + N(Deek(KB + 22)) + " KB   Free memory: " + N(Deek(KB + 24) * 16) + " KB"
 			dw kw_lptrtov, -4586, tmp1
 			dw p_n_c, tmp1
 			dw kw_strcpy, stmp1, var_n_n
@@ -2422,30 +2445,30 @@ p_totals:
 
 p_topadd:
 
-			; KERNEL.bas 849: If txs = 0 Then
+			; KERNEL.bas 850: If txs = 0 Then
 			dw kw_cpeqvl, var_txs, 0
 			dw kw_goto_iffalse_n, if106_1
 
-			; KERNEL.bas 850: KD VarPtr(s), Len(s)                         ' straight into screen memory (C0's Hyp.Say)
+			; KERNEL.bas 851: KD VarPtr(s), Len(s)                         ' straight into screen memory (C0's Hyp.Say)
 			dw kw_strlen, var_topadd_s, tmp1
 			dw p_kd_c, vp_var_topadd_s, tmp1
 
-			; KERNEL.bas 851: kr = KOp(11, Len(s), 0, txn, 0)
+			; KERNEL.bas 852: kr = KOp(11, Len(s), 0, txn, 0)
 			dw kw_strlen, var_topadd_s, tmp1
 			dw p_kop_c, lit_11, tmp1, lit_0, var_txn, lit_0
 			dw kw_vtov, var_kop_kop, var_kr
 
-			; KERNEL.bas 852: Else
+			; KERNEL.bas 853: Else
 			dw if106_e_go
 if106_1:
 
-			; KERNEL.bas 853: PutLn txs, s
+			; KERNEL.bas 854: PutLn txs, s
 			dw p_putln_c, var_txs, var_topadd_s
 
-			; KERNEL.bas 854: End If
+			; KERNEL.bas 855: End If
 if106_e:
 
-			; KERNEL.bas 855: txn = txn + 1
+			; KERNEL.bas 856: txn = txn + 1
 			dw kw_inc, var_txn
 			dw p_topadd_r
 
@@ -2455,29 +2478,29 @@ if106_e:
 
 p_roll:
 
-			; KERNEL.bas 860: Dim j As Integer
+			; KERNEL.bas 861: Dim j As Integer
 
-			; KERNEL.bas 861: ld = ck - td
+			; KERNEL.bas 862: ld = ck - td
 			dw kw_subvv, var_ck, var_td, var_ld
 
-			; KERNEL.bas 862: td = ck
+			; KERNEL.bas 863: td = ck
 			dw kw_vtov, var_ck, var_td
 
-			; KERNEL.bas 863: For j = 1 To ns
+			; KERNEL.bas 864: For j = 1 To ns
 			dw kw_ltov, 1, var_roll_j
 			dw kw_vtov, var_ns, for107_l
 			dw kw_forupv_n, var_roll_j, for107_l, for107_e
 for107_t:
 
-			; KERNEL.bas 864: If host = 0 Then                             ' (the CPC: the calls and characters C0 answered
+			; KERNEL.bas 865: If host = 0 Then                             ' (the CPC: the calls and characters C0 answered
 			dw kw_cpeqvl, var_host, 0
 			dw kw_goto_iffalse_n, if108_1
 
-			; KERNEL.bas 865: kr = KOp(34, j, 0, 0, 0)                   ' itself, the slot straight on - STATS)
+			; KERNEL.bas 866: kr = KOp(34, j, 0, 0, 0)                   ' itself, the slot straight on - STATS)
 			dw p_kop_c, lit_34, var_roll_j, lit_0, lit_0, lit_0
 			dw kw_vtov, var_kop_kop, var_kr
 
-			; KERNEL.bas 866: nb(j) = nb(j) + kr : nc(j) = nc(j) + Deek(KB + 18)
+			; KERNEL.bas 867: nb(j) = nb(j) + kr : nc(j) = nc(j) + Deek(KB + 18)
 			dw kw_aget, arr_nb, var_roll_j, tmp1
 			dw kw_add, tmp1, var_kr, tmp1
 			dw kw_aset, arr_nb, var_roll_j, tmp1
@@ -2486,31 +2509,31 @@ for107_t:
 			dw kw_add, tmp1, tmp2, tmp1
 			dw kw_aset, arr_nc, var_roll_j, tmp1
 
-			; KERNEL.bas 867: End If
+			; KERNEL.bas 868: End If
 if108_1:
 
-			; KERNEL.bas 868: If tn(j) < 0 Then tn(j) = 32767              ' (past 32767 in a second: kept at the top, not wrapped)
+			; KERNEL.bas 869: If tn(j) < 0 Then tn(j) = 32767              ' (past 32767 in a second: kept at the top, not wrapped)
 			dw kw_aget, arr_tn, var_roll_j, tmp0
 			dw kw_scpltvl, tmp0, 0
 			dw kw_goto_iffalse_n, if109_1
 			dw kw_asetl, arr_tn, var_roll_j, 32767
 if109_1:
 
-			; KERNEL.bas 869: If nb(j) < 0 Then nb(j) = 32767
+			; KERNEL.bas 870: If nb(j) < 0 Then nb(j) = 32767
 			dw kw_aget, arr_nb, var_roll_j, tmp0
 			dw kw_scpltvl, tmp0, 0
 			dw kw_goto_iffalse_n, if110_1
 			dw kw_asetl, arr_nb, var_roll_j, 32767
 if110_1:
 
-			; KERNEL.bas 870: If nc(j) < 0 Then nc(j) = 32767
+			; KERNEL.bas 871: If nc(j) < 0 Then nc(j) = 32767
 			dw kw_aget, arr_nc, var_roll_j, tmp0
 			dw kw_scpltvl, tmp0, 0
 			dw kw_goto_iffalse_n, if111_1
 			dw kw_asetl, arr_nc, var_roll_j, 32767
 if111_1:
 
-			; KERNEL.bas 871: lt(j) = tn(j) : lb(j) = nb(j) : lc(j) = nc(j)
+			; KERNEL.bas 872: lt(j) = tn(j) : lb(j) = nb(j) : lc(j) = nc(j)
 			dw kw_aget, arr_tn, var_roll_j, tmp1
 			dw kw_aset, arr_lt, var_roll_j, tmp1
 			dw kw_aget, arr_nb, var_roll_j, tmp1
@@ -2518,12 +2541,12 @@ if111_1:
 			dw kw_aget, arr_nc, var_roll_j, tmp1
 			dw kw_aset, arr_lc, var_roll_j, tmp1
 
-			; KERNEL.bas 872: tn(j) = 0 : nb(j) = 0 : nc(j) = 0
+			; KERNEL.bas 873: tn(j) = 0 : nb(j) = 0 : nc(j) = 0
 			dw kw_asetl, arr_tn, var_roll_j, 0
 			dw kw_asetl, arr_nb, var_roll_j, 0
 			dw kw_asetl, arr_nc, var_roll_j, 0
 
-			; KERNEL.bas 873: Next
+			; KERNEL.bas 874: Next
 			dw kw_next1v_n, var_roll_j, for107_l, for107_t
 for107_e:
 			dw p_roll_r
@@ -2534,7 +2557,7 @@ for107_e:
 
 p_pad:
 
-			; KERNEL.bas 878: Pad = Right$(Space$(9) + N(v), 9)
+			; KERNEL.bas 879: Pad = Right$(Space$(9) + N(v), 9)
 			dw kw_strspace, stmp1, lit_9
 			dw p_n_c, var_pad_v
 			dw kw_strcpy, stmp2, var_n_n
@@ -2548,16 +2571,18 @@ p_pad:
 
 p_rate:
 
-			; KERNEL.bas 883: If n > 1000 Then Rate = n \ (d \ 300 + 1) Else Rate = n * 30 \ (d \ 10 + 1)
+			; KERNEL.bas 884: If n > 1000 Then Rate = n \ (d \ 300 + 1) Else Rate = n * 30 \ (d \ 10 + 1)
 			dw kw_scpgtvl, var_rate_n, 1000
 			dw kw_goto_iffalse_n, if112_1
-			dw kw_divvl, var_rate_d, 300, tmp3
+ntc_rf23:
+			dw kw_divvl, 0, 300, tmp3
 			dw kw_inc, tmp3
 			dw kw_divvv, var_rate_n, tmp3, var_rate_rate
 			dw if112_e_go
 if112_1:
 			dw kw_mulvl, var_rate_n, 30, tmp2
-			dw kw_divvl, var_rate_d, 10, tmp3
+ntc_rf24:
+			dw kw_divvl, 0, 10, tmp3
 			dw kw_inc, tmp3
 			dw kw_divvv, tmp2, tmp3, var_rate_rate
 if112_e:
@@ -2569,60 +2594,60 @@ if112_e:
 
 p_resetslot:
 
-			; KERNEL.bas 891: FilesShut s
+			; KERNEL.bas 892: FilesShut s
 			dw p_filesshut_c, var_resetslot_s
 
-			; KERNEL.bas 892: If st(s) >= 2 Then StoreFree s
+			; KERNEL.bas 893: If st(s) >= 2 Then StoreFree s
 			dw kw_aget, arr_st, var_resetslot_s, tmp0
 			dw kw_scpgevl, tmp0, 2
 			dw kw_goto_iffalse_n, if113_1
 			dw p_storefree_c, var_resetslot_s
 if113_1:
 
-			; KERNEL.bas 893: ListsFree s
+			; KERNEL.bas 894: ListsFree s
 			dw p_listsfree_c, var_resetslot_s
 
-			; KERNEL.bas 894: SetSt s, 0
+			; KERNEL.bas 895: SetSt s, 0
 			dw p_setst_c, var_resetslot_s, lit_0
 
-			; KERNEL.bas 895: kr = KOp(29, s, 0, 0, 0)                          ' (its drive: none)
+			; KERNEL.bas 896: kr = KOp(29, s, 0, 0, 0)                          ' (its drive: none)
 			dw p_kop_c, lit_29, var_resetslot_s, lit_0, lit_0, lit_0
 			dw kw_vtov, var_kop_kop, var_kr
 
-			; KERNEL.bas 896: kq(s) = 0
+			; KERNEL.bas 897: kq(s) = 0
 			dw kw_asetl, arr_kq, var_resetslot_s, 0
 
-			; KERNEL.bas 897: wk(s) = -1
+			; KERNEL.bas 898: wk(s) = -1
 			dw kw_asetl, arr_wk, var_resetslot_s, -1
 
-			; KERNEL.bas 898: tn(s) = 0 : nb(s) = 0 : nc(s) = 0
+			; KERNEL.bas 899: tn(s) = 0 : nb(s) = 0 : nc(s) = 0
 			dw kw_asetl, arr_tn, var_resetslot_s, 0
 			dw kw_asetl, arr_nb, var_resetslot_s, 0
 			dw kw_asetl, arr_nc, var_resetslot_s, 0
 
-			; KERNEL.bas 899: lt(s) = 0 : lb(s) = 0 : lc(s) = 0
+			; KERNEL.bas 900: lt(s) = 0 : lb(s) = 0 : lc(s) = 0
 			dw kw_asetl, arr_lt, var_resetslot_s, 0
 			dw kw_asetl, arr_lb, var_resetslot_s, 0
 			dw kw_asetl, arr_lc, var_resetslot_s, 0
 
-			; KERNEL.bas 900: If s = front Then
+			; KERNEL.bas 901: If s = front Then
 			dw kw_cpeqvv, var_resetslot_s, var_front
 			dw kw_goto_iffalse_n, if114_1
 
-			; KERNEL.bas 901: kr = KOp(19, s, 0, 0, 0)                        ' (INSTALL: the bank image in)
+			; KERNEL.bas 902: kr = KOp(19, s, 0, 0, 0)                        ' (INSTALL: the bank image in)
 			dw p_kop_c, lit_19, var_resetslot_s, lit_0, lit_0, lit_0
 			dw kw_vtov, var_kop_kop, var_kr
 
-			; KERNEL.bas 902: kq(s) = 0
+			; KERNEL.bas 903: kq(s) = 0
 			dw kw_asetl, arr_kq, var_resetslot_s, 0
 
-			; KERNEL.bas 903: SetSt s, 1
+			; KERNEL.bas 904: SetSt s, 1
 			dw p_setst_c, var_resetslot_s, lit_1
 
-			; KERNEL.bas 904: SetMode s, 1
+			; KERNEL.bas 905: SetMode s, 1
 			dw p_setmode_c, var_resetslot_s, lit_1
 
-			; KERNEL.bas 905: PutLn s, "CyborgOS slot " + N(s) + " of " + N(ns) + " - " + SLK()
+			; KERNEL.bas 906: PutLn s, "CyborgOS slot " + N(s) + " of " + N(ns) + " - " + SLK()
 			dw p_n_c, var_resetslot_s
 			dw kw_strcpy, stmp2, var_n_n
 			dw kw_strcpy, stmp1, str95
@@ -2637,10 +2662,10 @@ if113_1:
 			dw kw_strcat, stmp1, stmp2
 			dw p_putln_c, var_resetslot_s, stmp1
 
-			; KERNEL.bas 906: PutLn s, ""                   ' a blank line under the title
+			; KERNEL.bas 907: PutLn s, ""                   ' a blank line under the title
 			dw p_putln_c, var_resetslot_s, str73
 
-			; KERNEL.bas 907: End If                          ' (the prompt: the command line puts it after the command)
+			; KERNEL.bas 908: End If                          ' (the prompt: the command line puts it after the command)
 if114_1:
 			dw p_resetslot_r
 
@@ -2650,20 +2675,20 @@ if114_1:
 
 p_openslot:
 
-			; KERNEL.bas 911: kr = KOp(19, t, 0, 0, 0)
+			; KERNEL.bas 912: kr = KOp(19, t, 0, 0, 0)
 			dw p_kop_c, lit_19, var_openslot_t, lit_0, lit_0, lit_0
 			dw kw_vtov, var_kop_kop, var_kr
 
-			; KERNEL.bas 912: kq(t) = 0
+			; KERNEL.bas 913: kq(t) = 0
 			dw kw_asetl, arr_kq, var_openslot_t, 0
 
-			; KERNEL.bas 913: SetSt t, 1
+			; KERNEL.bas 914: SetSt t, 1
 			dw p_setst_c, var_openslot_t, lit_1
 
-			; KERNEL.bas 914: SetMode t, 1                    ' MODE S: 80 x 24 and the status strip
+			; KERNEL.bas 915: SetMode t, 1                    ' MODE S: 80 x 24 and the status strip
 			dw p_setmode_c, var_openslot_t, lit_1
 
-			; KERNEL.bas 915: PutLn t, "CyborgOS slot " + N(t) + " of " + N(ns) + " - " + SLK()
+			; KERNEL.bas 916: PutLn t, "CyborgOS slot " + N(t) + " of " + N(ns) + " - " + SLK()
 			dw p_n_c, var_openslot_t
 			dw kw_strcpy, stmp2, var_n_n
 			dw kw_strcpy, stmp1, str95
@@ -2678,10 +2703,10 @@ p_openslot:
 			dw kw_strcat, stmp1, stmp2
 			dw p_putln_c, var_openslot_t, stmp1
 
-			; KERNEL.bas 916: PutLn t, ""                     ' a blank line under the title
+			; KERNEL.bas 917: PutLn t, ""                     ' a blank line under the title
 			dw p_putln_c, var_openslot_t, str73
 
-			; KERNEL.bas 917: Prompt t
+			; KERNEL.bas 918: Prompt t
 			dw p_prompt_c, var_openslot_t
 			dw p_openslot_r
 
@@ -2691,11 +2716,11 @@ p_openslot:
 
 p_sk:
 
-			; KERNEL.bas 923: If host = 1 Then
+			; KERNEL.bas 924: If host = 1 Then
 			dw kw_cpeqvl, var_host, 1
 			dw kw_goto_iffalse_n, if115_1
 
-			; KERNEL.bas 924: SK = "1-" + N(IIf(ns < 9, ns, 9))
+			; KERNEL.bas 925: SK = "1-" + N(IIf(ns < 9, ns, 9))
 			dw kw_scpltvl, var_ns, 9
 			dw kw_ftov, tmp4
 			dw kw_goto_ifzero_n, tmp4, ch116_0
@@ -2712,13 +2737,13 @@ ch116_e:
 			dw kw_strcpy, var_sk_sk, str98
 			dw kw_strcat, var_sk_sk, stmp4
 
-			; KERNEL.bas 925: If ns > 9 Then SK = SK + ", 0"
+			; KERNEL.bas 926: If ns > 9 Then SK = SK + ", 0"
 			dw kw_scpgtvl, var_ns, 9
 			dw kw_goto_iffalse_n, if117_1
 			dw kw_strcat, var_sk_sk, str99
 if117_1:
 
-			; KERNEL.bas 926: If ns > 10 Then SK = SK + ", A-" + Chr$(54 + ns)
+			; KERNEL.bas 927: If ns > 10 Then SK = SK + ", A-" + Chr$(54 + ns)
 			dw kw_scpgtvl, var_ns, 10
 			dw kw_goto_iffalse_n, if115_e
 			dw kw_strcpy, stmp3, var_sk_sk
@@ -2729,41 +2754,41 @@ if117_1:
 			dw kw_strcat, var_sk_sk, stmp4
 if118_1:
 
-			; KERNEL.bas 927: ElseIf ns <= 9 Then
+			; KERNEL.bas 928: ElseIf ns <= 9 Then
 			dw if115_e_go
 if115_1:
 			dw kw_scplevl, var_ns, 9
 			dw kw_goto_iffalse_n, if115_2
 
-			; KERNEL.bas 928: SK = "Control + 1-" + N(ns)
+			; KERNEL.bas 929: SK = "Control + 1-" + N(ns)
 			dw p_n_c, var_ns
 			dw kw_strcpy, stmp4, var_n_n
 			dw kw_strcpy, var_sk_sk, str101
 			dw kw_strcat, var_sk_sk, stmp4
 
-			; KERNEL.bas 929: ElseIf ns = 10 Then
+			; KERNEL.bas 930: ElseIf ns = 10 Then
 			dw if115_e_go
 if115_2:
 			dw kw_cpeqvl, var_ns, 10
 			dw kw_goto_iffalse_n, if115_3
 
-			; KERNEL.bas 930: SK = "Control + 1-9, 0"
+			; KERNEL.bas 931: SK = "Control + 1-9, 0"
 			dw kw_strcpy, var_sk_sk, str102
 
-			; KERNEL.bas 931: ElseIf ns = 11 Then
+			; KERNEL.bas 932: ElseIf ns = 11 Then
 			dw if115_e_go
 if115_3:
 			dw kw_cpeqvl, var_ns, 11
 			dw kw_goto_iffalse_n, if115_4
 
-			; KERNEL.bas 932: SK = "Control + 1-9, 0 (twice 11)"
+			; KERNEL.bas 933: SK = "Control + 1-9, 0 (twice 11)"
 			dw kw_strcpy, var_sk_sk, str103
 
-			; KERNEL.bas 933: Else
+			; KERNEL.bas 934: Else
 			dw if115_e_go
 if115_4:
 
-			; KERNEL.bas 934: SK = "Control + 1-9, 0 (twice 11-" + N(ns) + ")"
+			; KERNEL.bas 935: SK = "Control + 1-9, 0 (twice 11-" + N(ns) + ")"
 			dw p_n_c, var_ns
 			dw kw_strcpy, stmp4, var_n_n
 			dw kw_strcpy, stmp3, str104
@@ -2771,7 +2796,7 @@ if115_4:
 			dw kw_strcpy, var_sk_sk, stmp3
 			dw kw_strcat, var_sk_sk, str105
 
-			; KERNEL.bas 935: End If
+			; KERNEL.bas 936: End If
 if115_e:
 			dw p_sk_r
 
@@ -2781,11 +2806,11 @@ if115_e:
 
 p_slk:
 
-			; KERNEL.bas 940: If host = 1 Then
+			; KERNEL.bas 941: If host = 1 Then
 			dw kw_cpeqvl, var_host, 1
 			dw kw_goto_iffalse_n, if119_1
 
-			; KERNEL.bas 941: SLK = TK() + " TOP (then " + SK() + "), HELP"
+			; KERNEL.bas 942: SLK = TK() + " TOP (then " + SK() + "), HELP"
 			dw p_tk_c
 			dw kw_strcpy, stmp2, var_tk_tk
 			dw kw_strcat, stmp2, str106
@@ -2795,11 +2820,11 @@ p_slk:
 			dw kw_strcpy, var_slk_slk, stmp2
 			dw kw_strcat, var_slk_slk, str107
 
-			; KERNEL.bas 942: Else
+			; KERNEL.bas 943: Else
 			dw if119_e_go
 if119_1:
 
-			; KERNEL.bas 943: SLK = SK() + ", " + TK() + " TOP, HELP"
+			; KERNEL.bas 944: SLK = SK() + ", " + TK() + " TOP, HELP"
 			dw p_sk_c
 			dw kw_strcpy, stmp2, var_sk_sk
 			dw kw_strcat, stmp2, str108
@@ -2809,7 +2834,7 @@ if119_1:
 			dw kw_strcpy, var_slk_slk, stmp2
 			dw kw_strcat, var_slk_slk, str109
 
-			; KERNEL.bas 944: End If
+			; KERNEL.bas 945: End If
 if119_e:
 			dw p_slk_r
 
@@ -2819,7 +2844,7 @@ if119_e:
 
 p_tk:
 
-			; KERNEL.bas 949: If host = 1 Then TK = "Shift + 0" Else TK = "Control + ESC"
+			; KERNEL.bas 950: If host = 1 Then TK = "Shift + 0" Else TK = "Control + ESC"
 			dw kw_cpeqvl, var_host, 1
 			dw kw_goto_iffalse_n, if120_1
 			dw kw_strcpy, var_tk_tk, str110
@@ -2835,8 +2860,9 @@ if120_e:
 
 p_getnm:
 
-			; KERNEL.bas 954: en = nm(t)
-			dw kw_sget, arr_nm, var_getnm_t, stmp0, 13
+			; KERNEL.bas 955: en = nm(t)
+ntc_rf25:
+			dw kw_sget, arr_nm, 0, stmp0, 13
 			dw kw_strcpy, var_en, stmp0
 			dw p_getnm_r
 
@@ -2846,7 +2872,7 @@ p_getnm:
 
 p_n:
 
-			; KERNEL.bas 959: N = Trim$(Str$(v))
+			; KERNEL.bas 960: N = Trim$(Str$(v))
 			dw kw_strstr, stmp4, var_n_v
 			dw kw_strtrim, var_n_n, stmp4
 			dw p_n_r
@@ -2857,14 +2883,17 @@ p_n:
 
 p_prompt:
 
-			; KERNEL.bas 963: ln(t) = ""                                     ' an empty command line
-			dw kw_sset, arr_ln, var_prompt_t, str73, 73
+			; KERNEL.bas 964: ln(t) = ""                                     ' an empty command line
+ntc_rf26:
+			dw kw_sset, arr_ln, 0, str73, 73
 
-			; KERNEL.bas 964: PutS t, N(t) + "> "
-			dw p_n_c, var_prompt_t
+			; KERNEL.bas 965: PutS t, N(t) + "> "
+ntc_rf27:
+			dw p_n_c, 0
 			dw kw_strcpy, stmp1, var_n_n
 			dw kw_strcat, stmp1, str112
-			dw p_puts_c, var_prompt_t, stmp1
+ntc_rf28:
+			dw p_puts_c, 0, stmp1
 			dw p_prompt_r
 
 ; ============================================================
@@ -2873,9 +2902,9 @@ p_prompt:
 
 p_keyin:
 
-			; KERNEL.bas 969: Dim t As Integer, n As Integer
+			; KERNEL.bas 970: Dim t As Integer, n As Integer
 
-			; KERNEL.bas 970: If rul And lang = 1 And k >= 32 And k < 127 Then  ' the Russian layout: a Latin key's letter
+			; KERNEL.bas 971: If rul And lang = 1 And k >= 32 And k < 127 Then  ' the Russian layout: a Latin key's letter
 			dw kw_cpeqvl, var_lang, 1
 			dw kw_ftov, tmp1
 			dw kw_andvv, var_rul, tmp1, tmp0
@@ -2887,11 +2916,11 @@ p_keyin:
 			dw kw_andvv, tmp0, tmp1, tmp0
 			dw kw_goto_ifzero_n, tmp0, if121_1
 
-			; KERNEL.bas 971: n = InStr(kl, Chr$(k))
+			; KERNEL.bas 972: n = InStr(kl, Chr$(k))
 			dw kw_strchr, stmp1, var_keyin_k
 			dw kw_strinstr, lit_1, var_kl, stmp1, var_keyin_n
 
-			; KERNEL.bas 972: If n > 0 Then k = 256 + Asc(Mid$(kr8, n, 1))
+			; KERNEL.bas 973: If n > 0 Then k = 256 + Asc(Mid$(kr8, n, 1))
 			dw kw_scpgtvl, var_keyin_n, 0
 			dw kw_goto_iffalse_n, if122_1
 			dw kw_strmid, stmp1, var_kr8, var_keyin_n, lit_1
@@ -2899,23 +2928,23 @@ p_keyin:
 			dw kw_addl, tmp1, 256, var_keyin_k
 if122_1:
 
-			; KERNEL.bas 973: End If
+			; KERNEL.bas 974: End If
 if121_1:
 
-			; KERNEL.bas 974: If front = 0 Then
+			; KERNEL.bas 975: If front = 0 Then
 			dw kw_cpeqvl, var_front, 0
 			dw kw_goto_iffalse_n, if123_1
 
-			; KERNEL.bas 975: If host = 1 Then                             ' the Next: on TOP, a slot's key (0: 10, A-J: 11-20)
+			; KERNEL.bas 976: If host = 1 Then                             ' the Next: on TOP, a slot's key (0: 10, A-J: 11-20)
 			dw kw_cpeqvl, var_host, 1
 			dw kw_goto_iffalse_n, if124_1
 
-			; KERNEL.bas 976: t = InStr("1234567890abcdefghij", LCase$(Chr$(k)))
+			; KERNEL.bas 977: t = InStr("1234567890abcdefghij", LCase$(Chr$(k)))
 			dw kw_strchr, stmp1, var_keyin_k
 			dw kw_strlcase, stmp1, stmp1
 			dw kw_strinstr, lit_1, str113, stmp1, var_keyin_t
 
-			; KERNEL.bas 977: If t > 0 And t <= ns Then ToFront t
+			; KERNEL.bas 978: If t > 0 And t <= ns Then ToFront t
 			dw kw_scpgtvl, var_keyin_t, 0
 			dw kw_ftov, tmp0
 			dw kw_scplevv, var_keyin_t, var_ns
@@ -2925,69 +2954,69 @@ if121_1:
 			dw p_tofront_c, var_keyin_t
 if125_1:
 
-			; KERNEL.bas 978: End If
+			; KERNEL.bas 979: End If
 if124_1:
 
-			; KERNEL.bas 979: Exit Sub                      ' TOP stays until Control + ESC or Control + a slot
+			; KERNEL.bas 980: Exit Sub                      ' TOP stays until Control + ESC or Control + a slot
 			dw p_keyin_r
 
-			; KERNEL.bas 980: End If
+			; KERNEL.bas 981: End If
 if123_1:
 
-			; KERNEL.bas 981: t = front
+			; KERNEL.bas 982: t = front
 			dw kw_vtov, var_front, var_keyin_t
 
-			; KERNEL.bas 985: If st(t) >= 2 Then                              ' (a paused one in front: its key kept for when it goes on)
+			; KERNEL.bas 986: If st(t) >= 2 Then                              ' (a paused one in front: its key kept for when it goes on)
 			dw kw_aget, arr_st, var_keyin_t, tmp0
 			dw kw_scpgevl, tmp0, 2
 			dw kw_goto_iffalse_n, if126_1
 
-			; KERNEL.bas 986: If k = &HFC Then k = 27                       ' (ESC: the firmware's #FC - CP/M's #1B, as Amstrad's CP/M)
+			; KERNEL.bas 987: If k = &HFC Then k = 27                       ' (ESC: the firmware's #FC - CP/M's #1B, as Amstrad's CP/M)
 			dw kw_cpeqvl, var_keyin_k, 252
 			dw kw_goto_iffalse_n, if127_1
 			dw kw_ltov, 27, var_keyin_k
 if127_1:
 
-			; KERNEL.bas 987: k = k And 255                                 ' (a character 128-255: 256 + it here - the byte for the program)
+			; KERNEL.bas 988: k = k And 255                                 ' (a character 128-255: 256 + it here - the byte for the program)
 			dw kw_andvl, var_keyin_k, 255, var_keyin_k
 
-			; KERNEL.bas 988: kq(t) = k                                     ' the key into its bank: its BDOS answers from it
+			; KERNEL.bas 989: kq(t) = k                                     ' the key into its bank: its BDOS answers from it
 			dw kw_aset, arr_kq, var_keyin_t, var_keyin_k
 
-			; KERNEL.bas 989: WB t, KEY, k
+			; KERNEL.bas 990: WB t, KEY, k
 			dw p_wb_c, var_keyin_t, lit_m2431, var_keyin_k
 
-			; KERNEL.bas 990: Exit Sub
+			; KERNEL.bas 991: Exit Sub
 			dw p_keyin_r
 
-			; KERNEL.bas 991: End If
+			; KERNEL.bas 992: End If
 if126_1:
 
-			; KERNEL.bas 992: n = Len(ln(t))                                 ' the command line so far
+			; KERNEL.bas 993: n = Len(ln(t))                                 ' the command line so far
 			dw kw_sget, arr_ln, var_keyin_t, stmp0, 73
 			dw kw_strlen, stmp0, var_keyin_n
 
-			; KERNEL.bas 993: If k = 13 Then
+			; KERNEL.bas 994: If k = 13 Then
 			dw kw_cpeqvl, var_keyin_k, 13
 			dw kw_goto_iffalse_n, if128_1
 
-			; KERNEL.bas 994: ob = Chr$(n) + ln(t)                         ' into the slot's bank (LNLEN, then LNBUF): CybSys.Tail
+			; KERNEL.bas 995: ob = Chr$(n) + ln(t)                         ' into the slot's bank (LNLEN, then LNBUF): CybSys.Tail
 			dw kw_strchr, stmp0, var_keyin_n
 			dw kw_sget, arr_ln, var_keyin_t, stmp1, 73
 			dw kw_strcpy, var_ob, stmp0
 			dw kw_strcat, var_ob, stmp1
 
-			; KERNEL.bas 995: ToSlot t, LNLEN, VarPtr(ob), n + 1           ' reads it there while the program runs
+			; KERNEL.bas 996: ToSlot t, LNLEN, VarPtr(ob), n + 1           ' reads it there while the program runs
 			dw kw_addl, var_keyin_n, 1, tmp3
 			dw p_toslot_c, var_keyin_t, lit_m2417, vp_var_ob, tmp3
 
-			; KERNEL.bas 996: PutLn t, ""
+			; KERNEL.bas 997: PutLn t, ""
 			dw p_putln_c, var_keyin_t, str73
 
-			; KERNEL.bas 997: Command t
+			; KERNEL.bas 998: Command t
 			dw p_command_c, var_keyin_t
 
-			; KERNEL.bas 998: If st(t) = 1 And wt = 0 And front = t Then Prompt t
+			; KERNEL.bas 999: If st(t) = 1 And wt = 0 And front = t Then Prompt t
 			dw kw_aget, arr_st, var_keyin_t, tmp0
 			dw kw_cpeqvl, tmp0, 1
 			dw kw_ftov, tmp0
@@ -3001,7 +3030,7 @@ if126_1:
 			dw p_prompt_c, var_keyin_t
 if129_1:
 
-			; KERNEL.bas 999: ElseIf k = 127 Or k = 8 Then
+			; KERNEL.bas 1000: ElseIf k = 127 Or k = 8 Then
 			dw if128_e_go
 if128_1:
 			dw kw_cpeqvl, var_keyin_k, 127
@@ -3011,26 +3040,26 @@ if128_1:
 			dw kw_orvv, tmp0, tmp1, tmp0
 			dw kw_goto_ifzero_n, tmp0, if128_2
 
-			; KERNEL.bas 1000: If n > 0 Then
+			; KERNEL.bas 1001: If n > 0 Then
 			dw kw_scpgtvl, var_keyin_n, 0
 			dw kw_goto_iffalse_n, if128_e
 
-			; KERNEL.bas 1001: ln(t) = Left$(ln(t), n - 1)
+			; KERNEL.bas 1002: ln(t) = Left$(ln(t), n - 1)
 			dw kw_sget, arr_ln, var_keyin_t, stmp1, 73
 			dw kw_addl, var_keyin_n, -1, tmp2
 			dw kw_strleft, stmp1, stmp1, tmp2
 			dw kw_sset, arr_ln, var_keyin_t, stmp1, 73
 
-			; KERNEL.bas 1002: PutS t, Chr$(8) + " " + Chr$(8)
+			; KERNEL.bas 1003: PutS t, Chr$(8) + " " + Chr$(8)
 			dw kw_strcpy, stmp1, str114
 			dw kw_strcat, stmp1, str72
 			dw kw_strcat, stmp1, str114
 			dw p_puts_c, var_keyin_t, stmp1
 
-			; KERNEL.bas 1003: End If
+			; KERNEL.bas 1004: End If
 if130_1:
 
-			; KERNEL.bas 1004: ElseIf ((k >= 32 And k < 127) Or (k >= 384 And k <= 511)) And n < lnmax Then   ' (384-511: a character
+			; KERNEL.bas 1005: ElseIf ((k >= 32 And k < 127) Or (k >= 384 And k <= 511)) And n < lnmax Then   ' (384-511: a character
 			dw if128_e_go
 if128_2:
 			dw kw_scpgevl, var_keyin_k, 32
@@ -3049,18 +3078,18 @@ if128_2:
 			dw kw_andvv, tmp0, tmp1, tmp0
 			dw kw_goto_ifzero_n, tmp0, if128_3
 
-			; KERNEL.bas 1005: ln(t) = ln(t) + Chr$(k And 255)                                              ' 128-255 - the language's)
+			; KERNEL.bas 1006: ln(t) = ln(t) + Chr$(k And 255)                                              ' 128-255 - the language's)
 			dw kw_sget, arr_ln, var_keyin_t, stmp1, 73
 			dw kw_andvl, var_keyin_k, 255, tmp2
 			dw kw_strchr, stmp2, tmp2
 			dw kw_strcat, stmp1, stmp2
 			dw kw_sset, arr_ln, var_keyin_t, stmp1, 73
 
-			; KERNEL.bas 1006: PutC t, k And 255
+			; KERNEL.bas 1007: PutC t, k And 255
 			dw kw_andvl, var_keyin_k, 255, tmp1
 			dw p_putc_c, var_keyin_t, tmp1
 
-			; KERNEL.bas 1007: End If
+			; KERNEL.bas 1008: End If
 if128_3:
 if128_e:
 			dw p_keyin_r
@@ -3071,62 +3100,62 @@ if128_e:
 
 p_command:
 
-			; KERNEL.bas 1011: Dim c As String Max 72, p As Integer, s As Integer
+			; KERNEL.bas 1012: Dim c As String Max 72, p As Integer, s As Integer
 
-			; KERNEL.bas 1012: c = UpLang(UCase$(Trim$(ln(t))))               ' the command line (upper case: the language's letters too)
+			; KERNEL.bas 1013: c = UpLang(UCase$(Trim$(ln(t))))               ' the command line (upper case: the language's letters too)
 			dw kw_sget, arr_ln, var_command_t, stmp0, 73
 			dw kw_strtrim, stmp0, stmp0
 			dw kw_strucase, stmp0, stmp0
 			dw p_uplang_c, stmp0
 			dw kw_strcpy, var_command_c, var_uplang_uplang
 
-			; KERNEL.bas 1013: a = "" : b = ""
+			; KERNEL.bas 1014: a = "" : b = ""
 			dw kw_strcpy, var_a, str73
 			dw kw_strcpy, var_b, str73
 
-			; KERNEL.bas 1014: p = InStr(c, " ")
+			; KERNEL.bas 1015: p = InStr(c, " ")
 			dw kw_strinstr, lit_1, var_command_c, str72, var_command_p
 
-			; KERNEL.bas 1015: If p > 0 Then
+			; KERNEL.bas 1016: If p > 0 Then
 			dw kw_scpgtvl, var_command_p, 0
 			dw kw_goto_iffalse_n, if131_1
 
-			; KERNEL.bas 1016: a = Trim$(Mid$(c, p + 1))
+			; KERNEL.bas 1017: a = Trim$(Mid$(c, p + 1))
 			dw kw_addl, var_command_p, 1, tmp1
 			dw kw_strmid, stmp0, var_command_c, tmp1, lit_255
 			dw kw_strtrim, stmp0, stmp0
 			dw kw_strcpy, var_a, stmp0
 
-			; KERNEL.bas 1017: c = Left$(c, p - 1)
+			; KERNEL.bas 1018: c = Left$(c, p - 1)
 			dw kw_addl, var_command_p, -1, tmp1
 			dw kw_strleft, stmp0, var_command_c, tmp1
 			dw kw_strcpy, var_command_c, stmp0
 
-			; KERNEL.bas 1018: End If
+			; KERNEL.bas 1019: End If
 if131_1:
 
-			; KERNEL.bas 1019: p = InStr(a, " ")
+			; KERNEL.bas 1020: p = InStr(a, " ")
 			dw kw_strinstr, lit_1, var_a, str72, var_command_p
 
-			; KERNEL.bas 1020: If p > 0 Then
+			; KERNEL.bas 1021: If p > 0 Then
 			dw kw_scpgtvl, var_command_p, 0
 			dw kw_goto_iffalse_n, if132_1
 
-			; KERNEL.bas 1021: b = Trim$(Mid$(a, p + 1))
+			; KERNEL.bas 1022: b = Trim$(Mid$(a, p + 1))
 			dw kw_addl, var_command_p, 1, tmp1
 			dw kw_strmid, stmp0, var_a, tmp1, lit_255
 			dw kw_strtrim, stmp0, stmp0
 			dw kw_strcpy, var_b, stmp0
 
-			; KERNEL.bas 1022: a = Left$(a, p - 1)
+			; KERNEL.bas 1023: a = Left$(a, p - 1)
 			dw kw_addl, var_command_p, -1, tmp1
 			dw kw_strleft, stmp0, var_a, tmp1
 			dw kw_strcpy, var_a, stmp0
 
-			; KERNEL.bas 1023: End If
+			; KERNEL.bas 1024: End If
 if132_1:
 
-			; KERNEL.bas 1024: If Right$(c, 1) = ":" And a = "" Then a = c : c = "CV"   ' B: or IDE: alone: CV B:, CV IDE: (CV.CYB)
+			; KERNEL.bas 1025: If Right$(c, 1) = ":" And a = "" Then a = c : c = "CV"   ' B: or IDE: alone: CV B:, CV IDE: (CV.CYB)
 			dw kw_strright, stmp0, var_command_c, lit_1
 			dw kw_strcmpeq, stmp0, str115
 			dw kw_ftov, tmp0
@@ -3138,35 +3167,35 @@ if132_1:
 			dw kw_strcpy, var_command_c, str116
 if133_1:
 
-			; KERNEL.bas 1025: Select Case c
+			; KERNEL.bas 1026: Select Case c
 			dw kw_strcpy, var_command___sel134, var_command_c
 
-			; KERNEL.bas 1026: Case ""
+			; KERNEL.bas 1027: Case ""
 			dw kw_strcmpeq, var_command___sel134, str73
 			dw kw_goto_iffalse_n, sel134_1
 sel134_b1:
 
-			; KERNEL.bas 1027: Case "CLS"
+			; KERNEL.bas 1028: Case "CLS"
 			dw sel134_e_go
 sel134_1:
 			dw kw_strcmpeq, var_command___sel134, str117
 			dw kw_goto_iffalse_n, sel134_2
 sel134_b2:
 
-			; KERNEL.bas 1028: ClsT t
+			; KERNEL.bas 1029: ClsT t
 			dw p_clst_c, var_command_t
 
-			; KERNEL.bas 1029: Case "RUN"                                 ' RUN [slot] name [tail]: the program on the disc even
+			; KERNEL.bas 1030: Case "RUN"                                 ' RUN [slot] name [tail]: the program on the disc even
 			dw sel134_e_go
 sel134_2:
 			dw kw_strcmpeq, var_command___sel134, str118
 			dw kw_goto_iffalse_n, sel134_3
 sel134_b3:
 
-			; KERNEL.bas 1030: s = t                                    ' when a command has its name; with a slot: in that one
+			; KERNEL.bas 1031: s = t                                    ' when a command has its name; with a slot: in that one
 			dw kw_vtov, var_command_t, var_command_s
 
-			; KERNEL.bas 1031: If a <> "" And N(Val(a)) = a Then
+			; KERNEL.bas 1032: If a <> "" And N(Val(a)) = a Then
 			dw kw_strcmpne, var_a, str73
 			dw kw_ftov, tmp0
 			dw kw_strval, var_a, tmp1
@@ -3177,15 +3206,15 @@ sel134_b3:
 			dw kw_andvv, tmp0, tmp1, tmp0
 			dw kw_goto_ifzero_n, tmp0, if135_1
 
-			; KERNEL.bas 1032: s = Val(a) : a = b : b = ""
+			; KERNEL.bas 1033: s = Val(a) : a = b : b = ""
 			dw kw_strval, var_a, var_command_s
 			dw kw_strcpy, var_a, var_b
 			dw kw_strcpy, var_b, str73
 
-			; KERNEL.bas 1033: p = InStr(a, " ")
+			; KERNEL.bas 1034: p = InStr(a, " ")
 			dw kw_strinstr, lit_1, var_a, str72, var_command_p
 
-			; KERNEL.bas 1034: If p > 0 Then b = Trim$(Mid$(a, p + 1)) : a = Left$(a, p - 1)
+			; KERNEL.bas 1035: If p > 0 Then b = Trim$(Mid$(a, p + 1)) : a = Left$(a, p - 1)
 			dw kw_scpgtvl, var_command_p, 0
 			dw kw_goto_iffalse_n, if136_1
 			dw kw_addl, var_command_p, 1, tmp1
@@ -3197,10 +3226,10 @@ sel134_b3:
 			dw kw_strcpy, var_a, stmp0
 if136_1:
 
-			; KERNEL.bas 1035: End If
+			; KERNEL.bas 1036: End If
 if135_1:
 
-			; KERNEL.bas 1036: If s < 1 Or s > ns Then PutLn t, "no slot" + Str$(s) : Exit Sub
+			; KERNEL.bas 1037: If s < 1 Or s > ns Then PutLn t, "no slot" + Str$(s) : Exit Sub
 			dw kw_scpltvl, var_command_s, 1
 			dw kw_ftov, tmp0
 			dw kw_scpgtvv, var_command_s, var_ns
@@ -3214,7 +3243,7 @@ if135_1:
 			dw p_command_r
 if137_1:
 
-			; KERNEL.bas 1037: If st(s) >= 2 Then PutLn t, "slot" + Str$(s) + " is busy" : Exit Sub
+			; KERNEL.bas 1038: If st(s) >= 2 Then PutLn t, "slot" + Str$(s) + " is busy" : Exit Sub
 			dw kw_aget, arr_st, var_command_s, tmp0
 			dw kw_scpgevl, tmp0, 2
 			dw kw_goto_iffalse_n, if138_1
@@ -3226,43 +3255,43 @@ if137_1:
 			dw p_command_r
 if138_1:
 
-			; KERNEL.bas 1038: StartTask t, s
+			; KERNEL.bas 1039: StartTask t, s
 			dw p_starttask_c, var_command_t, var_command_s
 
-			; KERNEL.bas 1039: Case "QUIT"
+			; KERNEL.bas 1040: Case "QUIT"
 			dw sel134_e_go
 sel134_3:
 			dw kw_strcmpeq, var_command___sel134, str122
 			dw kw_goto_iffalse_n, sel134_4
 sel134_b4:
 
-			; KERNEL.bas 1040: quit = -1
+			; KERNEL.bas 1041: quit = -1
 			dw kw_ltov, -1, var_quit
 
-			; KERNEL.bas 1041: Case Else                                  ' the rest are programs (the system drive Z's, else
+			; KERNEL.bas 1042: Case Else                                  ' the rest are programs (the system drive Z's, else
 			dw sel134_e_go
 sel134_4:
 
-			; KERNEL.bas 1042: b = Trim$(a + " " + b)                   ' the slot's drive, else A): PS, MEM, CD, DIR ... and
+			; KERNEL.bas 1043: b = Trim$(a + " " + b)                   ' the slot's drive, else A): PS, MEM, CD, DIR ... and
 			dw kw_strcpy, stmp0, var_a
 			dw kw_strcat, stmp0, str72
 			dw kw_strcat, stmp0, var_b
 			dw kw_strtrim, stmp0, stmp0
 			dw kw_strcpy, var_b, stmp0
 
-			; KERNEL.bas 1043: a = c                                    ' any other, the rest of the line their tail
+			; KERNEL.bas 1044: a = c                                    ' any other, the rest of the line their tail
 			dw kw_strcpy, var_a, var_command_c
 
-			; KERNEL.bas 1044: bare = -1
+			; KERNEL.bas 1045: bare = -1
 			dw kw_ltov, -1, var_bare
 
-			; KERNEL.bas 1045: StartTask t, t
+			; KERNEL.bas 1046: StartTask t, t
 			dw p_starttask_c, var_command_t, var_command_t
 
-			; KERNEL.bas 1046: bare = 0
+			; KERNEL.bas 1047: bare = 0
 			dw kw_ztov, var_bare
 
-			; KERNEL.bas 1047: End Select
+			; KERNEL.bas 1048: End Select
 sel134_e:
 			dw p_command_r
 
@@ -3272,23 +3301,23 @@ sel134_e:
 
 p_uplang:
 
-			; KERNEL.bas 1058: Dim i As Integer, c As Integer
+			; KERNEL.bas 1059: Dim i As Integer, c As Integer
 
-			; KERNEL.bas 1059: For i = 1 To Len(s)
+			; KERNEL.bas 1060: For i = 1 To Len(s)
 			dw kw_ltov, 1, var_uplang_i
 			dw kw_strlen, var_uplang_s, for139_l
 			dw kw_forupv_n, var_uplang_i, for139_l, for139_e
 for139_t:
 
-			; KERNEL.bas 1060: c = Asc(Mid$(s, i, 1))
+			; KERNEL.bas 1061: c = Asc(Mid$(s, i, 1))
 			dw kw_strmid, stmp0, var_uplang_s, var_uplang_i, lit_1
 			dw kw_strasc, stmp0, var_uplang_c
 
-			; KERNEL.bas 1061: If lang = 1 Then
+			; KERNEL.bas 1062: If lang = 1 Then
 			dw kw_cpeqvl, var_lang, 1
 			dw kw_goto_iffalse_n, if140_1
 
-			; KERNEL.bas 1062: If c >= 192 And c <= 223 Then Mid$(s, i, 1) = Chr$(c + 32)
+			; KERNEL.bas 1063: If c >= 192 And c <= 223 Then Mid$(s, i, 1) = Chr$(c + 32)
 			dw kw_scpgevl, var_uplang_c, 192
 			dw kw_ftov, tmp0
 			dw kw_scplevl, var_uplang_c, 223
@@ -3301,11 +3330,11 @@ for139_t:
 			dw kw_strmidset, var_uplang_s, var_uplang_i, tmp1, stmp2
 if141_1:
 
-			; KERNEL.bas 1063: Else
+			; KERNEL.bas 1064: Else
 			dw if140_e_go
 if140_1:
 
-			; KERNEL.bas 1064: If c >= 224 And c <= 254 And c <> 247 Then Mid$(s, i, 1) = Chr$(c - 32)
+			; KERNEL.bas 1065: If c >= 224 And c <= 254 And c <> 247 Then Mid$(s, i, 1) = Chr$(c - 32)
 			dw kw_scpgevl, var_uplang_c, 224
 			dw kw_ftov, tmp0
 			dw kw_scplevl, var_uplang_c, 254
@@ -3321,14 +3350,14 @@ if140_1:
 			dw kw_strmidset, var_uplang_s, var_uplang_i, tmp1, stmp2
 if142_1:
 
-			; KERNEL.bas 1065: End If
+			; KERNEL.bas 1066: End If
 if140_e:
 
-			; KERNEL.bas 1066: Next
+			; KERNEL.bas 1067: Next
 			dw kw_next1v_n, var_uplang_i, for139_l, for139_t
 for139_e:
 
-			; KERNEL.bas 1067: UpLang = s
+			; KERNEL.bas 1068: UpLang = s
 			dw kw_strcpy, var_uplang_uplang, var_uplang_s
 			dw p_uplang_r
 
@@ -3338,9 +3367,9 @@ for139_e:
 
 p_typeline:
 
-			; KERNEL.bas 1074: Dim i As Integer, n As Integer
+			; KERNEL.bas 1075: Dim i As Integer, n As Integer
 
-			; KERNEL.bas 1075: If tqs = front And st(tqs) = 1 And Len(ln(tqs)) = 0 Then
+			; KERNEL.bas 1076: If tqs = front And st(tqs) = 1 And Len(ln(tqs)) = 0 Then
 			dw kw_cpeqvv, var_tqs, var_front
 			dw kw_ftov, tmp0
 			dw kw_aget, arr_st, var_tqs, tmp1
@@ -3354,39 +3383,39 @@ p_typeline:
 			dw kw_andvv, tmp0, tmp1, tmp0
 			dw kw_goto_ifzero_n, tmp0, if143_1
 
-			; KERNEL.bas 1076: n = InStr(tq, Chr$(13))
+			; KERNEL.bas 1077: n = InStr(tq, Chr$(13))
 			dw kw_strinstr, lit_1, var_tq, str75, var_typeline_n
 
-			; KERNEL.bas 1077: If n = 0 Then n = Len(tq) + 1
+			; KERNEL.bas 1078: If n = 0 Then n = Len(tq) + 1
 			dw kw_cpeqvl, var_typeline_n, 0
 			dw kw_goto_iffalse_n, if144_1
 			dw kw_strlen, var_tq, tmp0
 			dw kw_addl, tmp0, 1, var_typeline_n
 if144_1:
 
-			; KERNEL.bas 1078: For i = 1 To n - 1
+			; KERNEL.bas 1079: For i = 1 To n - 1
 			dw kw_ltov, 1, var_typeline_i
 			dw kw_addl, var_typeline_n, -1, for145_l
 			dw kw_forupv_n, var_typeline_i, for145_l, for145_e
 for145_t:
 
-			; KERNEL.bas 1079: KeyIn Asc(Mid$(tq, i, 1))
+			; KERNEL.bas 1080: KeyIn Asc(Mid$(tq, i, 1))
 			dw kw_strmid, stmp0, var_tq, var_typeline_i, lit_1
 			dw kw_strasc, stmp0, tmp0
 			dw p_keyin_c, tmp0
 
-			; KERNEL.bas 1080: Next
+			; KERNEL.bas 1081: Next
 			dw kw_next1v_n, var_typeline_i, for145_l, for145_t
 for145_e:
 
-			; KERNEL.bas 1081: tq = Mid$(tq, n + 1)
+			; KERNEL.bas 1082: tq = Mid$(tq, n + 1)
 			dw kw_addl, var_typeline_n, 1, tmp1
 			dw kw_strmid, var_tq, var_tq, tmp1, lit_255
 
-			; KERNEL.bas 1082: KeyIn 13
+			; KERNEL.bas 1083: KeyIn 13
 			dw p_keyin_c, lit_13
 
-			; KERNEL.bas 1083: End If
+			; KERNEL.bas 1084: End If
 if143_1:
 			dw p_typeline_r
 
@@ -3396,22 +3425,22 @@ if143_1:
 
 p_startauto:
 
-			; KERNEL.bas 1089: ax = 0
+			; KERNEL.bas 1090: ax = 0
 			dw kw_ztov, var_ax
 
-			; KERNEL.bas 1090: a = "AUTOEXEC" : b = "" : qt = 1
+			; KERNEL.bas 1091: a = "AUTOEXEC" : b = "" : qt = 1
 			dw kw_strcpy, var_a, str123
 			dw kw_strcpy, var_b, str73
 			dw kw_ltov, 1, var_qt
 
-			; KERNEL.bas 1091: StartTask 1, 1
+			; KERNEL.bas 1092: StartTask 1, 1
 			dw p_starttask_c, lit_1, lit_1
 
-			; KERNEL.bas 1092: qa = (qt <> 0)                                  ' (it started - qt still set: its end kept quiet too)
+			; KERNEL.bas 1093: qa = (qt <> 0)                                  ' (it started - qt still set: its end kept quiet too)
 			dw kw_cpnevl, var_qt, 0
 			dw kw_ftov, var_qa
 
-			; KERNEL.bas 1093: qt = 0
+			; KERNEL.bas 1094: qt = 0
 			dw kw_ztov, var_qt
 			dw p_startauto_r
 
@@ -3421,22 +3450,22 @@ p_startauto:
 
 p_starttask:
 
-			; KERNEL.bas 1097: Dim h As Integer, n As Integer, rest As Integer, com As Integer, w As String Max 72, d As Integer, a0 As String Max 72
+			; KERNEL.bas 1098: Dim h As Integer, n As Integer, rest As Integer, com As Integer, w As String Max 72, d As Integer, a0 As String Max 72
 
-			; KERNEL.bas 1098: If a = "" Then PutLn t, "RUN what?" : Exit Sub
+			; KERNEL.bas 1099: If a = "" Then PutLn t, "RUN what?" : Exit Sub
 			dw kw_strcmpeq, var_a, str73
 			dw kw_goto_iffalse_n, if146_1
 			dw p_putln_c, var_starttask_t, str124
 			dw p_starttask_r
 if146_1:
 
-			; KERNEL.bas 1099: a0 = a
+			; KERNEL.bas 1100: a0 = a
 			dw kw_strcpy, var_starttask_a0, var_a
 
-			; KERNEL.bas 1100: d = -1                                         ' where it is looked for: Z (-1: the commands loaded as
+			; KERNEL.bas 1101: d = -1                                         ' where it is looked for: Z (-1: the commands loaded as
 			dw kw_ltov, -1, var_starttask_d
 
-			; KERNEL.bas 1101: If host = 1 And nosysz <> 0 Then d = 0         ' if built in), the slot's own drive (0), the commands'
+			; KERNEL.bas 1102: If host = 1 And nosysz <> 0 Then d = 0         ' if built in), the slot's own drive (0), the commands'
 			dw kw_cpeqvl, var_host, 1
 			dw kw_ftov, tmp0
 			dw kw_cpnevl, var_nosysz, 0
@@ -3446,14 +3475,14 @@ if146_1:
 			dw kw_ztov, var_starttask_d
 if147_1:
 
-			; KERNEL.bas 1102: Do                                             ' folder C/ on the boot drive (1: CYBORGOS/C/ - all of
+			; KERNEL.bas 1103: Do                                             ' folder C/ on the boot drive (1: CYBORGOS/C/ - all of
 do148_t:
 
-			; KERNEL.bas 1103: If d = -1 Then                               ' them), then the boot drive itself (2: its apps)
+			; KERNEL.bas 1104: If d = -1 Then                               ' them), then the boot drive itself (2: its apps)
 			dw kw_cpeqvl, var_starttask_d, -1
 			dw kw_goto_iffalse_n, if149_1
 
-			; KERNEL.bas 1104: If KOp(14, 90, 0, 0, 0) = 0 Then d = 0     ' (no Z)
+			; KERNEL.bas 1105: If KOp(14, 90, 0, 0, 0) = 0 Then d = 0     ' (no Z)
 			dw p_kop_c, lit_14, lit_90, lit_0, lit_0, lit_0
 			dw kw_vtov, var_kop_kop, tmp0
 			dw kw_cpeqvl, tmp0, 0
@@ -3461,30 +3490,30 @@ do148_t:
 			dw kw_ztov, var_starttask_d
 if150_1:
 
-			; KERNEL.bas 1105: End If
+			; KERNEL.bas 1106: End If
 if149_1:
 
-			; KERNEL.bas 1106: If d = 0 Then OwnDrive t
+			; KERNEL.bas 1107: If d = 0 Then OwnDrive t
 			dw kw_cpeqvl, var_starttask_d, 0
 			dw kw_goto_iffalse_n, if151_1
 			dw p_owndrive_c, var_starttask_t
 if151_1:
 
-			; KERNEL.bas 1107: If d >= 1 Then n = KOp(14, bd, 0, 0, 0)
+			; KERNEL.bas 1108: If d >= 1 Then n = KOp(14, bd, 0, 0, 0)
 			dw kw_scpgevl, var_starttask_d, 1
 			dw kw_goto_iffalse_n, if152_1
 			dw p_kop_c, lit_14, var_bd, lit_0, lit_0, lit_0
 			dw kw_vtov, var_kop_kop, var_starttask_n
 if152_1:
 
-			; KERNEL.bas 1108: w = a0
+			; KERNEL.bas 1109: w = a0
 			dw kw_strcpy, var_starttask_w, var_starttask_a0
 
-			; KERNEL.bas 1109: If d = 1 Then
+			; KERNEL.bas 1110: If d = 1 Then
 			dw kw_cpeqvl, var_starttask_d, 1
 			dw kw_goto_iffalse_n, if153_1
 
-			; KERNEL.bas 1110: If InStr(a0, "/") Or InStr(a0, ":") Then d = 2 Else w = "C/" + a0   ' (a name with a path: as given)
+			; KERNEL.bas 1111: If InStr(a0, "/") Or InStr(a0, ":") Then d = 2 Else w = "C/" + a0   ' (a name with a path: as given)
 			dw kw_strinstr, lit_1, var_starttask_a0, str125, tmp0
 			dw kw_strinstr, lit_1, var_starttask_a0, str115, tmp1
 			dw kw_orvv, tmp0, tmp1, tmp0
@@ -3496,28 +3525,28 @@ if154_1:
 			dw kw_strcat, var_starttask_w, var_starttask_a0
 if154_e:
 
-			; KERNEL.bas 1111: End If
+			; KERNEL.bas 1112: End If
 if153_1:
 
-			; KERNEL.bas 1112: a = w : h = 0 : com = 0
+			; KERNEL.bas 1113: a = w : h = 0 : com = 0
 			dw kw_strcpy, var_a, var_starttask_w
 			dw kw_ztov, var_starttask_h
 			dw kw_ztov, var_starttask_com
 
-			; KERNEL.bas 1113: If InStr(a, ".") = 0 Then
+			; KERNEL.bas 1114: If InStr(a, ".") = 0 Then
 			dw kw_strinstr, lit_1, var_a, str127, tmp0
 			dw kw_cpeqvl, tmp0, 0
 			dw kw_goto_iffalse_n, if155_1
 
-			; KERNEL.bas 1114: dn = a + ".CYB"
+			; KERNEL.bas 1115: dn = a + ".CYB"
 			dw kw_strcpy, var_dn, var_a
 			dw kw_strcat, var_dn, str128
 
-			; KERNEL.bas 1115: h = HOpen()
+			; KERNEL.bas 1116: h = HOpen()
 			dw p_hopen_c
 			dw kw_vtov, var_hopen_hopen, var_starttask_h
 
-			; KERNEL.bas 1116: If h Then a = dn Else com = -1
+			; KERNEL.bas 1117: If h Then a = dn Else com = -1
 			dw kw_goto_ifzero_n, var_starttask_h, if156_1
 			dw kw_strcpy, var_a, var_dn
 			dw if155_e_go
@@ -3525,46 +3554,46 @@ if156_1:
 			dw kw_ltov, -1, var_starttask_com
 if156_e:
 
-			; KERNEL.bas 1117: ElseIf Right$(a, 4) = ".COM" Then
+			; KERNEL.bas 1118: ElseIf Right$(a, 4) = ".COM" Then
 			dw if155_e_go
 if155_1:
 			dw kw_strright, stmp0, var_a, lit_4
 			dw kw_strcmpeq, stmp0, str129
 			dw kw_goto_iffalse_n, if155_2
 
-			; KERNEL.bas 1118: com = -1
+			; KERNEL.bas 1119: com = -1
 			dw kw_ltov, -1, var_starttask_com
 
-			; KERNEL.bas 1119: Else
+			; KERNEL.bas 1120: Else
 			dw if155_e_go
 if155_2:
 
-			; KERNEL.bas 1120: dn = a
+			; KERNEL.bas 1121: dn = a
 			dw kw_strcpy, var_dn, var_a
 
-			; KERNEL.bas 1121: h = HOpen()
+			; KERNEL.bas 1122: h = HOpen()
 			dw p_hopen_c
 			dw kw_vtov, var_hopen_hopen, var_starttask_h
 
-			; KERNEL.bas 1122: End If
+			; KERNEL.bas 1123: End If
 if155_e:
 
-			; KERNEL.bas 1123: rest = &HEE00                                ' #0100 to the stub (#EF00)
+			; KERNEL.bas 1124: rest = &HEE00                                ' #0100 to the stub (#EF00)
 			dw kw_ltov, -4608, var_starttask_rest
 
-			; KERNEL.bas 1124: If com Then dn = a : h = HOpen()             ' (a .COM: UniDOS, a RAM disc read it to its end)
+			; KERNEL.bas 1125: If com Then dn = a : h = HOpen()             ' (a .COM: UniDOS, a RAM disc read it to its end)
 			dw kw_goto_ifzero_n, var_starttask_com, if157_1
 			dw kw_strcpy, var_dn, var_a
 			dw p_hopen_c
 			dw kw_vtov, var_hopen_hopen, var_starttask_h
 if157_1:
 
-			; KERNEL.bas 1125: If h Then Exit Do
+			; KERNEL.bas 1126: If h Then Exit Do
 			dw kw_goto_ifzero_n, var_starttask_h, if158_1
 			dw do148_e_go
 if158_1:
 
-			; KERNEL.bas 1126: If d = 2 Or (d = 1 And KOp(28, t, 0, 0, 0) = bd) Then Exit Do   ' (the boot drive: once - the slot's may be it)
+			; KERNEL.bas 1127: If d = 2 Or (d = 1 And KOp(28, t, 0, 0, 0) = bd) Then Exit Do   ' (the boot drive: once - the slot's may be it)
 			dw kw_cpeqvl, var_starttask_d, 2
 			dw kw_ftov, tmp0
 			dw kw_cpeqvl, var_starttask_d, 1
@@ -3579,14 +3608,14 @@ if158_1:
 			dw do148_e_go
 if159_1:
 
-			; KERNEL.bas 1127: d = d + 1
+			; KERNEL.bas 1128: d = d + 1
 			dw kw_inc, var_starttask_d
 
-			; KERNEL.bas 1128: Loop
+			; KERNEL.bas 1129: Loop
 			dw do148_t_go
 do148_e:
 
-			; KERNEL.bas 1129: If d = 1 And h <> 0 Then a = Mid$(a, 3)        ' (its name without the folder: PS, TOP show PS.CYB)
+			; KERNEL.bas 1130: If d = 1 And h <> 0 Then a = Mid$(a, 3)        ' (its name without the folder: PS, TOP show PS.CYB)
 			dw kw_cpeqvl, var_starttask_d, 1
 			dw kw_ftov, tmp0
 			dw kw_cpnevl, var_starttask_h, 0
@@ -3597,39 +3626,39 @@ do148_e:
 			dw kw_strcpy, var_a, stmp0
 if160_1:
 
-			; KERNEL.bas 1130: If h = 0 Then
+			; KERNEL.bas 1131: If h = 0 Then
 			dw kw_cpeqvl, var_starttask_h, 0
 			dw kw_goto_iffalse_n, if161_1
 
-			; KERNEL.bas 1131: a = a0
+			; KERNEL.bas 1132: a = a0
 			dw kw_strcpy, var_a, var_starttask_a0
 
-			; KERNEL.bas 1132: OwnDrive t
+			; KERNEL.bas 1133: OwnDrive t
 			dw p_owndrive_c, var_starttask_t
 
-			; KERNEL.bas 1133: If qt = 0 Then NotFound t                    ' (a quiet start - AUTOEXEC - says nothing)
+			; KERNEL.bas 1134: If qt = 0 Then NotFound t                    ' (a quiet start - AUTOEXEC - says nothing)
 			dw kw_cpeqvl, var_qt, 0
 			dw kw_goto_iffalse_n, if162_1
 			dw p_notfound_c, var_starttask_t
 if162_1:
 
-			; KERNEL.bas 1134: qt = 0
+			; KERNEL.bas 1135: qt = 0
 			dw kw_ztov, var_qt
 
-			; KERNEL.bas 1135: Exit Sub
+			; KERNEL.bas 1136: Exit Sub
 			dw p_starttask_r
 
-			; KERNEL.bas 1136: End If
+			; KERNEL.bas 1137: End If
 if161_1:
 
-			; KERNEL.bas 1137: If st(s) = 0 Then OpenSlot s
+			; KERNEL.bas 1138: If st(s) = 0 Then OpenSlot s
 			dw kw_aget, arr_st, var_starttask_s, tmp0
 			dw kw_cpeqvl, tmp0, 0
 			dw kw_goto_iffalse_n, if163_1
 			dw p_openslot_c, var_starttask_s
 if163_1:
 
-			; KERNEL.bas 1138: If s <> t Then PutLn s, "RUN " + a
+			; KERNEL.bas 1139: If s <> t Then PutLn s, "RUN " + a
 			dw kw_cpnevv, var_starttask_s, var_starttask_t
 			dw kw_goto_iffalse_n, if164_1
 			dw kw_strcpy, stmp1, str130
@@ -3637,31 +3666,31 @@ if163_1:
 			dw p_putln_c, var_starttask_s, stmp1
 if164_1:
 
-			; KERNEL.bas 1139: kr = KOp(19, s, 0, 0, 0)                         ' (INSTALL)
+			; KERNEL.bas 1140: kr = KOp(19, s, 0, 0, 0)                         ' (INSTALL)
 			dw p_kop_c, lit_19, var_starttask_s, lit_0, lit_0, lit_0
 			dw kw_vtov, var_kop_kop, var_kr
 
-			; KERNEL.bas 1140: kq(s) = 0
+			; KERNEL.bas 1141: kq(s) = 0
 			dw kw_asetl, arr_kq, var_starttask_s, 0
 
-			; KERNEL.bas 1141: n = KOp(13, 103, rest, s, &H100)                 ' at #0100, rest bytes at most
+			; KERNEL.bas 1142: n = KOp(13, 103, rest, s, &H100)                 ' at #0100, rest bytes at most
 			dw p_kop_c, lit_13, lit_103, var_starttask_rest, var_starttask_s, lit_256
 			dw kw_vtov, var_kop_kop, var_starttask_n
 
-			; KERNEL.bas 1142: HClose
+			; KERNEL.bas 1143: HClose
 			dw p_hclose_c
 
-			; KERNEL.bas 1143: If d <> 0 Then OwnDrive t                      ' (loaded from Z or A: the slot's drive again)
+			; KERNEL.bas 1144: If d <> 0 Then OwnDrive t                      ' (loaded from Z or A: the slot's drive again)
 			dw kw_cpnevl, var_starttask_d, 0
 			dw kw_goto_iffalse_n, if165_1
 			dw p_owndrive_c, var_starttask_t
 if165_1:
 
-			; KERNEL.bas 1147: kr = KOp(30, s, 0, 0, 0)
+			; KERNEL.bas 1148: kr = KOp(30, s, 0, 0, 0)
 			dw p_kop_c, lit_30, var_starttask_s, lit_0, lit_0, lit_0
 			dw kw_vtov, var_kop_kop, var_kr
 
-			; KERNEL.bas 1148: If b <> "" Then b = " " + b
+			; KERNEL.bas 1149: If b <> "" Then b = " " + b
 			dw kw_strcmpne, var_b, str73
 			dw kw_goto_iffalse_n, if166_1
 			dw kw_strcpy, stmp0, str72
@@ -3669,13 +3698,13 @@ if165_1:
 			dw kw_strcpy, var_b, stmp0
 if166_1:
 
-			; KERNEL.bas 1149: ob = Chr$(Len(b)) + b                          ' (with a tail: its 0 after it too - ob's own end)
+			; KERNEL.bas 1150: ob = Chr$(Len(b)) + b                          ' (with a tail: its 0 after it too - ob's own end)
 			dw kw_strlen, var_b, tmp0
 			dw kw_strchr, stmp0, tmp0
 			dw kw_strcpy, var_ob, stmp0
 			dw kw_strcat, var_ob, var_b
 
-			; KERNEL.bas 1150: ToSlot s, &H80, VarPtr(ob), Len(b) + IIf(b = "", 1, 2)
+			; KERNEL.bas 1151: ToSlot s, &H80, VarPtr(ob), Len(b) + IIf(b = "", 1, 2)
 			dw kw_strlen, var_b, tmp3
 			dw kw_strcmpeq, var_b, str73
 			dw kw_ftov, tmp4
@@ -3691,30 +3720,30 @@ ch167_e:
 			dw kw_add, tmp3, tmp4, tmp3
 			dw p_toslot_c, var_starttask_s, lit_128, vp_var_ob, tmp3
 
-			; KERNEL.bas 1151: nm(s) = a                                      ' its name (here, and in its bank: NMLEN, NMBUF)
+			; KERNEL.bas 1152: nm(s) = a                                      ' its name (here, and in its bank: NMLEN, NMBUF)
 			dw kw_sset, arr_nm, var_starttask_s, var_a, 13
 
-			; KERNEL.bas 1152: ob = Chr$(Len(a)) + a
+			; KERNEL.bas 1153: ob = Chr$(Len(a)) + a
 			dw kw_strlen, var_a, tmp0
 			dw kw_strchr, stmp0, tmp0
 			dw kw_strcpy, var_ob, stmp0
 			dw kw_strcat, var_ob, var_a
 
-			; KERNEL.bas 1153: ToSlot s, NMLEN, VarPtr(ob), Len(a) + 1
+			; KERNEL.bas 1154: ToSlot s, NMLEN, VarPtr(ob), Len(a) + 1
 			dw kw_strlen, var_a, tmp3
 			dw kw_inc, tmp3
 			dw p_toslot_c, var_starttask_s, lit_m2344, vp_var_ob, tmp3
 
-			; KERNEL.bas 1154: kq(s) = 0
+			; KERNEL.bas 1155: kq(s) = 0
 			dw kw_asetl, arr_kq, var_starttask_s, 0
 
-			; KERNEL.bas 1155: wk(s) = -1
+			; KERNEL.bas 1156: wk(s) = -1
 			dw kw_asetl, arr_wk, var_starttask_s, -1
 
-			; KERNEL.bas 1156: SetSt s, 2
+			; KERNEL.bas 1157: SetSt s, 2
 			dw p_setst_c, var_starttask_s, lit_2
 
-			; KERNEL.bas 1157: If s <> t Then kr = KOp(29, s, KOp(28, t, 0, 0, 0), 0, 0)   ' RUN 2 MODEL PET from C:RATBOXN: slot 2 starts on
+			; KERNEL.bas 1158: If s <> t Then kr = KOp(29, s, KOp(28, t, 0, 0, 0), 0, 0)   ' RUN 2 MODEL PET from C:RATBOXN: slot 2 starts on
 			dw kw_cpnevv, var_starttask_s, var_starttask_t
 			dw kw_goto_iffalse_n, if168_1
 			dw p_kop_c, lit_28, var_starttask_t, lit_0, lit_0, lit_0
@@ -3723,7 +3752,7 @@ ch167_e:
 			dw kw_vtov, var_kop_kop, var_kr
 if168_1:
 
-			; KERNEL.bas 1158: If s <> t Then PutLn t, a + " runs in slot" + Str$(s)  ' that drive (its files are there), not the boot drive
+			; KERNEL.bas 1159: If s <> t Then PutLn t, a + " runs in slot" + Str$(s)  ' that drive (its files are there), not the boot drive
 			dw kw_cpnevv, var_starttask_s, var_starttask_t
 			dw kw_goto_iffalse_n, if169_1
 			dw kw_strcpy, stmp1, var_a
@@ -3740,17 +3769,19 @@ if169_1:
 
 p_notfound:
 
-			; KERNEL.bas 1162: If bare Then PutLn t, "? " + a + " (HELP)" Else PutLn t, a + ": not found"
+			; KERNEL.bas 1163: If bare Then PutLn t, "? " + a + " (HELP)" Else PutLn t, a + ": not found"
 			dw kw_goto_ifzero_n, var_bare, if170_1
 			dw kw_strcpy, stmp1, str132
 			dw kw_strcat, stmp1, var_a
 			dw kw_strcat, stmp1, str133
-			dw p_putln_c, var_notfound_t, stmp1
+ntc_rf29:
+			dw p_putln_c, 0, stmp1
 			dw if170_e_go
 if170_1:
 			dw kw_strcpy, stmp1, var_a
 			dw kw_strcat, stmp1, str134
-			dw p_putln_c, var_notfound_t, stmp1
+ntc_rf30:
+			dw p_putln_c, 0, stmp1
 if170_e:
 			dw p_notfound_r
 
@@ -3760,8 +3791,9 @@ if170_e:
 
 p_owndrive:
 
-			; KERNEL.bas 1167: kr = KOp(31, t, 0, 0, 0)
-			dw p_kop_c, lit_31, var_owndrive_t, lit_0, lit_0, lit_0
+			; KERNEL.bas 1168: kr = KOp(31, t, 0, 0, 0)
+ntc_rf31:
+			dw p_kop_c, lit_31, 0, lit_0, lit_0, lit_0
 			dw kw_vtov, var_kop_kop, var_kr
 			dw p_owndrive_r
 
@@ -3771,77 +3803,77 @@ p_owndrive:
 
 p_endtask:
 
-			; KERNEL.bas 1171: Dim c As Integer
+			; KERNEL.bas 1172: Dim c As Integer
 
-			; KERNEL.bas 1172: FilesShut t
+			; KERNEL.bas 1173: FilesShut t
 			dw p_filesshut_c, var_endtask_t
 
-			; KERNEL.bas 1173: StoreFree t
+			; KERNEL.bas 1174: StoreFree t
 			dw p_storefree_c, var_endtask_t
 
-			; KERNEL.bas 1174: ListsFree t
+			; KERNEL.bas 1175: ListsFree t
 			dw p_listsfree_c, var_endtask_t
 
-			; KERNEL.bas 1175: SetSt t, 1
+			; KERNEL.bas 1176: SetSt t, 1
 			dw p_setst_c, var_endtask_t, lit_1
 
-			; KERNEL.bas 1176: runs = runs + 1
+			; KERNEL.bas 1177: runs = runs + 1
 			dw kw_inc, var_runs
 
-			; KERNEL.bas 1177: If host = 0 Then
+			; KERNEL.bas 1178: If host = 0 Then
 			dw kw_cpeqvl, var_host, 0
 			dw kw_goto_iffalse_n, if171_1
 
-			; KERNEL.bas 1178: WW t, CINK, 0                                ' its own colours gone with it
+			; KERNEL.bas 1179: WW t, CINK, 0                                ' its own colours gone with it
 			dw p_ww_c, var_endtask_t, lit_m2331, lit_0
 
-			; KERNEL.bas 1179: WB t, CINK + 2, 0
+			; KERNEL.bas 1180: WB t, CINK + 2, 0
 			dw p_wb_c, var_endtask_t, lit_m2329, lit_0
 
-			; KERNEL.bas 1180: If t = front Then Inks t
+			; KERNEL.bas 1181: If t = front Then Inks t
 			dw kw_cpeqvv, var_endtask_t, var_front
 			dw kw_goto_iffalse_n, if172_1
 			dw p_inks_c, var_endtask_t
 if172_1:
 
-			; KERNEL.bas 1181: End If
+			; KERNEL.bas 1182: End If
 if171_1:
 
-			; KERNEL.bas 1182: GetNm t
+			; KERNEL.bas 1183: GetNm t
 			dw p_getnm_c, var_endtask_t
 
-			; KERNEL.bas 1183: If qa And en = "AUTOEXEC.CYB" Then             ' (the boot's AUTOEXEC: nothing said, the prompt as it is)
+			; KERNEL.bas 1184: If qa And en = "AUTOEXEC.CYB" Then             ' (the boot's AUTOEXEC: nothing said, the prompt as it is)
 			dw kw_strcmpeq, var_en, str135
 			dw kw_ftov, tmp1
 			dw kw_andvv, var_qa, tmp1, tmp0
 			dw kw_goto_ifzero_n, tmp0, if173_1
 
-			; KERNEL.bas 1184: qa = 0
+			; KERNEL.bas 1185: qa = 0
 			dw kw_ztov, var_qa
 
-			; KERNEL.bas 1185: Else
+			; KERNEL.bas 1186: Else
 			dw if173_e_go
 if173_1:
 
-			; KERNEL.bas 1186: PutLn t, ""
+			; KERNEL.bas 1187: PutLn t, ""
 			dw p_putln_c, var_endtask_t, str73
 
-			; KERNEL.bas 1187: PutLn t, "[" + en + " ended]"
+			; KERNEL.bas 1188: PutLn t, "[" + en + " ended]"
 			dw kw_strcpy, stmp1, str69
 			dw kw_strcat, stmp1, var_en
 			dw kw_strcat, stmp1, str136
 			dw p_putln_c, var_endtask_t, stmp1
 
-			; KERNEL.bas 1188: If wt <> t Then Prompt t                     ' (WAIT: the prompt when nothing runs)
+			; KERNEL.bas 1189: If wt <> t Then Prompt t                     ' (WAIT: the prompt when nothing runs)
 			dw kw_cpnevv, var_wt, var_endtask_t
 			dw kw_goto_iffalse_n, if174_1
 			dw p_prompt_c, var_endtask_t
 if174_1:
 
-			; KERNEL.bas 1189: End If
+			; KERNEL.bas 1190: End If
 if173_e:
 
-			; KERNEL.bas 1190: If t = 1 And ax Then StartAuto                 ' (after the boot's RAMDISC: AUTOEXEC)
+			; KERNEL.bas 1191: If t = 1 And ax Then StartAuto                 ' (after the boot's RAMDISC: AUTOEXEC)
 			dw kw_cpeqvl, var_endtask_t, 1
 			dw kw_ftov, tmp0
 			dw kw_andvv, tmp0, var_ax, tmp0
@@ -3849,11 +3881,11 @@ if173_e:
 			dw p_startauto_c
 if175_1:
 
-			; KERNEL.bas 1191: c = kq(t) : kq(t) = 0
+			; KERNEL.bas 1192: c = kq(t) : kq(t) = 0
 			dw kw_aget, arr_kq, var_endtask_t, var_endtask_c
 			dw kw_asetl, arr_kq, var_endtask_t, 0
 
-			; KERNEL.bas 1192: If c <> 0 And t = front Then pk = c    ' a key typed for it after its last look: the command line's
+			; KERNEL.bas 1193: If c <> 0 And t = front Then pk = c    ' a key typed for it after its last look: the command line's
 			dw kw_cpnevl, var_endtask_c, 0
 			dw kw_ftov, tmp0
 			dw kw_cpeqvv, var_endtask_t, var_front
@@ -3870,9 +3902,11 @@ if176_1:
 
 p_prd:
 
-			; KERNEL.bas 1228: kr = KOp(44, n * 32, pg, o, a)
-			dw kw_mulvl, var_prd_n, 32, tmp3
-			dw p_kop_c, lit_44, tmp3, var_prd_pg, var_prd_o, var_prd_a
+			; KERNEL.bas 1229: kr = KOp(44, n * 32, pg, o, a)
+ntc_rf32:
+			dw kw_mulvl, 0, 32, tmp3
+ntc_rf33:
+			dw p_kop_c, lit_44, tmp3, 0, var_prd_o, var_prd_a
 			dw kw_vtov, var_kop_kop, var_kr
 			dw p_prd_r
 
@@ -3882,9 +3916,11 @@ p_prd:
 
 p_pwr:
 
-			; KERNEL.bas 1231: kr = KOp(45, n * 32, pg, o, a)
-			dw kw_mulvl, var_pwr_n, 32, tmp1
-			dw p_kop_c, lit_45, tmp1, var_pwr_pg, var_pwr_o, var_pwr_a
+			; KERNEL.bas 1232: kr = KOp(45, n * 32, pg, o, a)
+ntc_rf34:
+			dw kw_mulvl, 0, 32, tmp1
+ntc_rf35:
+			dw p_kop_c, lit_45, tmp1, 0, var_pwr_o, var_pwr_a
 			dw kw_vtov, var_kop_kop, var_kr
 			dw p_pwr_r
 
@@ -3894,10 +3930,10 @@ p_pwr:
 
 p_prdw:
 
-			; KERNEL.bas 1234: PRd pg, o, VarPtr(xlb(0)), 2
+			; KERNEL.bas 1235: PRd pg, o, VarPtr(xlb(0)), 2
 			dw p_prd_c, var_prdw_pg, var_prdw_o, vp_arr_xlb, lit_2
 
-			; KERNEL.bas 1235: PRdW = xlb(0) + xlb(1) * 256
+			; KERNEL.bas 1236: PRdW = xlb(0) + xlb(1) * 256
 			dw kw_lptrtov8, arr_xlb, tmp2
 			dw kw_lptrtov8, arr_xlb+1, tmp3
 			dw kw_mulvl, tmp3, 256, tmp3
@@ -3910,7 +3946,7 @@ p_prdw:
 
 p_pwrw:
 
-			; KERNEL.bas 1238: xlb(0) = v And 255 : xlb(1) = ((v And &HFF00) \ 256) And 255
+			; KERNEL.bas 1239: xlb(0) = v And 255 : xlb(1) = ((v And &HFF00) \ 256) And 255
 			dw kw_andvl, var_pwrw_v, 255, tmp1
 			dw kw_vtolptr8, tmp1, arr_xlb
 			dw kw_andvl, var_pwrw_v, -256, tmp1
@@ -3918,7 +3954,7 @@ p_pwrw:
 			dw kw_andvl, tmp1, 255, tmp1
 			dw kw_vtolptr8, tmp1, arr_xlb+1
 
-			; KERNEL.bas 1239: PWr pg, o, VarPtr(xlb(0)), 2
+			; KERNEL.bas 1240: PWr pg, o, VarPtr(xlb(0)), 2
 			dw p_pwr_c, var_pwrw_pg, var_pwrw_o, vp_arr_xlb, lit_2
 			dw p_pwrw_r
 
@@ -3928,27 +3964,27 @@ p_pwrw:
 
 p_lpage:
 
-			; KERNEL.bas 1244: Dim i As Integer, e As Integer
+			; KERNEL.bas 1245: Dim i As Integer, e As Integer
 
-			; KERNEL.bas 1245: e = -1
+			; KERNEL.bas 1246: e = -1
 			dw kw_ltov, -1, var_lpage_e
 
-			; KERNEL.bas 1246: For i = 0 To LPMAX
+			; KERNEL.bas 1247: For i = 0 To LPMAX
 			dw kw_ztov, var_lpage_i
 for177_t:
 
-			; KERNEL.bas 1247: If lpg(i) = 0 Then
+			; KERNEL.bas 1248: If lpg(i) = 0 Then
 			dw kw_aget, arr_lpg, var_lpage_i, tmp0
 			dw kw_cpeqvl, tmp0, 0
 			dw kw_goto_iffalse_n, if178_1
 
-			; KERNEL.bas 1248: If e < 0 Then e = i
+			; KERNEL.bas 1249: If e < 0 Then e = i
 			dw kw_scpltvl, var_lpage_e, 0
 			dw kw_goto_iffalse_n, if178_e
 			dw kw_vtov, var_lpage_i, var_lpage_e
 if179_1:
 
-			; KERNEL.bas 1249: ElseIf lps(i) = z And z > 0 Then
+			; KERNEL.bas 1250: ElseIf lps(i) = z And z > 0 Then
 			dw if178_e_go
 if178_1:
 			dw kw_aget, arr_lps, var_lpage_i, tmp0
@@ -3959,7 +3995,7 @@ if178_1:
 			dw kw_andvv, tmp0, tmp1, tmp0
 			dw kw_goto_ifzero_n, tmp0, if178_2
 
-			; KERNEL.bas 1250: If lpf(i) <> 0 Or lpb(i) + z <= 16384 Then LPage = i : Exit Function
+			; KERNEL.bas 1251: If lpf(i) <> 0 Or lpb(i) + z <= 16384 Then LPage = i : Exit Function
 			dw kw_aget, arr_lpf, var_lpage_i, tmp0
 			dw kw_cpnevl, tmp0, 0
 			dw kw_ftov, tmp0
@@ -3973,40 +4009,40 @@ if178_1:
 			dw p_lpage_r
 if180_1:
 
-			; KERNEL.bas 1251: End If
+			; KERNEL.bas 1252: End If
 if178_2:
 if178_e:
 
-			; KERNEL.bas 1252: Next
+			; KERNEL.bas 1253: Next
 			dw kw_next1l_n, var_lpage_i, 255, for177_t
 for177_e:
 
-			; KERNEL.bas 1253: If e < 0 Then LPage = -1 : Exit Function
+			; KERNEL.bas 1254: If e < 0 Then LPage = -1 : Exit Function
 			dw kw_scpltvl, var_lpage_e, 0
 			dw kw_goto_iffalse_n, if181_1
 			dw kw_ltov, -1, var_lpage_lpage
 			dw p_lpage_r
 if181_1:
 
-			; KERNEL.bas 1254: i = KOp(43, 0, 0, 0, 0)
+			; KERNEL.bas 1255: i = KOp(43, 0, 0, 0, 0)
 			dw p_kop_c, lit_43, lit_0, lit_0, lit_0, lit_0
 			dw kw_vtov, var_kop_kop, var_lpage_i
 
-			; KERNEL.bas 1255: If i = 0 Then LPage = -1 : Exit Function
+			; KERNEL.bas 1256: If i = 0 Then LPage = -1 : Exit Function
 			dw kw_cpeqvl, var_lpage_i, 0
 			dw kw_goto_iffalse_n, if182_1
 			dw kw_ltov, -1, var_lpage_lpage
 			dw p_lpage_r
 if182_1:
 
-			; KERNEL.bas 1256: lpg(e) = i : lps(e) = z : lpf(e) = 0 : lpu(e) = 0 : lpb(e) = 0
+			; KERNEL.bas 1257: lpg(e) = i : lps(e) = z : lpf(e) = 0 : lpu(e) = 0 : lpb(e) = 0
 			dw kw_aset, arr_lpg, var_lpage_e, var_lpage_i
 			dw kw_aset, arr_lps, var_lpage_e, var_lpage_z
 			dw kw_asetl, arr_lpf, var_lpage_e, 0
 			dw kw_asetl, arr_lpu, var_lpage_e, 0
 			dw kw_asetl, arr_lpb, var_lpage_e, 0
 
-			; KERNEL.bas 1257: LPage = e
+			; KERNEL.bas 1258: LPage = e
 			dw kw_vtov, var_lpage_e, var_lpage_lpage
 			dw p_lpage_r
 
@@ -4016,12 +4052,12 @@ if182_1:
 
 p_lpagefree:
 
-			; KERNEL.bas 1262: kr = KOp(43, 0, lpg(i), 0, 0)
+			; KERNEL.bas 1263: kr = KOp(43, 0, lpg(i), 0, 0)
 			dw kw_aget, arr_lpg, var_lpagefree_i, tmp2
 			dw p_kop_c, lit_43, lit_0, tmp2, lit_0, lit_0
 			dw kw_vtov, var_kop_kop, var_kr
 
-			; KERNEL.bas 1263: lpg(i) = 0 : lps(i) = 0 : lpf(i) = 0 : lpu(i) = 0 : lpb(i) = 0
+			; KERNEL.bas 1264: lpg(i) = 0 : lps(i) = 0 : lpf(i) = 0 : lpu(i) = 0 : lpb(i) = 0
 			dw kw_asetl, arr_lpg, var_lpagefree_i, 0
 			dw kw_asetl, arr_lps, var_lpagefree_i, 0
 			dw kw_asetl, arr_lpf, var_lpagefree_i, 0
@@ -4035,61 +4071,61 @@ p_lpagefree:
 
 p_lcut:
 
-			; KERNEL.bas 1269: Dim i As Integer, o As Integer
+			; KERNEL.bas 1270: Dim i As Integer, o As Integer
 
-			; KERNEL.bas 1270: i = LPage(z)
+			; KERNEL.bas 1271: i = LPage(z)
 			dw p_lpage_c, var_lcut_z
 			dw kw_vtov, var_lpage_lpage, var_lcut_i
 
-			; KERNEL.bas 1271: If i < 0 Then LCut = 0 : Exit Function
+			; KERNEL.bas 1272: If i < 0 Then LCut = 0 : Exit Function
 			dw kw_scpltvl, var_lcut_i, 0
 			dw kw_goto_iffalse_n, if183_1
 			dw kw_ztov, var_lcut_lcut
 			dw p_lcut_r
 if183_1:
 
-			; KERNEL.bas 1272: If lpf(i) <> 0 Then
+			; KERNEL.bas 1273: If lpf(i) <> 0 Then
 			dw kw_aget, arr_lpf, var_lcut_i, tmp0
 			dw kw_cpnevl, tmp0, 0
 			dw kw_goto_iffalse_n, if184_1
 
-			; KERNEL.bas 1273: o = lpf(i)
+			; KERNEL.bas 1274: o = lpf(i)
 			dw kw_aget, arr_lpf, var_lcut_i, var_lcut_o
 
-			; KERNEL.bas 1274: lpf(i) = PRdW(lpg(i), o)                     ' the free chain's next
+			; KERNEL.bas 1275: lpf(i) = PRdW(lpg(i), o)                     ' the free chain's next
 			dw kw_aget, arr_lpg, var_lcut_i, tmp1
 			dw p_prdw_c, tmp1, var_lcut_o
 			dw kw_aset, arr_lpf, var_lcut_i, var_prdw_prdw
 
-			; KERNEL.bas 1275: Else
+			; KERNEL.bas 1276: Else
 			dw if184_e_go
 if184_1:
 
-			; KERNEL.bas 1276: o = lpb(i)
+			; KERNEL.bas 1277: o = lpb(i)
 			dw kw_aget, arr_lpb, var_lcut_i, var_lcut_o
 
-			; KERNEL.bas 1277: If o = 0 Then o = 2                           ' (offset 0 means none: the page's first node is at 2)
+			; KERNEL.bas 1278: If o = 0 Then o = 2                           ' (offset 0 means none: the page's first node is at 2)
 			dw kw_cpeqvl, var_lcut_o, 0
 			dw kw_goto_iffalse_n, if185_1
 			dw kw_ltov, 2, var_lcut_o
 if185_1:
 
-			; KERNEL.bas 1278: lpb(i) = o + z
+			; KERNEL.bas 1279: lpb(i) = o + z
 			dw kw_add, var_lcut_o, var_lcut_z, tmp1
 			dw kw_aset, arr_lpb, var_lcut_i, tmp1
 
-			; KERNEL.bas 1279: End If
+			; KERNEL.bas 1280: End If
 if184_e:
 
-			; KERNEL.bas 1280: lpu(i) = lpu(i) + 1
+			; KERNEL.bas 1281: lpu(i) = lpu(i) + 1
 			dw kw_aget, arr_lpu, var_lcut_i, tmp1
 			dw kw_inc, tmp1
 			dw kw_aset, arr_lpu, var_lcut_i, tmp1
 
-			; KERNEL.bas 1281: r1 = i
+			; KERNEL.bas 1282: r1 = i
 			dw kw_vtov, var_lcut_i, var_r1
 
-			; KERNEL.bas 1282: LCut = o
+			; KERNEL.bas 1283: LCut = o
 			dw kw_vtov, var_lcut_o, var_lcut_lcut
 			dw p_lcut_r
 
@@ -4099,20 +4135,22 @@ if184_e:
 
 p_lfreenode:
 
-			; KERNEL.bas 1287: PWrW lpg(i), o, lpf(i)
+			; KERNEL.bas 1288: PWrW lpg(i), o, lpf(i)
 			dw kw_aget, arr_lpg, var_lfreenode_i, tmp0
 			dw kw_aget, arr_lpf, var_lfreenode_i, tmp2
-			dw p_pwrw_c, tmp0, var_lfreenode_o, tmp2
+ntc_rf36:
+			dw p_pwrw_c, tmp0, 0, tmp2
 
-			; KERNEL.bas 1288: lpf(i) = o
-			dw kw_aset, arr_lpf, var_lfreenode_i, var_lfreenode_o
+			; KERNEL.bas 1289: lpf(i) = o
+ntc_rf37:
+			dw kw_aset, arr_lpf, var_lfreenode_i, 0
 
-			; KERNEL.bas 1289: lpu(i) = lpu(i) - 1
+			; KERNEL.bas 1290: lpu(i) = lpu(i) - 1
 			dw kw_aget, arr_lpu, var_lfreenode_i, tmp1
 			dw kw_dec, tmp1
 			dw kw_aset, arr_lpu, var_lfreenode_i, tmp1
 
-			; KERNEL.bas 1290: If lpu(i) = 0 Then LPageFree i
+			; KERNEL.bas 1291: If lpu(i) = 0 Then LPageFree i
 			dw kw_aget, arr_lpu, var_lfreenode_i, tmp0
 			dw kw_cpeqvl, tmp0, 0
 			dw kw_goto_iffalse_n, if186_1
@@ -4126,25 +4164,26 @@ if186_1:
 
 p_lidx:
 
-			; KERNEL.bas 1295: Dim i As Integer
+			; KERNEL.bas 1296: Dim i As Integer
 
-			; KERNEL.bas 1296: For i = 0 To LPMAX
+			; KERNEL.bas 1297: For i = 0 To LPMAX
 			dw kw_ztov, var_lidx_i
 for187_t:
 
-			; KERNEL.bas 1297: If lpg(i) = p Then LIdx = i : Exit Function
+			; KERNEL.bas 1298: If lpg(i) = p Then LIdx = i : Exit Function
 			dw kw_aget, arr_lpg, var_lidx_i, tmp0
-			dw kw_cpeqvv, tmp0, var_lidx_p
+ntc_rf38:
+			dw kw_cpeqvv, tmp0, 0
 			dw kw_goto_iffalse_n, if188_1
 			dw kw_vtov, var_lidx_i, var_lidx_lidx
 			dw p_lidx_r
 if188_1:
 
-			; KERNEL.bas 1298: Next
+			; KERNEL.bas 1299: Next
 			dw kw_next1l_n, var_lidx_i, 255, for187_t
 for187_e:
 
-			; KERNEL.bas 1299: LIdx = -1
+			; KERNEL.bas 1300: LIdx = -1
 			dw kw_ltov, -1, var_lidx_lidx
 			dw p_lidx_r
 
@@ -4154,15 +4193,15 @@ for187_e:
 
 p_lfetch:
 
-			; KERNEL.bas 1305: Dim pg As Integer, o As Integer
+			; KERNEL.bas 1306: Dim pg As Integer, o As Integer
 
-			; KERNEL.bas 1306: If h = 0 Then h = -1                             ' list 0 (the system list) is held as -1
+			; KERNEL.bas 1307: If h = 0 Then h = -1                             ' list 0 (the system list) is held as -1
 			dw kw_cpeqvl, var_lfetch_h, 0
 			dw kw_goto_iffalse_n, if189_1
 			dw kw_ltov, -1, var_lfetch_h
 if189_1:
 
-			; KERNEL.bas 1307: If h = xlh And h <> 0 Then LFetch = -1 : Exit Function
+			; KERNEL.bas 1308: If h = xlh And h <> 0 Then LFetch = -1 : Exit Function
 			dw kw_cpeqvv, var_lfetch_h, var_xlh
 			dw kw_ftov, tmp0
 			dw kw_cpnevl, var_lfetch_h, 0
@@ -4173,45 +4212,45 @@ if189_1:
 			dw p_lfetch_r
 if190_1:
 
-			; KERNEL.bas 1308: If h = -1 Then
+			; KERNEL.bas 1309: If h = -1 Then
 			dw kw_cpeqvl, var_lfetch_h, -1
 			dw kw_goto_iffalse_n, if191_1
 
-			; KERNEL.bas 1309: xlh = -1
+			; KERNEL.bas 1310: xlh = -1
 			dw kw_ltov, -1, var_xlh
 
-			; KERNEL.bas 1310: xlo = 0
+			; KERNEL.bas 1311: xlo = 0
 			dw kw_ztov, var_xlo
 
-			; KERNEL.bas 1311: xlz = LREC
+			; KERNEL.bas 1312: xlz = LREC
 			dw kw_ltov, 16, var_xlz
 
-			; KERNEL.bas 1312: xlc = lsc
+			; KERNEL.bas 1313: xlc = lsc
 			dw kw_vtov, var_lsc, var_xlc
 
-			; KERNEL.bas 1313: xlf = lsf
+			; KERNEL.bas 1314: xlf = lsf
 			dw kw_vtov, var_lsf, var_xlf
 
-			; KERNEL.bas 1314: xll = lsl
+			; KERNEL.bas 1315: xll = lsl
 			dw kw_vtov, var_lsl, var_xll
 
-			; KERNEL.bas 1315: xlm = lsm
+			; KERNEL.bas 1316: xlm = lsm
 			dw kw_vtov, var_lsm, var_xlm
 
-			; KERNEL.bas 1316: xln = lsn
+			; KERNEL.bas 1317: xln = lsn
 			dw kw_vtov, var_lsn, var_xln
 
-			; KERNEL.bas 1317: xlr = lsr
+			; KERNEL.bas 1318: xlr = lsr
 			dw kw_vtov, var_lsr, var_xlr
 
-			; KERNEL.bas 1318: LFetch = -1 : Exit Function
+			; KERNEL.bas 1319: LFetch = -1 : Exit Function
 			dw kw_ltov, -1, var_lfetch_lfetch
 			dw p_lfetch_r
 
-			; KERNEL.bas 1319: End If
+			; KERNEL.bas 1320: End If
 if191_1:
 
-			; KERNEL.bas 1320: If lsm = 0 Or h < 1 Or h > 4095 Then LFetch = 0 : Exit Function
+			; KERNEL.bas 1321: If lsm = 0 Or h < 1 Or h > 4095 Then LFetch = 0 : Exit Function
 			dw kw_cpeqvl, var_lsm, 0
 			dw kw_ftov, tmp0
 			dw kw_scpltvl, var_lfetch_h, 1
@@ -4225,11 +4264,11 @@ if191_1:
 			dw p_lfetch_r
 if192_1:
 
-			; KERNEL.bas 1321: PRd lsm, h * 4, VarPtr(xlb(0)), 4                ' list 0's map: the record's place
+			; KERNEL.bas 1322: PRd lsm, h * 4, VarPtr(xlb(0)), 4                ' list 0's map: the record's place
 			dw kw_4x, var_lfetch_h, tmp1
 			dw p_prd_c, var_lsm, tmp1, vp_arr_xlb, lit_4
 
-			; KERNEL.bas 1322: pg = xlb(0) + xlb(1) * 256 : o = xlb(2) + xlb(3) * 256
+			; KERNEL.bas 1323: pg = xlb(0) + xlb(1) * 256 : o = xlb(2) + xlb(3) * 256
 			dw kw_lptrtov8, arr_xlb, tmp0
 			dw kw_lptrtov8, arr_xlb+1, tmp1
 			dw kw_mulvl, tmp1, 256, tmp1
@@ -4239,21 +4278,21 @@ if192_1:
 			dw kw_mulvl, tmp1, 256, tmp1
 			dw kw_add, tmp0, tmp1, var_lfetch_o
 
-			; KERNEL.bas 1323: If pg = 0 Then LFetch = 0 : Exit Function
+			; KERNEL.bas 1324: If pg = 0 Then LFetch = 0 : Exit Function
 			dw kw_cpeqvl, var_lfetch_pg, 0
 			dw kw_goto_iffalse_n, if193_1
 			dw kw_ztov, var_lfetch_lfetch
 			dw p_lfetch_r
 if193_1:
 
-			; KERNEL.bas 1324: PRd pg, o + 4, VarPtr(xlb(0)), LREC
+			; KERNEL.bas 1325: PRd pg, o + 4, VarPtr(xlb(0)), LREC
 			dw kw_addl, var_lfetch_o, 4, tmp1
 			dw p_prd_c, var_lfetch_pg, tmp1, vp_arr_xlb, lit_16
 
-			; KERNEL.bas 1325: xlh = h
+			; KERNEL.bas 1326: xlh = h
 			dw kw_vtov, var_lfetch_h, var_xlh
 
-			; KERNEL.bas 1326: xlo = xlb(0) + xlb(1) * 256 : xlz = xlb(2) + xlb(3) * 256 : xlc = xlb(4) + xlb(5) * 256
+			; KERNEL.bas 1327: xlo = xlb(0) + xlb(1) * 256 : xlz = xlb(2) + xlb(3) * 256 : xlc = xlb(4) + xlb(5) * 256
 			dw kw_lptrtov8, arr_xlb, tmp0
 			dw kw_lptrtov8, arr_xlb+1, tmp1
 			dw kw_mulvl, tmp1, 256, tmp1
@@ -4267,7 +4306,7 @@ if193_1:
 			dw kw_mulvl, tmp1, 256, tmp1
 			dw kw_add, tmp0, tmp1, var_xlc
 
-			; KERNEL.bas 1327: xlf = xlb(6) + xlb(7) * 256 : xll = xlb(8) + xlb(9) * 256 : xlm = xlb(10) + xlb(11) * 256
+			; KERNEL.bas 1328: xlf = xlb(6) + xlb(7) * 256 : xll = xlb(8) + xlb(9) * 256 : xlm = xlb(10) + xlb(11) * 256
 			dw kw_lptrtov8, arr_xlb+6, tmp0
 			dw kw_lptrtov8, arr_xlb+7, tmp1
 			dw kw_mulvl, tmp1, 256, tmp1
@@ -4281,7 +4320,7 @@ if193_1:
 			dw kw_mulvl, tmp1, 256, tmp1
 			dw kw_add, tmp0, tmp1, var_xlm
 
-			; KERNEL.bas 1328: xln = xlb(12) + xlb(13) * 256 : xlr = xlb(14) + xlb(15) * 256
+			; KERNEL.bas 1329: xln = xlb(12) + xlb(13) * 256 : xlr = xlb(14) + xlb(15) * 256
 			dw kw_lptrtov8, arr_xlb+12, tmp0
 			dw kw_lptrtov8, arr_xlb+13, tmp1
 			dw kw_mulvl, tmp1, 256, tmp1
@@ -4292,7 +4331,7 @@ if193_1:
 			dw kw_mulvl, tmp1, 256, tmp1
 			dw kw_add, tmp0, tmp1, var_xlr
 
-			; KERNEL.bas 1329: LFetch = -1
+			; KERNEL.bas 1330: LFetch = -1
 			dw kw_ltov, -1, var_lfetch_lfetch
 			dw p_lfetch_r
 
@@ -4302,47 +4341,47 @@ if193_1:
 
 p_lsave:
 
-			; KERNEL.bas 1333: Dim pg As Integer, o As Integer
+			; KERNEL.bas 1334: Dim pg As Integer, o As Integer
 
-			; KERNEL.bas 1334: If xlh = -1 Then
+			; KERNEL.bas 1335: If xlh = -1 Then
 			dw kw_cpeqvl, var_xlh, -1
 			dw kw_goto_iffalse_n, if194_1
 
-			; KERNEL.bas 1335: lsc = xlc
+			; KERNEL.bas 1336: lsc = xlc
 			dw kw_vtov, var_xlc, var_lsc
 
-			; KERNEL.bas 1336: lsf = xlf
+			; KERNEL.bas 1337: lsf = xlf
 			dw kw_vtov, var_xlf, var_lsf
 
-			; KERNEL.bas 1337: lsl = xll
+			; KERNEL.bas 1338: lsl = xll
 			dw kw_vtov, var_xll, var_lsl
 
-			; KERNEL.bas 1338: lsm = xlm
+			; KERNEL.bas 1339: lsm = xlm
 			dw kw_vtov, var_xlm, var_lsm
 
-			; KERNEL.bas 1339: lsn = xln
+			; KERNEL.bas 1340: lsn = xln
 			dw kw_vtov, var_xln, var_lsn
 
-			; KERNEL.bas 1340: lsr = xlr
+			; KERNEL.bas 1341: lsr = xlr
 			dw kw_vtov, var_xlr, var_lsr
 
-			; KERNEL.bas 1341: Exit Sub
+			; KERNEL.bas 1342: Exit Sub
 			dw p_lsave_r
 
-			; KERNEL.bas 1342: End If
+			; KERNEL.bas 1343: End If
 if194_1:
 
-			; KERNEL.bas 1343: If xlh = 0 Then Exit Sub
+			; KERNEL.bas 1344: If xlh = 0 Then Exit Sub
 			dw kw_cpeqvl, var_xlh, 0
 			dw kw_goto_iffalse_n, if195_1
 			dw p_lsave_r
 if195_1:
 
-			; KERNEL.bas 1344: PRd lsm, xlh * 4, VarPtr(xlb(0)), 4
+			; KERNEL.bas 1345: PRd lsm, xlh * 4, VarPtr(xlb(0)), 4
 			dw kw_4x, var_xlh, tmp1
 			dw p_prd_c, var_lsm, tmp1, vp_arr_xlb, lit_4
 
-			; KERNEL.bas 1345: pg = xlb(0) + xlb(1) * 256 : o = xlb(2) + xlb(3) * 256
+			; KERNEL.bas 1346: pg = xlb(0) + xlb(1) * 256 : o = xlb(2) + xlb(3) * 256
 			dw kw_lptrtov8, arr_xlb, tmp0
 			dw kw_lptrtov8, arr_xlb+1, tmp1
 			dw kw_mulvl, tmp1, 256, tmp1
@@ -4352,35 +4391,35 @@ if195_1:
 			dw kw_mulvl, tmp1, 256, tmp1
 			dw kw_add, tmp0, tmp1, var_lsave_o
 
-			; KERNEL.bas 1346: xlb(0) = xlo And 255 : xlb(1) = (xlo \ 256) And 255
+			; KERNEL.bas 1347: xlb(0) = xlo And 255 : xlb(1) = (xlo \ 256) And 255
 			dw kw_andvl, var_xlo, 255, tmp1
 			dw kw_vtolptr8, tmp1, arr_xlb
 			dw kw_divvl, var_xlo, 256, tmp1
 			dw kw_andvl, tmp1, 255, tmp1
 			dw kw_vtolptr8, tmp1, arr_xlb+1
 
-			; KERNEL.bas 1347: xlb(2) = xlz And 255 : xlb(3) = (xlz \ 256) And 255
+			; KERNEL.bas 1348: xlb(2) = xlz And 255 : xlb(3) = (xlz \ 256) And 255
 			dw kw_andvl, var_xlz, 255, tmp1
 			dw kw_vtolptr8, tmp1, arr_xlb+2
 			dw kw_divvl, var_xlz, 256, tmp1
 			dw kw_andvl, tmp1, 255, tmp1
 			dw kw_vtolptr8, tmp1, arr_xlb+3
 
-			; KERNEL.bas 1348: xlb(4) = xlc And 255 : xlb(5) = (xlc \ 256) And 255
+			; KERNEL.bas 1349: xlb(4) = xlc And 255 : xlb(5) = (xlc \ 256) And 255
 			dw kw_andvl, var_xlc, 255, tmp1
 			dw kw_vtolptr8, tmp1, arr_xlb+4
 			dw kw_divvl, var_xlc, 256, tmp1
 			dw kw_andvl, tmp1, 255, tmp1
 			dw kw_vtolptr8, tmp1, arr_xlb+5
 
-			; KERNEL.bas 1349: xlb(6) = xlf And 255 : xlb(7) = (xlf \ 256) And 255
+			; KERNEL.bas 1350: xlb(6) = xlf And 255 : xlb(7) = (xlf \ 256) And 255
 			dw kw_andvl, var_xlf, 255, tmp1
 			dw kw_vtolptr8, tmp1, arr_xlb+6
 			dw kw_divvl, var_xlf, 256, tmp1
 			dw kw_andvl, tmp1, 255, tmp1
 			dw kw_vtolptr8, tmp1, arr_xlb+7
 
-			; KERNEL.bas 1350: xlb(8) = xll And 255 : xlb(9) = (xll \ 256) And 255
+			; KERNEL.bas 1351: xlb(8) = xll And 255 : xlb(9) = (xll \ 256) And 255
 			dw kw_andvl, var_xll, 255, tmp1
 			dw kw_vtolptr8, tmp1, arr_xlb+8
 			dw kw_divvl, var_xll, 256, tmp1
@@ -4388,28 +4427,28 @@ if195_1:
 			dw kw_andvl, tmp1, 255, tmp1
 			dw kw_vtolptr8, tmp1, arr_xlb+9
 
-			; KERNEL.bas 1351: xlb(10) = xlm And 255 : xlb(11) = (xlm \ 256) And 255
+			; KERNEL.bas 1352: xlb(10) = xlm And 255 : xlb(11) = (xlm \ 256) And 255
 			dw kw_andvl, var_xlm, 255, tmp1
 			dw kw_vtolptr8, tmp1, arr_xlb+10
 			dw kw_divvl, var_xlm, 256, tmp1
 			dw kw_andvl, tmp1, 255, tmp1
 			dw kw_vtolptr8, tmp1, arr_xlb+11
 
-			; KERNEL.bas 1352: xlb(12) = xln And 255 : xlb(13) = (xln \ 256) And 255
+			; KERNEL.bas 1353: xlb(12) = xln And 255 : xlb(13) = (xln \ 256) And 255
 			dw kw_andvl, var_xln, 255, tmp1
 			dw kw_vtolptr8, tmp1, arr_xlb+12
 			dw kw_divvl, var_xln, 256, tmp1
 			dw kw_andvl, tmp1, 255, tmp1
 			dw kw_vtolptr8, tmp1, arr_xlb+13
 
-			; KERNEL.bas 1353: xlb(14) = xlr And 255 : xlb(15) = (xlr \ 256) And 255
+			; KERNEL.bas 1354: xlb(14) = xlr And 255 : xlb(15) = (xlr \ 256) And 255
 			dw kw_andvl, var_xlr, 255, tmp1
 			dw kw_vtolptr8, tmp1, arr_xlb+14
 			dw kw_divvl, var_xlr, 256, tmp1
 			dw kw_andvl, tmp1, 255, tmp1
 			dw kw_vtolptr8, tmp1, arr_xlb+15
 
-			; KERNEL.bas 1354: PWr pg, o + 4, VarPtr(xlb(0)), LREC
+			; KERNEL.bas 1355: PWr pg, o + 4, VarPtr(xlb(0)), LREC
 			dw kw_addl, var_lsave_o, 4, tmp1
 			dw p_pwr_c, var_lsave_pg, tmp1, vp_arr_xlb, lit_16
 			dw p_lsave_r
@@ -4420,13 +4459,15 @@ if195_1:
 
 p_lplace:
 
-			; KERNEL.bas 1359: LPlace = 0
+			; KERNEL.bas 1360: LPlace = 0
 			dw kw_ztov, var_lplace_lplace
 
-			; KERNEL.bas 1360: If n < 1 Or n > 4095 Or xlm = 0 Then Exit Function
-			dw kw_scpltvl, var_lplace_n, 1
+			; KERNEL.bas 1361: If n < 1 Or n > 4095 Or xlm = 0 Then Exit Function
+ntc_rf39:
+			dw kw_scpltvl, 0, 1
 			dw kw_ftov, tmp0
-			dw kw_scpgtvl, var_lplace_n, 4095
+ntc_rf40:
+			dw kw_scpgtvl, 0, 4095
 			dw kw_ftov, tmp1
 			dw kw_orvv, tmp0, tmp1, tmp0
 			dw kw_cpeqvl, var_xlm, 0
@@ -4436,11 +4477,12 @@ p_lplace:
 			dw p_lplace_r
 if196_1:
 
-			; KERNEL.bas 1361: PRd xlm, n * 4, VarPtr(xlb(0)), 4
-			dw kw_4x, var_lplace_n, tmp1
+			; KERNEL.bas 1362: PRd xlm, n * 4, VarPtr(xlb(0)), 4
+ntc_rf41:
+			dw kw_4x, 0, tmp1
 			dw p_prd_c, var_xlm, tmp1, vp_arr_xlb, lit_4
 
-			; KERNEL.bas 1362: r2 = xlb(0) + xlb(1) * 256 : r3 = xlb(2) + xlb(3) * 256
+			; KERNEL.bas 1363: r2 = xlb(0) + xlb(1) * 256 : r3 = xlb(2) + xlb(3) * 256
 			dw kw_lptrtov8, arr_xlb, tmp0
 			dw kw_lptrtov8, arr_xlb+1, tmp1
 			dw kw_mulvl, tmp1, 256, tmp1
@@ -4450,7 +4492,7 @@ if196_1:
 			dw kw_mulvl, tmp1, 256, tmp1
 			dw kw_add, tmp0, tmp1, var_r3
 
-			; KERNEL.bas 1363: If r2 <> 0 Then LPlace = -1
+			; KERNEL.bas 1364: If r2 <> 0 Then LPlace = -1
 			dw kw_cpnevl, var_r2, 0
 			dw kw_goto_iffalse_n, if197_1
 			dw kw_ltov, -1, var_lplace_lplace
@@ -4463,90 +4505,90 @@ if197_1:
 
 p_lnew:
 
-			; KERNEL.bas 1368: Dim o As Integer, n As Integer, i As Integer, p As Integer
+			; KERNEL.bas 1369: Dim o As Integer, n As Integer, i As Integer, p As Integer
 
-			; KERNEL.bas 1369: If xlm = 0 Then                                 ' the list's map page, at its first node
+			; KERNEL.bas 1370: If xlm = 0 Then                                 ' the list's map page, at its first node
 			dw kw_cpeqvl, var_xlm, 0
 			dw kw_goto_iffalse_n, if198_1
 
-			; KERNEL.bas 1370: i = LPage(-1)
+			; KERNEL.bas 1371: i = LPage(-1)
 			dw p_lpage_c, lit_m1
 			dw kw_vtov, var_lpage_lpage, var_lnew_i
 
-			; KERNEL.bas 1371: If i < 0 Then LNew = 0 : Exit Function
+			; KERNEL.bas 1372: If i < 0 Then LNew = 0 : Exit Function
 			dw kw_scpltvl, var_lnew_i, 0
 			dw kw_goto_iffalse_n, if199_1
 			dw kw_ztov, var_lnew_lnew
 			dw p_lnew_r
 if199_1:
 
-			; KERNEL.bas 1372: xlm = lpg(i) : lpu(i) = 1
+			; KERNEL.bas 1373: xlm = lpg(i) : lpu(i) = 1
 			dw kw_aget, arr_lpg, var_lnew_i, var_xlm
 			dw kw_asetl, arr_lpu, var_lnew_i, 1
 
-			; KERNEL.bas 1373: End If
+			; KERNEL.bas 1374: End If
 if198_1:
 
-			; KERNEL.bas 1374: o = LCut(xlz + 4)
+			; KERNEL.bas 1375: o = LCut(xlz + 4)
 			dw kw_addl, var_xlz, 4, tmp0
 			dw p_lcut_c, tmp0
 			dw kw_vtov, var_lcut_lcut, var_lnew_o
 
-			; KERNEL.bas 1375: If o = 0 Then LNew = 0 : Exit Function
+			; KERNEL.bas 1376: If o = 0 Then LNew = 0 : Exit Function
 			dw kw_cpeqvl, var_lnew_o, 0
 			dw kw_goto_iffalse_n, if200_1
 			dw kw_ztov, var_lnew_lnew
 			dw p_lnew_r
 if200_1:
 
-			; KERNEL.bas 1376: If xlr <> 0 Then
+			; KERNEL.bas 1377: If xlr <> 0 Then
 			dw kw_cpnevl, var_xlr, 0
 			dw kw_goto_iffalse_n, if201_1
 
-			; KERNEL.bas 1377: n = xlr                                       ' a number from the free chain (its entry holds the next)
+			; KERNEL.bas 1378: n = xlr                                       ' a number from the free chain (its entry holds the next)
 			dw kw_vtov, var_xlr, var_lnew_n
 
-			; KERNEL.bas 1378: PRd xlm, n * 4, VarPtr(xlb(0)), 4
+			; KERNEL.bas 1379: PRd xlm, n * 4, VarPtr(xlb(0)), 4
 			dw kw_4x, var_lnew_n, tmp1
 			dw p_prd_c, var_xlm, tmp1, vp_arr_xlb, lit_4
 
-			; KERNEL.bas 1379: xlr = xlb(2) + xlb(3) * 256
+			; KERNEL.bas 1380: xlr = xlb(2) + xlb(3) * 256
 			dw kw_lptrtov8, arr_xlb+2, tmp0
 			dw kw_lptrtov8, arr_xlb+3, tmp1
 			dw kw_mulvl, tmp1, 256, tmp1
 			dw kw_add, tmp0, tmp1, var_xlr
 
-			; KERNEL.bas 1380: Else
+			; KERNEL.bas 1381: Else
 			dw if201_e_go
 if201_1:
 
-			; KERNEL.bas 1381: n = xln + 1
+			; KERNEL.bas 1382: n = xln + 1
 			dw kw_addl, var_xln, 1, var_lnew_n
 
-			; KERNEL.bas 1382: If n > 4095 Then
+			; KERNEL.bas 1383: If n > 4095 Then
 			dw kw_scpgtvl, var_lnew_n, 4095
 			dw kw_goto_iffalse_n, if202_1
 
-			; KERNEL.bas 1383: LFreeNode r1, o
+			; KERNEL.bas 1384: LFreeNode r1, o
 			dw p_lfreenode_c, var_r1, var_lnew_o
 
-			; KERNEL.bas 1384: LNew = 0 : Exit Function
+			; KERNEL.bas 1385: LNew = 0 : Exit Function
 			dw kw_ztov, var_lnew_lnew
 			dw p_lnew_r
 
-			; KERNEL.bas 1385: End If
+			; KERNEL.bas 1386: End If
 if202_1:
 
-			; KERNEL.bas 1386: xln = n
+			; KERNEL.bas 1387: xln = n
 			dw kw_vtov, var_lnew_n, var_xln
 
-			; KERNEL.bas 1387: End If
+			; KERNEL.bas 1388: End If
 if201_e:
 
-			; KERNEL.bas 1388: p = lpg(r1)
+			; KERNEL.bas 1389: p = lpg(r1)
 			dw kw_aget, arr_lpg, var_r1, var_lnew_p
 
-			; KERNEL.bas 1389: xlb(0) = p And 255 : xlb(1) = (p \ 256) And 255 : xlb(2) = o And 255 : xlb(3) = (o \ 256) And 255
+			; KERNEL.bas 1390: xlb(0) = p And 255 : xlb(1) = (p \ 256) And 255 : xlb(2) = o And 255 : xlb(3) = (o \ 256) And 255
 			dw kw_andvl, var_lnew_p, 255, tmp1
 			dw kw_vtolptr8, tmp1, arr_xlb
 			dw kw_divvl, var_lnew_p, 256, tmp1
@@ -4558,20 +4600,20 @@ if201_e:
 			dw kw_andvl, tmp1, 255, tmp1
 			dw kw_vtolptr8, tmp1, arr_xlb+3
 
-			; KERNEL.bas 1390: PWr xlm, n * 4, VarPtr(xlb(0)), 4                ' the map: number -> place
+			; KERNEL.bas 1391: PWr xlm, n * 4, VarPtr(xlb(0)), 4                ' the map: number -> place
 			dw kw_4x, var_lnew_n, tmp1
 			dw p_pwr_c, var_xlm, tmp1, vp_arr_xlb, lit_4
 
-			; KERNEL.bas 1391: xlb(0) = 0 : xlb(1) = 0 : xlb(2) = 0 : xlb(3) = 0
+			; KERNEL.bas 1392: xlb(0) = 0 : xlb(1) = 0 : xlb(2) = 0 : xlb(3) = 0
 			dw kw_ltolptr8, 0, arr_xlb
 			dw kw_ltolptr8, 0, arr_xlb+1
 			dw kw_ltolptr8, 0, arr_xlb+2
 			dw kw_ltolptr8, 0, arr_xlb+3
 
-			; KERNEL.bas 1392: PWr p, o, VarPtr(xlb(0)), 4                     ' its links: none yet
+			; KERNEL.bas 1393: PWr p, o, VarPtr(xlb(0)), 4                     ' its links: none yet
 			dw p_pwr_c, var_lnew_p, var_lnew_o, vp_arr_xlb, lit_4
 
-			; KERNEL.bas 1393: LNew = n
+			; KERNEL.bas 1394: LNew = n
 			dw kw_vtov, var_lnew_n, var_lnew_lnew
 			dw p_lnew_r
 
@@ -4581,79 +4623,79 @@ if201_e:
 
 p_llink:
 
-			; KERNEL.bas 1398: Dim b As Integer, p As Integer, o As Integer
+			; KERNEL.bas 1399: Dim b As Integer, p As Integer, o As Integer
 
-			; KERNEL.bas 1399: If a = 0 Then                                   ' b: the one after a
+			; KERNEL.bas 1400: If a = 0 Then                                   ' b: the one after a
 			dw kw_cpeqvl, var_llink_a, 0
 			dw kw_goto_iffalse_n, if203_1
 
-			; KERNEL.bas 1400: b = xlf
+			; KERNEL.bas 1401: b = xlf
 			dw kw_vtov, var_xlf, var_llink_b
 
-			; KERNEL.bas 1401: Else
+			; KERNEL.bas 1402: Else
 			dw if203_e_go
 if203_1:
 
-			; KERNEL.bas 1402: kr = LPlace(a) : b = PRdW(r2, r3)
+			; KERNEL.bas 1403: kr = LPlace(a) : b = PRdW(r2, r3)
 			dw p_lplace_c, var_llink_a
 			dw kw_vtov, var_lplace_lplace, var_kr
 			dw p_prdw_c, var_r2, var_r3
 			dw kw_vtov, var_prdw_prdw, var_llink_b
 
-			; KERNEL.bas 1403: End If
+			; KERNEL.bas 1404: End If
 if203_e:
 
-			; KERNEL.bas 1404: kr = LPlace(n) : p = r2 : o = r3
+			; KERNEL.bas 1405: kr = LPlace(n) : p = r2 : o = r3
 			dw p_lplace_c, var_llink_n
 			dw kw_vtov, var_lplace_lplace, var_kr
 			dw kw_vtov, var_r2, var_llink_p
 			dw kw_vtov, var_r3, var_llink_o
 
-			; KERNEL.bas 1405: PWrW p, o, b : PWrW p, o + 2, a                  ' n's next, prev
+			; KERNEL.bas 1406: PWrW p, o, b : PWrW p, o + 2, a                  ' n's next, prev
 			dw p_pwrw_c, var_llink_p, var_llink_o, var_llink_b
 			dw kw_addl, var_llink_o, 2, tmp1
 			dw p_pwrw_c, var_llink_p, tmp1, var_llink_a
 
-			; KERNEL.bas 1406: If a = 0 Then
+			; KERNEL.bas 1407: If a = 0 Then
 			dw kw_cpeqvl, var_llink_a, 0
 			dw kw_goto_iffalse_n, if204_1
 
-			; KERNEL.bas 1407: xlf = n
+			; KERNEL.bas 1408: xlf = n
 			dw kw_vtov, var_llink_n, var_xlf
 
-			; KERNEL.bas 1408: Else
+			; KERNEL.bas 1409: Else
 			dw if204_e_go
 if204_1:
 
-			; KERNEL.bas 1409: kr = LPlace(a) : PWrW r2, r3, n
+			; KERNEL.bas 1410: kr = LPlace(a) : PWrW r2, r3, n
 			dw p_lplace_c, var_llink_a
 			dw kw_vtov, var_lplace_lplace, var_kr
 			dw p_pwrw_c, var_r2, var_r3, var_llink_n
 
-			; KERNEL.bas 1410: End If
+			; KERNEL.bas 1411: End If
 if204_e:
 
-			; KERNEL.bas 1411: If b = 0 Then
+			; KERNEL.bas 1412: If b = 0 Then
 			dw kw_cpeqvl, var_llink_b, 0
 			dw kw_goto_iffalse_n, if205_1
 
-			; KERNEL.bas 1412: xll = n
+			; KERNEL.bas 1413: xll = n
 			dw kw_vtov, var_llink_n, var_xll
 
-			; KERNEL.bas 1413: Else
+			; KERNEL.bas 1414: Else
 			dw if205_e_go
 if205_1:
 
-			; KERNEL.bas 1414: kr = LPlace(b) : PWrW r2, r3 + 2, n
+			; KERNEL.bas 1415: kr = LPlace(b) : PWrW r2, r3 + 2, n
 			dw p_lplace_c, var_llink_b
 			dw kw_vtov, var_lplace_lplace, var_kr
 			dw kw_addl, var_r3, 2, tmp1
 			dw p_pwrw_c, var_r2, tmp1, var_llink_n
 
-			; KERNEL.bas 1415: End If
+			; KERNEL.bas 1416: End If
 if205_e:
 
-			; KERNEL.bas 1416: xlc = xlc + 1
+			; KERNEL.bas 1417: xlc = xlc + 1
 			dw kw_inc, var_xlc
 			dw p_llink_r
 
@@ -4663,16 +4705,17 @@ if205_e:
 
 p_lunlink:
 
-			; KERNEL.bas 1421: Dim a As Integer, b As Integer
+			; KERNEL.bas 1422: Dim a As Integer, b As Integer
 
-			; KERNEL.bas 1422: kr = LPlace(n)
-			dw p_lplace_c, var_lunlink_n
+			; KERNEL.bas 1423: kr = LPlace(n)
+ntc_rf42:
+			dw p_lplace_c, 0
 			dw kw_vtov, var_lplace_lplace, var_kr
 
-			; KERNEL.bas 1423: PRd r2, r3, VarPtr(xlb(0)), 4
+			; KERNEL.bas 1424: PRd r2, r3, VarPtr(xlb(0)), 4
 			dw p_prd_c, var_r2, var_r3, vp_arr_xlb, lit_4
 
-			; KERNEL.bas 1424: b = xlb(0) + xlb(1) * 256 : a = xlb(2) + xlb(3) * 256
+			; KERNEL.bas 1425: b = xlb(0) + xlb(1) * 256 : a = xlb(2) + xlb(3) * 256
 			dw kw_lptrtov8, arr_xlb, tmp0
 			dw kw_lptrtov8, arr_xlb+1, tmp1
 			dw kw_mulvl, tmp1, 256, tmp1
@@ -4682,46 +4725,46 @@ p_lunlink:
 			dw kw_mulvl, tmp1, 256, tmp1
 			dw kw_add, tmp0, tmp1, var_lunlink_a
 
-			; KERNEL.bas 1425: If a = 0 Then
+			; KERNEL.bas 1426: If a = 0 Then
 			dw kw_cpeqvl, var_lunlink_a, 0
 			dw kw_goto_iffalse_n, if206_1
 
-			; KERNEL.bas 1426: xlf = b
+			; KERNEL.bas 1427: xlf = b
 			dw kw_vtov, var_lunlink_b, var_xlf
 
-			; KERNEL.bas 1427: Else
+			; KERNEL.bas 1428: Else
 			dw if206_e_go
 if206_1:
 
-			; KERNEL.bas 1428: kr = LPlace(a) : PWrW r2, r3, b
+			; KERNEL.bas 1429: kr = LPlace(a) : PWrW r2, r3, b
 			dw p_lplace_c, var_lunlink_a
 			dw kw_vtov, var_lplace_lplace, var_kr
 			dw p_pwrw_c, var_r2, var_r3, var_lunlink_b
 
-			; KERNEL.bas 1429: End If
+			; KERNEL.bas 1430: End If
 if206_e:
 
-			; KERNEL.bas 1430: If b = 0 Then
+			; KERNEL.bas 1431: If b = 0 Then
 			dw kw_cpeqvl, var_lunlink_b, 0
 			dw kw_goto_iffalse_n, if207_1
 
-			; KERNEL.bas 1431: xll = a
+			; KERNEL.bas 1432: xll = a
 			dw kw_vtov, var_lunlink_a, var_xll
 
-			; KERNEL.bas 1432: Else
+			; KERNEL.bas 1433: Else
 			dw if207_e_go
 if207_1:
 
-			; KERNEL.bas 1433: kr = LPlace(b) : PWrW r2, r3 + 2, a
+			; KERNEL.bas 1434: kr = LPlace(b) : PWrW r2, r3 + 2, a
 			dw p_lplace_c, var_lunlink_b
 			dw kw_vtov, var_lplace_lplace, var_kr
 			dw kw_addl, var_r3, 2, tmp1
 			dw p_pwrw_c, var_r2, tmp1, var_lunlink_a
 
-			; KERNEL.bas 1434: End If
+			; KERNEL.bas 1435: End If
 if207_e:
 
-			; KERNEL.bas 1435: xlc = xlc - 1
+			; KERNEL.bas 1436: xlc = xlc - 1
 			dw kw_dec, var_xlc
 			dw p_lunlink_r
 
@@ -4731,23 +4774,24 @@ if207_e:
 
 p_ldrop:
 
-			; KERNEL.bas 1440: Dim i As Integer
+			; KERNEL.bas 1441: Dim i As Integer
 
-			; KERNEL.bas 1441: kr = LPlace(n)
-			dw p_lplace_c, var_ldrop_n
+			; KERNEL.bas 1442: kr = LPlace(n)
+ntc_rf43:
+			dw p_lplace_c, 0
 			dw kw_vtov, var_lplace_lplace, var_kr
 
-			; KERNEL.bas 1442: i = LIdx(r2)
+			; KERNEL.bas 1443: i = LIdx(r2)
 			dw p_lidx_c, var_r2
 			dw kw_vtov, var_lidx_lidx, var_ldrop_i
 
-			; KERNEL.bas 1443: If i >= 0 Then LFreeNode i, r3
+			; KERNEL.bas 1444: If i >= 0 Then LFreeNode i, r3
 			dw kw_scpgevl, var_ldrop_i, 0
 			dw kw_goto_iffalse_n, if208_1
 			dw p_lfreenode_c, var_ldrop_i, var_r3
 if208_1:
 
-			; KERNEL.bas 1444: xlb(0) = 0 : xlb(1) = 0 : xlb(2) = xlr And 255 : xlb(3) = (xlr \ 256) And 255
+			; KERNEL.bas 1445: xlb(0) = 0 : xlb(1) = 0 : xlb(2) = xlr And 255 : xlb(3) = (xlr \ 256) And 255
 			dw kw_ltolptr8, 0, arr_xlb
 			dw kw_ltolptr8, 0, arr_xlb+1
 			dw kw_andvl, var_xlr, 255, tmp1
@@ -4756,12 +4800,14 @@ if208_1:
 			dw kw_andvl, tmp1, 255, tmp1
 			dw kw_vtolptr8, tmp1, arr_xlb+3
 
-			; KERNEL.bas 1445: PWr xlm, n * 4, VarPtr(xlb(0)), 4
-			dw kw_4x, var_ldrop_n, tmp1
+			; KERNEL.bas 1446: PWr xlm, n * 4, VarPtr(xlb(0)), 4
+ntc_rf44:
+			dw kw_4x, 0, tmp1
 			dw p_pwr_c, var_xlm, tmp1, vp_arr_xlb, lit_4
 
-			; KERNEL.bas 1446: xlr = n
-			dw kw_vtov, var_ldrop_n, var_xlr
+			; KERNEL.bas 1447: xlr = n
+ntc_rf45:
+			dw kw_vtov, 0, var_xlr
 			dw p_ldrop_r
 
 ; ============================================================
@@ -4770,42 +4816,42 @@ if208_1:
 
 p_ldestroy:
 
-			; KERNEL.bas 1451: Dim n As Integer, m As Integer, i As Integer, h As Integer
+			; KERNEL.bas 1452: Dim n As Integer, m As Integer, i As Integer, h As Integer
 
-			; KERNEL.bas 1452: n = xlf
+			; KERNEL.bas 1453: n = xlf
 			dw kw_vtov, var_xlf, var_ldestroy_n
 
-			; KERNEL.bas 1453: Do While n <> 0
+			; KERNEL.bas 1454: Do While n <> 0
 do209_t:
 			dw kw_cpnevl, var_ldestroy_n, 0
 			dw kw_goto_iffalse_n, do209_e
 
-			; KERNEL.bas 1454: kr = LPlace(n)
+			; KERNEL.bas 1455: kr = LPlace(n)
 			dw p_lplace_c, var_ldestroy_n
 			dw kw_vtov, var_lplace_lplace, var_kr
 
-			; KERNEL.bas 1455: m = PRdW(r2, r3)
+			; KERNEL.bas 1456: m = PRdW(r2, r3)
 			dw p_prdw_c, var_r2, var_r3
 			dw kw_vtov, var_prdw_prdw, var_ldestroy_m
 
-			; KERNEL.bas 1456: i = LIdx(r2)
+			; KERNEL.bas 1457: i = LIdx(r2)
 			dw p_lidx_c, var_r2
 			dw kw_vtov, var_lidx_lidx, var_ldestroy_i
 
-			; KERNEL.bas 1457: If i >= 0 Then LFreeNode i, r3
+			; KERNEL.bas 1458: If i >= 0 Then LFreeNode i, r3
 			dw kw_scpgevl, var_ldestroy_i, 0
 			dw kw_goto_iffalse_n, if210_1
 			dw p_lfreenode_c, var_ldestroy_i, var_r3
 if210_1:
 
-			; KERNEL.bas 1458: n = m
+			; KERNEL.bas 1459: n = m
 			dw kw_vtov, var_ldestroy_m, var_ldestroy_n
 
-			; KERNEL.bas 1459: Loop
+			; KERNEL.bas 1460: Loop
 			dw do209_t_go
 do209_e:
 
-			; KERNEL.bas 1460: If xlo > 0 And xlo <= MAXS Then xlq(xlo) = xlq(xlo) - CLng(xlc) * (xlz + 4)
+			; KERNEL.bas 1461: If xlo > 0 And xlo <= MAXS Then xlq(xlo) = xlq(xlo) - CLng(xlc) * (xlz + 4)
 			dw kw_scpgtvl, var_xlo, 0
 			dw kw_ftov, tmp0
 			dw kw_scplevl, var_xlo, 20
@@ -4821,47 +4867,47 @@ do209_e:
 			dw kw_l_aset, arr_xlq, var_xlo, ltmp1
 if211_1:
 
-			; KERNEL.bas 1461: If xlm <> 0 Then
+			; KERNEL.bas 1462: If xlm <> 0 Then
 			dw kw_cpnevl, var_xlm, 0
 			dw kw_goto_iffalse_n, if212_1
 
-			; KERNEL.bas 1462: i = LIdx(xlm)
+			; KERNEL.bas 1463: i = LIdx(xlm)
 			dw p_lidx_c, var_xlm
 			dw kw_vtov, var_lidx_lidx, var_ldestroy_i
 
-			; KERNEL.bas 1463: If i >= 0 Then LPageFree i
+			; KERNEL.bas 1464: If i >= 0 Then LPageFree i
 			dw kw_scpgevl, var_ldestroy_i, 0
 			dw kw_goto_iffalse_n, if213_1
 			dw p_lpagefree_c, var_ldestroy_i
 if213_1:
 
-			; KERNEL.bas 1464: End If
+			; KERNEL.bas 1465: End If
 if212_1:
 
-			; KERNEL.bas 1465: h = xlh
+			; KERNEL.bas 1466: h = xlh
 			dw kw_vtov, var_xlh, var_ldestroy_h
 
-			; KERNEL.bas 1466: xlh = 0
+			; KERNEL.bas 1467: xlh = 0
 			dw kw_ztov, var_xlh
 
-			; KERNEL.bas 1467: If h > 0 Then                                   ' the record off list 0
+			; KERNEL.bas 1468: If h > 0 Then                                   ' the record off list 0
 			dw kw_scpgtvl, var_ldestroy_h, 0
 			dw kw_goto_iffalse_n, if214_1
 
-			; KERNEL.bas 1468: kr = LFetch(0)
+			; KERNEL.bas 1469: kr = LFetch(0)
 			dw p_lfetch_c, lit_0
 			dw kw_vtov, var_lfetch_lfetch, var_kr
 
-			; KERNEL.bas 1469: LUnlink h
+			; KERNEL.bas 1470: LUnlink h
 			dw p_lunlink_c, var_ldestroy_h
 
-			; KERNEL.bas 1470: LDrop h
+			; KERNEL.bas 1471: LDrop h
 			dw p_ldrop_c, var_ldestroy_h
 
-			; KERNEL.bas 1471: LSave
+			; KERNEL.bas 1472: LSave
 			dw p_lsave_c
 
-			; KERNEL.bas 1472: End If
+			; KERNEL.bas 1473: End If
 if214_1:
 			dw p_ldestroy_r
 
@@ -4871,66 +4917,68 @@ if214_1:
 
 p_listsfree:
 
-			; KERNEL.bas 1477: Dim n As Integer, m As Integer, o As Integer
+			; KERNEL.bas 1478: Dim n As Integer, m As Integer, o As Integer
 
-			; KERNEL.bas 1478: If lsm = 0 Then Exit Sub
+			; KERNEL.bas 1479: If lsm = 0 Then Exit Sub
 			dw kw_cpeqvl, var_lsm, 0
 			dw kw_goto_iffalse_n, if215_1
 			dw p_listsfree_r
 if215_1:
 
-			; KERNEL.bas 1479: kr = LFetch(0)
+			; KERNEL.bas 1480: kr = LFetch(0)
 			dw p_lfetch_c, lit_0
 			dw kw_vtov, var_lfetch_lfetch, var_kr
 
-			; KERNEL.bas 1480: n = xlf
+			; KERNEL.bas 1481: n = xlf
 			dw kw_vtov, var_xlf, var_listsfree_n
 
-			; KERNEL.bas 1481: Do While n <> 0
+			; KERNEL.bas 1482: Do While n <> 0
 do216_t:
 			dw kw_cpnevl, var_listsfree_n, 0
 			dw kw_goto_iffalse_n, do216_e
 
-			; KERNEL.bas 1482: kr = LFetch(0)
+			; KERNEL.bas 1483: kr = LFetch(0)
 			dw p_lfetch_c, lit_0
 			dw kw_vtov, var_lfetch_lfetch, var_kr
 
-			; KERNEL.bas 1483: kr = LPlace(n)
+			; KERNEL.bas 1484: kr = LPlace(n)
 			dw p_lplace_c, var_listsfree_n
 			dw kw_vtov, var_lplace_lplace, var_kr
 
-			; KERNEL.bas 1484: m = PRdW(r2, r3)                              ' the next record first (this one may go)
+			; KERNEL.bas 1485: m = PRdW(r2, r3)                              ' the next record first (this one may go)
 			dw p_prdw_c, var_r2, var_r3
 			dw kw_vtov, var_prdw_prdw, var_listsfree_m
 
-			; KERNEL.bas 1485: o = PRdW(r2, r3 + 4)                          ' its owner
+			; KERNEL.bas 1486: o = PRdW(r2, r3 + 4)                          ' its owner
 			dw kw_addl, var_r3, 4, tmp1
 			dw p_prdw_c, var_r2, tmp1
 			dw kw_vtov, var_prdw_prdw, var_listsfree_o
 
-			; KERNEL.bas 1486: If o = t Then
-			dw kw_cpeqvv, var_listsfree_o, var_listsfree_t
+			; KERNEL.bas 1487: If o = t Then
+ntc_rf46:
+			dw kw_cpeqvv, var_listsfree_o, 0
 			dw kw_goto_iffalse_n, if217_1
 
-			; KERNEL.bas 1487: kr = LFetch(n)
+			; KERNEL.bas 1488: kr = LFetch(n)
 			dw p_lfetch_c, var_listsfree_n
 			dw kw_vtov, var_lfetch_lfetch, var_kr
 
-			; KERNEL.bas 1488: LDestroy
+			; KERNEL.bas 1489: LDestroy
 			dw p_ldestroy_c
 
-			; KERNEL.bas 1489: End If
+			; KERNEL.bas 1490: End If
 if217_1:
 
-			; KERNEL.bas 1490: n = m
+			; KERNEL.bas 1491: n = m
 			dw kw_vtov, var_listsfree_m, var_listsfree_n
 
-			; KERNEL.bas 1491: Loop
+			; KERNEL.bas 1492: Loop
 			dw do216_t_go
 do216_e:
 
-			; KERNEL.bas 1492: xlq(t) = 0
-			dw kw_l_aset, arr_xlq, var_listsfree_t, llit_0
+			; KERNEL.bas 1493: xlq(t) = 0
+ntc_rf47:
+			dw kw_l_aset, arr_xlq, 0, llit_0
 			dw p_listsfree_r
 
 ; ============================================================
@@ -4939,14 +4987,14 @@ do216_e:
 
 p_listop:
 
-			; KERNEL.bas 1497: Dim h As Integer, n As Integer, m As Integer, z As Integer, k As Integer, a As Integer, v As Integer, w As Integer
+			; KERNEL.bas 1498: Dim h As Integer, n As Integer, m As Integer, z As Integer, k As Integer, a As Integer, v As Integer, w As Integer
 
-			; KERNEL.bas 1498: Dim pg As Integer, po As Integer, i As Integer, j As Integer, x As Integer, y As Integer
+			; KERNEL.bas 1499: Dim pg As Integer, po As Integer, i As Integer, j As Integer, x As Integer, y As Integer
 
-			; KERNEL.bas 1499: ListOp = 255
+			; KERNEL.bas 1500: ListOp = 255
 			dw kw_ltov, 255, var_listop_listop
 
-			; KERNEL.bas 1500: h = RW(t, p + 2) : n = RW(t, p + 4)
+			; KERNEL.bas 1501: h = RW(t, p + 2) : n = RW(t, p + 4)
 			dw kw_addl, var_listop_p, 2, tmp1
 			dw p_rw_c, var_listop_t, tmp1
 			dw kw_vtov, var_rw_rw, var_listop_h
@@ -4954,14 +5002,14 @@ p_listop:
 			dw p_rw_c, var_listop_t, tmp1
 			dw kw_vtov, var_rw_rw, var_listop_n
 
-			; KERNEL.bas 1501: If o = 48 Then                                  ' CREATE size: a record on list 0, the new list's number
+			; KERNEL.bas 1502: If o = 48 Then                                  ' CREATE size: a record on list 0, the new list's number
 			dw kw_cpeqvl, var_listop_o, 48
 			dw kw_goto_iffalse_n, if218_1
 
-			; KERNEL.bas 1502: z = h
+			; KERNEL.bas 1503: z = h
 			dw kw_vtov, var_listop_h, var_listop_z
 
-			; KERNEL.bas 1503: If z < 1 Or z > 2044 Then Exit Function
+			; KERNEL.bas 1504: If z < 1 Or z > 2044 Then Exit Function
 			dw kw_scpltvl, var_listop_z, 1
 			dw kw_ftov, tmp0
 			dw kw_scpgtvl, var_listop_z, 2044
@@ -4971,15 +5019,15 @@ p_listop:
 			dw p_listop_r
 if219_1:
 
-			; KERNEL.bas 1504: If lquota = 0 Then
+			; KERNEL.bas 1505: If lquota = 0 Then
 			dw kw_l_cpeq, var_lquota, llit_0
 			dw kw_goto_iffalse_n, if220_1
 
-			; KERNEL.bas 1505: kr = KOp(20, 0, 0, 0, 0)
+			; KERNEL.bas 1506: kr = KOp(20, 0, 0, 0, 0)
 			dw p_kop_c, lit_20, lit_0, lit_0, lit_0, lit_0
 			dw kw_vtov, var_kop_kop, var_kr
 
-			; KERNEL.bas 1506: lquota = CLng(Deek(KB + 24)) * 16384 \ (ns + 1)   ' (MEMINFO's free pages, the pool, divided among the slots)
+			; KERNEL.bas 1507: lquota = CLng(Deek(KB + 24)) * 16384 \ (ns + 1)   ' (MEMINFO's free pages, the pool, divided among the slots)
 			dw kw_lptrtov, -4584, tmp0
 			dw kw_l_itol, tmp0, ltmp0
 			dw kw_l_mul, ltmp0, llit_16384, ltmp0
@@ -4987,41 +5035,41 @@ if219_1:
 			dw kw_l_itol, tmp1, ltmp1
 			dw kw_l_div, ltmp0, ltmp1, var_lquota
 
-			; KERNEL.bas 1507: If lquota < 32768 Then lquota = 32768
+			; KERNEL.bas 1508: If lquota < 32768 Then lquota = 32768
 			dw kw_l_cplt, var_lquota, llit_32768
 			dw kw_goto_iffalse_n, if221_1
 			dw kw_l_mov, llit_32768, var_lquota
 if221_1:
 
-			; KERNEL.bas 1508: End If
+			; KERNEL.bas 1509: End If
 if220_1:
 
-			; KERNEL.bas 1509: kr = LFetch(0)
+			; KERNEL.bas 1510: kr = LFetch(0)
 			dw p_lfetch_c, lit_0
 			dw kw_vtov, var_lfetch_lfetch, var_kr
 
-			; KERNEL.bas 1510: m = LNew()
+			; KERNEL.bas 1511: m = LNew()
 			dw p_lnew_c
 			dw kw_vtov, var_lnew_lnew, var_listop_m
 
-			; KERNEL.bas 1511: If m = 0 Then ListOp = 1 : Exit Function
+			; KERNEL.bas 1512: If m = 0 Then ListOp = 1 : Exit Function
 			dw kw_cpeqvl, var_listop_m, 0
 			dw kw_goto_iffalse_n, if222_1
 			dw kw_ltov, 1, var_listop_listop
 			dw p_listop_r
 if222_1:
 
-			; KERNEL.bas 1512: LLink m, xll
+			; KERNEL.bas 1513: LLink m, xll
 			dw p_llink_c, var_listop_m, var_xll
 
-			; KERNEL.bas 1513: LSave
+			; KERNEL.bas 1514: LSave
 			dw p_lsave_c
 
-			; KERNEL.bas 1514: kr = LPlace(m)
+			; KERNEL.bas 1515: kr = LPlace(m)
 			dw p_lplace_c, var_listop_m
 			dw kw_vtov, var_lplace_lplace, var_kr
 
-			; KERNEL.bas 1515: xlb(0) = t And 255 : xlb(1) = 0 : xlb(2) = z And 255 : xlb(3) = (z \ 256) And 255
+			; KERNEL.bas 1516: xlb(0) = t And 255 : xlb(1) = 0 : xlb(2) = z And 255 : xlb(3) = (z \ 256) And 255
 			dw kw_andvl, var_listop_t, 255, tmp1
 			dw kw_vtolptr8, tmp1, arr_xlb
 			dw kw_ltolptr8, 0, arr_xlb+1
@@ -5031,35 +5079,35 @@ if222_1:
 			dw kw_andvl, tmp1, 255, tmp1
 			dw kw_vtolptr8, tmp1, arr_xlb+3
 
-			; KERNEL.bas 1516: For i = 4 To 15
+			; KERNEL.bas 1517: For i = 4 To 15
 			dw kw_ltov, 4, var_listop_i
 for223_t:
 
-			; KERNEL.bas 1517: xlb(i) = 0
+			; KERNEL.bas 1518: xlb(i) = 0
 			dw kw_aset8, arr_xlb, var_listop_i, lit_0
 
-			; KERNEL.bas 1518: Next
+			; KERNEL.bas 1519: Next
 			dw kw_next1l_n, var_listop_i, 15, for223_t
 for223_e:
 
-			; KERNEL.bas 1519: PWr r2, r3 + 4, VarPtr(xlb(0)), LREC             ' the record: owner, node size, nothing yet
+			; KERNEL.bas 1520: PWr r2, r3 + 4, VarPtr(xlb(0)), LREC             ' the record: owner, node size, nothing yet
 			dw kw_addl, var_r3, 4, tmp1
 			dw p_pwr_c, var_r2, tmp1, vp_arr_xlb, lit_16
 
-			; KERNEL.bas 1520: WW t, p + 2, m
+			; KERNEL.bas 1521: WW t, p + 2, m
 			dw kw_addl, var_listop_p, 2, tmp1
 			dw p_ww_c, var_listop_t, tmp1, var_listop_m
 
-			; KERNEL.bas 1521: ListOp = 0
+			; KERNEL.bas 1522: ListOp = 0
 			dw kw_ztov, var_listop_listop
 
-			; KERNEL.bas 1522: Exit Function
+			; KERNEL.bas 1523: Exit Function
 			dw p_listop_r
 
-			; KERNEL.bas 1523: End If
+			; KERNEL.bas 1524: End If
 if218_1:
 
-			; KERNEL.bas 1524: If LFetch(h) = 0 Then Exit Function
+			; KERNEL.bas 1525: If LFetch(h) = 0 Then Exit Function
 			dw p_lfetch_c, var_listop_h
 			dw kw_vtov, var_lfetch_lfetch, tmp0
 			dw kw_cpeqvl, tmp0, 0
@@ -5067,7 +5115,7 @@ if218_1:
 			dw p_listop_r
 if224_1:
 
-			; KERNEL.bas 1525: If xlo <> t And t <> 0 Then Exit Function      ' not this slot's (the kernel may touch any)
+			; KERNEL.bas 1526: If xlo <> t And t <> 0 Then Exit Function      ' not this slot's (the kernel may touch any)
 			dw kw_cpnevv, var_xlo, var_listop_t
 			dw kw_ftov, tmp0
 			dw kw_cpnevl, var_listop_t, 0
@@ -5077,21 +5125,21 @@ if224_1:
 			dw p_listop_r
 if225_1:
 
-			; KERNEL.bas 1526: Select Case o
+			; KERNEL.bas 1527: Select Case o
 			dw kw_vtov, var_listop_o, var_listop___sel226
 
-			; KERNEL.bas 1527: Case 49                                       ' DESTROY
+			; KERNEL.bas 1528: Case 49                                       ' DESTROY
 			dw kw_cpeqvl, var_listop___sel226, 49
 			dw kw_goto_iffalse_n, sel226_1
 sel226_b1:
 
-			; KERNEL.bas 1528: LDestroy
+			; KERNEL.bas 1529: LDestroy
 			dw p_ldestroy_c
 
-			; KERNEL.bas 1529: ListOp = 0
+			; KERNEL.bas 1530: ListOp = 0
 			dw kw_ztov, var_listop_listop
 
-			; KERNEL.bas 1530: Case 50, 51, 52                               ' APPEND, PREPEND, INSERTAFTER n
+			; KERNEL.bas 1531: Case 50, 51, 52                               ' APPEND, PREPEND, INSERTAFTER n
 			dw sel226_e_go
 sel226_1:
 			dw kw_cpeqvl, var_listop___sel226, 50
@@ -5102,11 +5150,11 @@ sel226_1:
 			dw kw_goto_iffalse_n, sel226_2
 sel226_b2:
 
-			; KERNEL.bas 1531: If t > 0 Then
+			; KERNEL.bas 1532: If t > 0 Then
 			dw kw_scpgtvl, var_listop_t, 0
 			dw kw_goto_iffalse_n, if227_1
 
-			; KERNEL.bas 1532: If xlq(t) + xlz + 4 > lquota Then ListOp = 1 : Exit Function
+			; KERNEL.bas 1533: If xlq(t) + xlz + 4 > lquota Then ListOp = 1 : Exit Function
 			dw kw_l_aget, arr_xlq, var_listop_t, ltmp0
 			dw kw_l_itol, var_xlz, ltmp1
 			dw kw_l_add, ltmp0, ltmp1, ltmp0
@@ -5117,14 +5165,14 @@ sel226_b2:
 			dw p_listop_r
 if228_1:
 
-			; KERNEL.bas 1533: End If
+			; KERNEL.bas 1534: End If
 if227_1:
 
-			; KERNEL.bas 1534: If o = 52 Then
+			; KERNEL.bas 1535: If o = 52 Then
 			dw kw_cpeqvl, var_listop_o, 52
 			dw kw_goto_iffalse_n, if229_1
 
-			; KERNEL.bas 1535: If LPlace(n) = 0 Then Exit Function
+			; KERNEL.bas 1536: If LPlace(n) = 0 Then Exit Function
 			dw p_lplace_c, var_listop_n
 			dw kw_vtov, var_lplace_lplace, tmp0
 			dw kw_cpeqvl, tmp0, 0
@@ -5132,42 +5180,42 @@ if227_1:
 			dw p_listop_r
 if230_1:
 
-			; KERNEL.bas 1536: End If
+			; KERNEL.bas 1537: End If
 if229_1:
 
-			; KERNEL.bas 1537: m = LNew()
+			; KERNEL.bas 1538: m = LNew()
 			dw p_lnew_c
 			dw kw_vtov, var_lnew_lnew, var_listop_m
 
-			; KERNEL.bas 1538: If m = 0 Then ListOp = 1 : Exit Function
+			; KERNEL.bas 1539: If m = 0 Then ListOp = 1 : Exit Function
 			dw kw_cpeqvl, var_listop_m, 0
 			dw kw_goto_iffalse_n, if231_1
 			dw kw_ltov, 1, var_listop_listop
 			dw p_listop_r
 if231_1:
 
-			; KERNEL.bas 1539: If o = 50 Then LLink m, xll
+			; KERNEL.bas 1540: If o = 50 Then LLink m, xll
 			dw kw_cpeqvl, var_listop_o, 50
 			dw kw_goto_iffalse_n, if232_1
 			dw p_llink_c, var_listop_m, var_xll
 if232_1:
 
-			; KERNEL.bas 1540: If o = 51 Then LLink m, 0
+			; KERNEL.bas 1541: If o = 51 Then LLink m, 0
 			dw kw_cpeqvl, var_listop_o, 51
 			dw kw_goto_iffalse_n, if233_1
 			dw p_llink_c, var_listop_m, lit_0
 if233_1:
 
-			; KERNEL.bas 1541: If o = 52 Then LLink m, n
+			; KERNEL.bas 1542: If o = 52 Then LLink m, n
 			dw kw_cpeqvl, var_listop_o, 52
 			dw kw_goto_iffalse_n, if234_1
 			dw p_llink_c, var_listop_m, var_listop_n
 if234_1:
 
-			; KERNEL.bas 1542: LSave
+			; KERNEL.bas 1543: LSave
 			dw p_lsave_c
 
-			; KERNEL.bas 1543: If t > 0 Then xlq(t) = xlq(t) + xlz + 4
+			; KERNEL.bas 1544: If t > 0 Then xlq(t) = xlq(t) + xlz + 4
 			dw kw_scpgtvl, var_listop_t, 0
 			dw kw_goto_iffalse_n, if235_1
 			dw kw_l_aget, arr_xlq, var_listop_t, ltmp1
@@ -5177,21 +5225,21 @@ if234_1:
 			dw kw_l_aset, arr_xlq, var_listop_t, ltmp1
 if235_1:
 
-			; KERNEL.bas 1544: WW t, p + 4, m
+			; KERNEL.bas 1545: WW t, p + 4, m
 			dw kw_addl, var_listop_p, 4, tmp1
 			dw p_ww_c, var_listop_t, tmp1, var_listop_m
 
-			; KERNEL.bas 1545: ListOp = 0
+			; KERNEL.bas 1546: ListOp = 0
 			dw kw_ztov, var_listop_listop
 
-			; KERNEL.bas 1546: Case 53                                       ' DELETE n
+			; KERNEL.bas 1547: Case 53                                       ' DELETE n
 			dw sel226_e_go
 sel226_2:
 			dw kw_cpeqvl, var_listop___sel226, 53
 			dw kw_goto_iffalse_n, sel226_3
 sel226_b3:
 
-			; KERNEL.bas 1547: If LPlace(n) = 0 Then Exit Function
+			; KERNEL.bas 1548: If LPlace(n) = 0 Then Exit Function
 			dw p_lplace_c, var_listop_n
 			dw kw_vtov, var_lplace_lplace, tmp0
 			dw kw_cpeqvl, tmp0, 0
@@ -5199,16 +5247,16 @@ sel226_b3:
 			dw p_listop_r
 if236_1:
 
-			; KERNEL.bas 1548: LUnlink n
+			; KERNEL.bas 1549: LUnlink n
 			dw p_lunlink_c, var_listop_n
 
-			; KERNEL.bas 1549: LDrop n
+			; KERNEL.bas 1550: LDrop n
 			dw p_ldrop_c, var_listop_n
 
-			; KERNEL.bas 1550: LSave
+			; KERNEL.bas 1551: LSave
 			dw p_lsave_c
 
-			; KERNEL.bas 1551: If t > 0 Then xlq(t) = xlq(t) - xlz - 4
+			; KERNEL.bas 1552: If t > 0 Then xlq(t) = xlq(t) - xlz - 4
 			dw kw_scpgtvl, var_listop_t, 0
 			dw kw_goto_iffalse_n, if237_1
 			dw kw_l_aget, arr_xlq, var_listop_t, ltmp1
@@ -5218,34 +5266,34 @@ if236_1:
 			dw kw_l_aset, arr_xlq, var_listop_t, ltmp1
 if237_1:
 
-			; KERNEL.bas 1552: ListOp = 0
+			; KERNEL.bas 1553: ListOp = 0
 			dw kw_ztov, var_listop_listop
 
-			; KERNEL.bas 1553: Case 54
+			; KERNEL.bas 1554: Case 54
 			dw sel226_e_go
 sel226_3:
 			dw kw_cpeqvl, var_listop___sel226, 54
 			dw kw_goto_iffalse_n, sel226_4
 sel226_b4:
 
-			; KERNEL.bas 1554: WW t, p + 4, xlf : ListOp = 0
+			; KERNEL.bas 1555: WW t, p + 4, xlf : ListOp = 0
 			dw kw_addl, var_listop_p, 4, tmp1
 			dw p_ww_c, var_listop_t, tmp1, var_xlf
 			dw kw_ztov, var_listop_listop
 
-			; KERNEL.bas 1555: Case 55
+			; KERNEL.bas 1556: Case 55
 			dw sel226_e_go
 sel226_4:
 			dw kw_cpeqvl, var_listop___sel226, 55
 			dw kw_goto_iffalse_n, sel226_5
 sel226_b5:
 
-			; KERNEL.bas 1556: WW t, p + 4, xll : ListOp = 0
+			; KERNEL.bas 1557: WW t, p + 4, xll : ListOp = 0
 			dw kw_addl, var_listop_p, 4, tmp1
 			dw p_ww_c, var_listop_t, tmp1, var_xll
 			dw kw_ztov, var_listop_listop
 
-			; KERNEL.bas 1557: Case 56, 57                                   ' NEXT n, PREV n
+			; KERNEL.bas 1558: Case 56, 57                                   ' NEXT n, PREV n
 			dw sel226_e_go
 sel226_5:
 			dw kw_cpeqvl, var_listop___sel226, 56
@@ -5254,7 +5302,7 @@ sel226_5:
 			dw kw_goto_iffalse_n, sel226_6
 sel226_b6:
 
-			; KERNEL.bas 1558: If LPlace(n) = 0 Then Exit Function
+			; KERNEL.bas 1559: If LPlace(n) = 0 Then Exit Function
 			dw p_lplace_c, var_listop_n
 			dw kw_vtov, var_lplace_lplace, tmp0
 			dw kw_cpeqvl, tmp0, 0
@@ -5262,7 +5310,7 @@ sel226_b6:
 			dw p_listop_r
 if238_1:
 
-			; KERNEL.bas 1559: WW t, p + 4, PRdW(r2, r3 + IIf(o = 56, 0, 2)) : ListOp = 0
+			; KERNEL.bas 1560: WW t, p + 4, PRdW(r2, r3 + IIf(o = 56, 0, 2)) : ListOp = 0
 			dw kw_addl, var_listop_p, 4, tmp1
 			dw kw_cpeqvl, var_listop_o, 56
 			dw kw_ftov, tmp4
@@ -5281,19 +5329,19 @@ ch239_e:
 			dw p_ww_c, var_listop_t, tmp1, tmp2
 			dw kw_ztov, var_listop_listop
 
-			; KERNEL.bas 1560: Case 58
+			; KERNEL.bas 1561: Case 58
 			dw sel226_e_go
 sel226_6:
 			dw kw_cpeqvl, var_listop___sel226, 58
 			dw kw_goto_iffalse_n, sel226_7
 sel226_b7:
 
-			; KERNEL.bas 1561: WW t, p + 4, xlc : ListOp = 0
+			; KERNEL.bas 1562: WW t, p + 4, xlc : ListOp = 0
 			dw kw_addl, var_listop_p, 4, tmp1
 			dw p_ww_c, var_listop_t, tmp1, var_xlc
 			dw kw_ztov, var_listop_listop
 
-			; KERNEL.bas 1562: Case 59, 60                                   ' READ / WRITE n o k a: the node's data
+			; KERNEL.bas 1563: Case 59, 60                                   ' READ / WRITE n o k a: the node's data
 			dw sel226_e_go
 sel226_7:
 			dw kw_cpeqvl, var_listop___sel226, 59
@@ -5302,7 +5350,7 @@ sel226_7:
 			dw kw_goto_iffalse_n, sel226_8
 sel226_b8:
 
-			; KERNEL.bas 1563: If LPlace(n) = 0 Then Exit Function
+			; KERNEL.bas 1564: If LPlace(n) = 0 Then Exit Function
 			dw p_lplace_c, var_listop_n
 			dw kw_vtov, var_lplace_lplace, tmp0
 			dw kw_cpeqvl, tmp0, 0
@@ -5310,7 +5358,7 @@ sel226_b8:
 			dw p_listop_r
 if240_1:
 
-			; KERNEL.bas 1564: k = RW(t, p + 6) : z = RW(t, p + 8) : a = RW(t, p + 10)
+			; KERNEL.bas 1565: k = RW(t, p + 6) : z = RW(t, p + 8) : a = RW(t, p + 10)
 			dw kw_addl, var_listop_p, 6, tmp1
 			dw p_rw_c, var_listop_t, tmp1
 			dw kw_vtov, var_rw_rw, var_listop_k
@@ -5321,7 +5369,7 @@ if240_1:
 			dw p_rw_c, var_listop_t, tmp1
 			dw kw_vtov, var_rw_rw, var_listop_a
 
-			; KERNEL.bas 1565: If k < 0 Or z < 1 Or k + z > xlz Or z > 1023 Then Exit Function
+			; KERNEL.bas 1566: If k < 0 Or z < 1 Or k + z > xlz Or z > 1023 Then Exit Function
 			dw kw_scpltvl, var_listop_k, 0
 			dw kw_ftov, tmp0
 			dw kw_scpltvl, var_listop_z, 1
@@ -5338,7 +5386,7 @@ if240_1:
 			dw p_listop_r
 if241_1:
 
-			; KERNEL.bas 1566: If o = 59 Then kr = KOp(44, t + z * 32, r2, r3 + 4 + k, a) Else kr = KOp(45, t + z * 32, r2, r3 + 4 + k, a)
+			; KERNEL.bas 1567: If o = 59 Then kr = KOp(44, t + z * 32, r2, r3 + 4 + k, a) Else kr = KOp(45, t + z * 32, r2, r3 + 4 + k, a)
 			dw kw_cpeqvl, var_listop_o, 59
 			dw kw_goto_iffalse_n, if242_1
 			dw kw_mulvl, var_listop_z, 32, tmp2
@@ -5357,17 +5405,17 @@ if242_1:
 			dw kw_vtov, var_kop_kop, var_kr
 if242_e:
 
-			; KERNEL.bas 1567: ListOp = 0
+			; KERNEL.bas 1568: ListOp = 0
 			dw kw_ztov, var_listop_listop
 
-			; KERNEL.bas 1568: Case 61                                       ' SEARCH o v: the first node whose word at o is v
+			; KERNEL.bas 1569: Case 61                                       ' SEARCH o v: the first node whose word at o is v
 			dw sel226_e_go
 sel226_8:
 			dw kw_cpeqvl, var_listop___sel226, 61
 			dw kw_goto_iffalse_n, sel226_9
 sel226_b9:
 
-			; KERNEL.bas 1569: k = RW(t, p + 6) : v = RW(t, p + 8)
+			; KERNEL.bas 1570: k = RW(t, p + 6) : v = RW(t, p + 8)
 			dw kw_addl, var_listop_p, 6, tmp1
 			dw p_rw_c, var_listop_t, tmp1
 			dw kw_vtov, var_rw_rw, var_listop_k
@@ -5375,7 +5423,7 @@ sel226_b9:
 			dw p_rw_c, var_listop_t, tmp1
 			dw kw_vtov, var_rw_rw, var_listop_v
 
-			; KERNEL.bas 1570: If k < 0 Or k + 2 > xlz Then Exit Function
+			; KERNEL.bas 1571: If k < 0 Or k + 2 > xlz Then Exit Function
 			dw kw_scpltvl, var_listop_k, 0
 			dw kw_ftov, tmp0
 			dw kw_addl, var_listop_k, 2, tmp1
@@ -5386,20 +5434,20 @@ sel226_b9:
 			dw p_listop_r
 if243_1:
 
-			; KERNEL.bas 1571: m = xlf : x = 0
+			; KERNEL.bas 1572: m = xlf : x = 0
 			dw kw_vtov, var_xlf, var_listop_m
 			dw kw_ztov, var_listop_x
 
-			; KERNEL.bas 1572: Do While m <> 0
+			; KERNEL.bas 1573: Do While m <> 0
 do244_t:
 			dw kw_cpnevl, var_listop_m, 0
 			dw kw_goto_iffalse_n, do244_e
 
-			; KERNEL.bas 1573: kr = LPlace(m)
+			; KERNEL.bas 1574: kr = LPlace(m)
 			dw p_lplace_c, var_listop_m
 			dw kw_vtov, var_lplace_lplace, var_kr
 
-			; KERNEL.bas 1574: If PRdW(r2, r3 + 4 + k) = v Then x = m : Exit Do
+			; KERNEL.bas 1575: If PRdW(r2, r3 + 4 + k) = v Then x = m : Exit Do
 			dw kw_addl, var_r3, 4, tmp1
 			dw kw_add, tmp1, var_listop_k, tmp1
 			dw p_prdw_c, var_r2, tmp1
@@ -5410,32 +5458,32 @@ do244_t:
 			dw do244_e_go
 if245_1:
 
-			; KERNEL.bas 1575: m = PRdW(r2, r3)
+			; KERNEL.bas 1576: m = PRdW(r2, r3)
 			dw p_prdw_c, var_r2, var_r3
 			dw kw_vtov, var_prdw_prdw, var_listop_m
 
-			; KERNEL.bas 1576: Loop
+			; KERNEL.bas 1577: Loop
 			dw do244_t_go
 do244_e:
 
-			; KERNEL.bas 1577: WW t, p + 4, x : ListOp = 0
+			; KERNEL.bas 1578: WW t, p + 4, x : ListOp = 0
 			dw kw_addl, var_listop_p, 4, tmp1
 			dw p_ww_c, var_listop_t, tmp1, var_listop_x
 			dw kw_ztov, var_listop_listop
 
-			; KERNEL.bas 1578: Case 62                                       ' SORT o: by the word at o, ascending (an insertion sort by relinking:
+			; KERNEL.bas 1579: Case 62                                       ' SORT o: by the word at o, ascending (an insertion sort by relinking:
 			dw sel226_e_go
 sel226_9:
 			dw kw_cpeqvl, var_listop___sel226, 62
 			dw kw_goto_iffalse_n, sel226_10
 sel226_b10:
 
-			; KERNEL.bas 1579: k = RW(t, p + 6)                            ' each node taken off and put back after the last one not above it)
+			; KERNEL.bas 1580: k = RW(t, p + 6)                            ' each node taken off and put back after the last one not above it)
 			dw kw_addl, var_listop_p, 6, tmp1
 			dw p_rw_c, var_listop_t, tmp1
 			dw kw_vtov, var_rw_rw, var_listop_k
 
-			; KERNEL.bas 1580: If k < 0 Or k + 2 > xlz Then Exit Function
+			; KERNEL.bas 1581: If k < 0 Or k + 2 > xlz Then Exit Function
 			dw kw_scpltvl, var_listop_k, 0
 			dw kw_ftov, tmp0
 			dw kw_addl, var_listop_k, 2, tmp1
@@ -5446,45 +5494,45 @@ sel226_b10:
 			dw p_listop_r
 if246_1:
 
-			; KERNEL.bas 1581: If xlc > 1 Then
+			; KERNEL.bas 1582: If xlc > 1 Then
 			dw kw_scpgtvl, var_xlc, 1
 			dw kw_goto_iffalse_n, if247_1
 
-			; KERNEL.bas 1582: kr = LPlace(xlf)
+			; KERNEL.bas 1583: kr = LPlace(xlf)
 			dw p_lplace_c, var_xlf
 			dw kw_vtov, var_lplace_lplace, var_kr
 
-			; KERNEL.bas 1583: m = PRdW(r2, r3)                          ' the second node on: the first is sorted on its own
+			; KERNEL.bas 1584: m = PRdW(r2, r3)                          ' the second node on: the first is sorted on its own
 			dw p_prdw_c, var_r2, var_r3
 			dw kw_vtov, var_prdw_prdw, var_listop_m
 
-			; KERNEL.bas 1584: Do While m <> 0
+			; KERNEL.bas 1585: Do While m <> 0
 do248_t:
 			dw kw_cpnevl, var_listop_m, 0
 			dw kw_goto_iffalse_n, do248_e
 
-			; KERNEL.bas 1585: kr = LPlace(m)
+			; KERNEL.bas 1586: kr = LPlace(m)
 			dw p_lplace_c, var_listop_m
 			dw kw_vtov, var_lplace_lplace, var_kr
 
-			; KERNEL.bas 1586: y = PRdW(r2, r3)                        ' the next to do
+			; KERNEL.bas 1587: y = PRdW(r2, r3)                        ' the next to do
 			dw p_prdw_c, var_r2, var_r3
 			dw kw_vtov, var_prdw_prdw, var_listop_y
 
-			; KERNEL.bas 1587: v = PRdW(r2, r3 + 4 + k)
+			; KERNEL.bas 1588: v = PRdW(r2, r3 + 4 + k)
 			dw kw_addl, var_r3, 4, tmp1
 			dw kw_add, tmp1, var_listop_k, tmp1
 			dw p_prdw_c, var_r2, tmp1
 			dw kw_vtov, var_prdw_prdw, var_listop_v
 
-			; KERNEL.bas 1588: LUnlink m
+			; KERNEL.bas 1589: LUnlink m
 			dw p_lunlink_c, var_listop_m
 
-			; KERNEL.bas 1589: x = 0 : j = xlf                         ' x: the last node not above v
+			; KERNEL.bas 1590: x = 0 : j = xlf                         ' x: the last node not above v
 			dw kw_ztov, var_listop_x
 			dw kw_vtov, var_xlf, var_listop_j
 
-			; KERNEL.bas 1590: Do While j <> 0 And j <> y
+			; KERNEL.bas 1591: Do While j <> 0 And j <> y
 do249_t:
 			dw kw_cpnevl, var_listop_j, 0
 			dw kw_ftov, tmp0
@@ -5493,11 +5541,11 @@ do249_t:
 			dw kw_andvv, tmp0, tmp1, tmp0
 			dw kw_goto_ifzero_n, tmp0, do249_e
 
-			; KERNEL.bas 1591: kr = LPlace(j)
+			; KERNEL.bas 1592: kr = LPlace(j)
 			dw p_lplace_c, var_listop_j
 			dw kw_vtov, var_lplace_lplace, var_kr
 
-			; KERNEL.bas 1592: If PRdW(r2, r3 + 4 + k) > v Then Exit Do
+			; KERNEL.bas 1593: If PRdW(r2, r3 + 4 + k) > v Then Exit Do
 			dw kw_addl, var_r3, 4, tmp1
 			dw kw_add, tmp1, var_listop_k, tmp1
 			dw p_prdw_c, var_r2, tmp1
@@ -5507,51 +5555,51 @@ do249_t:
 			dw do249_e_go
 if250_1:
 
-			; KERNEL.bas 1593: x = j
+			; KERNEL.bas 1594: x = j
 			dw kw_vtov, var_listop_j, var_listop_x
 
-			; KERNEL.bas 1594: j = PRdW(r2, r3)
+			; KERNEL.bas 1595: j = PRdW(r2, r3)
 			dw p_prdw_c, var_r2, var_r3
 			dw kw_vtov, var_prdw_prdw, var_listop_j
 
-			; KERNEL.bas 1595: Loop
+			; KERNEL.bas 1596: Loop
 			dw do249_t_go
 do249_e:
 
-			; KERNEL.bas 1596: LLink m, x
+			; KERNEL.bas 1597: LLink m, x
 			dw p_llink_c, var_listop_m, var_listop_x
 
-			; KERNEL.bas 1597: m = y
+			; KERNEL.bas 1598: m = y
 			dw kw_vtov, var_listop_y, var_listop_m
 
-			; KERNEL.bas 1598: Loop
+			; KERNEL.bas 1599: Loop
 			dw do248_t_go
 do248_e:
 
-			; KERNEL.bas 1599: End If
+			; KERNEL.bas 1600: End If
 if247_1:
 
-			; KERNEL.bas 1600: LSave
+			; KERNEL.bas 1601: LSave
 			dw p_lsave_c
 
-			; KERNEL.bas 1601: ListOp = 0
+			; KERNEL.bas 1602: ListOp = 0
 			dw kw_ztov, var_listop_listop
 
-			; KERNEL.bas 1602: Case 63                                       ' INFO
+			; KERNEL.bas 1603: Case 63                                       ' INFO
 			dw sel226_e_go
 sel226_10:
 			dw kw_cpeqvl, var_listop___sel226, 63
 			dw kw_goto_iffalse_n, sel226_11
 sel226_b11:
 
-			; KERNEL.bas 1603: WW t, p + 4, xlz : WW t, p + 6, xlc : ListOp = 0
+			; KERNEL.bas 1604: WW t, p + 4, xlz : WW t, p + 6, xlc : ListOp = 0
 			dw kw_addl, var_listop_p, 4, tmp1
 			dw p_ww_c, var_listop_t, tmp1, var_xlz
 			dw kw_addl, var_listop_p, 6, tmp1
 			dw p_ww_c, var_listop_t, tmp1, var_xlc
 			dw kw_ztov, var_listop_listop
 
-			; KERNEL.bas 1604: End Select
+			; KERNEL.bas 1605: End Select
 sel226_11:
 sel226_e:
 			dw p_listop_r
@@ -5735,12 +5783,12 @@ p_ks_r:		; end of ks
 			jp ntc_xn
 p_rb_c:		; call rb (normal)
 			pop hl			; t
-			ld de, var_rb_t		; (the block of 2 parameters)
-			ldi
-			ldi
+			ld (ntc_rf1 + 4), hl		; (by reference: var_rb_t)
 			pop hl			; a
-			ldi
-			ldi
+			ld e, (hl)
+			inc hl
+			ld d, (hl)
+			ld (var_rb_a), de
 			ld hl, 0
 			ld (var_rb_rb), hl
 			ld (p_rb_rs), sp
@@ -5751,10 +5799,9 @@ p_rb_r:		; end of rb
 			jp ntc_xn
 p_wb_c:		; call wb (normal)
 			pop hl			; t
-			ld de, var_wb_t		; (the block of 3 parameters)
-			ldi
-			ldi
+			ld (ntc_rf2 + 4), hl		; (by reference: var_wb_t)
 			pop hl			; a
+			ld de, var_wb_a		; (the block of 2 parameters)
 			ldi
 			ldi
 			pop hl			; v
@@ -5768,12 +5815,12 @@ p_wb_r:		; end of wb
 			jp ntc_xn
 p_rw_c:		; call rw (normal)
 			pop hl			; t
-			ld de, var_rw_t		; (the block of 2 parameters)
-			ldi
-			ldi
+			ld (ntc_rf3 + 4), hl		; (by reference: var_rw_t)
 			pop hl			; a
-			ldi
-			ldi
+			ld e, (hl)
+			inc hl
+			ld d, (hl)
+			ld (var_rw_a), de
 			ld hl, 0
 			ld (var_rw_rw), hl
 			ld (p_rw_rs), sp
@@ -5784,10 +5831,9 @@ p_rw_r:		; end of rw
 			jp ntc_xn
 p_ww_c:		; call ww (normal)
 			pop hl			; t
-			ld de, var_ww_t		; (the block of 3 parameters)
-			ldi
-			ldi
+			ld (ntc_rf4 + 4), hl		; (by reference: var_ww_t)
 			pop hl			; a
+			ld de, var_ww_a		; (the block of 2 parameters)
 			ldi
 			ldi
 			pop hl			; v
@@ -5801,13 +5847,11 @@ p_ww_r:		; end of ww
 			jp ntc_xn
 p_toslot_c:		; call toslot (normal)
 			pop hl			; t
-			ld de, var_toslot_t		; (the block of 4 parameters)
-			ldi
-			ldi
+			ld (ntc_rf5 + 4), hl		; (by reference: var_toslot_t)
 			pop hl			; a
-			ldi
-			ldi
+			ld (ntc_rf5 + 6), hl		; (by reference: var_toslot_a)
 			pop hl			; p
+			ld de, var_toslot_p		; (the block of 2 parameters)
 			ldi
 			ldi
 			pop hl			; n
@@ -5821,12 +5865,12 @@ p_toslot_r:		; end of toslot
 			jp ntc_xn
 p_setst_c:		; call setst (normal)
 			pop hl			; t
-			ld de, var_setst_t		; (the block of 2 parameters)
-			ldi
-			ldi
+			ld (ntc_rf6 + 4), hl		; (by reference: var_setst_t)
+			ld (ntc_rf9 + 4), hl		; (by reference: var_setst_t)
 			pop hl			; v
-			ldi
-			ldi
+			ld (ntc_rf6 + 6), hl		; (by reference: var_setst_v)
+			ld (ntc_rf7 + 2), hl		; (by reference: var_setst_v)
+			ld (ntc_rf8 + 2), hl		; (by reference: var_setst_v)
 			ld (p_setst_rs), sp
 			ld sp, p_setst
 			jp ntc_xn
@@ -5835,10 +5879,8 @@ p_setst_r:		; end of setst
 			jp ntc_xn
 p_setfront_c:		; call setfront (normal)
 			pop hl			; f
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_setfront_f), de
+			ld (ntc_rf10 + 2), hl		; (by reference: var_setfront_f)
+			ld (ntc_rf11 + 4), hl		; (by reference: var_setfront_f)
 			ld (p_setfront_rs), sp
 			ld sp, p_setfront
 			jp ntc_xn
@@ -5961,12 +6003,12 @@ p_sys_r:		; end of sys
 			jp ntc_xn
 p_puten_c:		; call puten (normal)
 			pop hl			; t
-			ld de, var_puten_t		; (the block of 2 parameters)
-			ldi
-			ldi
+			ld (ntc_rf12 + 2), hl		; (by reference: var_puten_t)
 			pop hl			; a
-			ldi
-			ldi
+			ld e, (hl)
+			inc hl
+			ld d, (hl)
+			ld (var_puten_a), de
 			ld (p_puten_rs), sp
 			ld sp, p_puten
 			jp ntc_xn
@@ -5991,10 +6033,7 @@ p_hclose_r:		; end of hclose
 			jp ntc_xn
 p_filesshut_c:		; call filesshut (normal)
 			pop hl			; t
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_filesshut_t), de
+			ld (ntc_rf13 + 4), hl		; (by reference: var_filesshut_t)
 			ld (p_filesshut_rs), sp
 			ld sp, p_filesshut
 			jp ntc_xn
@@ -6003,10 +6042,7 @@ p_filesshut_r:		; end of filesshut
 			jp ntc_xn
 p_storefree_c:		; call storefree (normal)
 			pop hl			; t
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_storefree_t), de
+			ld (ntc_rf14 + 4), hl		; (by reference: var_storefree_t)
 			ld (p_storefree_rs), sp
 			ld sp, p_storefree
 			jp ntc_xn
@@ -6015,10 +6051,8 @@ p_storefree_r:		; end of storefree
 			jp ntc_xn
 p_puts_c:		; call puts (normal)
 			pop hl			; t
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_puts_t), de
+			ld (ntc_rf15 + 2), hl		; (by reference: var_puts_t)
+			ld (ntc_rf16 + 4), hl		; (by reference: var_puts_t)
 			pop hl			; s
 			ld de, var_puts_s
 			ld b, 250
@@ -6041,10 +6075,7 @@ p_puts_r:		; end of puts
 			jp ntc_xn
 p_putln_c:		; call putln (normal)
 			pop hl			; t
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_putln_t), de
+			ld (ntc_rf17 + 2), hl		; (by reference: var_putln_t)
 			pop hl			; s
 			ld de, var_putln_s
 			ld b, 250
@@ -6067,12 +6098,13 @@ p_putln_r:		; end of putln
 			jp ntc_xn
 p_putc_c:		; call putc (normal)
 			pop hl			; t
-			ld de, var_putc_t		; (the block of 2 parameters)
-			ldi
-			ldi
+			ld (ntc_rf18 + 2), hl		; (by reference: var_putc_t)
+			ld (ntc_rf19 + 4), hl		; (by reference: var_putc_t)
 			pop hl			; c
-			ldi
-			ldi
+			ld e, (hl)
+			inc hl
+			ld d, (hl)
+			ld (var_putc_c), de
 			ld (p_putc_rs), sp
 			ld sp, p_putc
 			jp ntc_xn
@@ -6081,10 +6113,7 @@ p_putc_r:		; end of putc
 			jp ntc_xn
 p_clst_c:		; call clst (normal)
 			pop hl			; t
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_clst_t), de
+			ld (ntc_rf20 + 2), hl		; (by reference: var_clst_t)
 			ld (p_clst_rs), sp
 			ld sp, p_clst
 			jp ntc_xn
@@ -6144,15 +6173,14 @@ p_showtop_r:		; end of showtop
 			jp ntc_xn
 p_toplines_c:		; call toplines (normal)
 			pop hl			; mark
-			ld de, var_toplines_mark		; (the block of 3 parameters)
-			ldi
-			ldi
+			ld (ntc_rf22 + 4), hl		; (by reference: var_toplines_mark)
 			pop hl			; keys
-			ldi
-			ldi
+			ld (ntc_rf21 + 2), hl		; (by reference: var_toplines_keys)
 			pop hl			; full
-			ldi
-			ldi
+			ld e, (hl)
+			inc hl
+			ld d, (hl)
+			ld (var_toplines_full), de
 			ld hl, 0
 			ld (var_toplines_j), hl
 			xor a
@@ -6216,12 +6244,13 @@ p_pad_r:		; end of pad
 			jp ntc_xn
 p_rate_c:		; call rate (normal)
 			pop hl			; n
-			ld de, var_rate_n		; (the block of 2 parameters)
-			ldi
-			ldi
+			ld e, (hl)
+			inc hl
+			ld d, (hl)
+			ld (var_rate_n), de
 			pop hl			; d
-			ldi
-			ldi
+			ld (ntc_rf23 + 2), hl		; (by reference: var_rate_d)
+			ld (ntc_rf24 + 2), hl		; (by reference: var_rate_d)
 			ld hl, 0
 			ld (var_rate_rate), hl
 			ld (p_rate_rs), sp
@@ -6283,10 +6312,7 @@ p_tk_r:		; end of tk
 			jp ntc_xn
 p_getnm_c:		; call getnm (normal)
 			pop hl			; t
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_getnm_t), de
+			ld (ntc_rf25 + 4), hl		; (by reference: var_getnm_t)
 			ld (p_getnm_rs), sp
 			ld sp, p_getnm
 			jp ntc_xn
@@ -6309,10 +6335,9 @@ p_n_r:		; end of n
 			jp ntc_xn
 p_prompt_c:		; call prompt (normal)
 			pop hl			; t
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_prompt_t), de
+			ld (ntc_rf26 + 4), hl		; (by reference: var_prompt_t)
+			ld (ntc_rf27 + 2), hl		; (by reference: var_prompt_t)
+			ld (ntc_rf28 + 2), hl		; (by reference: var_prompt_t)
 			ld (p_prompt_rs), sp
 			ld sp, p_prompt
 			jp ntc_xn
@@ -6420,10 +6445,8 @@ p_starttask_r:		; end of starttask
 			jp ntc_xn
 p_notfound_c:		; call notfound (normal)
 			pop hl			; t
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_notfound_t), de
+			ld (ntc_rf29 + 2), hl		; (by reference: var_notfound_t)
+			ld (ntc_rf30 + 2), hl		; (by reference: var_notfound_t)
 			ld (p_notfound_rs), sp
 			ld sp, p_notfound
 			jp ntc_xn
@@ -6432,10 +6455,7 @@ p_notfound_r:		; end of notfound
 			jp ntc_xn
 p_owndrive_c:		; call owndrive (normal)
 			pop hl			; t
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_owndrive_t), de
+			ld (ntc_rf31 + 4), hl		; (by reference: var_owndrive_t)
 			ld (p_owndrive_rs), sp
 			ld sp, p_owndrive
 			jp ntc_xn
@@ -6458,18 +6478,16 @@ p_endtask_r:		; end of endtask
 			jp ntc_xn
 p_prd_c:		; call prd (normal)
 			pop hl			; pg
-			ld de, var_prd_pg		; (the block of 4 parameters)
-			ldi
-			ldi
+			ld (ntc_rf33 + 6), hl		; (by reference: var_prd_pg)
 			pop hl			; o
+			ld de, var_prd_o		; (the block of 2 parameters)
 			ldi
 			ldi
 			pop hl			; a
 			ldi
 			ldi
 			pop hl			; n
-			ldi
-			ldi
+			ld (ntc_rf32 + 2), hl		; (by reference: var_prd_n)
 			ld (p_prd_rs), sp
 			ld sp, p_prd
 			jp ntc_xn
@@ -6478,18 +6496,16 @@ p_prd_r:		; end of prd
 			jp ntc_xn
 p_pwr_c:		; call pwr (normal)
 			pop hl			; pg
-			ld de, var_pwr_pg		; (the block of 4 parameters)
-			ldi
-			ldi
+			ld (ntc_rf35 + 6), hl		; (by reference: var_pwr_pg)
 			pop hl			; o
+			ld de, var_pwr_o		; (the block of 2 parameters)
 			ldi
 			ldi
 			pop hl			; a
 			ldi
 			ldi
 			pop hl			; n
-			ldi
-			ldi
+			ld (ntc_rf34 + 2), hl		; (by reference: var_pwr_n)
 			ld (p_pwr_rs), sp
 			ld sp, p_pwr
 			jp ntc_xn
@@ -6575,12 +6591,13 @@ p_lcut_r:		; end of lcut
 			jp ntc_xn
 p_lfreenode_c:		; call lfreenode (normal)
 			pop hl			; i
-			ld de, var_lfreenode_i		; (the block of 2 parameters)
-			ldi
-			ldi
+			ld e, (hl)
+			inc hl
+			ld d, (hl)
+			ld (var_lfreenode_i), de
 			pop hl			; o
-			ldi
-			ldi
+			ld (ntc_rf36 + 4), hl		; (by reference: var_lfreenode_o)
+			ld (ntc_rf37 + 6), hl		; (by reference: var_lfreenode_o)
 			ld (p_lfreenode_rs), sp
 			ld sp, p_lfreenode
 			jp ntc_xn
@@ -6589,10 +6606,7 @@ p_lfreenode_r:		; end of lfreenode
 			jp ntc_xn
 p_lidx_c:		; call lidx (normal)
 			pop hl			; p
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_lidx_p), de
+			ld (ntc_rf38 + 4), hl		; (by reference: var_lidx_p)
 			ld hl, 0
 			ld (var_lidx_lidx), hl
 			ld (var_lidx_i), hl
@@ -6630,10 +6644,9 @@ p_lsave_r:		; end of lsave
 			jp ntc_xn
 p_lplace_c:		; call lplace (normal)
 			pop hl			; n
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_lplace_n), de
+			ld (ntc_rf39 + 2), hl		; (by reference: var_lplace_n)
+			ld (ntc_rf40 + 2), hl		; (by reference: var_lplace_n)
+			ld (ntc_rf41 + 2), hl		; (by reference: var_lplace_n)
 			ld hl, 0
 			ld (var_lplace_lplace), hl
 			ld (p_lplace_rs), sp
@@ -6675,10 +6688,7 @@ p_llink_r:		; end of llink
 			jp ntc_xn
 p_lunlink_c:		; call lunlink (normal)
 			pop hl			; n
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_lunlink_n), de
+			ld (ntc_rf42 + 2), hl		; (by reference: var_lunlink_n)
 			ld hl, 0
 			ld (var_lunlink_a), hl
 			ld (var_lunlink_b), hl
@@ -6690,10 +6700,9 @@ p_lunlink_r:		; end of lunlink
 			jp ntc_xn
 p_ldrop_c:		; call ldrop (normal)
 			pop hl			; n
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_ldrop_n), de
+			ld (ntc_rf43 + 2), hl		; (by reference: var_ldrop_n)
+			ld (ntc_rf44 + 2), hl		; (by reference: var_ldrop_n)
+			ld (ntc_rf45 + 2), hl		; (by reference: var_ldrop_n)
 			ld hl, 0
 			ld (var_ldrop_i), hl
 			ld (p_ldrop_rs), sp
@@ -6716,10 +6725,8 @@ p_ldestroy_r:		; end of ldestroy
 			jp ntc_xn
 p_listsfree_c:		; call listsfree (normal)
 			pop hl			; t
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_listsfree_t), de
+			ld (ntc_rf46 + 4), hl		; (by reference: var_listsfree_t)
+			ld (ntc_rf47 + 4), hl		; (by reference: var_listsfree_t)
 			ld hl, 0
 			ld (var_listsfree_n), hl
 			ld (var_listsfree_m), hl
@@ -6768,202 +6775,202 @@ p_listop_r:		; end of listop
 ; Inline assembly (#asm ... #endasm)
 ; ============================================================
 
-asm_0_191_n:		; #asm, KERNEL.bas line 191 (normal)
-            ld hl, (var_kop_op)		; KERNEL.bas 192
-            ld (60928), hl		; KERNEL.bas 193
-            ld hl, (var_kop_p1)		; KERNEL.bas 194
-            ld (60928 + 2), hl		; KERNEL.bas 195
-            ld hl, (var_kop_p2)		; KERNEL.bas 196
-            ld (60928 + 4), hl		; KERNEL.bas 197
-            ld hl, (var_kop_p3)		; KERNEL.bas 198
-            ld (60928 + 6), hl		; KERNEL.bas 199
-            ld hl, (var_kop_p4)		; KERNEL.bas 200
-            ld (60928 + 8), hl		; KERNEL.bas 201
-            ld (var_ksp), sp          ; (SP is the thread: the real stack for the call) [202]
-            ld sp, (ntc_csp)		; KERNEL.bas 203
-            ld c, 132		; KERNEL.bas 204
-            ld de, 60928		; KERNEL.bas 205
-            ei		; KERNEL.bas 206
-            call 5		; KERNEL.bas 207
-            di		; KERNEL.bas 208
-            ld sp, (var_ksp)		; KERNEL.bas 209
-            ld hl, (60928 + 30)		; KERNEL.bas 210
-            ld (var_ck), hl		; KERNEL.bas 211
-            ld hl, (60928 + 16)		; KERNEL.bas 212
-            ld (var_kop_kop), hl		; KERNEL.bas 213
+asm_0_192_n:		; #asm, KERNEL.bas line 192 (normal)
+            ld hl, (var_kop_op)		; KERNEL.bas 193
+            ld (60928), hl		; KERNEL.bas 194
+            ld hl, (var_kop_p1)		; KERNEL.bas 195
+            ld (60928 + 2), hl		; KERNEL.bas 196
+            ld hl, (var_kop_p2)		; KERNEL.bas 197
+            ld (60928 + 4), hl		; KERNEL.bas 198
+            ld hl, (var_kop_p3)		; KERNEL.bas 199
+            ld (60928 + 6), hl		; KERNEL.bas 200
+            ld hl, (var_kop_p4)		; KERNEL.bas 201
+            ld (60928 + 8), hl		; KERNEL.bas 202
+            ld (var_ksp), sp          ; (SP is the thread: the real stack for the call) [203]
+            ld sp, (ntc_csp)		; KERNEL.bas 204
+            ld c, 132		; KERNEL.bas 205
+            ld de, 60928		; KERNEL.bas 206
+            ei		; KERNEL.bas 207
+            call 5		; KERNEL.bas 208
+            di		; KERNEL.bas 209
+            ld sp, (var_ksp)		; KERNEL.bas 210
+            ld hl, (60928 + 30)		; KERNEL.bas 211
+            ld (var_ck), hl		; KERNEL.bas 212
+            ld hl, (60928 + 16)		; KERNEL.bas 213
+            ld (var_kop_kop), hl		; KERNEL.bas 214
 			ret			; end of #asm
 
-asm_0_219_n:		; #asm, KERNEL.bas line 219 (normal)
-            ld hl, (var_kd_p)		; KERNEL.bas 220
-            ld de, 60928 + 32		; KERNEL.bas 221
-            ld bc, (var_kd_n)		; KERNEL.bas 222
-            ld a, b		; KERNEL.bas 223
-            or c		; KERNEL.bas 224
-            jr z, asm_0_219_n_kd_none		; KERNEL.bas 225
-            ldir		; KERNEL.bas 226
-asm_0_219_n_kd_none:		; KERNEL.bas 227
+asm_0_220_n:		; #asm, KERNEL.bas line 220 (normal)
+            ld hl, (var_kd_p)		; KERNEL.bas 221
+            ld de, 60928 + 32		; KERNEL.bas 222
+            ld bc, (var_kd_n)		; KERNEL.bas 223
+            ld a, b		; KERNEL.bas 224
+            or c		; KERNEL.bas 225
+            jr z, asm_0_220_n_kd_none		; KERNEL.bas 226
+            ldir		; KERNEL.bas 227
+asm_0_220_n_kd_none:		; KERNEL.bas 228
 			ret			; end of #asm
 
-asm_0_233_n:		; #asm, KERNEL.bas line 233 (normal)
-            ld hl, 60928 + 32		; KERNEL.bas 234
-            ld de, (var_ks_p)		; KERNEL.bas 235
-            ld bc, (var_ks_n)		; KERNEL.bas 236
-            ld a, b		; KERNEL.bas 237
-            or c		; KERNEL.bas 238
-            jr z, asm_0_233_n_ks_none		; KERNEL.bas 239
-            ldir		; KERNEL.bas 240
-asm_0_233_n_ks_none:		; KERNEL.bas 241
-            xor a		; KERNEL.bas 242
-            ld (de), a		; KERNEL.bas 243
+asm_0_234_n:		; #asm, KERNEL.bas line 234 (normal)
+            ld hl, 60928 + 32		; KERNEL.bas 235
+            ld de, (var_ks_p)		; KERNEL.bas 236
+            ld bc, (var_ks_n)		; KERNEL.bas 237
+            ld a, b		; KERNEL.bas 238
+            or c		; KERNEL.bas 239
+            jr z, asm_0_234_n_ks_none		; KERNEL.bas 240
+            ldir		; KERNEL.bas 241
+asm_0_234_n_ks_none:		; KERNEL.bas 242
+            xor a		; KERNEL.bas 243
+            ld (de), a		; KERNEL.bas 244
 			ret			; end of #asm
 
-asm_0_396_n:		; #asm, KERNEL.bas line 396 (normal)
-            ld (var_ksp), sp          ; (the real stack) [397]
-            ld sp, (ntc_csp)		; KERNEL.bas 398
-            di		; KERNEL.bas 399
-            ld hl, (var_krun_n)		; KERNEL.bas 400
-            ld (var_krn), hl		; KERNEL.bas 401
-            ld a, (var_krun_e)		; KERNEL.bas 402
-            ld (var_kre), a		; KERNEL.bas 403
-asm_0_396_n_kr_again:		; KERNEL.bas 404
-            push ix		; KERNEL.bas 405
-            push iy		; KERNEL.bas 406
-            db #08                  ; ex af, af': the alternate registers kept [407]
-            exx		; KERNEL.bas 408
-            push af		; KERNEL.bas 409
-            push bc		; KERNEL.bas 410
-            push de		; KERNEL.bas 411
-            push hl		; KERNEL.bas 412
-            exx		; KERNEL.bas 413
-            db #08		; KERNEL.bas 414
-            ld hl, asm_0_396_n_kr_back		; KERNEL.bas 415
-            push hl		; KERNEL.bas 416
-            ld (#FFFE), sp          ; this bank's SP: its #0046 (sb_land) lands here [417]
-            ld a, (var_kre)		; KERNEL.bas 418
-            ld e, a                 ; E 1: its characters were taken [419]
-            ld a, (var_krun_ans)		; KERNEL.bas 420
-            ld hl, (var_krun_ans)		; KERNEL.bas 421
-            ld bc, (var_krun_sg0)		; KERNEL.bas 422
-            jp #0044                ; out (c), c: the slot's bank [423]
-asm_0_396_n_kr_back:		; KERNEL.bas 424
-            ld (var_kcnt), ix         ; its characters (its stubs put them in IX) [425]
-            db #08		; KERNEL.bas 426
-            exx		; KERNEL.bas 427
-            pop hl		; KERNEL.bas 428
-            pop de		; KERNEL.bas 429
-            pop bc		; KERNEL.bas 430
-            pop af		; KERNEL.bas 431
-            exx		; KERNEL.bas 432
-            db #08		; KERNEL.bas 433
-            pop iy		; KERNEL.bas 434
-            pop ix		; KERNEL.bas 435
-            jr c, asm_0_396_n_kr_far		; KERNEL.bas 436
-            ld hl, (var_ktk)          ; an interrupt in the slot: the tick (a frame: C0's visit) [437]
-            call asm_0_396_n_kr_hl		; KERNEL.bas 438
-            xor a		; KERNEL.bas 439
-            ld (var_kre), a           ; (resumed: its characters stay) [440]
-            ld hl, (var_krn)		; KERNEL.bas 441
-            dec hl		; KERNEL.bas 442
-            ld (var_krn), hl		; KERNEL.bas 443
-            ld a, h		; KERNEL.bas 444
-            or l		; KERNEL.bas 445
-            jr nz, asm_0_396_n_kr_again		; KERNEL.bas 446
-            ld hl, 0		; KERNEL.bas 447
-            jr asm_0_396_n_kr_end		; KERNEL.bas 448
-asm_0_396_n_kr_hl:		; KERNEL.bas 449
-            jp (hl)		; KERNEL.bas 450
-asm_0_396_n_kr_far:		; KERNEL.bas 451
-            ld l, a                 ; a call: A = its function, DE its argument [452]
-            ld h, 0		; KERNEL.bas 453
-            ld (var_kfn), hl		; KERNEL.bas 454
-            ld (var_karg), de		; KERNEL.bas 455
-            ld hl, 1		; KERNEL.bas 456
-asm_0_396_n_kr_end:		; KERNEL.bas 457
-            ld (var_krun_krun), hl		; KERNEL.bas 458
-            ld sp, (var_ksp)		; KERNEL.bas 459
+asm_0_397_n:		; #asm, KERNEL.bas line 397 (normal)
+            ld (var_ksp), sp          ; (the real stack) [398]
+            ld sp, (ntc_csp)		; KERNEL.bas 399
+            di		; KERNEL.bas 400
+            ld hl, (var_krun_n)		; KERNEL.bas 401
+            ld (var_krn), hl		; KERNEL.bas 402
+            ld a, (var_krun_e)		; KERNEL.bas 403
+            ld (var_kre), a		; KERNEL.bas 404
+asm_0_397_n_kr_again:		; KERNEL.bas 405
+            push ix		; KERNEL.bas 406
+            push iy		; KERNEL.bas 407
+            db #08                  ; ex af, af': the alternate registers kept [408]
+            exx		; KERNEL.bas 409
+            push af		; KERNEL.bas 410
+            push bc		; KERNEL.bas 411
+            push de		; KERNEL.bas 412
+            push hl		; KERNEL.bas 413
+            exx		; KERNEL.bas 414
+            db #08		; KERNEL.bas 415
+            ld hl, asm_0_397_n_kr_back		; KERNEL.bas 416
+            push hl		; KERNEL.bas 417
+            ld (#FFFE), sp          ; this bank's SP: its #0046 (sb_land) lands here [418]
+            ld a, (var_kre)		; KERNEL.bas 419
+            ld e, a                 ; E 1: its characters were taken [420]
+            ld a, (var_krun_ans)		; KERNEL.bas 421
+            ld hl, (var_krun_ans)		; KERNEL.bas 422
+            ld bc, (var_krun_sg0)		; KERNEL.bas 423
+            jp #0044                ; out (c), c: the slot's bank [424]
+asm_0_397_n_kr_back:		; KERNEL.bas 425
+            ld (var_kcnt), ix         ; its characters (its stubs put them in IX) [426]
+            db #08		; KERNEL.bas 427
+            exx		; KERNEL.bas 428
+            pop hl		; KERNEL.bas 429
+            pop de		; KERNEL.bas 430
+            pop bc		; KERNEL.bas 431
+            pop af		; KERNEL.bas 432
+            exx		; KERNEL.bas 433
+            db #08		; KERNEL.bas 434
+            pop iy		; KERNEL.bas 435
+            pop ix		; KERNEL.bas 436
+            jr c, asm_0_397_n_kr_far		; KERNEL.bas 437
+            ld hl, (var_ktk)          ; an interrupt in the slot: the tick (a frame: C0's visit) [438]
+            call asm_0_397_n_kr_hl		; KERNEL.bas 439
+            xor a		; KERNEL.bas 440
+            ld (var_kre), a           ; (resumed: its characters stay) [441]
+            ld hl, (var_krn)		; KERNEL.bas 442
+            dec hl		; KERNEL.bas 443
+            ld (var_krn), hl		; KERNEL.bas 444
+            ld a, h		; KERNEL.bas 445
+            or l		; KERNEL.bas 446
+            jr nz, asm_0_397_n_kr_again		; KERNEL.bas 447
+            ld hl, 0		; KERNEL.bas 448
+            jr asm_0_397_n_kr_end		; KERNEL.bas 449
+asm_0_397_n_kr_hl:		; KERNEL.bas 450
+            jp (hl)		; KERNEL.bas 451
+asm_0_397_n_kr_far:		; KERNEL.bas 452
+            ld l, a                 ; a call: A = its function, DE its argument [453]
+            ld h, 0		; KERNEL.bas 454
+            ld (var_kfn), hl		; KERNEL.bas 455
+            ld (var_karg), de		; KERNEL.bas 456
+            ld hl, 1		; KERNEL.bas 457
+asm_0_397_n_kr_end:		; KERNEL.bas 458
+            ld (var_krun_krun), hl		; KERNEL.bas 459
+            ld sp, (var_ksp)		; KERNEL.bas 460
 			ret			; end of #asm
 
-fn_kinit:		; sub kinit (asm keyword), KERNEL.bas line 468
-            ld hl, fn_kinit_ki_tick		; KERNEL.bas 469
-            ld (var_ktk), hl		; KERNEL.bas 470
-            ld hl, fn_kinit_ki_isr		; KERNEL.bas 471
-            ld (#0039), hl          ; #0038 jp ki_isr [472]
-            jr fn_kinit_ki_done		; KERNEL.bas 473
-fn_kinit_ki_isr:		; KERNEL.bas 474
-            push af                 ; own stack (the interrupt's: not the thread) [475]
-            push bc		; KERNEL.bas 476
-            push de		; KERNEL.bas 477
-            push hl		; KERNEL.bas 478
-            call fn_kinit_ki_tick		; KERNEL.bas 479
-            pop hl		; KERNEL.bas 480
-            pop de		; KERNEL.bas 481
-            pop bc		; KERNEL.bas 482
-            pop af		; KERNEL.bas 483
-            ei		; KERNEL.bas 484
-            ret		; KERNEL.bas 485
-fn_kinit_ki_tick:		; KERNEL.bas 486
-            ld hl, fn_kinit_ki_vn		; KERNEL.bas 487
-            inc (hl)		; KERNEL.bas 488
-            ld b, #F5               ; PPI port B bit 0: vertical sync [489]
-            in a, (c)		; KERNEL.bas 490
-            and 1		; KERNEL.bas 491
-            ld e, a		; KERNEL.bas 492
-            ld a, (fn_kinit_ki_vs)		; KERNEL.bas 493
-            cpl		; KERNEL.bas 494
-            and e		; KERNEL.bas 495
-            ld d, a                 ; 1: the sync started since the last [496]
-            ld a, e		; KERNEL.bas 497
-            ld (fn_kinit_ki_vs), a		; KERNEL.bas 498
-            ld a, (fn_kinit_ki_ph)           ; a frame is 6 interrupts (the sync puts it back to 0: an [499]
-            inc a                   ; interrupt taken late still sees its frame) [500]
-            cp 6		; KERNEL.bas 501
-            jr c, fn_kinit_ki_ph1		; KERNEL.bas 502
-            xor a		; KERNEL.bas 503
-fn_kinit_ki_ph1:		; KERNEL.bas 504
-            bit 0, d		; KERNEL.bas 505
-            jr z, fn_kinit_ki_ph2		; KERNEL.bas 506
-            xor a		; KERNEL.bas 507
-fn_kinit_ki_ph2:		; KERNEL.bas 508
-            ld (fn_kinit_ki_ph), a		; KERNEL.bas 509
-            or a		; KERNEL.bas 510
-            ret nz                  ; not a frame [511]
-            ld a, (fn_kinit_ki_vn)           ; the frame: C0's visit, D = the interrupts since the last [512]
-            ld d, a		; KERNEL.bas 513
-            xor a		; KERNEL.bas 514
-            ld (fn_kinit_ki_vn), a		; KERNEL.bas 515
-            push ix		; KERNEL.bas 516
-            push iy		; KERNEL.bas 517
-            db #08		; KERNEL.bas 518
-            exx		; KERNEL.bas 519
-            push af		; KERNEL.bas 520
-            push bc		; KERNEL.bas 521
-            push de		; KERNEL.bas 522
-            push hl		; KERNEL.bas 523
-            exx		; KERNEL.bas 524
-            db #08		; KERNEL.bas 525
-            ld hl, fn_kinit_ki_back		; KERNEL.bas 526
-            push hl		; KERNEL.bas 527
-            ld (#FFFE), sp		; KERNEL.bas 528
-            ld hl, 0                ; (the kernel's) [529]
-            ld bc, #7FC0		; KERNEL.bas 530
-            or a                    ; no carry: a visit [531]
-            jp #0044		; KERNEL.bas 532
-fn_kinit_ki_back:		; KERNEL.bas 533
-            db #08		; KERNEL.bas 534
-            exx		; KERNEL.bas 535
-            pop hl		; KERNEL.bas 536
-            pop de		; KERNEL.bas 537
-            pop bc		; KERNEL.bas 538
-            pop af		; KERNEL.bas 539
-            exx		; KERNEL.bas 540
-            db #08		; KERNEL.bas 541
-            pop iy		; KERNEL.bas 542
-            pop ix		; KERNEL.bas 543
-            ret		; KERNEL.bas 544
-fn_kinit_ki_vn:      db 0		; KERNEL.bas 545
-fn_kinit_ki_vs:      db 0		; KERNEL.bas 546
-fn_kinit_ki_ph:      db 0		; KERNEL.bas 547
-fn_kinit_ki_done:		; KERNEL.bas 548
+fn_kinit:		; sub kinit (asm keyword), KERNEL.bas line 469
+            ld hl, fn_kinit_ki_tick		; KERNEL.bas 470
+            ld (var_ktk), hl		; KERNEL.bas 471
+            ld hl, fn_kinit_ki_isr		; KERNEL.bas 472
+            ld (#0039), hl          ; #0038 jp ki_isr [473]
+            jr fn_kinit_ki_done		; KERNEL.bas 474
+fn_kinit_ki_isr:		; KERNEL.bas 475
+            push af                 ; own stack (the interrupt's: not the thread) [476]
+            push bc		; KERNEL.bas 477
+            push de		; KERNEL.bas 478
+            push hl		; KERNEL.bas 479
+            call fn_kinit_ki_tick		; KERNEL.bas 480
+            pop hl		; KERNEL.bas 481
+            pop de		; KERNEL.bas 482
+            pop bc		; KERNEL.bas 483
+            pop af		; KERNEL.bas 484
+            ei		; KERNEL.bas 485
+            ret		; KERNEL.bas 486
+fn_kinit_ki_tick:		; KERNEL.bas 487
+            ld hl, fn_kinit_ki_vn		; KERNEL.bas 488
+            inc (hl)		; KERNEL.bas 489
+            ld b, #F5               ; PPI port B bit 0: vertical sync [490]
+            in a, (c)		; KERNEL.bas 491
+            and 1		; KERNEL.bas 492
+            ld e, a		; KERNEL.bas 493
+            ld a, (fn_kinit_ki_vs)		; KERNEL.bas 494
+            cpl		; KERNEL.bas 495
+            and e		; KERNEL.bas 496
+            ld d, a                 ; 1: the sync started since the last [497]
+            ld a, e		; KERNEL.bas 498
+            ld (fn_kinit_ki_vs), a		; KERNEL.bas 499
+            ld a, (fn_kinit_ki_ph)           ; a frame is 6 interrupts (the sync puts it back to 0: an [500]
+            inc a                   ; interrupt taken late still sees its frame) [501]
+            cp 6		; KERNEL.bas 502
+            jr c, fn_kinit_ki_ph1		; KERNEL.bas 503
+            xor a		; KERNEL.bas 504
+fn_kinit_ki_ph1:		; KERNEL.bas 505
+            bit 0, d		; KERNEL.bas 506
+            jr z, fn_kinit_ki_ph2		; KERNEL.bas 507
+            xor a		; KERNEL.bas 508
+fn_kinit_ki_ph2:		; KERNEL.bas 509
+            ld (fn_kinit_ki_ph), a		; KERNEL.bas 510
+            or a		; KERNEL.bas 511
+            ret nz                  ; not a frame [512]
+            ld a, (fn_kinit_ki_vn)           ; the frame: C0's visit, D = the interrupts since the last [513]
+            ld d, a		; KERNEL.bas 514
+            xor a		; KERNEL.bas 515
+            ld (fn_kinit_ki_vn), a		; KERNEL.bas 516
+            push ix		; KERNEL.bas 517
+            push iy		; KERNEL.bas 518
+            db #08		; KERNEL.bas 519
+            exx		; KERNEL.bas 520
+            push af		; KERNEL.bas 521
+            push bc		; KERNEL.bas 522
+            push de		; KERNEL.bas 523
+            push hl		; KERNEL.bas 524
+            exx		; KERNEL.bas 525
+            db #08		; KERNEL.bas 526
+            ld hl, fn_kinit_ki_back		; KERNEL.bas 527
+            push hl		; KERNEL.bas 528
+            ld (#FFFE), sp		; KERNEL.bas 529
+            ld hl, 0                ; (the kernel's) [530]
+            ld bc, #7FC0		; KERNEL.bas 531
+            or a                    ; no carry: a visit [532]
+            jp #0044		; KERNEL.bas 533
+fn_kinit_ki_back:		; KERNEL.bas 534
+            db #08		; KERNEL.bas 535
+            exx		; KERNEL.bas 536
+            pop hl		; KERNEL.bas 537
+            pop de		; KERNEL.bas 538
+            pop bc		; KERNEL.bas 539
+            pop af		; KERNEL.bas 540
+            exx		; KERNEL.bas 541
+            db #08		; KERNEL.bas 542
+            pop iy		; KERNEL.bas 543
+            pop ix		; KERNEL.bas 544
+            ret		; KERNEL.bas 545
+fn_kinit_ki_vn:      db 0		; KERNEL.bas 546
+fn_kinit_ki_vs:      db 0		; KERNEL.bas 547
+fn_kinit_ki_ph:      db 0		; KERNEL.bas 548
+fn_kinit_ki_done:		; KERNEL.bas 549
 			ret			; end of #asm
 
 
@@ -7030,30 +7037,21 @@ p_ks_rs:			dw 0
 var_ks_p:			dw 0, 0		; parameters, one block
 var_ks_n		equ var_ks_p + 2
 p_rb_rs:			dw 0
-var_rb_t:			dw 0, 0		; parameters, one block
-var_rb_a		equ var_rb_t + 2
+var_rb_a:			dw 0
 p_wb_rs:			dw 0
-var_wb_t:			dw 0, 0, 0		; parameters, one block
-var_wb_a		equ var_wb_t + 2
-var_wb_v		equ var_wb_t + 4
+var_wb_a:			dw 0, 0		; parameters, one block
+var_wb_v		equ var_wb_a + 2
 p_rw_rs:			dw 0
-var_rw_t:			dw 0, 0		; parameters, one block
-var_rw_a		equ var_rw_t + 2
+var_rw_a:			dw 0
 var_rw_rw:			dw 0
 p_ww_rs:			dw 0
-var_ww_t:			dw 0, 0, 0		; parameters, one block
-var_ww_a		equ var_ww_t + 2
-var_ww_v		equ var_ww_t + 4
+var_ww_a:			dw 0, 0		; parameters, one block
+var_ww_v		equ var_ww_a + 2
 p_toslot_rs:			dw 0
-var_toslot_t:			dw 0, 0, 0, 0		; parameters, one block
-var_toslot_a		equ var_toslot_t + 2
-var_toslot_p		equ var_toslot_t + 4
-var_toslot_n		equ var_toslot_t + 6
+var_toslot_p:			dw 0, 0		; parameters, one block
+var_toslot_n		equ var_toslot_p + 2
 p_setst_rs:			dw 0
-var_setst_t:			dw 0, 0		; parameters, one block
-var_setst_v		equ var_setst_t + 2
 p_setfront_rs:			dw 0
-var_setfront_f:			dw 0
 p_running_rs:			dw 0
 var_running_j:			dw 0
 for25_l:			dw 0
@@ -7113,30 +7111,23 @@ var_tqs:			dw 0
 var_ld:			dw 0
 var_rate_rate:			dw 0
 p_puten_rs:			dw 0
-var_puten_t:			dw 0, 0		; parameters, one block
-var_puten_a		equ var_puten_t + 2
+var_puten_a:			dw 0
 p_hopen_rs:			dw 0
 var_hopen_hopen:			dw 0
 			db 16			; capacity
 var_dn:			ds 17
 p_hclose_rs:			dw 0
 p_filesshut_rs:			dw 0
-var_filesshut_t:			dw 0
 p_storefree_rs:			dw 0
-var_storefree_t:			dw 0
 p_puts_rs:			dw 0
-var_puts_t:			dw 0
 			db 250			; capacity
 var_puts_s:			ds 251
 p_putln_rs:			dw 0
-var_putln_t:			dw 0
 			db 250			; capacity
 var_putln_s:			ds 251
 p_putc_rs:			dw 0
-var_putc_t:			dw 0, 0		; parameters, one block
-var_putc_c		equ var_putc_t + 2
+var_putc_c:			dw 0
 p_clst_rs:			dw 0
-var_clst_t:			dw 0
 p_tofront_rs:			dw 0
 var_tofront_t:			dw 0
 var_tofront_r:			dw 0
@@ -7149,9 +7140,7 @@ var_setmode_r:			dw 0
 p_showtop_rs:			dw 0
 var_showtop_j:			dw 0
 p_toplines_rs:			dw 0
-var_toplines_mark:			dw 0, 0, 0		; parameters, one block
-var_toplines_keys		equ var_toplines_mark + 2
-var_toplines_full		equ var_toplines_mark + 4
+var_toplines_full:			dw 0
 var_toplines_j:			dw 0
 			db 14			; capacity
 var_toplines_s:			ds 15
@@ -7173,8 +7162,7 @@ for107_l:			dw 0
 p_pad_rs:			dw 0
 var_pad_v:			dw 0
 p_rate_rs:			dw 0
-var_rate_n:			dw 0, 0		; parameters, one block
-var_rate_d		equ var_rate_n + 2
+var_rate_n:			dw 0
 p_resetslot_rs:			dw 0
 var_resetslot_s:			dw 0
 			db 250			; capacity
@@ -7185,11 +7173,9 @@ p_sk_rs:			dw 0
 p_slk_rs:			dw 0
 p_tk_rs:			dw 0
 p_getnm_rs:			dw 0
-var_getnm_t:			dw 0
 p_n_rs:			dw 0
 var_n_v:			dw 0
 p_prompt_rs:			dw 0
-var_prompt_t:			dw 0
 p_keyin_rs:			dw 0
 var_keyin_k:			dw 0
 var_keyin_t:			dw 0
@@ -7230,22 +7216,16 @@ var_starttask_d:			dw 0
 			db 72			; capacity
 var_starttask_a0:			ds 73
 p_notfound_rs:			dw 0
-var_notfound_t:			dw 0
 p_owndrive_rs:			dw 0
-var_owndrive_t:			dw 0
 p_endtask_rs:			dw 0
 var_endtask_t:			dw 0
 var_endtask_c:			dw 0
 p_prd_rs:			dw 0
-var_prd_pg:			dw 0, 0, 0, 0		; parameters, one block
-var_prd_o		equ var_prd_pg + 2
-var_prd_a		equ var_prd_pg + 4
-var_prd_n		equ var_prd_pg + 6
+var_prd_o:			dw 0, 0		; parameters, one block
+var_prd_a		equ var_prd_o + 2
 p_pwr_rs:			dw 0
-var_pwr_pg:			dw 0, 0, 0, 0		; parameters, one block
-var_pwr_o		equ var_pwr_pg + 2
-var_pwr_a		equ var_pwr_pg + 4
-var_pwr_n		equ var_pwr_pg + 6
+var_pwr_o:			dw 0, 0		; parameters, one block
+var_pwr_a		equ var_pwr_o + 2
 p_prdw_rs:			dw 0
 var_prdw_pg:			dw 0, 0		; parameters, one block
 var_prdw_o		equ var_prdw_pg + 2
@@ -7268,10 +7248,8 @@ var_lcut_i:			dw 0
 var_lcut_o:			dw 0
 var_r1:			dw 0
 p_lfreenode_rs:			dw 0
-var_lfreenode_i:			dw 0, 0		; parameters, one block
-var_lfreenode_o		equ var_lfreenode_i + 2
+var_lfreenode_i:			dw 0
 p_lidx_rs:			dw 0
-var_lidx_p:			dw 0
 var_lidx_lidx:			dw 0
 var_lidx_i:			dw 0
 p_lfetch_rs:			dw 0
@@ -7298,7 +7276,6 @@ p_lsave_rs:			dw 0
 var_lsave_pg:			dw 0
 var_lsave_o:			dw 0
 p_lplace_rs:			dw 0
-var_lplace_n:			dw 0
 var_lplace_lplace:			dw 0
 var_r2:			dw 0
 var_r3:			dw 0
@@ -7315,11 +7292,9 @@ var_llink_b:			dw 0
 var_llink_p:			dw 0
 var_llink_o:			dw 0
 p_lunlink_rs:			dw 0
-var_lunlink_n:			dw 0
 var_lunlink_a:			dw 0
 var_lunlink_b:			dw 0
 p_ldrop_rs:			dw 0
-var_ldrop_n:			dw 0
 var_ldrop_i:			dw 0
 p_ldestroy_rs:			dw 0
 var_ldestroy_n:			dw 0
@@ -7327,7 +7302,6 @@ var_ldestroy_m:			dw 0
 var_ldestroy_i:			dw 0
 var_ldestroy_h:			dw 0
 p_listsfree_rs:			dw 0
-var_listsfree_t:			dw 0
 var_listsfree_n:			dw 0
 var_listsfree_m:			dw 0
 var_listsfree_o:			dw 0

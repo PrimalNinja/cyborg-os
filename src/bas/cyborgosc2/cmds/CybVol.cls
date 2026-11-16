@@ -1,6 +1,7 @@
 ' CybVol - drive letters, their paths and UniDOS's devices, for CyborgOS's CV and CD (build them
 ' for cpm, with this class): CyborgOS's UniDOS call (BDOS 30, #C0 + the call) and RAMDISC's list
 ' (BDOS 130). A path is a drive letter's, for every slot; 31 characters at most
+Option ByRef
 Option Explicit
 Private b(71) As Byte, q(49) As Byte
 Private hsp As Integer
@@ -17,7 +18,7 @@ Public Function Here() As String
 End Function
 
 ' Show(): this slot's drive and its path; with all True also the drives with paths and the devices
-Public Sub Show(ByVal all As Integer)
+Public Sub Show(all As Integer)
   Dim c As Integer, s As String Max 32, v As String Max 2
   v = Here()
   Print "drive "; v; ":"; IIf(PathOf(v) <> "", " --> " + PathOf(v), "")
@@ -63,7 +64,7 @@ Public Function IsDevice(ByVal d As String) As Integer
 End Function
 
 ' IsRam(d): True when d is a RAM disc's letter (RAMDISC's list): it has no path
-Public Function IsRam(ByVal d As String) As Integer
+Public Function IsRam(d As String) As Integer
   Dim j As Integer
   IsRam = False
   For j = 0 To 7
@@ -88,7 +89,7 @@ Public Function PathOf(ByVal d As String) As String
 End Function
 
 ' SetPath(d, p): the drive letter's path set (p "": dropped) - True, else the reason said
-Public Function SetPath(ByVal d As String, ByVal p As String) As Integer
+Public Function SetPath(d As String, p As String) As Integer
   Dim j As Integer
   SetPath = False
   If d = "Z" Then Print "Z: is CyborgOS's own" : Exit Function
@@ -143,7 +144,7 @@ End Function
 
 ' Select(d, p): drive letter d gets path p (on A, B - UniDOS's own two, the boot drive one of them
 ' - or a RAM disc: the first free letter from C instead) and is this slot's drive; a line says so
-Public Sub SelectPath(ByVal d As String, ByVal p As String)
+Public Sub SelectPath(ByVal d As String, p As String)
   Dim r As Integer
   If Len(p) > 31 Then Print "A path is 31 characters at most" : Exit Sub
   If d = "A" Or d = "B" Or IsRam(d) Or d = CybSys.BootDrive() Or CybSys.Shared(d) > 0 Then   ' (a letter

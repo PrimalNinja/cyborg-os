@@ -3,6 +3,7 @@
 ' Only a file in the volume's FILES.DIR (only files added there are touched): the file on the
 ' disc and its entry both get the new name (its long name and the rest stay). A name that is
 ' taken already (on the disc or in FILES.DIR) is refused.
+Option ByRef
 Option Explicit
 Dim a As String Max 40, v As String Max 2, f As String Max 40, nn As String Max 40, sn As String Max 12
 Dim o As Integer, p As Integer, r As Integer

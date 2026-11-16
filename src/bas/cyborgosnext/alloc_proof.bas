@@ -1,6 +1,7 @@
 ' CyborgOS-Next: slot allocator + cross-bank copy proof.
+Option ByRef
 Option Explicit
-Option Memory Paged &H4000, &H4000
+Option Memory Paged 1, &H4000, &H4000   ' <--- CHANGED (start bank first: was Option Memory Paged addr, size)
 Dim a As Integer, b As Integer, cc As Integer, i As Integer, bad As Integer
 
 Mode 2

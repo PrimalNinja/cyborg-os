@@ -1,11 +1,12 @@
 ' Banks - CyborgOS-Next banking: the ZX Spectrum Next's 8K MMU pages as the CPC's 64K slots.
 ' Each 8K MMU slot (NextReg #50-#57) maps an 8K RAM page. The CPC window at #4000-#7FFF is MMU
 ' slots 2, 3 (NextReg #52, #53); a 16K bank = 2 pages, a 64K CyborgOS slot = 4 banks (8 pages).
-' The free, consecutive banking region is 16K banks 22.. (8K pages 44..) - what Option NexData
-' leaves above the program (banks 8-10), the screen (bank 5) and the low banks. NextReg writes go
+' The free, consecutive banking region is 16K banks 22.. (8K pages 44..) - what is left
+' above the screen (bank 5) and the low banks. NextReg writes go
 ' through ports #243B / #253B (no Z80N opcodes - any assembler, any harness).
 ' Probe once; then MapWin a 16K bank into the window to reach it. A 64K slot s (0..) is the four
 ' banks FIRSTBANK + s*4 .. +3.
+Option ByRef
 Option Explicit
 Public Const FIRSTBANK = 22                 ' first free 16K bank (page 44)
 Private m_banks As Integer                  ' usable 16K banks from FIRSTBANK up (0 until Probe)

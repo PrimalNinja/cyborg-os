@@ -10,6 +10,7 @@
 ' local port +4, the IP +12, the port +16, TX_FSR +32, TX_RD +34, TX_WR +36, RX_RSR +38, RX_RD
 ' +40); its buffers 2K each, TX at &5800, RX at &7800.
 ' (c) 2026 Cyborg Unicorn Pty Ltd - MIT License
+Option ByRef
 Option Explicit
 Const S = &H700                                ' socket 3's registers
 Const TXB = &H5800
@@ -109,7 +110,7 @@ Function Rx(ByVal o As Integer) As Integer
   Rx = Rd(RXB + (o And &H7FF))
 End Function
 ' a socket command, and its end (the command register back to 0)
-Sub Cmd(ByVal c As Integer)
+Sub Cmd(c As Integer)
   Dim k As Integer
   Wr S + 1, c
   For k = 1 To 500
@@ -118,7 +119,7 @@ Sub Cmd(ByVal c As Integer)
 End Sub
 
 ' "a.b.c.d" into ip(): True when it is one
-Function ParseIp(ByVal s As String) As Integer
+Function ParseIp(s As String) As Integer
   Dim k As Integer, j As Integer, c As Integer, v As Integer
   ParseIp = 0
   j = 0 : v = -1

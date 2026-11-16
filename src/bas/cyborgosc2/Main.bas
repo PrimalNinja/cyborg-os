@@ -20,27 +20,28 @@
 ' main RAM's own #4000-#7FFF is kept (a second screen). Slots: half the extra 64K banks (2 with
 ' 256K, 4 with 512K, 8 with 1MB, 16 with 2MB, 20 with 3MB or more). cpcfw (the firmware runs;
 ' files through the disc ROM).
+Option ByRef
 #Const SCROLLBACK = 0             ' 1: the scrollback (Shift + Up / Down) - with CN_SB 1 in Hyp.cls's Con. Off
                                   ' for now (2026-10-16)
 Option PressAnyKeyOnEnd "Press a key"     ' at the end: a message and a key (a RUN" program resets when it ends)
 Option Explicit
 Option NoTurbo                    ' normal mode only (interrupt classes, the clock): one copy of each keyword
-Option CompactCalls               ' <--- NEW  the call / return stubs through shared routines (NTC 20261109-1): ~450 bytes less
+' <--- CHANGED  (Option CompactCalls taken out: it is gone from NTC 20261116-2 - by-reference parameters are passed in place now)
                                   '           main RAM, so the Memory class's page tables fit below UniDOS's RAM (#A309)
-Option RomEnable All              ' every background ROM (the disc ROM in 7 - AMSDOS, UniDOS ... - and any
+Option ROM Enable All   ' <--- CHANGED (was Option RomEnable)   every background ROM (the disc ROM in 7 - AMSDOS, UniDOS ... - and any
                                   ' others: an IDE / SD interface's, the M4's), for files
-Option Memory Paged &H4000, &H4000     ' the window the slots' banks are reached through (built round)
+Option Memory Paged 1, &H4000, &H4000   ' <--- CHANGED (start bank first: was Option Memory Paged addr, size)   the window the slots' banks are reached through (built round)
 Option Memory Reserved &H4000, &H4000  ' <--- NEW  the hypervisor itself stays out of the window: some page is always in it once C0 runs (its own, the services', a slot's - base block 1 never comes back), so none of its code can sit there (NTC 20261107-6 no longer reserves Paged by itself)
-Option Memory Safe &H0040, &H3FC0      ' <--- NEW  never under a page: the Safe classes' code goes here first, the rest fills on
+Option Memory Safe &H0040, &H3F40   ' <--- CHANGED (was &H0040, &H3FC0: it stops under the copy buffer at #3F80 now - Option Buffer has an address, and safe memory may not hold a Reserved range)   <--- NEW  never under a page: the Safe classes' code goes here first, the rest fills on
 Option Memory Safe &H8000, &H2300      ' <--- NEW  ... and here (up to #A2FF: UniDOS with an IDE node takes RAM from #A309)
-Option Safe "C0" = Hyp, Ent, Hot, V9   ' <--- NEW  the classes that run while a slot's bank is in the window: always mapped
-Option Buffer Size 128            ' Memory.Copy's buffer: 128 bytes a go (PRIMAL's copy buffer) - FileSystem,
+Option Class Safe "C0" = Hyp, Ent, Hot, V9   ' <--- CHANGED (was Option Safe)   <--- NEW  the classes that run while a slot's bank is in the window: always mapped
+Option Buffer &H3F80, 128   ' <--- CHANGED (was Option Buffer Size 128: the one form is address, size - 128 bytes just under the window)   Memory.Copy's buffer: 128 bytes a go (PRIMAL's copy buffer) - FileSystem,
                                   ' which needs 2K, isn't used (Hyp.FileCall)
 #If NTC_LIBRARY_ROM Then
-Option Memory CPCExpansion 33     ' 8 banks (32 pages + main RAM) at most: the page tables (3 bytes a
+Option Memory Heap Pages 33   ' <--- CHANGED (was Option Memory CPCExpansion 33)   8 banks (32 pages + main RAM) at most: the page tables (3 bytes a
                                   ' page) must fit between the program and the ROM's RAM (#8800) - 4 slots
 #Else
-Option Memory CPCExpansion 257    ' 64 banks (256 pages + main RAM): all of a 4MB expansion - the page
+Option Memory Heap Pages 257   ' <--- CHANGED (was Option Memory CPCExpansion 257)   64 banks (256 pages + main RAM): all of a 4MB expansion - the page
                                   ' tables (3 bytes a page) between the program and the firmware
 #End If
 #If NTC_LIBRARY_ROM Then
@@ -431,7 +432,7 @@ End Sub
 
 ' KShow n: characters the kernel printed itself (an NTC run time message: a fault) - on the
 ' slot in front's console, so they are seen
-Sub KShow(ByVal n As Integer)
+Sub KShow(n As Integer)
   Dim t As Integer
   t = front
   If t = 0 Then t = 1
@@ -440,7 +441,7 @@ Sub KShow(ByVal n As Integer)
 End Sub
 
 ' CyborgOS ends (n programs ran; -1: the kernel ended by itself)
-Sub Quit(ByVal n As Integer)
+Sub Quit(n As Integer)
   i = Hyp.Scr(0, 2)               ' the CRTC as the firmware has it (80 x 25)
   Hyp.Vdu 1
   Mode 1
@@ -544,7 +545,7 @@ End Function
 ' bank at STORE: 32 at most, 0 none), kb K of them (rounded up to whole pages): more taken or
 ' the extra given back. 0 done, 2 not enough free memory (what it had kept). Gone when the
 ' program ends (EndTask, RESET: the kernel's StoreFree); a program starts with none (Install)
-Function StoreSize(ByVal t As Integer, ByVal kb As Integer) As Integer
+Function StoreSize(t As Integer, ByVal kb As Integer) As Integer
   Dim n As Integer, j As Integer, g As Integer
   n = (kb + 15) \ 16
   If kb < 0 Or n > 32 Then n = 32
@@ -657,7 +658,7 @@ End Sub
 ' SLOT 3 / 2 (REVIVE): slot t's own words kept before a dumped bank is written over it, and the bank
 ' made its own again after - the scrollback's words (#FF20-#FF27) back, no store (#FF00-#FF1F), the
 ' bytes of its own Install writes (a dumped bank may come from another slot)
-Sub SlotKeep(ByVal t As Integer)
+Sub SlotKeep(t As Integer)
   Dim n As Integer
   For n = 0 To 7
     pk(t * 8 + n) = Memory.ReadByte(Far(t, &HFF20 + n))

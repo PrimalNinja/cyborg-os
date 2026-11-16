@@ -17,6 +17,7 @@
 ' Run(setting) hands the CPU to a task until it calls the BDOS (call 5: a far call, Run gives
 ' 1, Fn = C, Arg = DE; the next Run answers with Reply's A and HL) or an interrupt stops it
 ' (Run gives 0; the firmware's interrupt handler is then run for it here in main RAM).
+Option ByRef
 Option Explicit
 Public Const STUB = &HEF00         ' the stubs: the BDOS entry (#0006: the top of the TPA), the BIOS
 Public Const FONT = &HF300         ' the matrices of characters 32-127 (768 bytes; from the hypervisor's page)

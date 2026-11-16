@@ -3,6 +3,7 @@
 ' now: UNPAUSE.bas.) Build for cyborgos with CybSys.cls.
 '   PAUSE slot        that slot's program paused
 '   PAUSE             the slots paused now
+Option ByRef
 Option Explicit
 Dim a As String Max 20, s As Integer, r As Integer, n As Integer, i As Integer
 a = Trim$(System.CommandLine())                  ' <--- CHANGED  no name-check: this binary is always PAUSE
@@ -36,6 +37,6 @@ Else
   Print "no slot "; a
 End If
 
-Function Num(ByVal v As Integer) As String Max 6
+Function Num(v As Integer) As String Max 6
   Num = Trim$(Str$(v))
 End Function

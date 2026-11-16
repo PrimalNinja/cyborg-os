@@ -20,6 +20,7 @@
 ' record, with its AMSDOS header (a BASIC or binary file's), so the copy loads as the
 ' original did. It claims the controller (FDC 0) first: another program that claims it is
 ' refused until FLOPPY ends (CLAIMS)
+Option ByRef
 Option Explicit
 Dim tb(4607) As Byte                             ' a track (up to 9 sectors of 512)
 Dim dr(2047) As Byte                             ' the directory (64 entries of 32)
@@ -563,7 +564,7 @@ Function SecLen(ByVal sn As Integer) As Integer
 End Function
 
 ' track t's sectors' bytes
-Function TrackLen(ByVal tt As Integer) As Integer
+Function TrackLen(tt As Integer) As Integer
   Dim c As Integer, l As Integer
   l = 0
   For c = 0 To ns(tt) - 1
@@ -574,7 +575,7 @@ Function TrackLen(ByVal tt As Integer) As Integer
 End Function
 
 ' s's characters into hb from o
-Sub PutStr(ByVal o As Integer, ByVal st As String)
+Sub PutStr(o As Integer, st As String)
   Dim c As Integer
   For c = 1 To Len(st)
     hb(o + c - 1) = Asc(Mid$(st, c, 1))
@@ -582,7 +583,7 @@ Sub PutStr(ByVal o As Integer, ByVal st As String)
 End Sub
 
 ' entry e's name, as the list has it
-Function Named(ByVal e As Integer) As String
+Function Named(e As Integer) As String
   Dim t As String Max 12, c As Integer
   t = ""
   For c = 1 To 11
@@ -616,7 +617,7 @@ Function Sector(ByVal ls As Integer) As Integer
 End Function
 
 ' s into b at i: its length, then its characters
-Sub SetStr(ByVal i As Integer, ByVal s As String)
+Sub SetStr(i As Integer, s As String)
   Dim c As Integer
   b(i) = Len(s)
   For c = 1 To Len(s)

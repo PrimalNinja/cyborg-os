@@ -1,4 +1,5 @@
 ' GREEN: the greenhouse bridge - the board's sensors to RAT, its answer to the relays
+Option ByRef
 Option Explicit
 Const ADCSEL = &HF8E0                         ' your board: the ADC's channel select
 Const ADCDAT = &HF8E1                         ' its reading, 0-255
@@ -28,12 +29,12 @@ r = CybSys.Release("IO", 0)
 End
 
 ' channel c's reading as a level 0-100
-Function Lv(ByVal c As Integer) As String
+Function Lv(c As Integer) As String
   Out ADCSEL, c
   Lv = Trim$(Str$(((Inp(ADCDAT) And 255) * 100) \ 255))
 End Function
 
 ' the same, turned over (high is bad: temperature)
-Function Lv2(ByVal c As Integer) As String
+Function Lv2(c As Integer) As String
   Lv2 = Trim$(Str$(100 - Val(Lv(c))))
 End Function

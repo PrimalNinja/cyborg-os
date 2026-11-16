@@ -6,7 +6,8 @@
 			DEVICE AMSTRADCPC6128		; for SAVEAMSDOS at the end
 			org #0100
 
-NTC_TERM	equ 1		; Option Terminal: 0 none, 1 VT52, 2 ANSI (CP/M)
+NTC_TERM	equ 1		; Option Terminal: 0 none, 1 VT52, 2 ANSI, 3 ADM-3A, 4 Televideo (CP/M)
+NTC_TERM_RT	equ 0		; 1: the program calls StdIO.SetTerminal (the terminal is chosen while it runs)
 NTC_STRMAX	equ 255		; the longest string (library buffers, temps)
 NTC_MEMBANKS	equ 64		; Option Memory: the most 64K banks the Memory class looks for
 NTC_ROMENABLE	equ 0		; Option RomEnable (cpcfw, cpcmin): the start code starts the ROMs
@@ -36,14 +37,14 @@ ntc_start:
 main_thread:
 			dw kw_bssinit, ntc_bss, ntc_bss_size		; the arrays: do they fit, clear them
 
-			; TYPE.bas 11: a = UCase$(Trim$(System.CommandLine()))
+			; TYPE.bas 12: a = UCase$(Trim$(System.CommandLine()))
 			dw fn_system_commandline, var_system_commandline_commandline
 			dw kw_strcpy, stmp0, var_system_commandline_commandline
 			dw kw_strtrim, stmp0, stmp0
 			dw kw_strucase, stmp0, stmp0
 			dw kw_strcpy, var_a, stmp0
 
-			; TYPE.bas 12: If a = "" Or InStr(a, " ") > 0 Then Print "TYPE [v:]name" : End
+			; TYPE.bas 13: If a = "" Or InStr(a, " ") > 0 Then Print "TYPE [v:]name" : End
 			dw kw_strcmpeq, var_a, str0
 			dw kw_ftov, tmp0
 			dw kw_strinstr, lit_1, var_a, str1, tmp1
@@ -56,37 +57,37 @@ main_thread:
 			dw kw_stop
 if1_1:
 
-			; TYPE.bas 13: If Mid$(a, 2, 1) = ":" Then
+			; TYPE.bas 14: If Mid$(a, 2, 1) = ":" Then
 			dw kw_strmid, stmp0, var_a, lit_2, lit_1
 			dw kw_strcmpeq, stmp0, str3
 			dw kw_goto_iffalse_n, if2_1
 
-			; TYPE.bas 14: v = Left$(a, 2) : f = Mid$(a, 3)
+			; TYPE.bas 15: v = Left$(a, 2) : f = Mid$(a, 3)
 			dw kw_strleft, stmp0, var_a, lit_2
 			dw kw_strcpy, var_v, stmp0
 			dw kw_strmid, stmp0, var_a, lit_3, lit_255
 			dw kw_strcpy, var_f, stmp0
 
-			; TYPE.bas 15: Else
+			; TYPE.bas 16: Else
 			dw if2_e_go
 if2_1:
 
-			; TYPE.bas 16: v = FileSystem.CurrentVolume() + ":" : f = a
+			; TYPE.bas 17: v = FileSystem.CurrentVolume() + ":" : f = a
 			dw fn_filesystem_currentvolume, var_filesystem_currentvolume_currentvolume
 			dw kw_strcpy, stmp0, var_filesystem_currentvolume_currentvolume
 			dw kw_strcpy, var_v, stmp0
 			dw kw_strcat, var_v, str3
 			dw kw_strcpy, var_f, var_a
 
-			; TYPE.bas 17: End If
+			; TYPE.bas 18: End If
 if2_e:
 
-			; TYPE.bas 18: h = FileSystem.Open(v + f, FileSystem.ForRead)
+			; TYPE.bas 19: h = FileSystem.Open(v + f, FileSystem.ForRead)
 			dw kw_strcpy, stmp0, var_v
 			dw kw_strcat, stmp0, var_f
 			dw fn_filesystem_open, stmp0, lit_1, var_h
 
-			; TYPE.bas 19: If h < 0 Then Print v; f; ": not found" : End
+			; TYPE.bas 20: If h < 0 Then Print v; f; ": not found" : End
 			dw kw_scpltvl, var_h, 0
 			dw kw_goto_iffalse_n, if3_1
 			dw kw_printstrvar, var_v
@@ -96,26 +97,26 @@ if2_e:
 			dw kw_stop
 if3_1:
 
-			; TYPE.bas 20: Do While Not FileSystem.Eof(h)
+			; TYPE.bas 21: Do While Not FileSystem.Eof(h)
 do4_t:
 			dw fn_filesystem_eof, var_h, var_filesystem_eof_eof
 			dw kw_vtov, var_filesystem_eof_eof, tmp0
 			dw kw_notv, tmp0, tmp0
 			dw kw_goto_ifzero_n, tmp0, do4_e
 
-			; TYPE.bas 21: ln = FileSystem.ReadLine(h) : Wrap ln
+			; TYPE.bas 22: ln = FileSystem.ReadLine(h) : Wrap ln
 			dw fn_filesystem_readline, var_h, var_filesystem_readline_readline
 			dw kw_strcpy, var_ln, var_filesystem_readline_readline
 			dw p_wrap_c, var_ln
 
-			; TYPE.bas 22: Loop
+			; TYPE.bas 23: Loop
 			dw do4_t_go
 do4_e:
 
-			; TYPE.bas 23: r = FileSystem.Close(h)
+			; TYPE.bas 24: r = FileSystem.Close(h)
 			dw fn_filesystem_close, var_h, var_r
 
-			; TYPE.bas 24: End
+			; TYPE.bas 25: End
 			dw kw_stop
 
 ; ============================================================
@@ -124,18 +125,18 @@ do4_e:
 
 p_wrap:
 
-			; TYPE.bas 29: Dim k As Integer, ind As Integer
+			; TYPE.bas 30: Dim k As Integer, ind As Integer
 
-			; TYPE.bas 30: If cw = 0 Then
+			; TYPE.bas 31: If cw = 0 Then
 			dw kw_cpeqvl, var_cw, 0
 			dw kw_goto_iffalse_n, if5_1
 
-			; TYPE.bas 31: pb(0) = &H1A : cw = Bdos(49, VarPtr(pb))      ' (CP/M 3's #1A: the width - 1)
+			; TYPE.bas 32: pb(0) = &H1A : cw = Bdos(49, VarPtr(pb))      ' (CP/M 3's #1A: the width - 1)
 			dw kw_ltolptr8, 26, arr_pb
 			dw p_bdos_c, lit_49, vp_arr_pb
 			dw kw_vtov, var_bdos_bdos, var_cw
 
-			; TYPE.bas 32: If cw < 12 Or cw > 200 Then cw = 79
+			; TYPE.bas 33: If cw < 12 Or cw > 200 Then cw = 79
 			dw kw_scpltvl, var_cw, 12
 			dw kw_ftov, tmp0
 			dw kw_scpgtvl, var_cw, 200
@@ -145,19 +146,19 @@ p_wrap:
 			dw kw_ltov, 79, var_cw
 if6_1:
 
-			; TYPE.bas 33: End If
+			; TYPE.bas 34: End If
 if5_1:
 
-			; TYPE.bas 34: ind = 0
+			; TYPE.bas 35: ind = 0
 			dw kw_ztov, var_wrap_ind
 
-			; TYPE.bas 35: Do While ind < Len(t)
+			; TYPE.bas 36: Do While ind < Len(t)
 do7_t:
 			dw kw_strlen, var_wrap_t, tmp1
 			dw kw_scpltvv, var_wrap_ind, tmp1
 			dw kw_goto_iffalse_n, do7_e
 
-			; TYPE.bas 36: If Mid$(t, ind + 1, 1) <> " " Then Exit Do
+			; TYPE.bas 37: If Mid$(t, ind + 1, 1) <> " " Then Exit Do
 			dw kw_addl, var_wrap_ind, 1, tmp1
 			dw kw_strmid, stmp0, var_wrap_t, tmp1, lit_1
 			dw kw_strcmpne, stmp0, str1
@@ -165,103 +166,103 @@ do7_t:
 			dw do7_e_go
 if8_1:
 
-			; TYPE.bas 37: ind = ind + 1
+			; TYPE.bas 38: ind = ind + 1
 			dw kw_inc, var_wrap_ind
 
-			; TYPE.bas 38: Loop
+			; TYPE.bas 39: Loop
 			dw do7_t_go
 do7_e:
 
-			; TYPE.bas 39: If ind > cw \ 2 Then ind = 0
+			; TYPE.bas 40: If ind > cw \ 2 Then ind = 0
 			dw kw_divvl, var_cw, 2, tmp1
 			dw kw_scpgtvv, var_wrap_ind, tmp1
 			dw kw_goto_iffalse_n, if9_1
 			dw kw_ztov, var_wrap_ind
 if9_1:
 
-			; TYPE.bas 40: Do While Len(t) > cw
+			; TYPE.bas 41: Do While Len(t) > cw
 do10_t:
 			dw kw_strlen, var_wrap_t, tmp0
 			dw kw_scpgtvv, tmp0, var_cw
 			dw kw_goto_iffalse_n, do10_e
 
-			; TYPE.bas 41: k = cw + 1
+			; TYPE.bas 42: k = cw + 1
 			dw kw_addl, var_cw, 1, var_wrap_k
 
-			; TYPE.bas 42: Do While k > ind + 1
+			; TYPE.bas 43: Do While k > ind + 1
 do11_t:
 			dw kw_addl, var_wrap_ind, 1, tmp1
 			dw kw_scpgtvv, var_wrap_k, tmp1
 			dw kw_goto_iffalse_n, do11_e
 
-			; TYPE.bas 43: If Mid$(t, k, 1) = " " Then Exit Do
+			; TYPE.bas 44: If Mid$(t, k, 1) = " " Then Exit Do
 			dw kw_strmid, stmp0, var_wrap_t, var_wrap_k, lit_1
 			dw kw_strcmpeq, stmp0, str1
 			dw kw_goto_iffalse_n, if12_1
 			dw do11_e_go
 if12_1:
 
-			; TYPE.bas 44: k = k - 1
+			; TYPE.bas 45: k = k - 1
 			dw kw_dec, var_wrap_k
 
-			; TYPE.bas 45: Loop
+			; TYPE.bas 46: Loop
 			dw do11_t_go
 do11_e:
 
-			; TYPE.bas 46: If k <= ind + 1 Then
+			; TYPE.bas 47: If k <= ind + 1 Then
 			dw kw_addl, var_wrap_ind, 1, tmp1
 			dw kw_scplevv, var_wrap_k, tmp1
 			dw kw_goto_iffalse_n, if13_1
 
-			; TYPE.bas 47: Out1 Left$(t, cw) : t = Mid$(t, cw + 1)
+			; TYPE.bas 48: Out1 Left$(t, cw) : t = Mid$(t, cw + 1)
 			dw kw_strleft, stmp0, var_wrap_t, var_cw
 			dw p_out1_c, stmp0
 			dw kw_addl, var_cw, 1, tmp1
 			dw kw_strmid, var_wrap_t, var_wrap_t, tmp1, lit_255
 
-			; TYPE.bas 48: Else
+			; TYPE.bas 49: Else
 			dw if13_e_go
 if13_1:
 
-			; TYPE.bas 49: Out1 Left$(t, k - 1) : t = Mid$(t, k + 1)
+			; TYPE.bas 50: Out1 Left$(t, k - 1) : t = Mid$(t, k + 1)
 			dw kw_addl, var_wrap_k, -1, tmp1
 			dw kw_strleft, stmp0, var_wrap_t, tmp1
 			dw p_out1_c, stmp0
 			dw kw_addl, var_wrap_k, 1, tmp1
 			dw kw_strmid, var_wrap_t, var_wrap_t, tmp1, lit_255
 
-			; TYPE.bas 50: End If
+			; TYPE.bas 51: End If
 if13_e:
 
-			; TYPE.bas 51: Do While Left$(t, 1) = " "
+			; TYPE.bas 52: Do While Left$(t, 1) = " "
 do14_t:
 			dw kw_strleft, stmp0, var_wrap_t, lit_1
 			dw kw_strcmpeq, stmp0, str1
 			dw kw_goto_iffalse_n, do14_e
 
-			; TYPE.bas 52: t = Mid$(t, 2)
+			; TYPE.bas 53: t = Mid$(t, 2)
 			dw kw_strmid, var_wrap_t, var_wrap_t, lit_2, lit_255
 
-			; TYPE.bas 53: Loop
+			; TYPE.bas 54: Loop
 			dw do14_t_go
 do14_e:
 
-			; TYPE.bas 54: If t = "" Then Exit Sub
+			; TYPE.bas 55: If t = "" Then Exit Sub
 			dw kw_strcmpeq, var_wrap_t, str0
 			dw kw_goto_iffalse_n, if15_1
 			dw p_wrap_r
 if15_1:
 
-			; TYPE.bas 55: t = Space$(ind) + t
+			; TYPE.bas 56: t = Space$(ind) + t
 			dw kw_strspace, stmp0, var_wrap_ind
 			dw kw_strcat, stmp0, var_wrap_t
 			dw kw_strcpy, var_wrap_t, stmp0
 
-			; TYPE.bas 56: Loop
+			; TYPE.bas 57: Loop
 			dw do10_t_go
 do10_e:
 
-			; TYPE.bas 57: Out1 t
+			; TYPE.bas 58: Out1 t
 			dw p_out1_c, var_wrap_t
 			dw p_wrap_r
 
@@ -271,18 +272,18 @@ do10_e:
 
 p_out1:
 
-			; TYPE.bas 63: Dim k As Integer
+			; TYPE.bas 64: Dim k As Integer
 
-			; TYPE.bas 64: If pr = 0 Then
+			; TYPE.bas 65: If pr = 0 Then
 			dw kw_cpeqvl, var_pr, 0
 			dw kw_goto_iffalse_n, if16_1
 
-			; TYPE.bas 65: pb(0) = &H1C : pr = Bdos(49, VarPtr(pb))     ' (CP/M 3's #1C: the page length)
+			; TYPE.bas 66: pb(0) = &H1C : pr = Bdos(49, VarPtr(pb))     ' (CP/M 3's #1C: the page length)
 			dw kw_ltolptr8, 28, arr_pb
 			dw p_bdos_c, lit_49, vp_arr_pb
 			dw kw_vtov, var_bdos_bdos, var_pr
 
-			; TYPE.bas 66: If pr < 4 Or pr > 100 Then pr = 24
+			; TYPE.bas 67: If pr < 4 Or pr > 100 Then pr = 24
 			dw kw_scpltvl, var_pr, 4
 			dw kw_ftov, tmp0
 			dw kw_scpgtvl, var_pr, 100
@@ -292,30 +293,30 @@ p_out1:
 			dw kw_ltov, 24, var_pr
 if17_1:
 
-			; TYPE.bas 67: End If
+			; TYPE.bas 68: End If
 if16_1:
 
-			; TYPE.bas 68: If nl >= pr - 1 Then
+			; TYPE.bas 69: If nl >= pr - 1 Then
 			dw kw_addl, var_pr, -1, tmp1
 			dw kw_scpgevv, var_nl, tmp1
 			dw kw_goto_iffalse_n, if18_1
 
-			; TYPE.bas 69: Print "-- more (space, Enter, Q) --";
+			; TYPE.bas 70: Print "-- more (space, Enter, Q) --";
 			dw kw_printstrvar, str5
 
-			; TYPE.bas 70: Do
+			; TYPE.bas 71: Do
 do19_t:
 
-			; TYPE.bas 71: k = Bdos(6, &HFF)
+			; TYPE.bas 72: k = Bdos(6, &HFF)
 			dw p_bdos_c, lit_6, lit_255
 			dw kw_vtov, var_bdos_bdos, var_out1_k
 
-			; TYPE.bas 72: Loop While k = 0
+			; TYPE.bas 73: Loop While k = 0
 			dw kw_cpeqvl, var_out1_k, 0
 			dw kw_goto_iftrue_n, do19_t
 do19_e:
 
-			; TYPE.bas 73: Print String$(28, 8); Space$(28); String$(28, 8);   ' (the prompt rubbed out: BS, spaces, BS)
+			; TYPE.bas 74: Print String$(28, 8); Space$(28); String$(28, 8);   ' (the prompt rubbed out: BS, spaces, BS)
 			dw kw_strstring, stmp0, lit_28, lit_8
 			dw kw_printstrvar, stmp0
 			dw kw_strspace, stmp0, lit_28
@@ -323,7 +324,7 @@ do19_e:
 			dw kw_strstring, stmp0, lit_28, lit_8
 			dw kw_printstrvar, stmp0
 
-			; TYPE.bas 74: If k = 81 Or k = 113 Or k = 27 Or k = 3 Then End
+			; TYPE.bas 75: If k = 81 Or k = 113 Or k = 27 Or k = 3 Then End
 			dw kw_cpeqvl, var_out1_k, 81
 			dw kw_ftov, tmp0
 			dw kw_cpeqvl, var_out1_k, 113
@@ -339,7 +340,7 @@ do19_e:
 			dw kw_stop
 if20_1:
 
-			; TYPE.bas 75: If k = 13 Then nl = pr - 2 Else nl = 0
+			; TYPE.bas 76: If k = 13 Then nl = pr - 2 Else nl = 0
 			dw kw_cpeqvl, var_out1_k, 13
 			dw kw_goto_iffalse_n, if21_1
 			dw kw_addl, var_pr, -2, var_nl
@@ -348,14 +349,14 @@ if21_1:
 			dw kw_ztov, var_nl
 if21_e:
 
-			; TYPE.bas 76: End If
+			; TYPE.bas 77: End If
 if18_1:
 
-			; TYPE.bas 77: Print t
+			; TYPE.bas 78: Print t
 			dw kw_printstrvar, var_out1_t
 			dw kw_printnl
 
-			; TYPE.bas 78: nl = nl + 1
+			; TYPE.bas 79: nl = nl + 1
 			dw kw_inc, var_nl
 			dw p_out1_r
 
@@ -365,8 +366,8 @@ if18_1:
 
 p_bdos:
 
-			; TYPE.bas 83: #asm
-			dw asm_0_83_n
+			; TYPE.bas 84: #asm
+			dw asm_0_84_n
 			dw p_bdos_r
 
 ; ============================================================
@@ -467,19 +468,19 @@ p_bdos_r:		; end of bdos
 ; Inline assembly (#asm ... #endasm)
 ; ============================================================
 
-asm_0_83_n:		; #asm, TYPE.bas line 83 (normal)
-            ld (var_hsp), sp		; TYPE.bas 84
-            ld sp, (ntc_csp)		; TYPE.bas 85
-            ld a, (var_bdos_fn)		; TYPE.bas 86
-            ld c, a		; TYPE.bas 87
-            ld de, (var_bdos_dd)		; TYPE.bas 88
-            ei                      ; (CP/M's BDOS: interrupts on) [89]
-            call 5		; TYPE.bas 90
-            di                      ; (off before SP is the threaded code again: it comes back with them on) [91]
-            ld l, a		; TYPE.bas 92
-            ld h, 0		; TYPE.bas 93
-            ld (var_bdos_bdos), hl		; TYPE.bas 94
-            ld sp, (var_hsp)		; TYPE.bas 95
+asm_0_84_n:		; #asm, TYPE.bas line 84 (normal)
+            ld (var_hsp), sp		; TYPE.bas 85
+            ld sp, (ntc_csp)		; TYPE.bas 86
+            ld a, (var_bdos_fn)		; TYPE.bas 87
+            ld c, a		; TYPE.bas 88
+            ld de, (var_bdos_dd)		; TYPE.bas 89
+            ei                      ; (CP/M's BDOS: interrupts on) [90]
+            call 5		; TYPE.bas 91
+            di                      ; (off before SP is the threaded code again: it comes back with them on) [92]
+            ld l, a		; TYPE.bas 93
+            ld h, 0		; TYPE.bas 94
+            ld (var_bdos_bdos), hl		; TYPE.bas 95
+            ld sp, (var_hsp)		; TYPE.bas 96
 			ret			; end of #asm
 
 fn_system_commandline:		; function commandline (asm keyword), System.cls line 68

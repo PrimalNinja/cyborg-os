@@ -4,6 +4,7 @@
 ' BDOS 131 20/8 and 20/10. Build for the cyborgos platform with CybSys.cls; a .CYB.
 '   NETSTAT
 ' (c) 2026 Cyborg Unicorn Pty Ltd - MIT License
+Option ByRef
 Option Explicit
 Dim d(63) As Byte, e(63) As Byte, r As Integer, i As Integer, s As Integer, n As Integer, w As Long
 Dim t As String Max 40
@@ -57,6 +58,6 @@ Function Named(ByVal k As Integer) As String
 End Function
 
 ' t trimmed and padded with spaces to n characters
-Function Pad(ByVal t As String, ByVal n As Integer) As String
+Function Pad(ByVal t As String, n As Integer) As String
   Pad = Left$(Trim$(t) + "                    ", n)
 End Function

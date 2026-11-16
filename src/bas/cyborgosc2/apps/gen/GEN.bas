@@ -7,6 +7,7 @@
 ' character on a 4 MHz CPC; the vCPC on a Pi does it a hundred times faster. Not a chatbot: a
 ' completer that has read only CyborgOS's and NTC's own sources.
 ' (c) 2026 Cyborg Unicorn Pty Ltd
+Option ByRef
 Option Explicit
 Dim mdl(31999) As Byte
 Dim a As String Max 72, w As String Max 40, v As String Max 2, f As String Max 40, ln As String Max 120

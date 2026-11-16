@@ -22,6 +22,7 @@
 ' the top / end, Enter or Copy the link, 1-5 or a tool's capital letter the toolbar (G: an
 ' address typed - Enter goes, ESC not), B or DEL back, R again, Q or ESC quits. The mouse: the
 ' pointer follows it; left button: a link, the toolbar, the scroll bar
+Option ByRef
 Option Explicit
 Option Terminal VT52              ' (CyborgOS's console: Locate and Cls as ESC Y, ESC E)
 #Const BML_FORMS = 1              ' (Bml.cls: its forms - fields with values, Query)
@@ -359,7 +360,7 @@ Sub KeyIn(ByVal k As Integer)
 End Sub
 
 ' the next (d 1) or the one before (d -1) link: chosen, its line current and on the screen
-Sub NextLink(ByVal d As Integer)
+Sub NextLink(d As Integer)
   Dim n As Integer
   n = Bml.Links()
   If n = 0 Then Exit Sub
@@ -409,7 +410,7 @@ Sub LinkMark()
   If c < VW Then At 3 + y, c + 1 : Print "<";
 End Sub
 
-Sub Scroll(ByVal d As Integer)
+Sub Scroll(d As Integer)
   Dim n As Integer
   n = Bml.Lines()
   tp = tp + d
@@ -496,7 +497,7 @@ Sub Back()
 End Sub
 
 ' page u fetched (Web: http, or a file), laid out and drawn; push: the one before kept for B
-Sub Go(ByVal u As String Max 255, ByVal push As Integer)
+Sub Go(ByVal u As String Max 255, push As Integer)
   u = Web.Clean(u)
   If push And cu <> "" Then
     If hn > 7 Then

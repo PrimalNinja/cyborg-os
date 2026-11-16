@@ -6,7 +6,8 @@
 			DEVICE AMSTRADCPC6128		; for SAVEAMSDOS at the end
 			org #0100
 
-NTC_TERM	equ 1		; Option Terminal: 0 none, 1 VT52, 2 ANSI (CP/M)
+NTC_TERM	equ 1		; Option Terminal: 0 none, 1 VT52, 2 ANSI, 3 ADM-3A, 4 Televideo (CP/M)
+NTC_TERM_RT	equ 0		; 1: the program calls StdIO.SetTerminal (the terminal is chosen while it runs)
 NTC_STRMAX	equ 40		; the longest string (library buffers, temps)
 NTC_MEMBANKS	equ 64		; Option Memory: the most 64K banks the Memory class looks for
 NTC_ROMENABLE	equ 0		; Option RomEnable (cpcfw, cpcmin): the start code starts the ROMs
@@ -36,13 +37,13 @@ ntc_start:
 main_thread:
 			dw kw_bssinit, ntc_bss, ntc_bss_size		; the arrays: do they fit, clear them
 
-			; ERA.bas 10: a = UCase$(Trim$(System.CommandLine()))
+			; ERA.bas 11: a = UCase$(Trim$(System.CommandLine()))
 			dw fn_system_commandline, var_system_commandline_commandline
 			dw kw_strcpy, stmp0, var_system_commandline_commandline
 			dw kw_strtrim, stmp0, stmp0
 			dw kw_strucase, var_a, stmp0
 
-			; ERA.bas 11: If Len(a) = 40 And Peek(&H80) > 41 Then Print "ERA: the line is too long (40 characters at most)" : End   ' (the tail's length at #0080, CP/M's: not cut short - a cut name is another file)
+			; ERA.bas 12: If Len(a) = 40 And Peek(&H80) > 41 Then Print "ERA: the line is too long (40 characters at most)" : End   ' (the tail's length at #0080, CP/M's: not cut short - a cut name is another file)
 			dw kw_strlen, var_a, tmp0
 			dw kw_cpeqvl, tmp0, 40
 			dw kw_ftov, tmp0
@@ -56,7 +57,7 @@ main_thread:
 			dw kw_stop
 if1_1:
 
-			; ERA.bas 12: If a = "" Or InStr(a, " ") > 0 Then Print "ERA [v:]name   ERA [v:]pattern" : End
+			; ERA.bas 13: If a = "" Or InStr(a, " ") > 0 Then Print "ERA [v:]name   ERA [v:]pattern" : End
 			dw kw_strcmpeq, var_a, str1
 			dw kw_ftov, tmp0
 			dw kw_strinstr, lit_1, var_a, str2, tmp1
@@ -69,31 +70,31 @@ if1_1:
 			dw kw_stop
 if2_1:
 
-			; ERA.bas 13: If Mid$(a, 2, 1) = ":" Then
+			; ERA.bas 14: If Mid$(a, 2, 1) = ":" Then
 			dw kw_strmid, stmp0, var_a, lit_2, lit_1
 			dw kw_strcmpeq, stmp0, str4
 			dw kw_goto_iffalse_n, if3_1
 
-			; ERA.bas 14: v = Left$(a, 2) : f = Mid$(a, 3)
+			; ERA.bas 15: v = Left$(a, 2) : f = Mid$(a, 3)
 			dw kw_strleft, stmp0, var_a, lit_2
 			dw kw_strcpy, var_v, stmp0
 			dw kw_strmid, var_f, var_a, lit_3, lit_255
 
-			; ERA.bas 15: Else
+			; ERA.bas 16: Else
 			dw if3_e_go
 if3_1:
 
-			; ERA.bas 16: v = FileSystem.CurrentVolume() + ":" : f = a
+			; ERA.bas 17: v = FileSystem.CurrentVolume() + ":" : f = a
 			dw fn_filesystem_currentvolume, var_filesystem_currentvolume_currentvolume
 			dw kw_strcpy, stmp0, var_filesystem_currentvolume_currentvolume
 			dw kw_strcpy, var_v, stmp0
 			dw kw_strcat, var_v, str4
 			dw kw_strcpy, var_f, var_a
 
-			; ERA.bas 17: End If
+			; ERA.bas 18: End If
 if3_e:
 
-			; ERA.bas 18: If InStr(f, "*") = 0 And InStr(f, "?") = 0 Then  ' one file
+			; ERA.bas 19: If InStr(f, "*") = 0 And InStr(f, "?") = 0 Then  ' one file
 			dw kw_strinstr, lit_1, var_f, str5, tmp0
 			dw kw_cpeqvl, tmp0, 0
 			dw kw_ftov, tmp0
@@ -103,10 +104,10 @@ if3_e:
 			dw kw_andvv, tmp0, tmp1, tmp0
 			dw kw_goto_ifzero_n, tmp0, if4_1
 
-			; ERA.bas 19: sn = f
+			; ERA.bas 20: sn = f
 			dw kw_strcpy, var_sn, var_f
 
-			; ERA.bas 20: If FileSystem.Exists(v + sn) = 0 And InStr(f, ".") = 0 Then sn = f + ".COM"
+			; ERA.bas 21: If FileSystem.Exists(v + sn) = 0 And InStr(f, ".") = 0 Then sn = f + ".COM"
 			dw kw_strcpy, stmp0, var_v
 			dw kw_strcat, stmp0, var_sn
 			dw fn_filesystem_exists, stmp0, var_filesystem_exists_exists
@@ -122,7 +123,7 @@ if3_e:
 			dw kw_strcat, var_sn, str8
 if5_1:
 
-			; ERA.bas 21: If FileSystem.Exists(v + sn) = 0 Then Print v; f; ": not found" : End
+			; ERA.bas 22: If FileSystem.Exists(v + sn) = 0 Then Print v; f; ": not found" : End
 			dw kw_strcpy, stmp0, var_v
 			dw kw_strcat, stmp0, var_sn
 			dw fn_filesystem_exists, stmp0, var_filesystem_exists_exists
@@ -136,16 +137,16 @@ if5_1:
 			dw kw_stop
 if6_1:
 
-			; ERA.bas 22: Gone sn
+			; ERA.bas 23: Gone sn
 			dw p_gone_c, var_sn
 
-			; ERA.bas 23: End
+			; ERA.bas 24: End
 			dw kw_stop
 
-			; ERA.bas 24: End If
+			; ERA.bas 25: End If
 if4_1:
 
-			; ERA.bas 25: If CybDir.LoadAll(v) = False Then Print v; " its files can't be listed (UniDOS's drives and RAM discs can)" : End
+			; ERA.bas 26: If CybDir.LoadAll(v) = False Then Print v; " its files can't be listed (UniDOS's drives and RAM discs can)" : End
 			dw p_cybdir_loadall_c, var_v
 			dw kw_vtov, var_cybdir_loadall_loadall, tmp0
 			dw kw_cpeqvl, tmp0, 0
@@ -156,10 +157,10 @@ if4_1:
 			dw kw_stop
 if7_1:
 
-			; ERA.bas 26: k = 0
+			; ERA.bas 27: k = 0
 			dw kw_ztov, var_k
 
-			; ERA.bas 27: For i = 0 To CybDir.Count() - 1
+			; ERA.bas 28: For i = 0 To CybDir.Count() - 1
 			dw kw_ztov, var_i
 			dw p_cybdir_count_c
 			dw kw_vtov, var_cybdir_count_count, tmp0
@@ -167,7 +168,7 @@ if7_1:
 			dw kw_forupv_n, var_i, for8_l, for8_e
 for8_t:
 
-			; ERA.bas 28: If CybDir.Match(i, f) Then Gone CybDir.DiscName(i) : k = k + 1
+			; ERA.bas 29: If CybDir.Match(i, f) Then Gone CybDir.DiscName(i) : k = k + 1
 			dw p_cybdir_match_c, var_i, var_f
 			dw kw_goto_ifzero_n, var_cybdir_match_match, if9_1
 			dw p_cybdir_discname_c, var_i
@@ -176,11 +177,11 @@ for8_t:
 			dw kw_inc, var_k
 if9_1:
 
-			; ERA.bas 29: Next
+			; ERA.bas 30: Next
 			dw kw_next1v_n, var_i, for8_l, for8_t
 for8_e:
 
-			; ERA.bas 30: If k = 0 Then Print v; f; ": no file fits"
+			; ERA.bas 31: If k = 0 Then Print v; f; ": no file fits"
 			dw kw_cpeqvl, var_k, 0
 			dw kw_goto_iffalse_n, if10_1
 			dw kw_printstrvar, var_v
@@ -189,7 +190,7 @@ for8_e:
 			dw kw_printnl
 if10_1:
 
-			; ERA.bas 31: End
+			; ERA.bas 32: End
 			dw kw_stop
 
 ; ============================================================
@@ -198,12 +199,12 @@ if10_1:
 
 p_gone:
 
-			; ERA.bas 35: r = FileSystem.Delete(v + s)
+			; ERA.bas 36: r = FileSystem.Delete(v + s)
 			dw kw_strcpy, stmp0, var_v
 			dw kw_strcat, stmp0, var_gone_s
 			dw fn_filesystem_delete, stmp0, var_r
 
-			; ERA.bas 36: If FileSystem.Exists(v + s) Then Print v; s; ": not deleted" Else Print v; s; " deleted"
+			; ERA.bas 37: If FileSystem.Exists(v + s) Then Print v; s; ": not deleted" Else Print v; s; " deleted"
 			dw kw_strcpy, stmp0, var_v
 			dw kw_strcat, stmp0, var_gone_s
 			dw fn_filesystem_exists, stmp0, var_filesystem_exists_exists
@@ -227,45 +228,47 @@ if11_e:
 
 p_cybdir_loadall:
 
-			; CybDir.cls 23: Dim i As Integer, j As Integer, r As Integer, lt As Integer
+			; CybDir.cls 24: Dim i As Integer, j As Integer, r As Integer, lt As Integer
 
-			; CybDir.cls 24: m = 0
+			; CybDir.cls 25: m = 0
 			dw kw_ztov, var_cybdir_m
 
-			; CybDir.cls 25: If vol = "" Then lt = Asc(FileSystem.CurrentVolume()) Else lt = Asc(vol)
-			dw kw_strcmpeq, var_cybdir_loadall_vol, str1
+			; CybDir.cls 26: If vol = "" Then lt = Asc(FileSystem.CurrentVolume()) Else lt = Asc(vol)
+ntc_rf1:
+			dw kw_strcmpeq, 0, str1
 			dw kw_goto_iffalse_n, if12_1
 			dw fn_filesystem_currentvolume, var_filesystem_currentvolume_currentvolume
 			dw kw_strcpy, stmp0, var_filesystem_currentvolume_currentvolume
 			dw kw_strasc, stmp0, var_cybdir_loadall_lt
 			dw if12_e_go
 if12_1:
-			dw kw_strasc, var_cybdir_loadall_vol, var_cybdir_loadall_lt
+ntc_rf2:
+			dw kw_strasc, 0, var_cybdir_loadall_lt
 if12_e:
 
-			; CybDir.cls 26: r = 255
+			; CybDir.cls 27: r = 255
 			dw kw_ltov, 255, var_cybdir_loadall_r
 
-			; CybDir.cls 27: If IsRam(lt) = 0 Then                  ' (a RAM disc: its own directory, below)
+			; CybDir.cls 28: If IsRam(lt) = 0 Then                  ' (a RAM disc: its own directory, below)
 			dw p_cybdir_isram_c, var_cybdir_loadall_lt
 			dw kw_vtov, var_cybdir_isram_isram, tmp0
 			dw kw_cpeqvl, tmp0, 0
 			dw kw_goto_iffalse_n, if13_1
 
-			; CybDir.cls 28: ub(0) = &HC5 : ub(1) = lt : ub(2) = 0 : ub(3) = 0
+			; CybDir.cls 29: ub(0) = &HC5 : ub(1) = lt : ub(2) = 0 : ub(3) = 0
 			dw kw_ltolptr8, 197, arr_cybdir_ub
 			dw kw_vtolptr8, var_cybdir_loadall_lt, arr_cybdir_ub+1
 			dw kw_ltolptr8, 0, arr_cybdir_ub+2
 			dw kw_ltolptr8, 0, arr_cybdir_ub+3
 
-			; CybDir.cls 29: r = Call30(VarPtr(ub))
+			; CybDir.cls 30: r = Call30(VarPtr(ub))
 			dw p_cybdir_call30_c, vp_arr_cybdir_ub
 			dw kw_vtov, var_cybdir_call30_call30, var_cybdir_loadall_r
 
-			; CybDir.cls 30: End If
+			; CybDir.cls 31: End If
 if13_1:
 
-			; CybDir.cls 31: If r = 0 Or r = 1 Then                 ' UniDOS's listing
+			; CybDir.cls 32: If r = 0 Or r = 1 Then                 ' UniDOS's listing
 			dw kw_cpeqvl, var_cybdir_loadall_r, 0
 			dw kw_ftov, tmp0
 			dw kw_cpeqvl, var_cybdir_loadall_r, 1
@@ -273,10 +276,10 @@ if13_1:
 			dw kw_orvv, tmp0, tmp1, tmp0
 			dw kw_goto_ifzero_n, tmp0, if14_1
 
-			; CybDir.cls 32: i = 0
+			; CybDir.cls 33: i = 0
 			dw kw_ztov, var_cybdir_loadall_i
 
-			; CybDir.cls 33: Do While r = 0 And m < MAXN
+			; CybDir.cls 34: Do While r = 0 And m < MAXN
 do15_t:
 			dw kw_cpeqvl, var_cybdir_loadall_r, 0
 			dw kw_ftov, tmp0
@@ -285,17 +288,17 @@ do15_t:
 			dw kw_andvv, tmp0, tmp1, tmp0
 			dw kw_goto_ifzero_n, tmp0, do15_e
 
-			; CybDir.cls 34: If (ub(4) And 16) = 0 Then         ' (a file, not a folder)
+			; CybDir.cls 35: If (ub(4) And 16) = 0 Then         ' (a file, not a folder)
 			dw kw_lptrtov8, arr_cybdir_ub+4, tmp0
 			dw kw_andvl, tmp0, 16, tmp0
 			dw kw_cpeqvl, tmp0, 0
 			dw kw_goto_iffalse_n, if16_1
 
-			; CybDir.cls 35: For j = 0 To 10
+			; CybDir.cls 36: For j = 0 To 10
 			dw kw_ztov, var_cybdir_loadall_j
 for17_t:
 
-			; CybDir.cls 36: d(m * 16 + j) = ub(16 + j) And 127
+			; CybDir.cls 37: d(m * 16 + j) = ub(16 + j) And 127
 			dw kw_mulvl, var_cybdir_m, 16, tmp0
 			dw kw_add, tmp0, var_cybdir_loadall_j, tmp0
 			dw kw_addl, var_cybdir_loadall_j, 16, tmp1
@@ -303,15 +306,15 @@ for17_t:
 			dw kw_andvl, tmp1, 127, tmp1
 			dw kw_aset8, arr_cybdir_d, tmp0, tmp1
 
-			; CybDir.cls 37: Next
+			; CybDir.cls 38: Next
 			dw kw_next1l_n, var_cybdir_loadall_j, 10, for17_t
 for17_e:
 
-			; CybDir.cls 38: For j = 0 To 3
+			; CybDir.cls 39: For j = 0 To 3
 			dw kw_ztov, var_cybdir_loadall_j
 for18_t:
 
-			; CybDir.cls 39: d(m * 16 + 12 + j) = ub(5 + j)
+			; CybDir.cls 40: d(m * 16 + 12 + j) = ub(5 + j)
 			dw kw_mulvl, var_cybdir_m, 16, tmp0
 			dw kw_addl, tmp0, 12, tmp0
 			dw kw_add, tmp0, var_cybdir_loadall_j, tmp0
@@ -319,20 +322,20 @@ for18_t:
 			dw kw_aget8, arr_cybdir_ub, tmp1, tmp1
 			dw kw_aset8, arr_cybdir_d, tmp0, tmp1
 
-			; CybDir.cls 40: Next
+			; CybDir.cls 41: Next
 			dw kw_next1l_n, var_cybdir_loadall_j, 3, for18_t
 for18_e:
 
-			; CybDir.cls 41: m = m + 1
+			; CybDir.cls 42: m = m + 1
 			dw kw_inc, var_cybdir_m
 
-			; CybDir.cls 42: End If
+			; CybDir.cls 43: End If
 if16_1:
 
-			; CybDir.cls 43: i = i + 1
+			; CybDir.cls 44: i = i + 1
 			dw kw_inc, var_cybdir_loadall_i
 
-			; CybDir.cls 44: ub(0) = &HC5 : ub(1) = lt : ub(2) = i And 255 : ub(3) = i \ 256
+			; CybDir.cls 45: ub(0) = &HC5 : ub(1) = lt : ub(2) = i And 255 : ub(3) = i \ 256
 			dw kw_ltolptr8, 197, arr_cybdir_ub
 			dw kw_vtolptr8, var_cybdir_loadall_lt, arr_cybdir_ub+1
 			dw kw_andvl, var_cybdir_loadall_i, 255, tmp1
@@ -340,58 +343,58 @@ if16_1:
 			dw kw_divvl, var_cybdir_loadall_i, 256, tmp1
 			dw kw_vtolptr8, tmp1, arr_cybdir_ub+3
 
-			; CybDir.cls 45: r = Call30(VarPtr(ub))
+			; CybDir.cls 46: r = Call30(VarPtr(ub))
 			dw p_cybdir_call30_c, vp_arr_cybdir_ub
 			dw kw_vtov, var_cybdir_call30_call30, var_cybdir_loadall_r
 
-			; CybDir.cls 46: Loop
+			; CybDir.cls 47: Loop
 			dw do15_t_go
 do15_e:
 
-			; CybDir.cls 47: LoadAll = True
+			; CybDir.cls 48: LoadAll = True
 			dw kw_ltov, -1, var_cybdir_loadall_loadall
 
-			; CybDir.cls 48: Exit Function
+			; CybDir.cls 49: Exit Function
 			dw p_cybdir_loadall_r
 
-			; CybDir.cls 49: End If
+			; CybDir.cls 50: End If
 if14_1:
 
-			; CybDir.cls 50: f(0) = lt - 64                         ' its own directory: ????????.??? (BDOS 17, 18), then
+			; CybDir.cls 51: f(0) = lt - 64                         ' its own directory: ????????.??? (BDOS 17, 18), then
 			dw kw_addl, var_cybdir_loadall_lt, -64, tmp1
 			dw kw_vtolptr8, tmp1, arr_cybdir_f
 
-			; CybDir.cls 51: For j = 1 To 11                        ' each file's records (BDOS 35)
+			; CybDir.cls 52: For j = 1 To 11                        ' each file's records (BDOS 35)
 			dw kw_ltov, 1, var_cybdir_loadall_j
 for19_t:
 
-			; CybDir.cls 52: f(j) = 63
+			; CybDir.cls 53: f(j) = 63
 			dw kw_aset8, arr_cybdir_f, var_cybdir_loadall_j, lit_63
 
-			; CybDir.cls 53: Next
+			; CybDir.cls 54: Next
 			dw kw_next1l_n, var_cybdir_loadall_j, 11, for19_t
 for19_e:
 
-			; CybDir.cls 54: For j = 12 To 35
+			; CybDir.cls 55: For j = 12 To 35
 			dw kw_ltov, 12, var_cybdir_loadall_j
 for20_t:
 
-			; CybDir.cls 55: f(j) = 0
+			; CybDir.cls 56: f(j) = 0
 			dw kw_aset8, arr_cybdir_f, var_cybdir_loadall_j, lit_0
 
-			; CybDir.cls 56: Next
+			; CybDir.cls 57: Next
 			dw kw_next1l_n, var_cybdir_loadall_j, 35, for20_t
 for20_e:
 
-			; CybDir.cls 57: r = Bdos(26, VarPtr(dm))
+			; CybDir.cls 58: r = Bdos(26, VarPtr(dm))
 			dw p_cybdir_bdos_c, lit_26, vp_arr_cybdir_dm
 			dw kw_vtov, var_cybdir_bdos_bdos, var_cybdir_loadall_r
 
-			; CybDir.cls 58: r = Bdos(17, VarPtr(f))
+			; CybDir.cls 59: r = Bdos(17, VarPtr(f))
 			dw p_cybdir_bdos_c, lit_17, vp_arr_cybdir_f
 			dw kw_vtov, var_cybdir_bdos_bdos, var_cybdir_loadall_r
 
-			; CybDir.cls 59: Do While r <> 255 And m < MAXN
+			; CybDir.cls 60: Do While r <> 255 And m < MAXN
 do21_t:
 			dw kw_cpnevl, var_cybdir_loadall_r, 255
 			dw kw_ftov, tmp0
@@ -400,11 +403,11 @@ do21_t:
 			dw kw_andvv, tmp0, tmp1, tmp0
 			dw kw_goto_ifzero_n, tmp0, do21_e
 
-			; CybDir.cls 60: For j = 0 To 10
+			; CybDir.cls 61: For j = 0 To 10
 			dw kw_ztov, var_cybdir_loadall_j
 for22_t:
 
-			; CybDir.cls 61: d(m * 16 + j) = dm((r And 3) * 32 + 1 + j) And 127
+			; CybDir.cls 62: d(m * 16 + j) = dm((r And 3) * 32 + 1 + j) And 127
 			dw kw_mulvl, var_cybdir_m, 16, tmp0
 			dw kw_add, tmp0, var_cybdir_loadall_j, tmp0
 			dw kw_andvl, var_cybdir_loadall_r, 3, tmp1
@@ -415,62 +418,62 @@ for22_t:
 			dw kw_andvl, tmp1, 127, tmp1
 			dw kw_aset8, arr_cybdir_d, tmp0, tmp1
 
-			; CybDir.cls 62: Next
+			; CybDir.cls 63: Next
 			dw kw_next1l_n, var_cybdir_loadall_j, 10, for22_t
 for22_e:
 
-			; CybDir.cls 63: m = m + 1
+			; CybDir.cls 64: m = m + 1
 			dw kw_inc, var_cybdir_m
 
-			; CybDir.cls 64: r = Bdos(18, VarPtr(f))
+			; CybDir.cls 65: r = Bdos(18, VarPtr(f))
 			dw p_cybdir_bdos_c, lit_18, vp_arr_cybdir_f
 			dw kw_vtov, var_cybdir_bdos_bdos, var_cybdir_loadall_r
 
-			; CybDir.cls 65: Loop
+			; CybDir.cls 66: Loop
 			dw do21_t_go
 do21_e:
 
-			; CybDir.cls 66: For i = 0 To m - 1
+			; CybDir.cls 67: For i = 0 To m - 1
 			dw kw_ztov, var_cybdir_loadall_i
 			dw kw_addl, var_cybdir_m, -1, for23_l
 			dw kw_forupv_n, var_cybdir_loadall_i, for23_l, for23_e
 for23_t:
 
-			; CybDir.cls 67: f(0) = lt - 64
+			; CybDir.cls 68: f(0) = lt - 64
 			dw kw_addl, var_cybdir_loadall_lt, -64, tmp1
 			dw kw_vtolptr8, tmp1, arr_cybdir_f
 
-			; CybDir.cls 68: For j = 0 To 10
+			; CybDir.cls 69: For j = 0 To 10
 			dw kw_ztov, var_cybdir_loadall_j
 for24_t:
 
-			; CybDir.cls 69: f(1 + j) = d(i * 16 + j)
+			; CybDir.cls 70: f(1 + j) = d(i * 16 + j)
 			dw kw_addl, var_cybdir_loadall_j, 1, tmp0
 			dw kw_mulvl, var_cybdir_loadall_i, 16, tmp1
 			dw kw_add, tmp1, var_cybdir_loadall_j, tmp1
 			dw kw_aget8, arr_cybdir_d, tmp1, tmp1
 			dw kw_aset8, arr_cybdir_f, tmp0, tmp1
 
-			; CybDir.cls 70: Next
+			; CybDir.cls 71: Next
 			dw kw_next1l_n, var_cybdir_loadall_j, 10, for24_t
 for24_e:
 
-			; CybDir.cls 71: For j = 12 To 35
+			; CybDir.cls 72: For j = 12 To 35
 			dw kw_ltov, 12, var_cybdir_loadall_j
 for25_t:
 
-			; CybDir.cls 72: f(j) = 0
+			; CybDir.cls 73: f(j) = 0
 			dw kw_aset8, arr_cybdir_f, var_cybdir_loadall_j, lit_0
 
-			; CybDir.cls 73: Next
+			; CybDir.cls 74: Next
 			dw kw_next1l_n, var_cybdir_loadall_j, 35, for25_t
 for25_e:
 
-			; CybDir.cls 74: r = Bdos(35, VarPtr(f))
+			; CybDir.cls 75: r = Bdos(35, VarPtr(f))
 			dw p_cybdir_bdos_c, lit_35, vp_arr_cybdir_f
 			dw kw_vtov, var_cybdir_bdos_bdos, var_cybdir_loadall_r
 
-			; CybDir.cls 75: d(i * 16 + 12) = (f(33) And 1) * 128 ' (records x 128)
+			; CybDir.cls 76: d(i * 16 + 12) = (f(33) And 1) * 128 ' (records x 128)
 			dw kw_mulvl, var_cybdir_loadall_i, 16, tmp0
 			dw kw_addl, tmp0, 12, tmp0
 			dw kw_lptrtov8, arr_cybdir_f+33, tmp1
@@ -478,7 +481,7 @@ for25_e:
 			dw kw_mulvl, tmp1, 128, tmp1
 			dw kw_aset8, arr_cybdir_d, tmp0, tmp1
 
-			; CybDir.cls 76: d(i * 16 + 13) = (f(33) \ 2) + (f(34) And 1) * 128
+			; CybDir.cls 77: d(i * 16 + 13) = (f(33) \ 2) + (f(34) And 1) * 128
 			dw kw_mulvl, var_cybdir_loadall_i, 16, tmp0
 			dw kw_addl, tmp0, 13, tmp0
 			dw kw_lptrtov8, arr_cybdir_f+33, tmp1
@@ -489,7 +492,7 @@ for25_e:
 			dw kw_add, tmp1, tmp2, tmp1
 			dw kw_aset8, arr_cybdir_d, tmp0, tmp1
 
-			; CybDir.cls 77: d(i * 16 + 14) = (f(34) \ 2) + (f(35) And 1) * 128
+			; CybDir.cls 78: d(i * 16 + 14) = (f(34) \ 2) + (f(35) And 1) * 128
 			dw kw_mulvl, var_cybdir_loadall_i, 16, tmp0
 			dw kw_addl, tmp0, 14, tmp0
 			dw kw_lptrtov8, arr_cybdir_f+34, tmp1
@@ -500,22 +503,22 @@ for25_e:
 			dw kw_add, tmp1, tmp2, tmp1
 			dw kw_aset8, arr_cybdir_d, tmp0, tmp1
 
-			; CybDir.cls 78: d(i * 16 + 15) = f(35) \ 2
+			; CybDir.cls 79: d(i * 16 + 15) = f(35) \ 2
 			dw kw_mulvl, var_cybdir_loadall_i, 16, tmp0
 			dw kw_addl, tmp0, 15, tmp0
 			dw kw_lptrtov8, arr_cybdir_f+35, tmp1
 			dw kw_divvl, tmp1, 2, tmp1
 			dw kw_aset8, arr_cybdir_d, tmp0, tmp1
 
-			; CybDir.cls 79: Next
+			; CybDir.cls 80: Next
 			dw kw_next1v_n, var_cybdir_loadall_i, for23_l, for23_t
 for23_e:
 
-			; CybDir.cls 80: LoadAll = (m > 0)
+			; CybDir.cls 81: LoadAll = (m > 0)
 			dw kw_scpgtvl, var_cybdir_m, 0
 			dw kw_ftov, var_cybdir_loadall_loadall
 
-			; CybDir.cls 81: If m = 0 Then LoadAll = IsRam(lt)
+			; CybDir.cls 82: If m = 0 Then LoadAll = IsRam(lt)
 			dw kw_cpeqvl, var_cybdir_m, 0
 			dw kw_goto_iffalse_n, if26_1
 			dw p_cybdir_isram_c, var_cybdir_loadall_lt
@@ -529,7 +532,7 @@ if26_1:
 
 p_cybdir_count:
 
-			; CybDir.cls 86: Count = m
+			; CybDir.cls 87: Count = m
 			dw kw_vtov, var_cybdir_m, var_cybdir_count_count
 			dw p_cybdir_count_r
 
@@ -539,16 +542,16 @@ p_cybdir_count:
 
 p_cybdir_discname:
 
-			; CybDir.cls 100: Dim j As Integer, s As String Max 12
+			; CybDir.cls 101: Dim j As Integer, s As String Max 12
 
-			; CybDir.cls 101: s = ""
+			; CybDir.cls 102: s = ""
 			dw kw_strcpy, var_cybdir_discname_s, str1
 
-			; CybDir.cls 102: For j = 0 To 7
+			; CybDir.cls 103: For j = 0 To 7
 			dw kw_ztov, var_cybdir_discname_j
 for29_t:
 
-			; CybDir.cls 103: If d(i * 16 + j) > 32 Then s = s + Chr$(d(i * 16 + j))
+			; CybDir.cls 104: If d(i * 16 + j) > 32 Then s = s + Chr$(d(i * 16 + j))
 			dw kw_mulvl, var_cybdir_discname_i, 16, tmp2
 			dw kw_add, tmp2, var_cybdir_discname_j, tmp2
 			dw kw_aget8, arr_cybdir_d, tmp2, tmp2
@@ -561,25 +564,25 @@ for29_t:
 			dw kw_strcat, var_cybdir_discname_s, stmp3
 if30_1:
 
-			; CybDir.cls 104: Next
+			; CybDir.cls 105: Next
 			dw kw_next1l_n, var_cybdir_discname_j, 7, for29_t
 for29_e:
 
-			; CybDir.cls 105: If d(i * 16 + 8) > 32 Then
+			; CybDir.cls 106: If d(i * 16 + 8) > 32 Then
 			dw kw_mulvl, var_cybdir_discname_i, 16, tmp2
 			dw kw_addl, tmp2, 8, tmp2
 			dw kw_aget8, arr_cybdir_d, tmp2, tmp2
 			dw kw_scpgtvl, tmp2, 32
 			dw kw_goto_iffalse_n, if31_1
 
-			; CybDir.cls 106: s = s + "."
+			; CybDir.cls 107: s = s + "."
 			dw kw_strcat, var_cybdir_discname_s, str7
 
-			; CybDir.cls 107: For j = 8 To 10
+			; CybDir.cls 108: For j = 8 To 10
 			dw kw_ltov, 8, var_cybdir_discname_j
 for32_t:
 
-			; CybDir.cls 108: If d(i * 16 + j) > 32 Then s = s + Chr$(d(i * 16 + j))
+			; CybDir.cls 109: If d(i * 16 + j) > 32 Then s = s + Chr$(d(i * 16 + j))
 			dw kw_mulvl, var_cybdir_discname_i, 16, tmp2
 			dw kw_add, tmp2, var_cybdir_discname_j, tmp2
 			dw kw_aget8, arr_cybdir_d, tmp2, tmp2
@@ -592,14 +595,14 @@ for32_t:
 			dw kw_strcat, var_cybdir_discname_s, stmp3
 if33_1:
 
-			; CybDir.cls 109: Next
+			; CybDir.cls 110: Next
 			dw kw_next1l_n, var_cybdir_discname_j, 10, for32_t
 for32_e:
 
-			; CybDir.cls 110: End If
+			; CybDir.cls 111: End If
 if31_1:
 
-			; CybDir.cls 111: DiscName = s
+			; CybDir.cls 112: DiscName = s
 			dw kw_strcpy, var_cybdir_discname_discname, var_cybdir_discname_s
 			dw p_cybdir_discname_r
 
@@ -609,14 +612,15 @@ if31_1:
 
 p_cybdir_match:
 
-			; CybDir.cls 123: If pat = "*.*" Then pat = "*"
+			; CybDir.cls 124: If pat = "*.*" Then pat = "*"
 			dw kw_strcmpeq, var_cybdir_match_pat, str14
 			dw kw_goto_iffalse_n, if34_1
 			dw kw_strcpy, var_cybdir_match_pat, str5
 if34_1:
 
-			; CybDir.cls 124: Match = Fits(DiscName(i), pat)
-			dw p_cybdir_discname_c, var_cybdir_match_i
+			; CybDir.cls 125: Match = Fits(DiscName(i), pat)
+ntc_rf3:
+			dw p_cybdir_discname_c, 0
 			dw kw_strcpy, stmp0, var_cybdir_discname_discname
 			dw p_cybdir_fits_c, stmp0, var_cybdir_match_pat
 			dw kw_vtov, var_cybdir_fits_fits, var_cybdir_match_match
@@ -628,46 +632,48 @@ if34_1:
 
 p_cybdir_fits:
 
-			; CybDir.cls 130: Dim i As Integer, j As Integer, si As Integer, sj As Integer, c As String Max 1
+			; CybDir.cls 131: Dim i As Integer, j As Integer, si As Integer, sj As Integer, c As String Max 1
 
-			; CybDir.cls 131: i = 1 : j = 1 : si = 0 : sj = 0
+			; CybDir.cls 132: i = 1 : j = 1 : si = 0 : sj = 0
 			dw kw_ltov, 1, var_cybdir_fits_i
 			dw kw_ltov, 1, var_cybdir_fits_j
 			dw kw_ztov, var_cybdir_fits_si
 			dw kw_ztov, var_cybdir_fits_sj
 
-			; CybDir.cls 132: Fits = False
+			; CybDir.cls 133: Fits = False
 			dw kw_ztov, var_cybdir_fits_fits
 
-			; CybDir.cls 133: If t = "" Then Exit Function
+			; CybDir.cls 134: If t = "" Then Exit Function
 			dw kw_strcmpeq, var_cybdir_fits_t, str1
 			dw kw_goto_iffalse_n, if35_1
 			dw p_cybdir_fits_r
 if35_1:
 
-			; CybDir.cls 134: Do While i <= Len(t)
+			; CybDir.cls 135: Do While i <= Len(t)
 do36_t:
 			dw kw_strlen, var_cybdir_fits_t, tmp1
 			dw kw_scplevv, var_cybdir_fits_i, tmp1
 			dw kw_goto_iffalse_n, do36_e
 
-			; CybDir.cls 135: c = Mid$(p, j, 1)
-			dw kw_strmid, stmp0, var_cybdir_fits_p, var_cybdir_fits_j, lit_1
+			; CybDir.cls 136: c = Mid$(p, j, 1)
+ntc_rf4:
+			dw kw_strmid, stmp0, 0, var_cybdir_fits_j, lit_1
 			dw kw_strcpy, var_cybdir_fits_c, stmp0
 
-			; CybDir.cls 136: If c = "*" Then
+			; CybDir.cls 137: If c = "*" Then
 			dw kw_strcmpeq, var_cybdir_fits_c, str5
 			dw kw_goto_iffalse_n, if37_1
 
-			; CybDir.cls 137: si = i : sj = j : j = j + 1
+			; CybDir.cls 138: si = i : sj = j : j = j + 1
 			dw kw_vtov, var_cybdir_fits_i, var_cybdir_fits_si
 			dw kw_vtov, var_cybdir_fits_j, var_cybdir_fits_sj
 			dw kw_inc, var_cybdir_fits_j
 
-			; CybDir.cls 138: ElseIf j <= Len(p) And (c = "?" Or c = Mid$(t, i, 1)) Then
+			; CybDir.cls 139: ElseIf j <= Len(p) And (c = "?" Or c = Mid$(t, i, 1)) Then
 			dw do36_t_go
 if37_1:
-			dw kw_strlen, var_cybdir_fits_p, tmp1
+ntc_rf5:
+			dw kw_strlen, 0, tmp1
 			dw kw_scplevv, var_cybdir_fits_j, tmp1
 			dw kw_ftov, tmp0
 			dw kw_strcmpeq, var_cybdir_fits_c, str6
@@ -679,50 +685,52 @@ if37_1:
 			dw kw_andvv, tmp0, tmp1, tmp0
 			dw kw_goto_ifzero_n, tmp0, if37_2
 
-			; CybDir.cls 139: i = i + 1 : j = j + 1
+			; CybDir.cls 140: i = i + 1 : j = j + 1
 			dw kw_inc, var_cybdir_fits_i
 			dw kw_inc, var_cybdir_fits_j
 
-			; CybDir.cls 140: ElseIf sj > 0 Then
+			; CybDir.cls 141: ElseIf sj > 0 Then
 			dw do36_t_go
 if37_2:
 			dw kw_scpgtvl, var_cybdir_fits_sj, 0
 			dw kw_goto_iffalse_n, if37_3
 
-			; CybDir.cls 141: si = si + 1 : i = si : j = sj + 1
+			; CybDir.cls 142: si = si + 1 : i = si : j = sj + 1
 			dw kw_inc, var_cybdir_fits_si
 			dw kw_vtov, var_cybdir_fits_si, var_cybdir_fits_i
 			dw kw_addl, var_cybdir_fits_sj, 1, var_cybdir_fits_j
 
-			; CybDir.cls 142: Else
+			; CybDir.cls 143: Else
 			dw do36_t_go
 if37_3:
 
-			; CybDir.cls 143: Exit Function
+			; CybDir.cls 144: Exit Function
 			dw p_cybdir_fits_r
 
-			; CybDir.cls 144: End If
+			; CybDir.cls 145: End If
 if37_e:
 
-			; CybDir.cls 145: Loop
+			; CybDir.cls 146: Loop
 			dw do36_t_go
 do36_e:
 
-			; CybDir.cls 146: Do While Mid$(p, j, 1) = "*"
+			; CybDir.cls 147: Do While Mid$(p, j, 1) = "*"
 do38_t:
-			dw kw_strmid, stmp0, var_cybdir_fits_p, var_cybdir_fits_j, lit_1
+ntc_rf6:
+			dw kw_strmid, stmp0, 0, var_cybdir_fits_j, lit_1
 			dw kw_strcmpeq, stmp0, str5
 			dw kw_goto_iffalse_n, do38_e
 
-			; CybDir.cls 147: j = j + 1
+			; CybDir.cls 148: j = j + 1
 			dw kw_inc, var_cybdir_fits_j
 
-			; CybDir.cls 148: Loop
+			; CybDir.cls 149: Loop
 			dw do38_t_go
 do38_e:
 
-			; CybDir.cls 149: Fits = (j > Len(p))
-			dw kw_strlen, var_cybdir_fits_p, tmp1
+			; CybDir.cls 150: Fits = (j > Len(p))
+ntc_rf7:
+			dw kw_strlen, 0, tmp1
 			dw kw_scpgtvv, var_cybdir_fits_j, tmp1
 			dw kw_ftov, var_cybdir_fits_fits
 			dw p_cybdir_fits_r
@@ -733,20 +741,20 @@ do38_e:
 
 p_cybdir_isram:
 
-			; CybDir.cls 211: Dim i As Integer
+			; CybDir.cls 212: Dim i As Integer
 
-			; CybDir.cls 212: IsRam = False
+			; CybDir.cls 213: IsRam = False
 			dw kw_ztov, var_cybdir_isram_isram
 
-			; CybDir.cls 213: For i = 0 To 7
+			; CybDir.cls 214: For i = 0 To 7
 			dw kw_ztov, var_cybdir_isram_i
 for51_t:
 
-			; CybDir.cls 214: ub(0) = 3 : ub(1) = i
+			; CybDir.cls 215: ub(0) = 3 : ub(1) = i
 			dw kw_ltolptr8, 3, arr_cybdir_ub
 			dw kw_vtolptr8, var_cybdir_isram_i, arr_cybdir_ub+1
 
-			; CybDir.cls 215: If Bdos(130, VarPtr(ub)) <> 0 Then Exit Function
+			; CybDir.cls 216: If Bdos(130, VarPtr(ub)) <> 0 Then Exit Function
 			dw p_cybdir_bdos_c, lit_130, vp_arr_cybdir_ub
 			dw kw_vtov, var_cybdir_bdos_bdos, tmp1
 			dw kw_cpnevl, tmp1, 0
@@ -754,15 +762,16 @@ for51_t:
 			dw p_cybdir_isram_r
 if52_1:
 
-			; CybDir.cls 216: If ub(3) = lt Then IsRam = True : Exit Function
+			; CybDir.cls 217: If ub(3) = lt Then IsRam = True : Exit Function
 			dw kw_lptrtov8, arr_cybdir_ub+3, tmp1
-			dw kw_cpeqvv, tmp1, var_cybdir_isram_lt
+ntc_rf8:
+			dw kw_cpeqvv, tmp1, 0
 			dw kw_goto_iffalse_n, if53_1
 			dw kw_ltov, -1, var_cybdir_isram_isram
 			dw p_cybdir_isram_r
 if53_1:
 
-			; CybDir.cls 217: Next
+			; CybDir.cls 218: Next
 			dw kw_next1l_n, var_cybdir_isram_i, 7, for51_t
 for51_e:
 			dw p_cybdir_isram_r
@@ -773,7 +782,7 @@ for51_e:
 
 p_cybdir_call30:
 
-			; CybDir.cls 221: Call30 = Bdos(30, a)
+			; CybDir.cls 222: Call30 = Bdos(30, a)
 			dw p_cybdir_bdos_c, lit_30, var_cybdir_call30_a
 			dw kw_vtov, var_cybdir_bdos_bdos, var_cybdir_call30_call30
 			dw p_cybdir_call30_r
@@ -784,8 +793,8 @@ p_cybdir_call30:
 
 p_cybdir_bdos:
 
-			; CybDir.cls 226: #asm
-			dw asm_1_226_n
+			; CybDir.cls 227: #asm
+			dw asm_1_227_n
 			dw p_cybdir_bdos_r
 
 ; ============================================================
@@ -835,19 +844,8 @@ p_gone_r:		; end of gone
 			jp ntc_xn
 p_cybdir_loadall_c:		; call loadall (normal)
 			pop hl			; vol
-			ld de, var_cybdir_loadall_vol
-			ld b, 40
-p_cybdir_loadall_si0:
-			ld a, (hl)
-			ld (de), a
-			or a
-			jr z, p_cybdir_loadall_si0_e
-			inc hl
-			inc de
-			djnz p_cybdir_loadall_si0
-			xor a
-			ld (de), a
-p_cybdir_loadall_si0_e:
+			ld (ntc_rf1 + 2), hl		; (by reference: var_cybdir_loadall_vol)
+			ld (ntc_rf2 + 2), hl		; (by reference: var_cybdir_loadall_vol)
 			ld hl, 0
 			ld (var_cybdir_loadall_loadall), hl
 			ld (var_cybdir_loadall_i), hl
@@ -889,10 +887,7 @@ p_cybdir_discname_r:		; end of discname
 			jp ntc_xn
 p_cybdir_match_c:		; call match (normal)
 			pop hl			; i
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_cybdir_match_i), de
+			ld (ntc_rf3 + 2), hl		; (by reference: var_cybdir_match_i)
 			pop hl			; pat
 			ld de, var_cybdir_match_pat
 			ld b, 40
@@ -931,19 +926,10 @@ p_cybdir_fits_si0:
 			ld (de), a
 p_cybdir_fits_si0_e:
 			pop hl			; p
-			ld de, var_cybdir_fits_p
-			ld b, 40
-p_cybdir_fits_si1:
-			ld a, (hl)
-			ld (de), a
-			or a
-			jr z, p_cybdir_fits_si1_e
-			inc hl
-			inc de
-			djnz p_cybdir_fits_si1
-			xor a
-			ld (de), a
-p_cybdir_fits_si1_e:
+			ld (ntc_rf4 + 4), hl		; (by reference: var_cybdir_fits_p)
+			ld (ntc_rf5 + 2), hl		; (by reference: var_cybdir_fits_p)
+			ld (ntc_rf6 + 4), hl		; (by reference: var_cybdir_fits_p)
+			ld (ntc_rf7 + 2), hl		; (by reference: var_cybdir_fits_p)
 			ld hl, 0
 			ld (var_cybdir_fits_fits), hl
 			ld (var_cybdir_fits_i), hl
@@ -960,10 +946,7 @@ p_cybdir_fits_r:		; end of fits
 			jp ntc_xn
 p_cybdir_isram_c:		; call isram (normal)
 			pop hl			; lt
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_cybdir_isram_lt), de
+			ld (ntc_rf8 + 4), hl		; (by reference: var_cybdir_isram_lt)
 			ld hl, 0
 			ld (var_cybdir_isram_isram), hl
 			ld (var_cybdir_isram_i), hl
@@ -1008,19 +991,19 @@ p_cybdir_bdos_r:		; end of bdos
 ; Inline assembly (#asm ... #endasm)
 ; ============================================================
 
-asm_1_226_n:		; #asm, CybDir.cls line 226 (normal)
-            ld (var_cybdir_hsp), sp		; CybDir.cls 227
-            ld sp, (ntc_csp)		; CybDir.cls 228
-            ld a, (var_cybdir_bdos_fn)		; CybDir.cls 229
-            ld c, a		; CybDir.cls 230
-            ld de, (var_cybdir_bdos_dd)		; CybDir.cls 231
-            ei                      ; (CP/M's BDOS: interrupts on) [232]
-            call 5		; CybDir.cls 233
-            di		; CybDir.cls 234
-            ld l, a		; CybDir.cls 235
-            ld h, 0		; CybDir.cls 236
-            ld (var_cybdir_bdos_bdos), hl		; CybDir.cls 237
-            ld sp, (var_cybdir_hsp)		; CybDir.cls 238
+asm_1_227_n:		; #asm, CybDir.cls line 227 (normal)
+            ld (var_cybdir_hsp), sp		; CybDir.cls 228
+            ld sp, (ntc_csp)		; CybDir.cls 229
+            ld a, (var_cybdir_bdos_fn)		; CybDir.cls 230
+            ld c, a		; CybDir.cls 231
+            ld de, (var_cybdir_bdos_dd)		; CybDir.cls 232
+            ei                      ; (CP/M's BDOS: interrupts on) [233]
+            call 5		; CybDir.cls 234
+            di		; CybDir.cls 235
+            ld l, a		; CybDir.cls 236
+            ld h, 0		; CybDir.cls 237
+            ld (var_cybdir_bdos_bdos), hl		; CybDir.cls 238
+            ld sp, (var_cybdir_hsp)		; CybDir.cls 239
 			ret			; end of #asm
 
 fn_system_commandline:		; function commandline (asm keyword), System.cls line 68
@@ -1084,8 +1067,6 @@ p_gone_rs:			dw 0
 var_gone_s:			ds 41
 var_r:			dw 0
 p_cybdir_loadall_rs:			dw 0
-			db 40			; capacity
-var_cybdir_loadall_vol:			ds 41
 var_cybdir_loadall_i:			dw 0
 var_cybdir_loadall_j:			dw 0
 var_cybdir_loadall_r:			dw 0
@@ -1102,15 +1083,12 @@ var_cybdir_discname_j:			dw 0
 			db 12			; capacity
 var_cybdir_discname_s:			ds 13
 p_cybdir_match_rs:			dw 0
-var_cybdir_match_i:			dw 0
 			db 40			; capacity
 var_cybdir_match_pat:			ds 41
 var_cybdir_fits_fits:			dw 0
 p_cybdir_fits_rs:			dw 0
 			db 40			; capacity
 var_cybdir_fits_t:			ds 41
-			db 40			; capacity
-var_cybdir_fits_p:			ds 41
 var_cybdir_fits_i:			dw 0
 var_cybdir_fits_j:			dw 0
 var_cybdir_fits_si:			dw 0
@@ -1118,7 +1096,6 @@ var_cybdir_fits_sj:			dw 0
 			db 1			; capacity
 var_cybdir_fits_c:			ds 2
 p_cybdir_isram_rs:			dw 0
-var_cybdir_isram_lt:			dw 0
 var_cybdir_isram_i:			dw 0
 p_cybdir_call30_rs:			dw 0
 var_cybdir_call30_a:			dw 0

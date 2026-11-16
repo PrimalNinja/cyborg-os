@@ -1,4 +1,5 @@
 ' LINES: a CyborgOS test program (build for cpm): 200 lines of 62 characters (scrolling, text speed)
+Option ByRef
 Option Explicit
 Dim i As Integer
 For i = 1 To 200

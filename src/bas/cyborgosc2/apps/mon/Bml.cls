@@ -24,6 +24,7 @@
 ' LinkKind(i) 0 a link, 1 a text field, 2 a text area, 3 a select, 4 a button; LinkField(i)
 ' its field. A field's value: Value(f), SetValue(f, s) (its line on the page shown again);
 ' FieldName, FieldMax, Masked (a password), Options / OptionText / Pick (a select's choices)
+Option ByRef
 Option Explicit
 Private w As Integer, nl As Integer, ml As Integer, hb As Integer
 Private cb As Integer, nb As Integer, cs As Integer, sto As Integer, tick As Integer, wr As Integer
@@ -49,7 +50,7 @@ Const VSZ = 128                                  ' a value's room: its length, 1
 ' Init(buf, n, cols): n (1-4) 2K buffers from buf (all in one 16K page of the slot) and the lines'
 ' width (80 at most: its strings are 80 long). The store asked for (256K, less when there isn't that much): its size in
 ' K, 0 none
-Public Function Init(ByVal buf As Integer, ByVal n As Integer, ByVal cols As Integer) As Integer
+Public Function Init(buf As Integer, n As Integer, cols As Integer) As Integer
   Dim k As Integer
   cb = buf : w = cols : hb = 0 : nl = 0 : nk = 0
   nb = n
@@ -82,7 +83,7 @@ End Function
 ' 8BML here: into b (n bytes there already, mx at most), the length after. k 0 the page's start,
 ' its heading s; 1 a line of text s; 2 a status page's end (a back link); 3 a file's end; 4 a
 ' fetched page's end (a back link)
-Public Function Pg(ByVal k As Integer, ByVal s As String Max 160, ByVal b As Integer, ByVal n As Integer, ByVal mx As Integer) As Integer
+Public Function Pg(ByVal k As Integer, ByVal s As String Max 160, b As Integer, n As Integer, mx As Integer) As Integer
   Dim j As Integer, r As Integer, c As Integer
   pgb = b : pgn = n : pgm = mx
   If k = 0 Then PgW "-" + Chr$(34) + "1" + Chr$(34) + ","
@@ -115,7 +116,7 @@ End Sub
 #End If
 
 ' Render(a, n): the page at a (n bytes) laid out: how many lines
-Public Function Render(ByVal a As Integer, ByVal n As Integer) As Integer
+Public Function Render(a As Integer, n As Integer) As Integer
   Dim c As Integer
   nl = 0 : nk = 0 : tt = "" : cp = a : pe = a + n
 #If BML_FORMS Then
@@ -487,7 +488,7 @@ End Function
 ' left, 1 centred, 2 right; lk <> 0: each line of it a link (to us, un); ul: a character to
 ' underline it with (0 none). Straight from the page into the lines (no strings): spaces run
 ' together, a word too long for a line cut
-Private Sub Flow(ByVal pre As String Max 4, ByVal al As Integer, ByVal lk As Integer, ByVal ul As Integer)
+Private Sub Flow(ByVal pre As String Max 4, al As Integer, lk As Integer, ul As Integer)
   Dim ind As Integer, av As Integer, c As Integer, a As Integer
   ind = Len(pre)
   If ind >= w Then ind = 0 : pre = ""
@@ -689,7 +690,7 @@ ly_done:
 End Sub
 
 ' a link at line i, column c, n characters long: to us, un (us 0: back - a page is never at 0)
-Private Sub AddLink(ByVal i As Integer, ByVal c As Integer, ByVal n As Integer)
+Private Sub AddLink(i As Integer, ByVal c As Integer, ByVal n As Integer)
   If nk > 119 Or n < 1 Then Exit Sub
   kl(nk) = i : kc(nk) = c : kn(nk) = n : ku(nk) = us : kv(nk) = un
 #If BML_FORMS Then
@@ -738,7 +739,7 @@ End Sub
 ' line i's place in the buffers: its 2K block brought in from the store if it isn't in one (the
 ' one used longest ago given up - put back first if it was written to); while Render writes,
 ' marked written (and not fetched: its lines are written whole)
-Private Function Sel(ByVal i As Integer) As Integer
+Private Function Sel(i As Integer) As Integer
   Dim k As Integer, j As Integer, o As Integer
   Sel = SelF(i)                                  ' (its block here already: Z80)
   If Sel <> 0 Then Exit Function
@@ -848,7 +849,7 @@ sf_end:
 End Function
 
 ' store block k to (o 13) or from (o 14) buffer b
-Private Sub Blk(ByVal k As Integer, ByVal o As Integer, ByVal b As Integer)
+Private Sub Blk(ByVal k As Integer, o As Integer, b As Integer)
   Dim r As Integer
   If sto = 0 Then Exit Sub
   CybSys.SetWord 2, k
@@ -876,19 +877,19 @@ End Function
 Public Function Links() As Integer
   Links = nk
 End Function
-Public Function LinkLine(ByVal i As Integer) As Integer
+Public Function LinkLine(i As Integer) As Integer
   LinkLine = kl(i)
 End Function
-Public Function LinkCol(ByVal i As Integer) As Integer
+Public Function LinkCol(i As Integer) As Integer
   LinkCol = kc(i)
 End Function
-Public Function LinkLen(ByVal i As Integer) As Integer
+Public Function LinkLen(i As Integer) As Integer
   LinkLen = kn(i)
 End Function
 #If BML_FORMS Then
 Public Function LinkUrl(ByVal i As Integer) As String Max 255
 #Else
-Public Function LinkUrl(ByVal i As Integer) As String Max 60
+Public Function LinkUrl(i As Integer) As String Max 60
 #End If
   If ku(i) = 0 Then
     LinkUrl = "<"
@@ -902,7 +903,7 @@ End Function
 
 ' Forms(buf, n): the fields' values kept in buf - n of them (32 at most, VSZ bytes each: n * 128
 ' bytes); buf 0: fields only shown
-Public Sub Forms(ByVal buf As Integer, ByVal n As Integer)
+Public Sub Forms(buf As Integer, n As Integer)
   vb = buf : fmx = n
   If fmx > 32 Then fmx = 32
 End Sub
@@ -917,7 +918,7 @@ End Function
 
 ' a new field of kind k (1-4) - its form (fields after a button start the next): its number, -1
 ' none (no buffer, or 32 already)
-Private Function NewField(ByVal k As Integer) As Integer
+Private Function NewField(k As Integer) As Integer
   NewField = -1
   If vb = 0 Or nf >= fmx Then Exit Function
   If fq And k < 4 Then frm = frm + 1 : fq = 0
@@ -929,7 +930,7 @@ End Function
 
 ' a field of kind k (1 text, 2 area, 3 select): its name at (na, nn), its length (text) or columns
 ' (area), flags, value, rows (area): kept, shown, a link
-Private Sub Field(ByVal k As Integer, ByVal na As Integer, ByVal nn As Integer, ByVal mx As Integer, ByVal fl As Integer, ByVal v As String Max 126, ByVal rw As Integer)
+Private Sub Field(ByVal k As Integer, na As Integer, nn As Integer, mx As Integer, fl As Integer, v As String Max 126, ByVal rw As Integer)
   Dim f As Integer, j As Integer, wd As Integer
   ps = na : pn = nn
   f = NewField(k)
@@ -968,7 +969,7 @@ Private Sub Field(ByVal k As Integer, ByVal na As Integer, ByVal nn As Integer, 
 End Sub
 
 ' f's value kept (its first fm characters)
-Private Sub Store(ByVal f As Integer, ByVal v As String Max 126)
+Private Sub Store(f As Integer, ByVal v As String Max 126)
   Dim a As Integer, j As Integer
   a = vb + f * VSZ
   If Len(v) > fm(f) Then v = Left$(v, fm(f))
@@ -999,7 +1000,7 @@ Private Sub Show(ByVal f As Integer)
 End Sub
 
 ' line i from column c: s (the rest of the line spaces) - in the lines kept (marked written)
-Private Sub Patch(ByVal i As Integer, ByVal c As Integer, ByVal s As String Max 80)
+Private Sub Patch(ByVal i As Integer, c As Integer, ByVal s As String Max 80)
   Dim a As Integer, j As Integer, o As Integer
   If i >= nl Then Exit Sub
   a = Sel(i)                                     ' (its block here)
@@ -1023,11 +1024,11 @@ Private Function Choice(ByVal f As Integer) As String Max 80
   Next
 End Function
 
-Public Function LinkKind(ByVal i As Integer) As Integer
+Public Function LinkKind(i As Integer) As Integer
   LinkKind = 0
   If kt(i) > 0 Then LinkKind = fk(kt(i) - 1)
 End Function
-Public Function LinkField(ByVal i As Integer) As Integer
+Public Function LinkField(i As Integer) As Integer
   LinkField = kt(i) - 1
 End Function
 Public Function Fields() As Integer
@@ -1036,13 +1037,13 @@ End Function
 Public Function FieldName(ByVal f As Integer) As String Max 80
   FieldName = Txt(fp(f), fn(f))
 End Function
-Public Function FieldMax(ByVal f As Integer) As Integer
+Public Function FieldMax(f As Integer) As Integer
   FieldMax = fm(f)
 End Function
-Public Function Masked(ByVal f As Integer) As Integer
+Public Function Masked(f As Integer) As Integer
   Masked = ((ff(f) And 2) <> 0)
 End Function
-Public Function Value(ByVal f As Integer) As String Max 126
+Public Function Value(f As Integer) As String Max 126
   Dim a As Integer, j As Integer, v As String Max 126
   a = vb + f * VSZ
   v = ""
@@ -1051,13 +1052,13 @@ Public Function Value(ByVal f As Integer) As String Max 126
   Next
   Value = v
 End Function
-Public Sub SetValue(ByVal f As Integer, ByVal v As String Max 126)
+Public Sub SetValue(f As Integer, ByVal v As String Max 126)
   Store f, v
   Show f
 End Sub
 
 ' a select's choices: how many; choice j's code and text (from the page)
-Public Function Options(ByVal f As Integer) As Integer
+Public Function Options(f As Integer) As Integer
   Dim n As Integer, c0 As Integer, p0 As Integer, q0 As Integer
   Options = 0
   If fk(f) <> 3 Or fo(f) = 0 Then Exit Function
@@ -1070,13 +1071,13 @@ Public Function Options(ByVal f As Integer) As Integer
   cp = c0 : ps = p0 : pn = q0
   Options = n
 End Function
-Public Function OptionCode(ByVal f As Integer, ByVal j As Integer) As String Max 80
+Public Function OptionCode(f As Integer, j As Integer) As String Max 80
   OptionCode = Opt(f, j, 0)
 End Function
-Public Function OptionText(ByVal f As Integer, ByVal j As Integer) As String Max 80
+Public Function OptionText(f As Integer, j As Integer) As String Max 80
   OptionText = Opt(f, j, 1)
 End Function
-Private Function Opt(ByVal f As Integer, ByVal j As Integer, ByVal which As Integer) As String Max 80
+Private Function Opt(f As Integer, j As Integer, which As Integer) As String Max 80
   Dim n As Integer, c0 As Integer, p0 As Integer, q0 As Integer
   Opt = ""
   c0 = cp : p0 = ps : q0 = pn
@@ -1102,7 +1103,7 @@ Public Sub Pick(ByVal f As Integer)
 End Sub
 
 ' Missing(i): button i's form's first mandatory field left empty (-1 none)
-Public Function Missing(ByVal i As Integer) As Integer
+Public Function Missing(i As Integer) As Integer
   Dim f As Integer, g As Integer
   Missing = -1
   If kt(i) = 0 Then Exit Function
@@ -1115,7 +1116,7 @@ Public Function Missing(ByVal i As Integer) As Integer
 End Function
 
 ' FieldLink(f): the link that is field f (-1 none)
-Public Function FieldLink(ByVal f As Integer) As Integer
+Public Function FieldLink(f As Integer) As Integer
   Dim q As Integer
   FieldLink = -1
   For q = 0 To nk - 1
@@ -1125,7 +1126,7 @@ End Function
 
 ' Query(i): button i's form as URL parameters - each field's name=value, then action=its text,
 ' joined by &, encoded (%xx; letters, digits and - _ . ~ as they are) - "" when longer than 255
-Public Function Query(ByVal i As Integer) As String Max 255
+Public Function Query(i As Integer) As String Max 255
   Dim f As Integer, g As Integer, ok As Integer
   Query = ""
   If kt(i) = 0 Then Exit Function

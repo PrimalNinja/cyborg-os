@@ -3,6 +3,7 @@
 ' left, 5 right, 6 middle). Poll as often as you like: each read is the movement since the one
 ' before. A program in a slot reads the ports itself (I/O isn't banked); CyborgOS will later hand
 ' the mouse to one slot at a time
+Option ByRef
 Option Explicit
 Private dx As Integer, dy As Integer, bt As Integer, ok As Integer
 

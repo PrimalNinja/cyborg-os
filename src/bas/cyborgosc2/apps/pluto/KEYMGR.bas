@@ -11,6 +11,7 @@
 '                                      files are cycled. size up to KEYMAX
 ' DH keys (4 x Diffie-Hellman -> a 256-byte microROM) are not here yet - they need the relay and
 ' group settled (see the todo); paste a hex microROM with JPEG-like tools meanwhile.
+Option ByRef
 Option Explicit
 
 Const KEYMAX = 8192                            ' a key: bytes at most (this utility's RAM)
@@ -127,7 +128,7 @@ Sub DoEntropy()
 End Sub
 
 ' write kb's first n bytes to KEYS/name.KEY
-Function Save(ByVal name As String, ByVal n As Integer) As Integer
+Function Save(name As String, n As Integer) As Integer
   Dim h As Integer, w As Integer
   Save = 0
   h = FileSystem.Open("KEYS/" + name + ".KEY", FileSystem.ForWrite)

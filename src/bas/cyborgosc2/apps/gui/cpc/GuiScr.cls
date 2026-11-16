@@ -17,6 +17,7 @@
 ' (the slot's font, #F300, 8 x 8; inverted with Inv) and Ptr (the pointer, XORed: twice = gone).
 ' Speed: a plain fill about 21 T a byte (LDIR: the whole screen 84 ms at 4MHz, a window 40 cells
 ' x 10 rows 17 ms), a masked or striped one about 41 T, a character about 400 T.
+Option ByRef
 Option Explicit
 
 Const PAPER = 9, PEN = 22        ' green screen: green (9) paper, pastel green (22) ink and windows
@@ -119,7 +120,7 @@ Public Function Joy() As Integer
 End Function
 
 ' the screen address (in the #4000 window) of byte column xb, pixel line y
-Private Sub At(ByVal xb As Integer, ByVal y As Integer)
+Private Sub At(ByVal xb As Integer, y As Integer)
   adr = &H4000 + (y \ 8) * 80 + (y And 7) * 2048 + xb
 End Sub
 
@@ -148,7 +149,7 @@ Public Sub Rect(ByVal xb As Integer, ByVal y As Integer, ByVal wb As Integer, By
 #endasm
 End Sub
 
-Public Sub Fill(ByVal xb As Integer, ByVal y As Integer, ByVal wb As Integer, ByVal h As Integer, ByVal v As Integer)
+Public Sub Fill(ByVal xb As Integer, ByVal y As Integer, ByVal wb As Integer, h As Integer, v As Integer)
   If hl Then Exit Sub                      ' (headless: nothing to draw on)
   Rect xb, y, wb, h, 0, v, v
 End Sub
@@ -179,7 +180,7 @@ Public Sub Text(ByVal xb As Integer, ByVal y As Integer, ByVal s As String, ByVa
 End Sub
 
 ' Ptr x, y: the pointer XORed at pixel x (0-639), line y (0-199) - again in the same place: gone
-Public Sub Ptr(ByVal x As Integer, ByVal y As Integer)
+Public Sub Ptr(ByVal x As Integer, y As Integer)
   If hl Then Exit Sub                      ' (headless: nothing to draw on)
   Dim n As Integer, two As Integer
   n = 200 - y

@@ -8,6 +8,7 @@
 ' C0's stubs) and everything above the TPA (C0 itself) are the receiving machine's, never the dump's.
 ' Its scrollback and store aren't kept. The file: 128 bytes (CYBDUMP1, the state - with the TPA top and
 ' the trimmed length -, its name, its drive's path), then the program (the trimmed length)
+Option ByRef
 Option Explicit
 Dim a As String Max 72, fl As String Max 64, pt As String Max 64
 Dim s As Integer, r As Integer, i As Integer, h As Integer, force As Integer

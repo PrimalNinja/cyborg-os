@@ -1,6 +1,7 @@
 ' CyborgOS-Next: bank capacity + isolation proof, using Banks.cls.
+Option ByRef
 Option Explicit
-Option Memory Paged &H4000, &H4000
+Option Memory Paged 1, &H4000, &H4000   ' <--- CHANGED (start bank first: was Option Memory Paged addr, size)
 Dim nb As Integer, ns As Integer, s As Integer, w As Integer, bad As Integer, v As Integer, b As Integer
 
 Mode 2

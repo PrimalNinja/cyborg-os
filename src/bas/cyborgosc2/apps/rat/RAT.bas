@@ -28,6 +28,7 @@
 ' model has (MODEL's U: "luns lines"); "!model message" - the message to the model as it is
 ' ("!PET #4 R": LUN 4 a new creature; "!PET #9 B 3 4": LUN 9 bred from 3 and 4)
 '   RUN 2 MODEL RATMODEL : RUN 3 RAT : RATS        (the four corners: apps/rat/RATS.bas)
+Option ByRef
 Option Explicit
 Const TOL = 5                                 ' weights within this of the best: as good
 Const DEEP = 64                               ' levels at most
@@ -149,7 +150,7 @@ Function Decide(ByVal m As String) As String
 End Function
 
 ' the last dot's place in t (0 none)
-Function Dots(ByVal t As String) As Integer
+Function Dots(t As String) As Integer
   Dim i As Integer
   Dots = 0
   For i = 1 To Len(t)
@@ -183,7 +184,7 @@ Function Weights() As Integer
 End Function
 
 ' this level's choice (the rules 1-3; the necessities at the top only): its tag; cv its value
-Function Choose(ByVal lev As Integer) As Integer
+Function Choose(lev As Integer) As Integer
   Dim i As Integer, j As Integer, best As Integer, pick As Integer, s As String Max 110
   best = 999
   For i = 0 To nt - 1                         ' 1: a necessity low (its level below its N weight)
@@ -254,7 +255,7 @@ End Function
 
 ' of the n candidates (cand): the one picked last time for this model if it is among them (or
 ' above it) - the deadband: near-equal choices don't flip back and forth -, else one at random
-Function Keep(ByVal n As Integer) As Integer
+Function Keep(n As Integer) As Integer
   Dim i As Integer, p As String Max 110
   Keep = Rnd(n) : kp = 0
   For i = 0 To n - 1

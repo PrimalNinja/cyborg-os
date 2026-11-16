@@ -13,6 +13,7 @@
 ' or it starves; its health goes when it is starving, worn out or ill - at 0 it dies.
 '   RUN 2 MODEL PET : RUN 3 RAT : PET [name]       (PET NEW name: a new pet; PET name n: n tenths of
 '                                                   a second, then saved and ended - for tests)
+Option ByRef
 Option Explicit
 Option Terminal VT52
 Const W = 60                                  ' the room: columns 1-W, rows 3-H
@@ -247,7 +248,7 @@ Sub Show()
   Locate 1, H + 2 : Print Left$(ms + Space$(58), 58);
 End Sub
 
-Function Bar(ByVal v As Integer) As String
+Function Bar(v As Integer) As String
   Bar = String$(v \ 10, "#") + String$(10 - v \ 10, ".")
 End Function
 

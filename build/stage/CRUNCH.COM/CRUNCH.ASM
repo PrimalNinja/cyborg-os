@@ -5,7 +5,8 @@
 
 			org #0100
 
-NTC_TERM	equ 0		; Option Terminal: 0 none, 1 VT52, 2 ANSI (CP/M)
+NTC_TERM	equ 0		; Option Terminal: 0 none, 1 VT52, 2 ANSI, 3 ADM-3A, 4 Televideo (CP/M)
+NTC_TERM_RT	equ 0		; 1: the program calls StdIO.SetTerminal (the terminal is chosen while it runs)
 NTC_STRMAX	equ 40		; the longest string (library buffers, temps)
 NTC_MEMBANKS	equ 64		; Option Memory: the most 64K banks the Memory class looks for
 NTC_ROMENABLE	equ 0		; Option RomEnable (cpcfw, cpcmin): the start code starts the ROMs
@@ -33,23 +34,23 @@ ntc_start:
 
 main_thread:
 
-			; 5: Print "Crunch - summing"
+			; 6: Print "Crunch - summing"
 			dw kw_printstrvar, str0
 			dw kw_printnl
 
-			; 6: For i = 1 To 30000
+			; 7: For i = 1 To 30000
 			dw kw_ltov, 1, var_i
 for1_t:
 
-			; 7: x = x + i
+			; 8: x = x + i
 			dw kw_l_itol, var_i, ltmp1
 			dw kw_l_add, var_x, ltmp1, var_x
 
-			; 8: Next
+			; 9: Next
 			dw kw_next1l_n, var_i, 30000, for1_t
 for1_e:
 
-			; 9: Print "Crunch: "; x
+			; 10: Print "Crunch: "; x
 			dw kw_printstrvar, str1
 			dw kw_l_print, var_x
 			dw kw_printnl

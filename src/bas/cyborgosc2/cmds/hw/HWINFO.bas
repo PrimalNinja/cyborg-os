@@ -10,6 +10,7 @@
 ' mouse port, the speech ports (SSA-1 &FBEE, dk'tronics &FBFE - LambdaSpeak, Speak&SID), the CPC
 ' Booster (&FF00: 170). &FF from a port: nothing there (the bus floats high).
 ' (c) 2026 Cyborg Unicorn Pty Ltd - MIT License
+Option ByRef
 Option Explicit
 Dim t(15) As Byte, i As Integer, v As Integer, w As Integer, m4 As Integer, a As String Max 40
 Dim all As Integer, nm As String Max 16, n As Integer
@@ -90,12 +91,12 @@ Print "Not looked for (no safe test yet): USIfAC II, CPC-CPLink, MultiPlay,"
 Print "PlayCity, Nova, Multiface II; the SID: SIDTEST."
 End
 
-Sub Row(ByVal what As String, ByVal at As String, ByVal st As String)
+Sub Row(what As String, ByVal at As String, ByVal st As String)
   Print "  "; Left$(what + "                              ", 30); Left$(at + "       ", 7); " "; st
 End Sub
 
 ' a CH376 at port base p (data), p + 1 (command / status)
-Sub Alb(ByVal p As Integer, ByVal what As String)
+Sub Alb(ByVal p As Integer, what As String)
   Dim x As Integer, y As Integer
   Out p + 1, 6                                   ' CHECK_EXIST
   Out p, &H5A
@@ -107,7 +108,7 @@ Sub Alb(ByVal p As Integer, ByVal what As String)
 End Sub
 
 ' 16 bytes of ROM r at address ad into t: True when it is there (a ROM: type 0-2 or &80 BASIC)
-Function Peek8(ByVal r As Integer, ByVal ad As Integer) As Integer
+Function Peek8(r As Integer, ad As Integer) As Integer
   CybSys.SetWord 2, r
   CybSys.SetWord 4, ad
   CybSys.SetWord 6, VarPtr(t)
@@ -118,7 +119,7 @@ Function Peek8(ByVal r As Integer, ByVal ad As Integer) As Integer
 End Function
 
 ' ROM r's name (its first command's: the last character + #80)
-Function Name(ByVal r As Integer) As String Max 16
+Function Name(r As Integer) As String Max 16
   Dim s As String Max 16, q As Integer
   Name = ""
   q = t(4) + t(5) * 256

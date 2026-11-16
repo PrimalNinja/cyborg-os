@@ -33,6 +33,7 @@
 ' read again (its weights as they are there now), another LUN: the file's weights again (a new
 ' creature); "#c B a b" - LUN c bred from LUNs a and b: each weight one parent's or the other's,
 ' a little changed (-2 to +2)
+Option ByRef
 Option Explicit
 Const MAXN = 400
 Const LBYTES = 28000                          ' the LUNs' weights: a byte a line each (LUN 0: nw). 28000:
@@ -199,7 +200,7 @@ Function Answer(ByVal m As String) As String
 End Function
 
 ' the last \ in s (0 none): where the value starts
-Function Dots2(ByVal s As String) As Integer
+Function Dots2(s As String) As Integer
   Dim i As Integer
   Dots2 = 0
   For i = 1 To Len(s)
@@ -208,7 +209,7 @@ Function Dots2(ByVal s As String) As Integer
 End Function
 
 ' tag t's weight in category c, as text (-1: not there)
-Function Wt(ByVal t As String, ByVal c As String) As String
+Function Wt(t As String, c As String) As String
   Dim j As Integer
   j = Find(t, c)
   If j < 0 Then Wt = "-1" Else Wt = Trim$(Str$(GetW(j)))
@@ -256,7 +257,7 @@ End Function
 
 ' a line of the file: kd 0 nothing (blank, a comment, before the first category), 1 a category
 ' (kname its letter), 2 a branch (kdep its depth, kname, kw its weight)
-Sub Parse(ByVal s As String)
+Sub Parse(s As String)
   Dim j As Integer, t As String Max 120
   kd = 0
   kdep = 0
@@ -311,7 +312,7 @@ Sub Save()
 End Sub
 
 ' line j's weight in this message's LUN (cl)
-Function GetW(ByVal j As Integer) As Integer
+Function GetW(j As Integer) As Integer
   If cl = 0 Then
     GetW = nw(j)
   ElseIf li(cl) = 0 Then
@@ -323,7 +324,7 @@ End Function
 
 ' line j's weight in LUN cl set (0-100): saved in time (LUN 0: the file every 10 changes; the
 ' others: NAME.LUN every 100)
-Sub SetW(ByVal j As Integer, ByVal v As Integer)
+Sub SetW(j As Integer, ByVal v As Integer)
   If v < 0 Then v = 0
   If v > 100 Then v = 100
   If cl = 0 Then
@@ -339,7 +340,7 @@ Sub SetW(ByVal j As Integer, ByVal v As Integer)
 End Sub
 
 ' LUN l: the file's weights (LUN 0's)
-Sub Reset(ByVal l As Integer)
+Sub Reset(l As Integer)
   Dim j As Integer
   For j = 0 To nn - 1
     lw((l - 1) * nn + j) = nw(j)
@@ -348,7 +349,7 @@ Sub Reset(ByVal l As Integer)
 End Sub
 
 ' LUN c bred from LUNs a and b: each weight from one of them, a little changed
-Sub Breed(ByVal c As Integer, ByVal a As Integer, ByVal b As Integer)
+Sub Breed(c As Integer, a As Integer, b As Integer)
   Dim j As Integer, v As Integer, sv As Integer
   sv = cl
   For j = 0 To nn - 1

@@ -15,6 +15,7 @@
 ' A code the model doesn't know is fed as class 0. Code 10 is a newline, 12 the end of a program.
 ' Many clients may share one MIND (each should R first - the state is shared, so one at a time).
 ' (c) 2026 Cyborg Unicorn Pty Ltd
+Option ByRef
 Option Explicit
 Dim mdl(31999) As Byte
 Dim f As String Max 40, v As String Max 4, port As String Max 8
@@ -87,7 +88,7 @@ Function Serve(ByVal m As String) As String
 End Function
 
 ' the ASCII code (as text) of class i's character; "0" if the class has none
-Function CodeOf(ByVal i As Integer) As String
+Function CodeOf(i As Integer) As String
   Dim s As String Max 2
   s = Net.Char(i)
   If Len(s) = 0 Then CodeOf = "0" Else CodeOf = Trim$(Str$(Asc(s)))

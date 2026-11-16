@@ -12,6 +12,7 @@
 '   IY) - 0 when it can't be (stopped some other way: a key's wait being tried again - try again)
 ' Native(slot, hd): that frame built the way this machine keeps it, #FFFE set - 0 done
 ' (c) 2026 Cyborg Unicorn Pty Ltd - MIT License
+Option ByRef
 Option Explicit
 
 Const FR_KIND = 52
@@ -193,24 +194,24 @@ Private Sub Points()
   End If
 End Sub
 
-Private Function RW(ByVal intS_a As Integer, ByVal lngA_a As Long) As Long
+Private Function RW(intS_a As Integer, ByVal lngA_a As Long) As Long
   CybSys.SetWord 2, intS_a : CybSys.SetWord 4, W16(lngA_a) : CybSys.SetWord 6, VarPtr(m_byW) : CybSys.SetWord 8, 2
   m_byW(0) = 0 : m_byW(1) = 0
   If CybSys.Ask(10, 3) = 0 Then RW = CLng(m_byW(0)) + CLng(m_byW(1)) * 256& Else RW = 0
 End Function
 
-Private Function RB(ByVal intS_a As Integer, ByVal lngA_a As Long) As Integer
+Private Function RB(intS_a As Integer, lngA_a As Long) As Integer
   RB = CInt(RW(intS_a, lngA_a) And 255)
 End Function
 
-Private Sub WWr(ByVal intS_a As Integer, ByVal lngA_a As Long, ByVal lngV_a As Long)
+Private Sub WWr(intS_a As Integer, ByVal lngA_a As Long, ByVal lngV_a As Long)
   Dim intR As Integer
   m_byW(0) = CInt(lngV_a And 255) : m_byW(1) = CInt((lngV_a \ 256) And 255)
   CybSys.SetWord 2, intS_a : CybSys.SetWord 4, W16(lngA_a) : CybSys.SetWord 6, VarPtr(m_byW) : CybSys.SetWord 8, 2
   intR = CybSys.Ask(10, 4)
 End Sub
 
-Private Sub WBr(ByVal intS_a As Integer, ByVal lngA_a As Long, ByVal intV_a As Integer)
+Private Sub WBr(intS_a As Integer, lngA_a As Long, ByVal intV_a As Integer)
   Dim intR As Integer
   m_byW(0) = intV_a
   CybSys.SetWord 2, intS_a : CybSys.SetWord 4, W16(lngA_a) : CybSys.SetWord 6, VarPtr(m_byW) : CybSys.SetWord 8, 1
@@ -236,7 +237,7 @@ Private Function GetW(byHd_a() As Byte, ByVal intAt_a As Integer) As Long
                                                            ' compiler fixed 2026-11-01; kept, as clear)
 End Function
 
-Private Function W16(ByVal lngV_a As Long) As Integer
+Private Function W16(lngV_a As Long) As Integer
   Dim lngV As Long
   lngV = lngV_a And 65535
   If lngV > 32767 Then W16 = CInt(lngV - 65536&) Else W16 = CInt(lngV)

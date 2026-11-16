@@ -5,6 +5,7 @@
 '   MOUNT SD:GAMES F                 drive F is SD:'s folder GAMES
 '   MOUNT - E                        drive E's path dropped
 ' C-P only: A and B are UniDOS's own, Z CyborgOS's, a RAM disc's letter has no path
+Option ByRef
 Option Explicit
 Dim a As String Max 60, d As String Max 40, v As String Max 4
 Dim i As Integer

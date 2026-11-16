@@ -11,6 +11,7 @@
 '   22-23  (nothing yet)
 '   24-61  its long name (38 characters at most, 0 after)
 '   62-63  the sum of bytes 0-61 (a damaged entry is not used)
+Option ByRef
 Option Explicit
 Private en(11) As Byte             ' SetName: a name as CP/M has it (8 + 3, spaces after); en(11): 1 = .COM
 Private hsp As Integer             ' the thread's SP while on the real stack (Show)

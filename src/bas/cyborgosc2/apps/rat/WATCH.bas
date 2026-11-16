@@ -3,6 +3,7 @@
 ' SYS when none - RUN 2 NEURAL SYS) what goes with them now, and shows it; Q quits. With
 ' prop=value words it trains instead: now's numbers and those, learnt once (WATCH say=busy)
 '   RUN 2 NEURAL SYS : WATCH          (SYS.NN: free=, progs= and say=)
+Option ByRef
 Option Explicit
 Dim t As String Max 72, p As String Max 8, w As String Max 72, a As String Max 128, q As String Max 128
 Dim k As Integer, ch As Integer, c As Integer, fr As Integer, pg As Integer, n As Integer

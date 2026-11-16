@@ -8,6 +8,7 @@
 ' A floppy AMSDOS runs (not UniDOS's) has none to read here: FLOPPY reads one.
 ' An entry: 16 bytes - the name (8 + 3, CP/M style), then its length (4 bytes, at 12). Names:
 ' "NAME.EXT"; a volume is "" (the slot's drive) or "B:"
+Option ByRef
 Option Explicit
 Public Const MAXN = 256                 ' entries at most
 Private d(4095) As Byte                 ' the entries
@@ -19,7 +20,7 @@ Private flt As Integer                  ' Into's drive letter (its path the fold
 
 ' LoadAll(vol): vol's files read in (folders left out) - True when its directory could be read
 ' (UniDOS's listing, or a RAM disc's), False when there is none to read (AMSDOS's drives)
-Public Function LoadAll(ByVal vol As String) As Integer
+Public Function LoadAll(vol As String) As Integer
   Dim i As Integer, j As Integer, r As Integer, lt As Integer
   m = 0
   If vol = "" Then lt = Asc(FileSystem.CurrentVolume()) Else lt = Asc(vol)
@@ -87,7 +88,7 @@ Public Function Count() As Integer
 End Function
 
 ' Find(name): the number of name's entry (a name with no "." finds NAME.COM too), or -1
-Public Function Find(ByVal name As String) As Integer
+Public Function Find(name As String) As Integer
   Dim i As Integer
   Find = -1
   For i = 0 To m - 1
@@ -112,21 +113,21 @@ Public Function DiscName(ByVal i As Integer) As String
 End Function
 
 ' Length(i): entry i's length in bytes
-Public Function Length(ByVal i As Integer) As Long
+Public Function Length(i As Integer) As Long
   Dim o As Integer
   o = i * 16 + 12
   Length = CLng(d(o)) + CLng(d(o + 1)) * 256 + CLng(d(o + 2)) * 65536 + CLng(d(o + 3)) * 16777216
 End Function
 
 ' Match(i, pattern): entry i's name fits pattern (* any characters, ? any one; "*.*" is "*")
-Public Function Match(ByVal i As Integer, ByVal pat As String) As Integer
+Public Function Match(i As Integer, ByVal pat As String) As Integer
   If pat = "*.*" Then pat = "*"
   Match = Fits(DiscName(i), pat)
 End Function
 
 ' Fits(t, p): t fits p (* any characters, ? any one; "" never fits) - the usual walk, the last *
 ' tried again a character on
-Public Function Fits(ByVal t As String, ByVal p As String) As Integer
+Public Function Fits(ByVal t As String, p As String) As Integer
   Dim i As Integer, j As Integer, si As Integer, sj As Integer, c As String Max 1
   i = 1 : j = 1 : si = 0 : sj = 0
   Fits = False
@@ -152,7 +153,7 @@ End Function
 ' Into(v, name): when name (or name/) is a folder in drive v's folder (UniDOS), a free drive
 ' letter (C-P, no path, not a RAM disc) given its path, for a copy into it: "L:" - "" when it
 ' isn't a folder, "!" a folder but no letter free. Release gives the letter its own place back
-Public Function Into(ByVal v As String, ByVal nm As String) As String
+Public Function Into(v As String, ByVal nm As String) As String
   Dim p As String Max 40, c As Integer
   Into = ""
   If Right$(nm, 1) = "/" Then nm = Left$(nm, Len(nm) - 1)
@@ -198,7 +199,7 @@ Private Function PathOf(ByVal lt As Integer) As String
 End Function
 
 ' s into the block from byte i: its length, then its characters
-Private Sub SetS(ByVal i As Integer, ByVal s As String)
+Private Sub SetS(i As Integer, s As String)
   Dim c As Integer
   ub(i) = Len(s)
   For c = 1 To Len(s)
@@ -207,7 +208,7 @@ Private Sub SetS(ByVal i As Integer, ByVal s As String)
 End Sub
 
 ' True when the drive letter lt is a RAM disc (RAMDISC's list: "F: ...")
-Private Function IsRam(ByVal lt As Integer) As Integer
+Private Function IsRam(lt As Integer) As Integer
   Dim i As Integer
   IsRam = False
   For i = 0 To 7

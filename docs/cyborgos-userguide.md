@@ -34,7 +34,7 @@ own user guide.
   it CyborgOS stops at once with "CyborgOS: no KERNEL.CYB on A:".
 
 - A disc system (AMSDOS, UniDOS, an IDE or SD interface ...): CyborgOS starts every background
-  ROM (`Option RomEnable All`), and programs are loaded from disc.
+  ROM (`Option ROM Enable All`), and programs are loaded from disc.
 - **UniDOS** (OffseT's DOS) is needed for the disc commands: CyborgOS reads the real
   directories - UniDOS's listing for its drives and folders, a RAM disc's own for Z and RAMDISC's.
   It has no file list of its own (the FILES.DIR of earlier versions is gone). On AMSDOS alone it
@@ -905,7 +905,7 @@ CyborgOS itself is `bas/cyborgosc2/Main.bas`, `Hyp.cls` (the bank side, the swit
 FILES.DIR went; the 128K version's CYBADD uses its own), built for **cpcfw** (also with `Option Library
 ROM`). `Option Reserve &H4000, &H4000` keeps the window it reaches the banks through free: the
 hypervisor is built round it, from #0040 and on from #8000; the Memory class's tables follow it
-(`Option Memory CPCExpansion 257`: all 64 banks of a 4MB expansion - about 400 bytes of main RAM
+(`Option Memory Heap Pages 257`: all 64 banks of a 4MB expansion - about 400 bytes of main RAM
 left with AMSDOS alone; the Library: ROM build takes 33 pages, 8 banks, below the ROM's RAM at #8800). Its file
 work (RUN's loading, DIR, CD, the programs' BDOS file calls) is `Hyp.FileCall`, Z80 on the
 firmware's cassette calls, with #4000-#4FFF of the hypervisor's own page (the first expansion

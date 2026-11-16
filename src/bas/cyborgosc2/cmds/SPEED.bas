@@ -5,6 +5,7 @@
 ' slow it (it measures its slot's share). Build for cyborgos with CybSys.cls.
 '   SPEED          the test
 '   SPEED n        n seconds of it (1-60)
+Option ByRef
 Option Explicit
 Dim n As Long, t0 As Integer, d As Integer, s As Integer, x As Long, a As String Max 20
 a = Trim$(System.CommandLine())

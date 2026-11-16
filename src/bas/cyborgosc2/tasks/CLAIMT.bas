@@ -1,5 +1,6 @@
 ' CLAIMT: the claims tried (regress): SOUND 0 claimed - or who has it -, held until it is taken
 ' (CLAIMS TAKE SOUND 0) or the program killed
+Option ByRef
 Option Explicit
 Dim r As Integer
 r = CybSys.Claim("sound", 0)

@@ -2,6 +2,7 @@
 '   TYPE [v:]name                     a name with no volume: this slot's drive
 ' Only a file in the volume's FILES.DIR (only files added there are touched). The text ends at
 ' the end of the file or its first ^Z (#1A).
+Option ByRef
 Option Explicit
 Dim a As String Max 40, v As String Max 2, f As String Max 40, sn As String Max 12
 Dim o As Integer, h As Integer, r As Integer

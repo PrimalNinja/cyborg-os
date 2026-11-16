@@ -17,6 +17,7 @@
 ' R again (fresh), Q or ESC quits. The mouse: the pointer (an XOR checkerboard, drawn by CyborgOS)
 ' follows it, gone when it stops a while; left button: a link, the toolbar, the scroll bar (^ v
 ' at its ends, above / below the bar a page)
+Option ByRef
 Option Explicit
 Option Terminal VT52              ' (CyborgOS's console: Locate and Cls as ESC Y, ESC E)
 Const MBUF = &HE000               ' 2K near the top of MON's bank (the TPA ends at #EF00): what CyborgOS gives (ops 10, 15: raw)
@@ -332,7 +333,7 @@ Sub KeyIn(ByVal k As Integer)
 End Sub
 
 ' the next (d 1) or the one before (d -1) link: chosen, its line current and on the screen
-Sub NextLink(ByVal d As Integer)
+Sub NextLink(d As Integer)
   Dim n As Integer
   n = Bml.Links()
   If n = 0 Then Exit Sub
@@ -382,7 +383,7 @@ Sub LinkMark()
   If c < VW Then At 3 + y, c + 1 : Print "<";
 End Sub
 
-Sub Scroll(ByVal d As Integer)
+Sub Scroll(d As Integer)
   Dim n As Integer
   n = Bml.Lines()
   tp = tp + d
@@ -422,7 +423,7 @@ Sub Back()
 End Sub
 
 ' page u made, laid out and drawn; push: the one before kept for B
-Sub Go(ByVal u As String Max 40, ByVal push As Integer)
+Sub Go(ByVal u As String Max 40, push As Integer)
   If push And cu <> "" Then
     If hn > 15 Then
       For i = 0 To 14
@@ -566,10 +567,10 @@ End Sub
 '| End Sub
 
 ' command k with one parameter, two
-Sub C1(ByVal k As String Max 1, ByVal a As String)
+Sub C1(k As String Max 1, ByVal a As String)
   E k : EQ a : E ":"
 End Sub
-Sub C2(ByVal k As String Max 1, ByVal a As String, ByVal b As String)
+Sub C2(k As String Max 1, ByVal a As String, ByVal b As String)
   E k : EQ a : E "," : EQ b : E ":"
 End Sub
 ' a parameter more (after the first)
@@ -704,7 +705,7 @@ Function MapLoad(ByVal f As String Max 20) As Integer
 End Function
 
 ' node n's description ("what it is": its line's text in quotes)
-Function NodeDesc(ByVal n As Integer) As String Max 60
+Function NodeDesc(n As Integer) As String Max 60
   Dim q As Integer
   q = mq : mq = nlp(n)
   NodeDesc = nid(n)
@@ -912,7 +913,7 @@ End Function
 '| End Function
 
 ' the page u (m:node/arg/arg~offset) as 8BML into sb
-Sub Make(ByVal u As String Max 40)
+Sub Make(u As String Max 40)
   Dim p As String Max 40, j As Integer, n As Integer, a As Integer
   p = Mid$(u, 3)
   ao = 0
@@ -979,7 +980,7 @@ Sub MkHome()
 End Sub
 
 ' the map's lines from p to e (or the next node / cat): pass 1 only the title, pass 2 the rest
-Sub RunLines(ByVal p As Integer, ByVal pe As Integer, ByVal pass As Integer)
+Sub RunLines(ByVal p As Integer, pe As Integer, pass As Integer)
   Dim kw As String Max 8, t As String Max 80, j As Integer
   If pass = 2 Then sk = 0 : hv = 0 : nf = 0 : nen = 0
   mq = p
@@ -1147,7 +1148,7 @@ Function Fetch(ByVal a As Integer, ByVal n As Integer) As Integer
 End Function
 
 ' n bytes (2K at most) of memory to d: kind 0 a 16K page, 1 an upper ROM, 2 main RAM, 3 a slot's
-Function RdTo(ByVal kind As Integer, ByVal pg As Integer, ByVal a As Integer, ByVal n As Integer, ByVal d As Integer) As Integer
+Function RdTo(ByVal kind As Integer, pg As Integer, a As Integer, n As Integer, ByVal d As Integer) As Integer
   CybSys.SetWord 2, pg
   CybSys.SetWord 4, a
   CybSys.SetWord 6, d
@@ -1271,7 +1272,7 @@ Function Here(ByVal o As Integer) As String Max 40
 End Function
 
 ' record i's place in MBUF (the window from i0)
-Function RecAt(ByVal i As Integer, ByVal i0 As Integer) As Integer
+Function RecAt(i As Integer, i0 As Integer) As Integer
   If sk = 1 Or sk = 6 Then
     RecAt = MBUF + rfi + i * rsz
   Else
@@ -1280,7 +1281,7 @@ Function RecAt(ByVal i As Integer, ByVal i0 As Integer) As Integer
 End Function
 
 ' record i's address in the source
-Function RecAddr(ByVal i As Integer) As Integer
+Function RecAddr(i As Integer) As Integer
   If wko >= 0 Then
     RecAddr = wv(i - wi0)
   Else
@@ -1290,7 +1291,7 @@ End Function
 
 ' a linked list's records i0 to i1 into MBUF (each rsz bytes, the next's address at wko): the last
 ' one there (wen True: the list ended - a 0, an address seen again, not there)
-Function Walk(ByVal i0 As Integer, ByVal i1 As Integer) As Integer
+Function Walk(ByVal i0 As Integer, i1 As Integer) As Integer
   Dim a As Integer, j As Integer, x As Integer, t As Integer
   a = sad + rfi
   For j = 1 To i0                                ' (to the window: the pointers only)
@@ -1314,7 +1315,7 @@ Function Walk(ByVal i0 As Integer, ByVal i1 As Integer) As Integer
 End Function
 
 ' a row's link: go's node and args ({#} {@} {heading} {1} {2} {3} {s})
-Function RowUrl(ByVal a As Integer, ByVal i As Integer) As String Max 60
+Function RowUrl(a As Integer, i As Integer) As String Max 60
   Dim u As String Max 60, q As String Max 16, j As Integer, x As Integer
   u = "m:" + gid
   For j = 0 To ng - 1
@@ -1342,7 +1343,7 @@ Function RowUrl(ByVal a As Integer, ByVal i As Integer) As String Max 60
 End Function
 
 ' column j of the record at a (number i): as it is shown, as it goes in a link
-Function FV(ByVal j As Integer, ByVal a As Integer, ByVal i As Integer) As String Max 40
+Function FV(ByVal j As Integer, a As Integer, i As Integer) As String Max 40
   Dim v As Integer, t As String Max 40, y As Integer
   y = ft(j)
   If y = 1 Or y = 2 Then
@@ -1360,7 +1361,7 @@ Function FV(ByVal j As Integer, ByVal a As Integer, ByVal i As Integer) As Strin
   FV = t + fu(j)
 End Function
 
-Function FRaw(ByVal j As Integer, ByVal a As Integer, ByVal i As Integer) As String Max 40
+Function FRaw(ByVal j As Integer, a As Integer, i As Integer) As String Max 40
   Dim v As Integer, t As String Max 40, x As Integer, p As Integer, n As Integer
   p = a + fo(j)
   t = ""
@@ -1405,7 +1406,7 @@ Function FRaw(ByVal j As Integer, ByVal a As Integer, ByVal i As Integer) As Str
 End Function
 
 ' column nf's enum e ("a,b,c": by place; "0=a,5=b": by value) into ev, en
-Sub EnumSet(ByVal e As String)
+Sub EnumSet(e As String)
   Dim j As Integer, c As Integer, q As String Max 40, x As Integer, k As Integer
   j = 1 : k = 0
   Do While j <= Len(e) And nen < 48
@@ -1423,7 +1424,7 @@ Sub EnumSet(ByVal e As String)
 End Sub
 
 ' column j's name for v; "" none
-Function EnumOf(ByVal j As Integer, ByVal v As Integer) As String Max 20
+Function EnumOf(j As Integer, ByVal v As Integer) As String Max 20
   Dim x As Integer
   EnumOf = ""
   For x = fes(j) To fes(j) + fec(j) - 1
@@ -1449,7 +1450,7 @@ Sub VData()
 End Sub
 
 ' the << 1K / 1K >> links, then 1K at a into MBUF: True when it isn't there
-Function Nav(ByVal a As Integer) As Integer
+Function Nav(a As Integer) As Integer
   Dim t As String Max 40
   E ">"
   t = Here(ao - 1)

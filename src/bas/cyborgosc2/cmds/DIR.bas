@@ -7,6 +7,7 @@
 ' a line each, its size, and how many. With UniDOS the folder as UniDOS lists it (BDOS 30, #C5):
 ' its folders too ("NAME/"), hidden ones only with FULL; FULL: sizes, dates. A RAM disc (Z,
 ' RAMDISC's): its own directory, sizes from the records. An AMSDOS floppy: FLOPPY lists it
+Option ByRef
 Option Explicit
 Dim a As String Max 40, v As String Max 2, pt As String Max 14, t As String Max 40, up As String Max 40
 Dim n As Integer, k As Integer, o As Integer, r As Integer, full As Integer, w As Integer, x As Integer

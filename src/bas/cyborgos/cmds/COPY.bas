@@ -4,6 +4,7 @@
 ' FILES.DIR (PREP makes one). The copy gets the same entry (its exact length, long name, flags)
 ' under its new name. The file is copied record by record as CP/M sees it: an AMSDOS header (a
 ' CPC .BIN's) is not copied, and the copy's last record is padded to 128 bytes.
+Option ByRef
 Option Explicit
 Dim buf(8191) As Byte
 Dim a1 As String Max 40, a2 As String Max 40, v1 As String Max 2, v2 As String Max 2

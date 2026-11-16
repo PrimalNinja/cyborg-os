@@ -14,6 +14,7 @@
 '   Q (or /q)        quit (the MIND keeps serving - KILL its slot, or Q there, to end it)
 ' A key pressed while it writes stops that turn. Start the server first: RUN 2 MIND model.
 ' (c) 2026 Cyborg Unicorn Pty Ltd
+Option ByRef
 Option Explicit
 Dim port As String Max 8, a As String Max 120, w As String Max 40, ln As String Max 128
 Dim cnt As Integer, amp As Integer, i As Integer, code As Integer, k As Integer

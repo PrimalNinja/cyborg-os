@@ -14,6 +14,7 @@
 ' http://; one with no path gets "/". A file is a page too - read from the disc (local pages,
 ' linked to each other like AmigaGuide's): one with a drive (A:NAME.8BM), one named .8BM
 ' (NAME.8BM: this drive), or file:NAME.EXT. Its links: from its drive.
+Option ByRef
 Option Explicit
 Private sn As Integer, sb As Integer, smx As Integer   ' the page being made: length, buffer, room
 Private stt As Integer                                 ' the last fetch's status (Fetch)
@@ -26,7 +27,7 @@ Private wh As String Max 72                            ' (raw: the title)
 
 ' Fetch(u, buf, max): page u (an address, as shown) fetched as 8BML into buf (max bytes at most):
 ' its length. Always a page - a status page when it couldn't be fetched. Status(): how it went
-Public Function Fetch(ByVal u As String Max 255, ByVal buf As Integer, ByVal max As Integer) As Integer
+Public Function Fetch(ByVal u As String Max 255, buf As Integer, max As Integer) As Integer
   Dim n As Integer
   sb = buf : smx = max : sn = 0
   u = Clean(u)
@@ -121,7 +122,7 @@ Public Function Request(ByVal u As String Max 255) As String Max 255
 End Function
 
 ' Origin(u): "http://host[:port]" - u up to its path
-Public Function Origin(ByVal u As String Max 80) As String Max 80
+Public Function Origin(u As String Max 80) As String Max 80
   Dim j As Integer, k As Integer
   j = InStr(u, "://")
   If j = 0 Then Origin = "" : Exit Function
@@ -130,7 +131,7 @@ Public Function Origin(ByVal u As String Max 80) As String Max 80
 End Function
 
 ' Host(u): its host name (no port)
-Public Function Host(ByVal u As String Max 80) As String Max 80
+Public Function Host(u As String Max 80) As String Max 80
   Dim h As String Max 80, j As Integer
   j = InStr(u, "://")
   If j = 0 Then Host = "" : Exit Function
@@ -141,7 +142,7 @@ Public Function Host(ByVal u As String Max 80) As String Max 80
 End Function
 
 ' Port(u): its port (80 when it names none)
-Public Function Port(ByVal u As String Max 80) As Integer
+Public Function Port(u As String Max 80) As Integer
   Dim h As String Max 80, j As Integer
   Port = 80
   j = InStr(u, "://")
@@ -152,7 +153,7 @@ Public Function Port(ByVal u As String Max 80) As Integer
 End Function
 
 ' Path(u): its path and parameters (what an HTTP GET names), "/" at least; the place left out
-Public Function Path(ByVal u As String Max 255) As String Max 255
+Public Function Path(u As String Max 255) As String Max 255
   Dim p As String Max 255, j As Integer
   p = Mid$(u, Len(Origin(u)) + 1)
   j = InStr(p, "#")
@@ -213,7 +214,7 @@ Public Function Resolve(ByVal b As String Max 255, ByVal h As String Max 255) As
 End Function
 
 ' IsFile(u): u names a file - a drive (A:...), or NAME.8BM (no "/" - host/x.8bm is the web's)
-Public Function IsFile(ByVal u As String Max 80) As Integer
+Public Function IsFile(u As String Max 80) As Integer
   Dim c As String Max 1
   IsFile = False
   If InStr(u, "://") > 0 Then Exit Function
@@ -237,7 +238,7 @@ Public Function Ext() As String Max 4
 End Function
 
 ' Name(n): the program's name - n (YING, YANG), raw: RAWn
-Public Function Name(ByVal n As String Max 4) As String Max 8
+Public Function Name(n As String Max 4) As String Max 8
 #If RAWHEX Then
   Name = "RAW" + n
 #Else
@@ -246,7 +247,7 @@ Public Function Name(ByVal n As String Max 4) As String Max 8
 End Function
 
 ' where u's host part (from j) ends: its first /, ? or # (else past the end)
-Private Function Edge(ByVal u As String Max 80, ByVal j As Integer) As Integer
+Private Function Edge(u As String Max 80, ByVal j As Integer) As Integer
   Dim c As String Max 1
   Do While j <= Len(u)
     c = Mid$(u, j, 1)
@@ -257,7 +258,7 @@ Private Function Edge(ByVal u As String Max 80, ByVal j As Integer) As Integer
 End Function
 
 ' ---- a file: read whole (to its first ^Z: CP/M's records); none, or too big: a page says so
-Private Sub LoadFile(ByVal u As String Max 72)
+Private Sub LoadFile(u As String Max 72)
   Dim n As Integer, j As Integer
   n = FileSystem.Load(u, sb, smx)
   If n < 0 Then
@@ -276,7 +277,7 @@ End Sub
 ' ---- raw: u fetched (or read) as it comes, its first RAWMAX bytes put at the buffer's top, then made
 ' into MON's hex rows from the buffer's start under a title (the rows outgrow the bytes they're made
 ' from, 16 -> up to 90, but never catch them up: 80 rows from 6394 bytes in)
-Private Sub RawFetch(ByVal u As String Max 255)
+Private Sub RawFetch(u As String Max 255)
   Dim n As Integer, a As Integer, h As Integer
   a = sb + smx - 4 - RAWMAX
   If IsFile(u) Then

@@ -27,6 +27,7 @@
 ' headers kept in buf before the body, no redirect followed, an answer that isn't HTTP given too
 ' An address: http://host[:port]/path?parameters (the #place, if any, left out). A host is a
 ' name (looked up: the last one kept) or 1.2.3.4
+Option ByRef
 Option Explicit
 Private b(15) As Byte, e(15) As Byte, ip(3) As Byte, cip(3) As Byte
 Private ch As String Max 64, msg As String Max 60, fin As String Max 255, org As String Max 80
@@ -78,7 +79,7 @@ End Function
 
 #If HTTPLITE Then
 ' ---- one GET of fin: the body's length (-1 failed); nxt the address it redirects to ("" none)
-Private Function Get1(ByVal buf As Integer, ByVal mx As Integer) As Integer
+Private Function Get1(ByVal buf As Integer, mx As Integer) As Integer
   Dim h As String Max 64, pj As Integer, pn As Integer, j As Integer, pt As Integer, n As Integer
   Dim t0 As Integer, he As Integer, c As Integer, k As Integer, r As Integer
   Get1 = -1 : cd = 0
@@ -177,18 +178,18 @@ End Function
 Public Function Length() As Long
   Length = cl
 End Function
-Public Sub ContentType(ByVal t As String Max 40)
+Public Sub ContentType(t As String Max 40)
   ctp = t
 End Sub
 
-Public Function Start(ByVal u As String Max 255, ByVal buf As Integer, ByVal mx As Integer) As Integer
+Public Function Start(u As String Max 255, buf As Integer, mx As Integer) As Integer
   Finish
   cd = 0 : msg = "" : nxt = ""
   fin = u
   Start = Req(0, 0, 0, buf, mx)
 End Function
 
-Public Function Post(ByVal u As String Max 255, ByVal body As Integer, ByVal nb As Integer, ByVal buf As Integer, ByVal mx As Integer) As Integer
+Public Function Post(ByVal u As String Max 255, body As Integer, nb As Integer, buf As Integer, mx As Integer) As Integer
   Finish
   cd = 0 : msg = "" : nxt = "" : ct = False
   fin = u
@@ -209,7 +210,7 @@ End Function
 
 ' Chunk(buf, k): up to k bytes of the socket's into buf, waited for (10 seconds): how many; 0 it
 ' closed with nothing left, -1 failed (msg)
-Private Function Chunk(ByVal buf As Integer, ByVal k As Integer) As Integer
+Private Function Chunk(ByVal buf As Integer, k As Integer) As Integer
   Dim r As Integer, t0 As Integer
   Chunk = -1 : t0 = 0
   Do
@@ -230,7 +231,7 @@ End Function
 
 ' Rest(n, buf, max): an answer whose first n bytes are at buf read to its end (or max), the
 ' socket closed: its length (-1: n was, or it failed)
-Private Function Rest(ByVal n As Integer, ByVal buf As Integer, ByVal mx As Integer) As Integer
+Private Function Rest(ByVal n As Integer, buf As Integer, mx As Integer) As Integer
   Dim k As Integer
   k = 0
   If n >= 0 Then
@@ -253,13 +254,13 @@ End Sub
 
 
 ' ---- one GET of fin: the body's length (-1 failed); nxt the address it redirects to ("" none)
-Private Function Get1(ByVal buf As Integer, ByVal mx As Integer) As Integer
+Private Function Get1(buf As Integer, mx As Integer) As Integer
   Get1 = Rest(Req(0, 0, 0, buf, mx), buf, mx)
 End Function
 
 ' ---- a request (pm 0 GET, 1 POST: nb bytes at body) to fin, its answer's headers read: the
 ' body's first bytes at buf (how many; -1 failed - the socket closed), the socket left open (ob)
-Private Function Req(ByVal pm As Integer, ByVal body As Integer, ByVal nb As Integer, ByVal buf As Integer, ByVal mx As Integer) As Integer
+Private Function Req(pm As Integer, body As Integer, nb As Integer, ByVal buf As Integer, mx As Integer) As Integer
   Dim h As String Max 64, pj As Integer, pn As Integer, j As Integer, pt As Integer, n As Integer
   Dim t0 As Integer, he As Integer, c As Integer, k As Integer, r As Integer
   Req = -1 : cd = 0 : cl = -1 : gt = 0
@@ -340,7 +341,7 @@ Private Function Req(ByVal pm As Integer, ByVal body As Integer, ByVal nb As Int
 End Function
 
 ' Add(buf, n, s): s at buf + n - where the next goes
-Private Function Add(ByVal buf As Integer, ByVal n As Integer, ByVal t As String Max 140) As Integer
+Private Function Add(buf As Integer, n As Integer, ByVal t As String Max 140) As Integer
   Move VarPtr(t), buf + n, Len(t)
   Add = n + Len(t)
 End Function
@@ -431,7 +432,7 @@ End Sub
 ' the headers in buf (n bytes so far): where the body starts (-1: not all there yet) - cd the
 ' status, cl the body's length (Content-Length; -1 none), nxt a redirect's address ("" none).
 ' Scan (Z80) finds their end and those two lines: a character at a time in BASIC took 0.15 s
-Private Function Heads(ByVal buf As Integer, ByVal n As Integer) As Integer
+Private Function Heads(ByVal buf As Integer, n As Integer) As Integer
   Dim c As Integer, a As Integer
   Heads = Scan(buf, n)
   If Heads < 0 Then Exit Function
@@ -566,7 +567,7 @@ nm_none:
 End Sub
 
 ' b(i), b(i + 1): v (low byte first - an address from #8000 is a negative Integer: And first)
-Private Sub Wd(ByVal i As Integer, ByVal v As Integer)
+Private Sub Wd(i As Integer, ByVal v As Integer)
   b(i) = v And 255 : b(i + 1) = ((v And &HFF00) \ 256) And 255
 End Sub
 

@@ -11,6 +11,7 @@
 ' output length (or -1: the key lacks a value the message needs, or the input is malformed).
 ' One element is a message byte (16-bit) or two nibbles (micro: high then low); header values are
 ' low part first; offsets fold by the regime (the specs' / C#'s EffectiveSize, SlidingWindow).
+Option ByRef
 Option Explicit
 
 Const Z_Z = 0                                  ' the kinds
@@ -61,7 +62,7 @@ End Function
 ' (the suffix is random padding stripped on decode - the file stays standard UNSIGNAL / BRICS). 0 off.
 ' Set it before Encode; it lasts until changed. Micro suffixes (one nibble, max 15) can't align, so
 ' pad the outer 16-bit layer, not a micro inner one
-Public Sub Pad(ByVal n As Integer)
+Public Sub Pad(n As Integer)
   m_intPad = n
 End Sub
 
@@ -124,13 +125,13 @@ Private Function Eff(ByRef w As Integer) As Integer
 End Function
 
 ' v (a signed 16-bit value) as an unsigned Long 0-65535
-Private Function Usg(ByVal v As Integer) As Long
+Private Function Usg(v As Integer) As Long
   If v < 0 Then Usg = v + 65536 Else Usg = v
 End Function
 
 ' offset = ptr mod (window + 1) (0 when the window is 0). ptr arrives as a signed 16-bit value
 ' (GetVal gives offsets > 32767 as negatives), so take it unsigned first
-Private Function Offset(ByVal ptr As Integer, ByVal win As Integer) As Integer
+Private Function Offset(ByVal ptr As Integer, win As Integer) As Integer
   Dim p As Long, m As Long
   If win = 0 Then
     Offset = 0
@@ -142,7 +143,7 @@ End Function
 
 ' a key position's element, folded into the key (addr mod effective, then into the key length) -
 ' decode's dereference. lo is the window's start (the offset)
-Private Function Deref(ByVal lo As Integer, ByVal addr As Integer, ByVal es As Integer) As Integer
+Private Function Deref(lo As Integer, addr As Integer, es As Integer) As Integer
   Dim a As Long, e As Long, k As Long, p As Long
   a = addr And &HFFFF
   If m_intKind <> Z_Z Then
@@ -156,7 +157,7 @@ Private Function Deref(ByVal lo As Integer, ByVal addr As Integer, ByVal es As I
 End Function
 
 ' a random position in [lo, hi) holding val (two passes); -1 none
-Private Function ScanPick(ByVal lo As Integer, ByVal hi As Integer, ByVal val As Integer) As Integer
+Private Function ScanPick(lo As Integer, ByVal hi As Integer, ByVal val As Integer) As Integer
   Dim p As Integer, n As Integer, t As Integer
   n = 0
   For p = lo To hi - 1
@@ -174,7 +175,7 @@ Private Function ScanPick(ByVal lo As Integer, ByVal hi As Integer, ByVal val As
 End Function
 
 ' is val present in [lo, hi)?
-Private Function Present(ByVal lo As Integer, ByVal hi As Integer, ByVal val As Integer) As Integer
+Private Function Present(lo As Integer, ByVal hi As Integer, ByVal val As Integer) As Integer
   Dim p As Integer
   Present = 0
   For p = lo To hi - 1
@@ -184,7 +185,7 @@ End Function
 
 ' write value as parts addresses (each a header-window position holding one vbits part, low first);
 ' pos on. -1 the key can't carry it
-Private Function PutVal(ByVal outptr As Integer, ByVal pos As Integer, ByVal val As Integer, ByVal parts As Integer, ByVal hw As Integer) As Integer
+Private Function PutVal(outptr As Integer, ByVal pos As Integer, ByVal val As Integer, parts As Integer, hw As Integer) As Integer
   Dim i As Integer, part As Integer, a As Integer, mask As Integer
   mask = (1 * 2 ^ m_intVB) - 1
   For i = 0 To parts - 1
@@ -199,7 +200,7 @@ Private Function PutVal(ByVal outptr As Integer, ByVal pos As Integer, ByVal val
 End Function
 
 ' read a value: parts addresses, each dereferenced to vbits, composed low first
-Private Function GetVal(ByVal inptr As Integer, ByVal pos As Integer, ByVal parts As Integer) As Integer
+Private Function GetVal(inptr As Integer, ByVal pos As Integer, parts As Integer) As Integer
   Dim i As Integer, a As Integer, v As Long, k As Integer, mul As Long, ev As Long
   v = 0
   k = m_intX                                   ' element count: nibbles (micro) or bytes
@@ -216,13 +217,13 @@ Private Function GetVal(ByVal inptr As Integer, ByVal pos As Integer, ByVal part
 End Function
 
 ' put one data address (window-relative for u/b, absolute for z): low byte first
-Private Sub PutAddr(ByVal outptr As Integer, ByVal pos As Integer, ByVal a As Integer)
+Private Sub PutAddr(outptr As Integer, pos As Integer, ByVal a As Integer)
   Poke outptr + pos, a And 255
   If m_intAB = 2 Then Poke outptr + pos + 1, (a \ 256) And 255
 End Sub
 
 ' a random header value in [lo, hi] the header window can carry (parts all present)
-Private Function RandVal(ByVal lo As Integer, ByVal hi As Integer, ByVal parts As Integer, ByVal hw As Integer) As Integer
+Private Function RandVal(lo As Integer, hi As Integer, parts As Integer, hw As Integer) As Integer
   Dim v As Integer, tries As Integer, i As Integer, part As Integer, ok As Integer, mask As Integer
   mask = (1 * 2 ^ m_intVB) - 1
   For tries = 0 To 3999
@@ -238,7 +239,7 @@ Private Function RandVal(ByVal lo As Integer, ByVal hi As Integer, ByVal parts A
 End Function
 
 ' Encode inlen bytes at inptr into outptr (room outmax): the output length, or Z_ERR
-Public Function Encode(ByVal inptr As Integer, ByVal inlen As Integer, ByVal outptr As Integer, ByVal outmax As Integer) As Integer
+Public Function Encode(ByVal inptr As Integer, ByVal inlen As Integer, ByVal outptr As Integer, outmax As Integer) As Integer
   Dim pos As Integer, i As Integer, j As Integer, v As Integer, a As Integer, hw As Integer
   Dim es As Integer, win As Integer, lo As Integer, ptr As Integer, pl As Integer, sl As Integer
   Dim tries As Integer, ok As Integer, bs As Integer, bstart As Integer, ne As Integer, nb As Integer
@@ -293,7 +294,7 @@ Public Function Encode(ByVal inptr As Integer, ByVal inlen As Integer, ByVal out
 End Function
 
 ' BRICS encode: blocks, each its own offset. Returns the length or -1
-Private Function EncB(ByVal inptr As Integer, ByVal inlen As Integer, ByVal outptr As Integer, ByVal outmax As Integer, ByVal es As Integer, ByVal win As Integer, ByVal hw As Integer) As Integer
+Private Function EncB(inptr As Integer, ByVal inlen As Integer, ByVal outptr As Integer, outmax As Integer, es As Integer, win As Integer, ByVal hw As Integer) As Integer
   Dim pos As Integer, i As Integer, j As Integer, v As Integer, a As Integer, pl As Integer, sl As Integer
   Dim bstart As Integer, bs As Integer, nb As Integer, lo As Integer
   Dim bstarts(63) As Integer, bsizes(63) As Integer, blos(63) As Integer, bptrs(63) As Integer
@@ -351,7 +352,7 @@ End Function
 Private m_intLastPtr As Integer                ' PickOffset leaves the chosen pointer here
 
 ' element j (0..unit-1) of message byte i at inptr: the byte (16-bit), or its high / low nibble
-Private Function Elem(ByVal inptr As Integer, ByVal i As Integer, ByVal j As Integer) As Integer
+Private Function Elem(inptr As Integer, i As Integer, j As Integer) As Integer
   Dim b As Integer
   b = Peek(inptr + i)
   If m_intMicro = 0 Then
@@ -365,7 +366,7 @@ End Function
 
 ' pick an offset whose window [lo, lo+es) holds every element value of message[start, end);
 ' leaves the pointer in m_intLastPtr. Returns lo, or -1
-Private Function PickOffset(ByVal inptr As Integer, ByVal start As Integer, ByVal fin As Integer, ByVal es As Integer, ByVal win As Integer) As Integer
+Private Function PickOffset(inptr As Integer, start As Integer, ByVal fin As Integer, es As Integer, win As Integer) As Integer
   Dim tries As Integer, ptr As Integer, lo As Integer, i As Integer, j As Integer, ok As Integer, hw As Integer
   hw = m_intKeyLen * m_intUnit : If m_intCap <> 0 And hw > m_intCap Then hw = m_intCap
   If m_intCap = 0 And hw > m_intKeyLen Then hw = m_intKeyLen
@@ -390,7 +391,7 @@ Private Function m_intCapV() As Integer
 End Function
 
 ' Decode inlen bytes at inptr into outptr: the message length, or Z_ERR
-Public Function Decode(ByVal inptr As Integer, ByVal inlen As Integer, ByVal outptr As Integer, ByVal outmax As Integer) As Integer
+Public Function Decode(ByVal inptr As Integer, ByVal inlen As Integer, outptr As Integer, outmax As Integer) As Integer
   Dim pos As Integer, es As Integer, win As Integer, lo As Integer, pl As Integer, sl As Integer
   Dim fin As Integer, a As Integer, ne As Integer, nelem As Integer
   Dim sz As Integer, nptr As Integer, nsz As Integer, i As Integer, got As Integer
@@ -449,7 +450,7 @@ Public Function Decode(ByVal inptr As Integer, ByVal inlen As Integer, ByVal out
 End Function
 
 ' read a data address at pos
-Private Function ReadAddr(ByVal inptr As Integer, ByVal pos As Integer) As Integer
+Private Function ReadAddr(inptr As Integer, pos As Integer) As Integer
   Dim a As Integer
   a = Peek(inptr + pos)
   If m_intAB = 2 Then a = a + Peek(inptr + pos + 1) * 256
@@ -458,7 +459,7 @@ End Function
 
 ' store decoded element ne as the nelem'th: micro combines two nibbles (high first) into a byte.
 ' Returns 0 if out of room
-Private Function StoreElem(ByVal outptr As Integer, ByVal nelem As Integer, ByVal ne As Integer, ByVal outmax As Integer) As Integer
+Private Function StoreElem(ByVal outptr As Integer, ByVal nelem As Integer, ne As Integer, outmax As Integer) As Integer
   Dim bi As Integer, prev As Integer
   StoreElem = 1
   If m_intMicro = 0 Then

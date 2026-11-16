@@ -10,6 +10,7 @@
 '   NET GET url      the page fetched: its status, length and text
 '   NET TEST url [n] n GETs in a row (5 if not given): each one's time, then the average and
 '                    the bytes a second
+Option ByRef
 Option Explicit
 Const BUF = &H8000                       ' 16K for a page (NET GET, NET TEST)
 Dim a As String Max 200, w As String Max 200, u As String Max 200, t(15) As Byte
@@ -107,7 +108,7 @@ Function Rom() As Integer
 End Function
 
 ' 16 bytes of ROM r at address ad into t: True when it is there (a background ROM: type 0-2)
-Function Peek8(ByVal r As Integer, ByVal ad As Integer) As Integer
+Function Peek8(r As Integer, ad As Integer) As Integer
   CybSys.SetWord 2, r
   CybSys.SetWord 4, ad
   CybSys.SetWord 6, VarPtr(t)
@@ -118,7 +119,7 @@ Function Peek8(ByVal r As Integer, ByVal ad As Integer) As Integer
 End Function
 
 ' ROM r's name (its first command's: the last character + #80)
-Function Name(ByVal r As Integer) As String Max 16
+Function Name(r As Integer) As String Max 16
   Dim s As String Max 16, q As Integer
   Name = ""
   q = t(4) + t(5) * 256

@@ -4,6 +4,7 @@
 ' rows), as MODE does here
 '   MODE        the mode now and the modes
 '   MODE m      2, S, W, UW, P or F
+Option ByRef
 Option Explicit
 Dim a As String Max 20, m As Integer, r As Integer
 Dim pb(3) As Byte                 ' BDOS 49's block: the offset, 0 (get), a word

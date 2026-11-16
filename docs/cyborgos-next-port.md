@@ -63,7 +63,7 @@ protocol, and in the harness), plus the things behind it:
    Main.bas sets Layer 2's palette index 0 (its cleared colour) to RGB 0 0 4 after `gfx_on`.
 8. **The boot drive A: is an archive in the NEX; Z: is made from it.** No ROM drive exists on the
    Next, so the CPC's disc reads (CAS IN, in FileCall's page code) have zxn versions that read a
-   read-only archive carried in the NEX's data banks (`Option NexData "CYBORGOS.ARC", 7` — banks 1-4,
+   read-only archive carried in the NEX's data banks (now `Option SaveNex "CYBORGOS.ARC", 22 To 31`, the Next's banks 22-31; when this was written: `Option NexData "CYBORGOS.ARC", 7` — banks 1-4,
    6, 7, 11, outside the Memory class's pool): `tools/nexarc/nexarc.py` makes it (CyborgOS's own
    layout, not CP/M's ARC: 16 bytes - "CARC", the entry count -, then 16-byte entries - the 8 + 3
    name, a 3-byte length, the first record -, then the files uncompressed from 128-byte record
@@ -313,7 +313,7 @@ port has to re-seat all three on Next hardware.
 | Window | `#4000-#7FFF` reserved (`Option Reserve`) | same `#4000-#7FFF` = MMU slots 2,3 | unchanged — CyborgOS's window model maps straight onto two Next MMU slots |
 | Text screen | CPC mode 2, 80×25 | Next **tilemap text, 80×32** (Mode 2), over the ULA | better than the CPC (80×32); per-slot text pages port directly |
 | Keyboard | PPI matrix (`#F6`/PSG 14) | 8×5 matrix (`#xxFE`) + extended keys | NTC zxn already reads it; hotkeys (Ctrl+…) need the Next's Caps/Symbol-shift mapping |
-| Storage | AMSDOS / UniDOS / IDE / M4, via background ROMs (`Option RomEnable All`) | NextZXOS / esxDOS on SD (FatFS) | the file layer (`Hyp.FileCall`, the `.CYB` loader) must retarget to NextZXOS file hooks — **no CPC disc ROM** |
+| Storage | AMSDOS / UniDOS / IDE / M4, via background ROMs (`Option ROM Enable All`) | NextZXOS / esxDOS on SD (FatFS) | the file layer (`Hyp.FileCall`, the `.CYB` loader) must retarget to NextZXOS file hooks — **no CPC disc ROM** |
 | Firmware | CPC firmware jumpblocks (cpcfw build) | **none** | CyborgOS's cpcfw build leans on firmware for files; the Next build must be firmware-free (NTC zxn is already native/no-firmware) |
 | Timing / IRQ | 300Hz / 50Hz | 50Hz (`IM 1`, `#0038`) | the scheduler's interrupt classes port; the clock divisor differs |
 | Boot | RUN"/disc, AMSDOS header | `NAME.NEX` (SAVENEX), loaded by NextZXOS | the boot/loader (`COSLOAD.BIN`) → a `.NEX` start stub |
@@ -489,7 +489,7 @@ routine, not spread through the hypervisor:
    array; provide a zxn `ntc_plat_rmr` stub (return the Next's equivalent, or make the two Hyp.cls
    asm sites that use it `#If`-guarded for zxn).
 
-Everything else (the ~20 warnings) is benign: `Option RomEnable` is a no-op on zxn, and the
+Everything else (the ~20 warnings) is benign: `Option ROM Enable` is a no-op on zxn, and the
 unchecked `Copy`/`SelectPage` results are style warnings.
 
 **So the critical path to a compiling Next CyborgOS is small and known:** (1) a zxn banking `Memory`

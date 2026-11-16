@@ -5,10 +5,11 @@
 ' FILES.DIR again each time (an entry for a file already there is replaced). Its length is read
 ' from the disc, to the end of the file's last 128 byte record (all AMSDOS knows).
 ' Ent.cls (the entries, in Z80) is CyborgOS's; build: CYBADD.bas, ../Ent.cls - cpcfw.
+Option ByRef
 Option PressAnyKeyOnEnd "Press a key"
 Option Explicit
-Option RomEnable All              ' every background ROM (the disc ROM, an IDE / SD interface's ...), for the files
-Option NoRomDisc                  ' no ROMDISC: its FileSystem code left out
+Option ROM Enable All   ' <--- CHANGED (was Option RomEnable)   every background ROM (the disc ROM, an IDE / SD interface's ...), for the files
+' <--- CHANGED  (Option NoRomDisc taken out: the ROM disc is no longer in FileSystem - it is the ROMDiscFS class)
 Dim buf(2047) As Byte             ' a file read through (its length counted)
 Dim dir(4095) As Byte             ' FILES.DIR: 64 entries at most
 Dim f As String, ln As String, dr As String, ln2 As String Max 60

@@ -1,5 +1,6 @@
 ' MEM: the memory, in CyborgOS (build for cpm, with CybSys.cls): main RAM as a table, the map of
 ' the banks' 16K pages (32 a group, two groups a line), the totals
+Option ByRef
 Option Explicit
 Dim j As Integer, te As Integer, tp As Integer, pg As Integer, a As String Max 60, host As Integer
 If CybSys.Ask(7, 0) = 255 Then Print "MEM: not in this CyborgOS" : End

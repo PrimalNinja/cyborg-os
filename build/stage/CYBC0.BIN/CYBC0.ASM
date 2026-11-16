@@ -2,29 +2,29 @@
 			MACRO ntc_windata
 ; (the hypervisor's page from #5300 - #4000 the disc buffers, #5000 the font: Install copies
 ; these into each bank from there, FileCall 99 put them there at the start)
-            ds #5300 - $		; Hyp.cls 1836
+            ds #5300 - $		; Hyp.cls 1837
 ; page zero (#0000-#0080)
-fn_hyp_info_hi_p0:		; Hyp.cls 1838
-            db #C3		; Hyp.cls 1839
-            dw fn_hyp_info_sb_bwb                           ; #0000: warm boot - the BIOS's WBOOT (the task [1840]
-            db 0, 0                             ; ends); (#0001) - 3: the BIOS jump table [1841]
-            db #C3		; Hyp.cls 1842
-            dw fn_hyp_info_sb_start                         ; #0005: BDOS (#0006: the top of the TPA) [1843]
-            ds #38 - 8		; Hyp.cls 1844
-            db #C3		; Hyp.cls 1845
-            dw fn_hyp_info_sb_int                           ; #0038: the interrupt [1846]
-            ds #44 - #3B		; Hyp.cls 1847
-            db #ED, #49                         ; #0044: out (c), c [1848]
-            db #C3		; Hyp.cls 1849
-            dw fn_hyp_info_sb_land                          ; #0046: this bank switched in [1850]
-            ds #51 - #49                                                                                               ; <--- NEW [1851]
-            dw 13674                   ; #0051: CyborgOS's version - the build's date, (year - 2000) * 512 + <--- NEW [1852]
-            db 1                    ; #0053: month * 32 + day, and its number that day (VER reads them: <--- NEW [1853]
-            ds #5C - #54                        ; CybSys.VersionDate / VersionNum; src/bas/Version.cls, the builder's) <--- CHANGED [1854]
-            db 0, "           "                 ; #005C: the default FCB [1855]
-            ds #80 - #68		; Hyp.cls 1856
-            db 0                                ; #0080: no command tail [1857]
-fn_hyp_info_hi_p0e:		; Hyp.cls 1858
+fn_hyp_info_hi_p0:		; Hyp.cls 1839
+            db #C3		; Hyp.cls 1840
+            dw fn_hyp_info_sb_bwb                           ; #0000: warm boot - the BIOS's WBOOT (the task [1841]
+            db 0, 0                             ; ends); (#0001) - 3: the BIOS jump table [1842]
+            db #C3		; Hyp.cls 1843
+            dw fn_hyp_info_sb_start                         ; #0005: BDOS (#0006: the top of the TPA) [1844]
+            ds #38 - 8		; Hyp.cls 1845
+            db #C3		; Hyp.cls 1846
+            dw fn_hyp_info_sb_int                           ; #0038: the interrupt [1847]
+            ds #44 - #3B		; Hyp.cls 1848
+            db #ED, #49                         ; #0044: out (c), c [1849]
+            db #C3		; Hyp.cls 1850
+            dw fn_hyp_info_sb_land                          ; #0046: this bank switched in [1851]
+            ds #51 - #49                                                                                               ; <--- NEW [1852]
+            dw 13680                   ; #0051: CyborgOS's version - the build's date, (year - 2000) * 512 + <--- NEW [1853]
+            db 7                    ; #0053: month * 32 + day, and its number that day (VER reads them: <--- NEW [1854]
+            ds #5C - #54                        ; CybSys.VersionDate / VersionNum; src/bas/Version.cls, the builder's) <--- CHANGED [1855]
+            db 0, "           "                 ; #005C: the default FCB [1856]
+            ds #80 - #68		; Hyp.cls 1857
+            db 0                                ; #0080: no command tail [1858]
+fn_hyp_info_hi_p0e:		; Hyp.cls 1859
 ; the stubs: assembled here, run at STUB in the bank (DISP: their labels are the bank's
 ; addresses). The BDOS: what needs nothing of the hypervisor is answered here, with no
 ; switch - the console out (2, 9: collected at OBUF; the hypervisor gets them, IX = how many, at
@@ -33,1378 +33,1378 @@ fn_hyp_info_hi_p0e:		; Hyp.cls 1858
 ; and the calls with nothing to do (3, 4, 5, 28, 29, 30, 37 - 30 with #C0 on at DE is CyborgOS's
 ; UniDOS call), CP/M 3's 49 for the console's size (MODE); the rest is a far call. Then the
 ; BIOS (its jump table: (#0001) - 3) and the start-up (the default FCBs)
-fn_hyp_info_sb_img:		; Hyp.cls 1867
-            DISP 61184		; Hyp.cls 1868
-fn_hyp_info_sb_start:		; Hyp.cls 1869
-            di                                  ; BDOS: C = function, DE = argument [1870]
-            ld a, c		; Hyp.cls 1871
-            cp 2		; Hyp.cls 1872
-            jp z, fn_hyp_info_sb_put		; Hyp.cls 1873
-            cp 6		; Hyp.cls 1874
-            jr z, fn_hyp_info_sb_f6		; Hyp.cls 1875
-            cp 11		; Hyp.cls 1876
-            jr z, fn_hyp_info_sb_stat		; Hyp.cls 1877
-            cp 1		; Hyp.cls 1878
-            jr z, fn_hyp_info_sb_f1		; Hyp.cls 1879
-            cp 9		; Hyp.cls 1880
-            jp z, fn_hyp_info_sb_str		; Hyp.cls 1881
-            cp 10		; Hyp.cls 1882
-            jp z, fn_hyp_info_sb_line		; Hyp.cls 1883
-            cp 3		; Hyp.cls 1884
-            jr z, fn_hyp_info_sb_rdr		; Hyp.cls 1885
-            cp 7		; Hyp.cls 1886
-            jr z, fn_hyp_info_sb_iob		; Hyp.cls 1887
-            cp 8		; Hyp.cls 1888
-            jr z, fn_hyp_info_sb_siob		; Hyp.cls 1889
-            cp 27		; Hyp.cls 1890
-            jr z, fn_hyp_info_sb_alv		; Hyp.cls 1891
-            cp 31		; Hyp.cls 1892
-            jr z, fn_hyp_info_sb_dpb		; Hyp.cls 1893
-            cp 4		; Hyp.cls 1894
-            jr z, fn_hyp_info_sb_zero		; Hyp.cls 1895
-            cp 5		; Hyp.cls 1896
-            jr z, fn_hyp_info_sb_zero		; Hyp.cls 1897
-            cp 28		; Hyp.cls 1898
-            jr z, fn_hyp_info_sb_zero		; Hyp.cls 1899
-            cp 29		; Hyp.cls 1900
-            jr z, fn_hyp_info_sb_zero		; Hyp.cls 1901
-            cp 30		; Hyp.cls 1902
-            jr z, fn_hyp_info_sb_f30		; Hyp.cls 1903
-            cp 37		; Hyp.cls 1904
-            jr z, fn_hyp_info_sb_zero		; Hyp.cls 1905
-            cp 49		; Hyp.cls 1906
-            jp z, fn_hyp_info_sb_scb		; Hyp.cls 1907
-            jp fn_hyp_info_sb_call		; Hyp.cls 1908
-fn_hyp_info_sb_f30:                                         ; 30: nothing - unless #C0 on at DE: CyborgOS's [1909]
-            ld a, (de)                          ; UniDOS call (CD, DIR: the hypervisor's) [1910]
-            cp #C0		; Hyp.cls 1911
-            jp nc, fn_hyp_info_sb_call		; Hyp.cls 1912
-fn_hyp_info_sb_zero:		; Hyp.cls 1913
-            xor a                               ; 4, 5 (the printer: not yet), 28, 29, 30, 37 [1914]
-fn_hyp_info_sb_ret:		; Hyp.cls 1915
-            ld l, a		; Hyp.cls 1916
-            ld h, 0		; Hyp.cls 1917
-            ei		; Hyp.cls 1918
-            ret		; Hyp.cls 1919
-fn_hyp_info_sb_rdr:		; Hyp.cls 1920
-            ld a, #1A                           ; 3: the reader - the end of a file [1921]
-            jr fn_hyp_info_sb_ret		; Hyp.cls 1922
-fn_hyp_info_sb_iob:		; Hyp.cls 1923
-            ld a, (#0003)                       ; 7: the IOBYTE [1924]
-            jr fn_hyp_info_sb_ret		; Hyp.cls 1925
-fn_hyp_info_sb_siob:		; Hyp.cls 1926
-            ld a, e                             ; 8 [1927]
-            ld (#0003), a		; Hyp.cls 1928
-            jr fn_hyp_info_sb_zero		; Hyp.cls 1929
-fn_hyp_info_sb_alv:		; Hyp.cls 1930
-            ld hl, fn_hyp_info_sb_alvec                     ; 27: the allocation vector (a CPC data disc's) [1931]
-            ei		; Hyp.cls 1932
-            ret		; Hyp.cls 1933
-fn_hyp_info_sb_dpb:		; Hyp.cls 1934
-            ld hl, fn_hyp_info_sb_dpbv                      ; 31: the disc parameter block [1935]
-            ei		; Hyp.cls 1936
-            ret		; Hyp.cls 1937
-fn_hyp_info_sb_f6:		; Hyp.cls 1938
-            ld a, e		; Hyp.cls 1939
-            cp #FF		; Hyp.cls 1940
-            jr z, fn_hyp_info_sb_get		; Hyp.cls 1941
-            cp #FE		; Hyp.cls 1942
-            jr c, fn_hyp_info_sb_put		; Hyp.cls 1943
-fn_hyp_info_sb_stat:		; Hyp.cls 1944
-            ld a, (63105)                       ; 6 / #FE, 11: is a key waiting (#FF / 0) [1945]
-            or a		; Hyp.cls 1946
-            jr z, fn_hyp_info_sb_ret		; Hyp.cls 1947
-            ld a, #FF		; Hyp.cls 1948
-            jr fn_hyp_info_sb_ret		; Hyp.cls 1949
-fn_hyp_info_sb_get:		; Hyp.cls 1950
-            ld hl, 63105                        ; 6 / #FF: the key or 0 (no wait) [1951]
-            ld a, (hl)		; Hyp.cls 1952
-            ld (hl), 0		; Hyp.cls 1953
-            jr fn_hyp_info_sb_ret		; Hyp.cls 1954
-fn_hyp_info_sb_f1:		; Hyp.cls 1955
-            call fn_hyp_info_sb_key                         ; 1: a key (waited for), echoed [1956]
-            push af		; Hyp.cls 1957
-            ld e, a		; Hyp.cls 1958
-            call fn_hyp_info_sb_putc		; Hyp.cls 1959
-            pop af		; Hyp.cls 1960
-            jr fn_hyp_info_sb_ret		; Hyp.cls 1961
-fn_hyp_info_sb_put:		; Hyp.cls 1962
-            call fn_hyp_info_sb_putc                        ; 2: E out [1963]
-            ei		; Hyp.cls 1964
-            ret		; Hyp.cls 1965
-fn_hyp_info_sb_str:		; Hyp.cls 1966
-            ld h, d                             ; 9: the string at DE, to "$" [1967]
-            ld l, e		; Hyp.cls 1968
-fn_hyp_info_sb_st_lp:		; Hyp.cls 1969
-            ld a, (hl)		; Hyp.cls 1970
-            cp '$'		; Hyp.cls 1971
-            jr z, fn_hyp_info_sb_zero		; Hyp.cls 1972
-            push hl		; Hyp.cls 1973
-            ld e, a		; Hyp.cls 1974
-            call fn_hyp_info_sb_putc		; Hyp.cls 1975
-            pop hl		; Hyp.cls 1976
-            inc hl		; Hyp.cls 1977
-            jr fn_hyp_info_sb_st_lp		; Hyp.cls 1978
+fn_hyp_info_sb_img:		; Hyp.cls 1868
+            DISP 61184		; Hyp.cls 1869
+fn_hyp_info_sb_start:		; Hyp.cls 1870
+            di                                  ; BDOS: C = function, DE = argument [1871]
+            ld a, c		; Hyp.cls 1872
+            cp 2		; Hyp.cls 1873
+            jp z, fn_hyp_info_sb_put		; Hyp.cls 1874
+            cp 6		; Hyp.cls 1875
+            jr z, fn_hyp_info_sb_f6		; Hyp.cls 1876
+            cp 11		; Hyp.cls 1877
+            jr z, fn_hyp_info_sb_stat		; Hyp.cls 1878
+            cp 1		; Hyp.cls 1879
+            jr z, fn_hyp_info_sb_f1		; Hyp.cls 1880
+            cp 9		; Hyp.cls 1881
+            jp z, fn_hyp_info_sb_str		; Hyp.cls 1882
+            cp 10		; Hyp.cls 1883
+            jp z, fn_hyp_info_sb_line		; Hyp.cls 1884
+            cp 3		; Hyp.cls 1885
+            jr z, fn_hyp_info_sb_rdr		; Hyp.cls 1886
+            cp 7		; Hyp.cls 1887
+            jr z, fn_hyp_info_sb_iob		; Hyp.cls 1888
+            cp 8		; Hyp.cls 1889
+            jr z, fn_hyp_info_sb_siob		; Hyp.cls 1890
+            cp 27		; Hyp.cls 1891
+            jr z, fn_hyp_info_sb_alv		; Hyp.cls 1892
+            cp 31		; Hyp.cls 1893
+            jr z, fn_hyp_info_sb_dpb		; Hyp.cls 1894
+            cp 4		; Hyp.cls 1895
+            jr z, fn_hyp_info_sb_zero		; Hyp.cls 1896
+            cp 5		; Hyp.cls 1897
+            jr z, fn_hyp_info_sb_zero		; Hyp.cls 1898
+            cp 28		; Hyp.cls 1899
+            jr z, fn_hyp_info_sb_zero		; Hyp.cls 1900
+            cp 29		; Hyp.cls 1901
+            jr z, fn_hyp_info_sb_zero		; Hyp.cls 1902
+            cp 30		; Hyp.cls 1903
+            jr z, fn_hyp_info_sb_f30		; Hyp.cls 1904
+            cp 37		; Hyp.cls 1905
+            jr z, fn_hyp_info_sb_zero		; Hyp.cls 1906
+            cp 49		; Hyp.cls 1907
+            jp z, fn_hyp_info_sb_scb		; Hyp.cls 1908
+            jp fn_hyp_info_sb_call		; Hyp.cls 1909
+fn_hyp_info_sb_f30:                                         ; 30: nothing - unless #C0 on at DE: CyborgOS's [1910]
+            ld a, (de)                          ; UniDOS call (CD, DIR: the hypervisor's) [1911]
+            cp #C0		; Hyp.cls 1912
+            jp nc, fn_hyp_info_sb_call		; Hyp.cls 1913
+fn_hyp_info_sb_zero:		; Hyp.cls 1914
+            xor a                               ; 4, 5 (the printer: not yet), 28, 29, 30, 37 [1915]
+fn_hyp_info_sb_ret:		; Hyp.cls 1916
+            ld l, a		; Hyp.cls 1917
+            ld h, 0		; Hyp.cls 1918
+            ei		; Hyp.cls 1919
+            ret		; Hyp.cls 1920
+fn_hyp_info_sb_rdr:		; Hyp.cls 1921
+            ld a, #1A                           ; 3: the reader - the end of a file [1922]
+            jr fn_hyp_info_sb_ret		; Hyp.cls 1923
+fn_hyp_info_sb_iob:		; Hyp.cls 1924
+            ld a, (#0003)                       ; 7: the IOBYTE [1925]
+            jr fn_hyp_info_sb_ret		; Hyp.cls 1926
+fn_hyp_info_sb_siob:		; Hyp.cls 1927
+            ld a, e                             ; 8 [1928]
+            ld (#0003), a		; Hyp.cls 1929
+            jr fn_hyp_info_sb_zero		; Hyp.cls 1930
+fn_hyp_info_sb_alv:		; Hyp.cls 1931
+            ld hl, fn_hyp_info_sb_alvec                     ; 27: the allocation vector (a CPC data disc's) [1932]
+            ei		; Hyp.cls 1933
+            ret		; Hyp.cls 1934
+fn_hyp_info_sb_dpb:		; Hyp.cls 1935
+            ld hl, fn_hyp_info_sb_dpbv                      ; 31: the disc parameter block [1936]
+            ei		; Hyp.cls 1937
+            ret		; Hyp.cls 1938
+fn_hyp_info_sb_f6:		; Hyp.cls 1939
+            ld a, e		; Hyp.cls 1940
+            cp #FF		; Hyp.cls 1941
+            jr z, fn_hyp_info_sb_get		; Hyp.cls 1942
+            cp #FE		; Hyp.cls 1943
+            jr c, fn_hyp_info_sb_put		; Hyp.cls 1944
+fn_hyp_info_sb_stat:		; Hyp.cls 1945
+            ld a, (63105)                       ; 6 / #FE, 11: is a key waiting (#FF / 0) [1946]
+            or a		; Hyp.cls 1947
+            jr z, fn_hyp_info_sb_ret		; Hyp.cls 1948
+            ld a, #FF		; Hyp.cls 1949
+            jr fn_hyp_info_sb_ret		; Hyp.cls 1950
+fn_hyp_info_sb_get:		; Hyp.cls 1951
+            ld hl, 63105                        ; 6 / #FF: the key or 0 (no wait) [1952]
+            ld a, (hl)		; Hyp.cls 1953
+            ld (hl), 0		; Hyp.cls 1954
+            jr fn_hyp_info_sb_ret		; Hyp.cls 1955
+fn_hyp_info_sb_f1:		; Hyp.cls 1956
+            call fn_hyp_info_sb_key                         ; 1: a key (waited for), echoed [1957]
+            push af		; Hyp.cls 1958
+            ld e, a		; Hyp.cls 1959
+            call fn_hyp_info_sb_putc		; Hyp.cls 1960
+            pop af		; Hyp.cls 1961
+            jr fn_hyp_info_sb_ret		; Hyp.cls 1962
+fn_hyp_info_sb_put:		; Hyp.cls 1963
+            call fn_hyp_info_sb_putc                        ; 2: E out [1964]
+            ei		; Hyp.cls 1965
+            ret		; Hyp.cls 1966
+fn_hyp_info_sb_str:		; Hyp.cls 1967
+            ld h, d                             ; 9: the string at DE, to "$" [1968]
+            ld l, e		; Hyp.cls 1969
+fn_hyp_info_sb_st_lp:		; Hyp.cls 1970
+            ld a, (hl)		; Hyp.cls 1971
+            cp '$'		; Hyp.cls 1972
+            jr z, fn_hyp_info_sb_zero		; Hyp.cls 1973
+            push hl		; Hyp.cls 1974
+            ld e, a		; Hyp.cls 1975
+            call fn_hyp_info_sb_putc		; Hyp.cls 1976
+            pop hl		; Hyp.cls 1977
+            inc hl		; Hyp.cls 1978
+            jr fn_hyp_info_sb_st_lp		; Hyp.cls 1979
 ; sb_putc - E collected at OBUF (the hypervisor shown them when 128 wait). Interrupts off
-fn_hyp_info_sb_putc:		; Hyp.cls 1980
-            ld hl, 62976 + 128                 ; the count [1981]
-            ld a, (hl)		; Hyp.cls 1982
-            inc (hl)		; Hyp.cls 1983
-            ld l, a		; Hyp.cls 1984
-            ld h, 62976 / 256		; Hyp.cls 1985
-            ld (hl), e		; Hyp.cls 1986
-            cp 127		; Hyp.cls 1987
-            ret c		; Hyp.cls 1988
-            push bc		; Hyp.cls 1989
-            push de		; Hyp.cls 1990
-            ld c, #80                           ; full: function #80, only the characters [1991]
-            call fn_hyp_info_sb_call		; Hyp.cls 1992
-            di		; Hyp.cls 1993
-            pop de		; Hyp.cls 1994
-            pop bc		; Hyp.cls 1995
-            ret		; Hyp.cls 1996
+fn_hyp_info_sb_putc:		; Hyp.cls 1981
+            ld hl, 62976 + 128                 ; the count [1982]
+            ld a, (hl)		; Hyp.cls 1983
+            inc (hl)		; Hyp.cls 1984
+            ld l, a		; Hyp.cls 1985
+            ld h, 62976 / 256		; Hyp.cls 1986
+            ld (hl), e		; Hyp.cls 1987
+            cp 127		; Hyp.cls 1988
+            ret c		; Hyp.cls 1989
+            push bc		; Hyp.cls 1990
+            push de		; Hyp.cls 1991
+            ld c, #80                           ; full: function #80, only the characters [1992]
+            call fn_hyp_info_sb_call		; Hyp.cls 1993
+            di		; Hyp.cls 1994
+            pop de		; Hyp.cls 1995
+            pop bc		; Hyp.cls 1996
+            ret		; Hyp.cls 1997
 ; sb_key - A = the next key, waited for: none at KEY - a far call (#81) that has the hypervisor
 ; run the others until a key comes (or the clock moves on), then look again
-fn_hyp_info_sb_key:		; Hyp.cls 1999
-            ld hl, 63105		; Hyp.cls 2000
-            ld a, (hl)		; Hyp.cls 2001
-            or a		; Hyp.cls 2002
-            jr z, fn_hyp_info_sb_k_wait		; Hyp.cls 2003
-            ld (hl), 0		; Hyp.cls 2004
-            ret		; Hyp.cls 2005
-fn_hyp_info_sb_k_wait:		; Hyp.cls 2006
-            push bc		; Hyp.cls 2007
-            push de		; Hyp.cls 2008
-            ld c, #81		; Hyp.cls 2009
-            call fn_hyp_info_sb_call		; Hyp.cls 2010
-            di		; Hyp.cls 2011
-            pop de		; Hyp.cls 2012
-            pop bc		; Hyp.cls 2013
-            jr fn_hyp_info_sb_key		; Hyp.cls 2014
+fn_hyp_info_sb_key:		; Hyp.cls 2000
+            ld hl, 63105		; Hyp.cls 2001
+            ld a, (hl)		; Hyp.cls 2002
+            or a		; Hyp.cls 2003
+            jr z, fn_hyp_info_sb_k_wait		; Hyp.cls 2004
+            ld (hl), 0		; Hyp.cls 2005
+            ret		; Hyp.cls 2006
+fn_hyp_info_sb_k_wait:		; Hyp.cls 2007
+            push bc		; Hyp.cls 2008
+            push de		; Hyp.cls 2009
+            ld c, #81		; Hyp.cls 2010
+            call fn_hyp_info_sb_call		; Hyp.cls 2011
+            di		; Hyp.cls 2012
+            pop de		; Hyp.cls 2013
+            pop bc		; Hyp.cls 2014
+            jr fn_hyp_info_sb_key		; Hyp.cls 2015
 ; 10: a line typed into the buffer at DE (its size, then how many came, then them): BS / DEL
 ; rub out, Control + U / X the whole line, Control + C at its start ends the program, CR / LF
 ; end it (CR echoed)
-fn_hyp_info_sb_line:		; Hyp.cls 2018
-            ld (fn_hyp_info_sb_lbuf), de		; Hyp.cls 2019
-            xor a		; Hyp.cls 2020
-            ld (fn_hyp_info_sb_lcnt), a		; Hyp.cls 2021
-fn_hyp_info_sb_l_lp:		; Hyp.cls 2022
-            call fn_hyp_info_sb_key		; Hyp.cls 2023
-            cp 13		; Hyp.cls 2024
-            jr z, fn_hyp_info_sb_l_end		; Hyp.cls 2025
-            cp 10		; Hyp.cls 2026
-            jr z, fn_hyp_info_sb_l_end		; Hyp.cls 2027
-            cp 8		; Hyp.cls 2028
-            jr z, fn_hyp_info_sb_l_bs		; Hyp.cls 2029
-            cp 127		; Hyp.cls 2030
-            jr z, fn_hyp_info_sb_l_bs		; Hyp.cls 2031
-            cp 21		; Hyp.cls 2032
-            jr z, fn_hyp_info_sb_l_kill		; Hyp.cls 2033
-            cp 24		; Hyp.cls 2034
-            jr z, fn_hyp_info_sb_l_kill		; Hyp.cls 2035
-            cp 3		; Hyp.cls 2036
-            jr nz, fn_hyp_info_sb_l_ch		; Hyp.cls 2037
-            ld a, (fn_hyp_info_sb_lcnt)		; Hyp.cls 2038
-            or a		; Hyp.cls 2039
-            jr nz, fn_hyp_info_sb_l_lp		; Hyp.cls 2040
-            ld c, 0                             ; Control + C: the program ends [2041]
-            jp fn_hyp_info_sb_call		; Hyp.cls 2042
-fn_hyp_info_sb_l_ch:		; Hyp.cls 2043
-            cp 32		; Hyp.cls 2044
-            jr c, fn_hyp_info_sb_l_lp		; Hyp.cls 2045
-            ld b, a		; Hyp.cls 2046
-            ld hl, (fn_hyp_info_sb_lbuf)		; Hyp.cls 2047
-            ld a, (fn_hyp_info_sb_lcnt)		; Hyp.cls 2048
-            cp (hl)		; Hyp.cls 2049
-            jr nc, fn_hyp_info_sb_l_lp                      ; full [2050]
-            inc a		; Hyp.cls 2051
-            ld (fn_hyp_info_sb_lcnt), a		; Hyp.cls 2052
-            ld e, a		; Hyp.cls 2053
-            ld d, 0		; Hyp.cls 2054
-            inc hl		; Hyp.cls 2055
-            add hl, de		; Hyp.cls 2056
-            ld (hl), b		; Hyp.cls 2057
-            ld e, b		; Hyp.cls 2058
-            call fn_hyp_info_sb_putc		; Hyp.cls 2059
-            jr fn_hyp_info_sb_l_lp		; Hyp.cls 2060
-fn_hyp_info_sb_l_kill:		; Hyp.cls 2061
-            ld a, (fn_hyp_info_sb_lcnt)		; Hyp.cls 2062
-            or a		; Hyp.cls 2063
-            jr z, fn_hyp_info_sb_l_lp		; Hyp.cls 2064
-            call fn_hyp_info_sb_l_rub		; Hyp.cls 2065
-            jr fn_hyp_info_sb_l_kill		; Hyp.cls 2066
-fn_hyp_info_sb_l_bs:		; Hyp.cls 2067
-            ld a, (fn_hyp_info_sb_lcnt)		; Hyp.cls 2068
-            or a		; Hyp.cls 2069
-            jr z, fn_hyp_info_sb_l_lp		; Hyp.cls 2070
-            call fn_hyp_info_sb_l_rub		; Hyp.cls 2071
-            jr fn_hyp_info_sb_l_lp		; Hyp.cls 2072
-fn_hyp_info_sb_l_rub:		; Hyp.cls 2073
-            dec a		; Hyp.cls 2074
-            ld (fn_hyp_info_sb_lcnt), a		; Hyp.cls 2075
-            ld e, 8		; Hyp.cls 2076
-            call fn_hyp_info_sb_putc		; Hyp.cls 2077
-            ld e, ' '		; Hyp.cls 2078
-            call fn_hyp_info_sb_putc		; Hyp.cls 2079
-            ld e, 8		; Hyp.cls 2080
-            jp fn_hyp_info_sb_putc		; Hyp.cls 2081
-fn_hyp_info_sb_l_end:		; Hyp.cls 2082
-            ld hl, (fn_hyp_info_sb_lbuf)		; Hyp.cls 2083
-            inc hl		; Hyp.cls 2084
-            ld a, (fn_hyp_info_sb_lcnt)		; Hyp.cls 2085
-            ld (hl), a		; Hyp.cls 2086
-            ld e, 13		; Hyp.cls 2087
-            call fn_hyp_info_sb_putc		; Hyp.cls 2088
-            jp fn_hyp_info_sb_zero		; Hyp.cls 2089
-fn_hyp_info_sb_lbuf:    dw 0		; Hyp.cls 2090
-fn_hyp_info_sb_lcnt:    db 0		; Hyp.cls 2091
-fn_hyp_info_sb_call:		; Hyp.cls 2092
-            push ix                             ; a far call: IX, IY and the alternate [2093]
-            push iy                             ; registers kept over it (ex af, af') [2094]
-            db #08		; Hyp.cls 2095
-            exx		; Hyp.cls 2096
-            push af		; Hyp.cls 2097
-            push bc		; Hyp.cls 2098
-            push de		; Hyp.cls 2099
-            push hl		; Hyp.cls 2100
-            exx		; Hyp.cls 2101
-            db #08		; Hyp.cls 2102
-            ld a, (62976 + 128)		; Hyp.cls 2103
-            ld ixl, a		; Hyp.cls 2104
-            ld ixh, 0		; Hyp.cls 2105
-            ld a, c		; Hyp.cls 2106
-            ld hl, fn_hyp_info_sb_far		; Hyp.cls 2107
-            push hl		; Hyp.cls 2108
-            ld (#FFFE), sp		; Hyp.cls 2109
-            ld bc, #7FC0		; Hyp.cls 2110
-            scf                                 ; carry: a far call [2111]
-            jp #0044		; Hyp.cls 2112
-fn_hyp_info_sb_far:		; Hyp.cls 2113
-            db #08                              ; the answer in A and HL; the program's [2114]
-            exx                                 ; other registers back [2115]
-            pop hl		; Hyp.cls 2116
-            pop de		; Hyp.cls 2117
-            pop bc		; Hyp.cls 2118
-            pop af		; Hyp.cls 2119
-            exx		; Hyp.cls 2120
-            db #08		; Hyp.cls 2121
-            pop iy		; Hyp.cls 2122
-            pop ix		; Hyp.cls 2123
-            ei		; Hyp.cls 2124
-            ret		; Hyp.cls 2125
-fn_hyp_info_sb_int:		; Hyp.cls 2126
-            push af                             ; an interrupt: everything kept [2127]
-            push bc		; Hyp.cls 2128
-            push de		; Hyp.cls 2129
-            push hl		; Hyp.cls 2130
-            db #08                              ; ex af, af' [2131]
-            exx		; Hyp.cls 2132
-            push af		; Hyp.cls 2133
-            push bc		; Hyp.cls 2134
-            push de		; Hyp.cls 2135
-            push hl		; Hyp.cls 2136
-            push ix		; Hyp.cls 2137
-            push iy		; Hyp.cls 2138
-            ld a, (62976 + 128)		; Hyp.cls 2139
-            ld ixl, a		; Hyp.cls 2140
-            ld ixh, 0		; Hyp.cls 2141
-            ld hl, fn_hyp_info_sb_rest		; Hyp.cls 2142
-            push hl		; Hyp.cls 2143
-            ld (#FFFE), sp		; Hyp.cls 2144
-            ld bc, #7FC0		; Hyp.cls 2145
-            or a                                ; no carry: an interrupt [2146]
-            jp #0044		; Hyp.cls 2147
-fn_hyp_info_sb_rest:		; Hyp.cls 2148
-            pop iy		; Hyp.cls 2149
-            pop ix		; Hyp.cls 2150
-            pop hl		; Hyp.cls 2151
-            pop de		; Hyp.cls 2152
-            pop bc		; Hyp.cls 2153
-            pop af		; Hyp.cls 2154
-            exx		; Hyp.cls 2155
-            db #08                              ; ex af, af' [2156]
-            pop hl		; Hyp.cls 2157
-            pop de		; Hyp.cls 2158
-            pop bc		; Hyp.cls 2159
-            pop af		; Hyp.cls 2160
-            ei		; Hyp.cls 2161
-            ret		; Hyp.cls 2162
-fn_hyp_info_sb_land:		; Hyp.cls 2163
-            ld sp, (#FFFE)                      ; this bank's SP [2164]
-            push af		; Hyp.cls 2165
-            ld a, e                             ; E = 1: the hypervisor has the characters [2166]
-            or a		; Hyp.cls 2167
-            jr z, fn_hyp_info_sb_lkeep		; Hyp.cls 2168
-            xor a		; Hyp.cls 2169
-            ld (62976 + 128), a		; Hyp.cls 2170
-fn_hyp_info_sb_lkeep:		; Hyp.cls 2171
-            pop af		; Hyp.cls 2172
-            ret		; Hyp.cls 2173
-fn_hyp_info_sb_scb:		; Hyp.cls 2174
-            ld h, d                             ; 49 (CP/M 3's system control block): the [2175]
-            ld l, e                             ; console's width - 1 (#1A), its page length [2176]
-            inc hl                              ; (#1C) - MODE's; other bytes 0, sets kept [2177]
-            ld a, (hl)                          ; nowhere [2178]
-            or a		; Hyp.cls 2179
-            jp nz, fn_hyp_info_sb_zero		; Hyp.cls 2180
-            ld a, (de)		; Hyp.cls 2181
-            cp #1C		; Hyp.cls 2182
-            ld hl, 63112		; Hyp.cls 2183
-            jr z, fn_hyp_info_sb_scb_a		; Hyp.cls 2184
-            cp #1A		; Hyp.cls 2185
-            jp nz, fn_hyp_info_sb_zero		; Hyp.cls 2186
-            ld a, (63111)		; Hyp.cls 2187
-            dec a		; Hyp.cls 2188
-            jp fn_hyp_info_sb_ret		; Hyp.cls 2189
-fn_hyp_info_sb_scb_a:		; Hyp.cls 2190
-            ld a, (hl)		; Hyp.cls 2191
-            jp fn_hyp_info_sb_ret		; Hyp.cls 2192
+fn_hyp_info_sb_line:		; Hyp.cls 2019
+            ld (fn_hyp_info_sb_lbuf), de		; Hyp.cls 2020
+            xor a		; Hyp.cls 2021
+            ld (fn_hyp_info_sb_lcnt), a		; Hyp.cls 2022
+fn_hyp_info_sb_l_lp:		; Hyp.cls 2023
+            call fn_hyp_info_sb_key		; Hyp.cls 2024
+            cp 13		; Hyp.cls 2025
+            jr z, fn_hyp_info_sb_l_end		; Hyp.cls 2026
+            cp 10		; Hyp.cls 2027
+            jr z, fn_hyp_info_sb_l_end		; Hyp.cls 2028
+            cp 8		; Hyp.cls 2029
+            jr z, fn_hyp_info_sb_l_bs		; Hyp.cls 2030
+            cp 127		; Hyp.cls 2031
+            jr z, fn_hyp_info_sb_l_bs		; Hyp.cls 2032
+            cp 21		; Hyp.cls 2033
+            jr z, fn_hyp_info_sb_l_kill		; Hyp.cls 2034
+            cp 24		; Hyp.cls 2035
+            jr z, fn_hyp_info_sb_l_kill		; Hyp.cls 2036
+            cp 3		; Hyp.cls 2037
+            jr nz, fn_hyp_info_sb_l_ch		; Hyp.cls 2038
+            ld a, (fn_hyp_info_sb_lcnt)		; Hyp.cls 2039
+            or a		; Hyp.cls 2040
+            jr nz, fn_hyp_info_sb_l_lp		; Hyp.cls 2041
+            ld c, 0                             ; Control + C: the program ends [2042]
+            jp fn_hyp_info_sb_call		; Hyp.cls 2043
+fn_hyp_info_sb_l_ch:		; Hyp.cls 2044
+            cp 32		; Hyp.cls 2045
+            jr c, fn_hyp_info_sb_l_lp		; Hyp.cls 2046
+            ld b, a		; Hyp.cls 2047
+            ld hl, (fn_hyp_info_sb_lbuf)		; Hyp.cls 2048
+            ld a, (fn_hyp_info_sb_lcnt)		; Hyp.cls 2049
+            cp (hl)		; Hyp.cls 2050
+            jr nc, fn_hyp_info_sb_l_lp                      ; full [2051]
+            inc a		; Hyp.cls 2052
+            ld (fn_hyp_info_sb_lcnt), a		; Hyp.cls 2053
+            ld e, a		; Hyp.cls 2054
+            ld d, 0		; Hyp.cls 2055
+            inc hl		; Hyp.cls 2056
+            add hl, de		; Hyp.cls 2057
+            ld (hl), b		; Hyp.cls 2058
+            ld e, b		; Hyp.cls 2059
+            call fn_hyp_info_sb_putc		; Hyp.cls 2060
+            jr fn_hyp_info_sb_l_lp		; Hyp.cls 2061
+fn_hyp_info_sb_l_kill:		; Hyp.cls 2062
+            ld a, (fn_hyp_info_sb_lcnt)		; Hyp.cls 2063
+            or a		; Hyp.cls 2064
+            jr z, fn_hyp_info_sb_l_lp		; Hyp.cls 2065
+            call fn_hyp_info_sb_l_rub		; Hyp.cls 2066
+            jr fn_hyp_info_sb_l_kill		; Hyp.cls 2067
+fn_hyp_info_sb_l_bs:		; Hyp.cls 2068
+            ld a, (fn_hyp_info_sb_lcnt)		; Hyp.cls 2069
+            or a		; Hyp.cls 2070
+            jr z, fn_hyp_info_sb_l_lp		; Hyp.cls 2071
+            call fn_hyp_info_sb_l_rub		; Hyp.cls 2072
+            jr fn_hyp_info_sb_l_lp		; Hyp.cls 2073
+fn_hyp_info_sb_l_rub:		; Hyp.cls 2074
+            dec a		; Hyp.cls 2075
+            ld (fn_hyp_info_sb_lcnt), a		; Hyp.cls 2076
+            ld e, 8		; Hyp.cls 2077
+            call fn_hyp_info_sb_putc		; Hyp.cls 2078
+            ld e, ' '		; Hyp.cls 2079
+            call fn_hyp_info_sb_putc		; Hyp.cls 2080
+            ld e, 8		; Hyp.cls 2081
+            jp fn_hyp_info_sb_putc		; Hyp.cls 2082
+fn_hyp_info_sb_l_end:		; Hyp.cls 2083
+            ld hl, (fn_hyp_info_sb_lbuf)		; Hyp.cls 2084
+            inc hl		; Hyp.cls 2085
+            ld a, (fn_hyp_info_sb_lcnt)		; Hyp.cls 2086
+            ld (hl), a		; Hyp.cls 2087
+            ld e, 13		; Hyp.cls 2088
+            call fn_hyp_info_sb_putc		; Hyp.cls 2089
+            jp fn_hyp_info_sb_zero		; Hyp.cls 2090
+fn_hyp_info_sb_lbuf:    dw 0		; Hyp.cls 2091
+fn_hyp_info_sb_lcnt:    db 0		; Hyp.cls 2092
+fn_hyp_info_sb_call:		; Hyp.cls 2093
+            push ix                             ; a far call: IX, IY and the alternate [2094]
+            push iy                             ; registers kept over it (ex af, af') [2095]
+            db #08		; Hyp.cls 2096
+            exx		; Hyp.cls 2097
+            push af		; Hyp.cls 2098
+            push bc		; Hyp.cls 2099
+            push de		; Hyp.cls 2100
+            push hl		; Hyp.cls 2101
+            exx		; Hyp.cls 2102
+            db #08		; Hyp.cls 2103
+            ld a, (62976 + 128)		; Hyp.cls 2104
+            ld ixl, a		; Hyp.cls 2105
+            ld ixh, 0		; Hyp.cls 2106
+            ld a, c		; Hyp.cls 2107
+            ld hl, fn_hyp_info_sb_far		; Hyp.cls 2108
+            push hl		; Hyp.cls 2109
+            ld (#FFFE), sp		; Hyp.cls 2110
+            ld bc, #7FC0		; Hyp.cls 2111
+            scf                                 ; carry: a far call [2112]
+            jp #0044		; Hyp.cls 2113
+fn_hyp_info_sb_far:		; Hyp.cls 2114
+            db #08                              ; the answer in A and HL; the program's [2115]
+            exx                                 ; other registers back [2116]
+            pop hl		; Hyp.cls 2117
+            pop de		; Hyp.cls 2118
+            pop bc		; Hyp.cls 2119
+            pop af		; Hyp.cls 2120
+            exx		; Hyp.cls 2121
+            db #08		; Hyp.cls 2122
+            pop iy		; Hyp.cls 2123
+            pop ix		; Hyp.cls 2124
+            ei		; Hyp.cls 2125
+            ret		; Hyp.cls 2126
+fn_hyp_info_sb_int:		; Hyp.cls 2127
+            push af                             ; an interrupt: everything kept [2128]
+            push bc		; Hyp.cls 2129
+            push de		; Hyp.cls 2130
+            push hl		; Hyp.cls 2131
+            db #08                              ; ex af, af' [2132]
+            exx		; Hyp.cls 2133
+            push af		; Hyp.cls 2134
+            push bc		; Hyp.cls 2135
+            push de		; Hyp.cls 2136
+            push hl		; Hyp.cls 2137
+            push ix		; Hyp.cls 2138
+            push iy		; Hyp.cls 2139
+            ld a, (62976 + 128)		; Hyp.cls 2140
+            ld ixl, a		; Hyp.cls 2141
+            ld ixh, 0		; Hyp.cls 2142
+            ld hl, fn_hyp_info_sb_rest		; Hyp.cls 2143
+            push hl		; Hyp.cls 2144
+            ld (#FFFE), sp		; Hyp.cls 2145
+            ld bc, #7FC0		; Hyp.cls 2146
+            or a                                ; no carry: an interrupt [2147]
+            jp #0044		; Hyp.cls 2148
+fn_hyp_info_sb_rest:		; Hyp.cls 2149
+            pop iy		; Hyp.cls 2150
+            pop ix		; Hyp.cls 2151
+            pop hl		; Hyp.cls 2152
+            pop de		; Hyp.cls 2153
+            pop bc		; Hyp.cls 2154
+            pop af		; Hyp.cls 2155
+            exx		; Hyp.cls 2156
+            db #08                              ; ex af, af' [2157]
+            pop hl		; Hyp.cls 2158
+            pop de		; Hyp.cls 2159
+            pop bc		; Hyp.cls 2160
+            pop af		; Hyp.cls 2161
+            ei		; Hyp.cls 2162
+            ret		; Hyp.cls 2163
+fn_hyp_info_sb_land:		; Hyp.cls 2164
+            ld sp, (#FFFE)                      ; this bank's SP [2165]
+            push af		; Hyp.cls 2166
+            ld a, e                             ; E = 1: the hypervisor has the characters [2167]
+            or a		; Hyp.cls 2168
+            jr z, fn_hyp_info_sb_lkeep		; Hyp.cls 2169
+            xor a		; Hyp.cls 2170
+            ld (62976 + 128), a		; Hyp.cls 2171
+fn_hyp_info_sb_lkeep:		; Hyp.cls 2172
+            pop af		; Hyp.cls 2173
+            ret		; Hyp.cls 2174
+fn_hyp_info_sb_scb:		; Hyp.cls 2175
+            ld h, d                             ; 49 (CP/M 3's system control block): the [2176]
+            ld l, e                             ; console's width - 1 (#1A), its page length [2177]
+            inc hl                              ; (#1C) - MODE's; other bytes 0, sets kept [2178]
+            ld a, (hl)                          ; nowhere [2179]
+            or a		; Hyp.cls 2180
+            jp nz, fn_hyp_info_sb_zero		; Hyp.cls 2181
+            ld a, (de)		; Hyp.cls 2182
+            cp #1C		; Hyp.cls 2183
+            ld hl, 63112		; Hyp.cls 2184
+            jr z, fn_hyp_info_sb_scb_a		; Hyp.cls 2185
+            cp #1A		; Hyp.cls 2186
+            jp nz, fn_hyp_info_sb_zero		; Hyp.cls 2187
+            ld a, (63111)		; Hyp.cls 2188
+            dec a		; Hyp.cls 2189
+            jp fn_hyp_info_sb_ret		; Hyp.cls 2190
+fn_hyp_info_sb_scb_a:		; Hyp.cls 2191
+            ld a, (hl)		; Hyp.cls 2192
+            jp fn_hyp_info_sb_ret		; Hyp.cls 2193
 ; the BIOS: CP/M 2.2's 17 entries. The console ones as the BDOS's; the printer and punch take
 ; nothing yet; the disc ones (sectors) can't be had here: SELDSK gives 0 (no such drive),
 ; READ / WRITE 1 (an error)
-fn_hyp_info_sb_bios:		; Hyp.cls 2196
-            jp fn_hyp_info_sb_bboot                         ; BOOT [2197]
-fn_hyp_info_sb_bwb:		; Hyp.cls 2198
-            jp fn_hyp_info_sb_bboot                         ; WBOOT: (#0001) [2199]
-            jp fn_hyp_info_sb_bconst                        ; CONST [2200]
-            jp fn_hyp_info_sb_bconin                        ; CONIN [2201]
-            jp fn_hyp_info_sb_bconout                       ; CONOUT [2202]
-            jp fn_hyp_info_sb_bnone                         ; LIST [2203]
-            jp fn_hyp_info_sb_bnone                         ; PUNCH [2204]
-            jp fn_hyp_info_sb_brdr                          ; READER [2205]
-            jp fn_hyp_info_sb_bnone                         ; HOME [2206]
-            jp fn_hyp_info_sb_bseld                         ; SELDSK [2207]
-            jp fn_hyp_info_sb_bnone                         ; SETTRK [2208]
-            jp fn_hyp_info_sb_bnone                         ; SETSEC [2209]
-            jp fn_hyp_info_sb_bdma                          ; SETDMA [2210]
-            jp fn_hyp_info_sb_bfail                         ; READ [2211]
-            jp fn_hyp_info_sb_bfail                         ; WRITE [2212]
-            jp fn_hyp_info_sb_blstst                        ; LISTST [2213]
-            jp fn_hyp_info_sb_bsectr                        ; SECTRAN [2214]
-fn_hyp_info_sb_bboot:		; Hyp.cls 2215
-            ld c, 0                             ; the task ends [2216]
-            jp fn_hyp_info_sb_start		; Hyp.cls 2217
-fn_hyp_info_sb_bconst:		; Hyp.cls 2218
-            di		; Hyp.cls 2219
-            ld a, (63105)		; Hyp.cls 2220
-            or a		; Hyp.cls 2221
-            jr z, fn_hyp_info_sb_bc_n		; Hyp.cls 2222
-            ld a, #FF		; Hyp.cls 2223
-fn_hyp_info_sb_bc_n:		; Hyp.cls 2224
-            ei		; Hyp.cls 2225
-            ret		; Hyp.cls 2226
-fn_hyp_info_sb_bconin:		; Hyp.cls 2227
-            di		; Hyp.cls 2228
-            call fn_hyp_info_sb_key		; Hyp.cls 2229
-            ei		; Hyp.cls 2230
-            ret		; Hyp.cls 2231
-fn_hyp_info_sb_bconout:		; Hyp.cls 2232
-            di		; Hyp.cls 2233
-            ld e, c		; Hyp.cls 2234
-            call fn_hyp_info_sb_putc		; Hyp.cls 2235
-            ei		; Hyp.cls 2236
-fn_hyp_info_sb_bnone:		; Hyp.cls 2237
-            ret		; Hyp.cls 2238
-fn_hyp_info_sb_brdr:		; Hyp.cls 2239
-            ld a, #1A		; Hyp.cls 2240
-            ret		; Hyp.cls 2241
-fn_hyp_info_sb_bseld:		; Hyp.cls 2242
-            ld hl, 0		; Hyp.cls 2243
-            ret		; Hyp.cls 2244
-fn_hyp_info_sb_bdma:		; Hyp.cls 2245
-            ld d, b		; Hyp.cls 2246
-            ld e, c		; Hyp.cls 2247
-            ld c, 26		; Hyp.cls 2248
-            jp fn_hyp_info_sb_start		; Hyp.cls 2249
-fn_hyp_info_sb_bfail:		; Hyp.cls 2250
-            ld a, 1		; Hyp.cls 2251
-            ret		; Hyp.cls 2252
-fn_hyp_info_sb_blstst:		; Hyp.cls 2253
-            ld a, #FF		; Hyp.cls 2254
-            ret		; Hyp.cls 2255
-fn_hyp_info_sb_bsectr:		; Hyp.cls 2256
-            ld h, b		; Hyp.cls 2257
-            ld l, c		; Hyp.cls 2258
-            ret		; Hyp.cls 2259
+fn_hyp_info_sb_bios:		; Hyp.cls 2197
+            jp fn_hyp_info_sb_bboot                         ; BOOT [2198]
+fn_hyp_info_sb_bwb:		; Hyp.cls 2199
+            jp fn_hyp_info_sb_bboot                         ; WBOOT: (#0001) [2200]
+            jp fn_hyp_info_sb_bconst                        ; CONST [2201]
+            jp fn_hyp_info_sb_bconin                        ; CONIN [2202]
+            jp fn_hyp_info_sb_bconout                       ; CONOUT [2203]
+            jp fn_hyp_info_sb_bnone                         ; LIST [2204]
+            jp fn_hyp_info_sb_bnone                         ; PUNCH [2205]
+            jp fn_hyp_info_sb_brdr                          ; READER [2206]
+            jp fn_hyp_info_sb_bnone                         ; HOME [2207]
+            jp fn_hyp_info_sb_bseld                         ; SELDSK [2208]
+            jp fn_hyp_info_sb_bnone                         ; SETTRK [2209]
+            jp fn_hyp_info_sb_bnone                         ; SETSEC [2210]
+            jp fn_hyp_info_sb_bdma                          ; SETDMA [2211]
+            jp fn_hyp_info_sb_bfail                         ; READ [2212]
+            jp fn_hyp_info_sb_bfail                         ; WRITE [2213]
+            jp fn_hyp_info_sb_blstst                        ; LISTST [2214]
+            jp fn_hyp_info_sb_bsectr                        ; SECTRAN [2215]
+fn_hyp_info_sb_bboot:		; Hyp.cls 2216
+            ld c, 0                             ; the task ends [2217]
+            jp fn_hyp_info_sb_start		; Hyp.cls 2218
+fn_hyp_info_sb_bconst:		; Hyp.cls 2219
+            di		; Hyp.cls 2220
+            ld a, (63105)		; Hyp.cls 2221
+            or a		; Hyp.cls 2222
+            jr z, fn_hyp_info_sb_bc_n		; Hyp.cls 2223
+            ld a, #FF		; Hyp.cls 2224
+fn_hyp_info_sb_bc_n:		; Hyp.cls 2225
+            ei		; Hyp.cls 2226
+            ret		; Hyp.cls 2227
+fn_hyp_info_sb_bconin:		; Hyp.cls 2228
+            di		; Hyp.cls 2229
+            call fn_hyp_info_sb_key		; Hyp.cls 2230
+            ei		; Hyp.cls 2231
+            ret		; Hyp.cls 2232
+fn_hyp_info_sb_bconout:		; Hyp.cls 2233
+            di		; Hyp.cls 2234
+            ld e, c		; Hyp.cls 2235
+            call fn_hyp_info_sb_putc		; Hyp.cls 2236
+            ei		; Hyp.cls 2237
+fn_hyp_info_sb_bnone:		; Hyp.cls 2238
+            ret		; Hyp.cls 2239
+fn_hyp_info_sb_brdr:		; Hyp.cls 2240
+            ld a, #1A		; Hyp.cls 2241
+            ret		; Hyp.cls 2242
+fn_hyp_info_sb_bseld:		; Hyp.cls 2243
+            ld hl, 0		; Hyp.cls 2244
+            ret		; Hyp.cls 2245
+fn_hyp_info_sb_bdma:		; Hyp.cls 2246
+            ld d, b		; Hyp.cls 2247
+            ld e, c		; Hyp.cls 2248
+            ld c, 26		; Hyp.cls 2249
+            jp fn_hyp_info_sb_start		; Hyp.cls 2250
+fn_hyp_info_sb_bfail:		; Hyp.cls 2251
+            ld a, 1		; Hyp.cls 2252
+            ret		; Hyp.cls 2253
+fn_hyp_info_sb_blstst:		; Hyp.cls 2254
+            ld a, #FF		; Hyp.cls 2255
+            ret		; Hyp.cls 2256
+fn_hyp_info_sb_bsectr:		; Hyp.cls 2257
+            ld h, b		; Hyp.cls 2258
+            ld l, c		; Hyp.cls 2259
+            ret		; Hyp.cls 2260
 ; a CPC data format disc's parameters (31) and allocation vector (27): 180 1K blocks, 64
 ; directory entries in the first two
-fn_hyp_info_sb_dpbv:		; Hyp.cls 2262
-            dw 36                               ; SPT: 128 byte records a track [2263]
-            db 3, 7, 0                          ; BSH, BLM, EXM [2264]
-            dw 179, 63                          ; DSM, DRM [2265]
-            db #C0, 0                           ; AL0, AL1 [2266]
-            dw 16, 0                            ; CKS, OFF [2267]
-fn_hyp_info_sb_alvec:		; Hyp.cls 2268
-            db #C0		; Hyp.cls 2269
-            ds 22		; Hyp.cls 2270
+fn_hyp_info_sb_dpbv:		; Hyp.cls 2263
+            dw 36                               ; SPT: 128 byte records a track [2264]
+            db 3, 7, 0                          ; BSH, BLM, EXM [2265]
+            dw 179, 63                          ; DSM, DRM [2266]
+            db #C0, 0                           ; AL0, AL1 [2267]
+            dw 16, 0                            ; CKS, OFF [2268]
+fn_hyp_info_sb_alvec:		; Hyp.cls 2269
+            db #C0		; Hyp.cls 2270
+            ds 22		; Hyp.cls 2271
 ; the start-up: the default FCBs (#005C, #006C) from the command tail (#0080), as the CCP
 ; makes them - "B:NAME.EXT", * as ?s - then the program at #0100
-fn_hyp_info_sb_init:		; Hyp.cls 2273
-            ld hl, #005C		; Hyp.cls 2274
-            call fn_hyp_info_sb_iclr		; Hyp.cls 2275
-            ld hl, #006C		; Hyp.cls 2276
-            call fn_hyp_info_sb_iclr		; Hyp.cls 2277
-            ld hl, #0081		; Hyp.cls 2278
-            ld a, (#0080)		; Hyp.cls 2279
-            ld b, a		; Hyp.cls 2280
-            ld de, #005C		; Hyp.cls 2281
-            call fn_hyp_info_sb_parse		; Hyp.cls 2282
-            ld de, #006C		; Hyp.cls 2283
-            call fn_hyp_info_sb_parse		; Hyp.cls 2284
-            jp #0100		; Hyp.cls 2285
-fn_hyp_info_sb_iclr:		; Hyp.cls 2286
-            ld (hl), 0		; Hyp.cls 2287
-            inc hl		; Hyp.cls 2288
-            ld c, 11		; Hyp.cls 2289
-fn_hyp_info_sb_ic_sp:		; Hyp.cls 2290
-            ld (hl), ' '		; Hyp.cls 2291
-            inc hl		; Hyp.cls 2292
-            dec c		; Hyp.cls 2293
-            jr nz, fn_hyp_info_sb_ic_sp		; Hyp.cls 2294
-            ld c, 4		; Hyp.cls 2295
-fn_hyp_info_sb_ic_z:		; Hyp.cls 2296
-            ld (hl), 0		; Hyp.cls 2297
-            inc hl		; Hyp.cls 2298
-            dec c		; Hyp.cls 2299
-            jr nz, fn_hyp_info_sb_ic_z		; Hyp.cls 2300
-            ret		; Hyp.cls 2301
+fn_hyp_info_sb_init:		; Hyp.cls 2274
+            ld hl, #005C		; Hyp.cls 2275
+            call fn_hyp_info_sb_iclr		; Hyp.cls 2276
+            ld hl, #006C		; Hyp.cls 2277
+            call fn_hyp_info_sb_iclr		; Hyp.cls 2278
+            ld hl, #0081		; Hyp.cls 2279
+            ld a, (#0080)		; Hyp.cls 2280
+            ld b, a		; Hyp.cls 2281
+            ld de, #005C		; Hyp.cls 2282
+            call fn_hyp_info_sb_parse		; Hyp.cls 2283
+            ld de, #006C		; Hyp.cls 2284
+            call fn_hyp_info_sb_parse		; Hyp.cls 2285
+            jp #0100		; Hyp.cls 2286
+fn_hyp_info_sb_iclr:		; Hyp.cls 2287
+            ld (hl), 0		; Hyp.cls 2288
+            inc hl		; Hyp.cls 2289
+            ld c, 11		; Hyp.cls 2290
+fn_hyp_info_sb_ic_sp:		; Hyp.cls 2291
+            ld (hl), ' '		; Hyp.cls 2292
+            inc hl		; Hyp.cls 2293
+            dec c		; Hyp.cls 2294
+            jr nz, fn_hyp_info_sb_ic_sp		; Hyp.cls 2295
+            ld c, 4		; Hyp.cls 2296
+fn_hyp_info_sb_ic_z:		; Hyp.cls 2297
+            ld (hl), 0		; Hyp.cls 2298
+            inc hl		; Hyp.cls 2299
+            dec c		; Hyp.cls 2300
+            jr nz, fn_hyp_info_sb_ic_z		; Hyp.cls 2301
+            ret		; Hyp.cls 2302
 ; sb_parse - HL = the tail, B = characters left; DE = an FCB: the next word into it
-fn_hyp_info_sb_parse:		; Hyp.cls 2303
-            ld a, b		; Hyp.cls 2304
-            or a		; Hyp.cls 2305
-            ret z		; Hyp.cls 2306
-            ld a, (hl)		; Hyp.cls 2307
-            cp ' '		; Hyp.cls 2308
-            jr nz, fn_hyp_info_sb_p_word		; Hyp.cls 2309
-            inc hl		; Hyp.cls 2310
-            dec b		; Hyp.cls 2311
-            jr fn_hyp_info_sb_parse		; Hyp.cls 2312
-fn_hyp_info_sb_p_word:		; Hyp.cls 2313
-            ld (fn_hyp_info_sb_pfcb), de		; Hyp.cls 2314
-            ld a, b		; Hyp.cls 2315
-            cp 2		; Hyp.cls 2316
-            jr c, fn_hyp_info_sb_p_name		; Hyp.cls 2317
-            inc hl		; Hyp.cls 2318
-            ld a, (hl)		; Hyp.cls 2319
-            dec hl		; Hyp.cls 2320
-            cp ':'		; Hyp.cls 2321
-            jr nz, fn_hyp_info_sb_p_name		; Hyp.cls 2322
-            ld a, (hl)		; Hyp.cls 2323
-            sub '@'		; Hyp.cls 2324
-            ld (de), a                          ; its drive [2325]
-            inc hl		; Hyp.cls 2326
+fn_hyp_info_sb_parse:		; Hyp.cls 2304
+            ld a, b		; Hyp.cls 2305
+            or a		; Hyp.cls 2306
+            ret z		; Hyp.cls 2307
+            ld a, (hl)		; Hyp.cls 2308
+            cp ' '		; Hyp.cls 2309
+            jr nz, fn_hyp_info_sb_p_word		; Hyp.cls 2310
+            inc hl		; Hyp.cls 2311
+            dec b		; Hyp.cls 2312
+            jr fn_hyp_info_sb_parse		; Hyp.cls 2313
+fn_hyp_info_sb_p_word:		; Hyp.cls 2314
+            ld (fn_hyp_info_sb_pfcb), de		; Hyp.cls 2315
+            ld a, b		; Hyp.cls 2316
+            cp 2		; Hyp.cls 2317
+            jr c, fn_hyp_info_sb_p_name		; Hyp.cls 2318
+            inc hl		; Hyp.cls 2319
+            ld a, (hl)		; Hyp.cls 2320
+            dec hl		; Hyp.cls 2321
+            cp ':'		; Hyp.cls 2322
+            jr nz, fn_hyp_info_sb_p_name		; Hyp.cls 2323
+            ld a, (hl)		; Hyp.cls 2324
+            sub '@'		; Hyp.cls 2325
+            ld (de), a                          ; its drive [2326]
             inc hl		; Hyp.cls 2327
-            dec b		; Hyp.cls 2328
+            inc hl		; Hyp.cls 2328
             dec b		; Hyp.cls 2329
-fn_hyp_info_sb_p_name:		; Hyp.cls 2330
-            inc de		; Hyp.cls 2331
-            ld c, 8		; Hyp.cls 2332
-            call fn_hyp_info_sb_pfield		; Hyp.cls 2333
-            ld a, b		; Hyp.cls 2334
-            or a		; Hyp.cls 2335
-            ret z		; Hyp.cls 2336
-            ld a, (hl)		; Hyp.cls 2337
-            cp '.'		; Hyp.cls 2338
-            jr nz, fn_hyp_info_sb_p_skip		; Hyp.cls 2339
-            inc hl		; Hyp.cls 2340
-            dec b		; Hyp.cls 2341
-            ld de, (fn_hyp_info_sb_pfcb)		; Hyp.cls 2342
-            ld a, e		; Hyp.cls 2343
-            add a, 9		; Hyp.cls 2344
-            ld e, a		; Hyp.cls 2345
-            ld c, 3		; Hyp.cls 2346
-            call fn_hyp_info_sb_pfield		; Hyp.cls 2347
-fn_hyp_info_sb_p_skip:		; Hyp.cls 2348
-            ld a, b                             ; the rest of the word [2349]
-            or a		; Hyp.cls 2350
-            ret z		; Hyp.cls 2351
-            ld a, (hl)		; Hyp.cls 2352
-            cp ' '		; Hyp.cls 2353
-            ret z		; Hyp.cls 2354
-            inc hl		; Hyp.cls 2355
-            dec b		; Hyp.cls 2356
-            jr fn_hyp_info_sb_p_skip		; Hyp.cls 2357
+            dec b		; Hyp.cls 2330
+fn_hyp_info_sb_p_name:		; Hyp.cls 2331
+            inc de		; Hyp.cls 2332
+            ld c, 8		; Hyp.cls 2333
+            call fn_hyp_info_sb_pfield		; Hyp.cls 2334
+            ld a, b		; Hyp.cls 2335
+            or a		; Hyp.cls 2336
+            ret z		; Hyp.cls 2337
+            ld a, (hl)		; Hyp.cls 2338
+            cp '.'		; Hyp.cls 2339
+            jr nz, fn_hyp_info_sb_p_skip		; Hyp.cls 2340
+            inc hl		; Hyp.cls 2341
+            dec b		; Hyp.cls 2342
+            ld de, (fn_hyp_info_sb_pfcb)		; Hyp.cls 2343
+            ld a, e		; Hyp.cls 2344
+            add a, 9		; Hyp.cls 2345
+            ld e, a		; Hyp.cls 2346
+            ld c, 3		; Hyp.cls 2347
+            call fn_hyp_info_sb_pfield		; Hyp.cls 2348
+fn_hyp_info_sb_p_skip:		; Hyp.cls 2349
+            ld a, b                             ; the rest of the word [2350]
+            or a		; Hyp.cls 2351
+            ret z		; Hyp.cls 2352
+            ld a, (hl)		; Hyp.cls 2353
+            cp ' '		; Hyp.cls 2354
+            ret z		; Hyp.cls 2355
+            inc hl		; Hyp.cls 2356
+            dec b		; Hyp.cls 2357
+            jr fn_hyp_info_sb_p_skip		; Hyp.cls 2358
 ; sb_pfield - up to C characters into the field at DE, to a "." or a space; * fills it with ?
-fn_hyp_info_sb_pfield:		; Hyp.cls 2359
-            ld a, b		; Hyp.cls 2360
-            or a		; Hyp.cls 2361
-            ret z		; Hyp.cls 2362
-            ld a, (hl)		; Hyp.cls 2363
-            cp ' '		; Hyp.cls 2364
-            ret z		; Hyp.cls 2365
-            cp '.'		; Hyp.cls 2366
-            ret z		; Hyp.cls 2367
-            cp '*'		; Hyp.cls 2368
-            jr z, fn_hyp_info_sb_pf_star		; Hyp.cls 2369
-            inc c		; Hyp.cls 2370
-            dec c		; Hyp.cls 2371
-            jr z, fn_hyp_info_sb_pf_on                      ; (the field full: the extra left out) [2372]
-            ld (de), a		; Hyp.cls 2373
-            inc de		; Hyp.cls 2374
-            dec c		; Hyp.cls 2375
-fn_hyp_info_sb_pf_on:		; Hyp.cls 2376
-            inc hl		; Hyp.cls 2377
-            dec b		; Hyp.cls 2378
-            jr fn_hyp_info_sb_pfield		; Hyp.cls 2379
-fn_hyp_info_sb_pf_star:		; Hyp.cls 2380
-            inc c		; Hyp.cls 2381
-            dec c		; Hyp.cls 2382
-            jr z, fn_hyp_info_sb_pf_on		; Hyp.cls 2383
-            ld a, '?'		; Hyp.cls 2384
-            ld (de), a		; Hyp.cls 2385
-            inc de		; Hyp.cls 2386
-            dec c		; Hyp.cls 2387
-            jr fn_hyp_info_sb_pf_star		; Hyp.cls 2388
-fn_hyp_info_sb_pfcb:    dw 0		; Hyp.cls 2389
-fn_hyp_info_sb_end:		; Hyp.cls 2390
-            ENT		; Hyp.cls 2391
-            ASSERT fn_hyp_info_sb_end - fn_hyp_info_sb_start <= 62208 - 61184, "the bank stubs must fit below FONT"		; Hyp.cls 2392
-            ASSERT fn_hyp_info_sb_end - fn_hyp_info_sb_start <= #340, "the stubs must leave a program's first stack (#F240-#F2FF) free"		; Hyp.cls 2393
+fn_hyp_info_sb_pfield:		; Hyp.cls 2360
+            ld a, b		; Hyp.cls 2361
+            or a		; Hyp.cls 2362
+            ret z		; Hyp.cls 2363
+            ld a, (hl)		; Hyp.cls 2364
+            cp ' '		; Hyp.cls 2365
+            ret z		; Hyp.cls 2366
+            cp '.'		; Hyp.cls 2367
+            ret z		; Hyp.cls 2368
+            cp '*'		; Hyp.cls 2369
+            jr z, fn_hyp_info_sb_pf_star		; Hyp.cls 2370
+            inc c		; Hyp.cls 2371
+            dec c		; Hyp.cls 2372
+            jr z, fn_hyp_info_sb_pf_on                      ; (the field full: the extra left out) [2373]
+            ld (de), a		; Hyp.cls 2374
+            inc de		; Hyp.cls 2375
+            dec c		; Hyp.cls 2376
+fn_hyp_info_sb_pf_on:		; Hyp.cls 2377
+            inc hl		; Hyp.cls 2378
+            dec b		; Hyp.cls 2379
+            jr fn_hyp_info_sb_pfield		; Hyp.cls 2380
+fn_hyp_info_sb_pf_star:		; Hyp.cls 2381
+            inc c		; Hyp.cls 2382
+            dec c		; Hyp.cls 2383
+            jr z, fn_hyp_info_sb_pf_on		; Hyp.cls 2384
+            ld a, '?'		; Hyp.cls 2385
+            ld (de), a		; Hyp.cls 2386
+            inc de		; Hyp.cls 2387
+            dec c		; Hyp.cls 2388
+            jr fn_hyp_info_sb_pf_star		; Hyp.cls 2389
+fn_hyp_info_sb_pfcb:    dw 0		; Hyp.cls 2390
+fn_hyp_info_sb_end:		; Hyp.cls 2391
+            ENT		; Hyp.cls 2392
+            ASSERT fn_hyp_info_sb_end - fn_hyp_info_sb_start <= 62208 - 61184, "the bank stubs must fit below FONT"		; Hyp.cls 2393
+            ASSERT fn_hyp_info_sb_end - fn_hyp_info_sb_start <= #340, "the stubs must leave a program's first stack (#F240-#F2FF) free"		; Hyp.cls 2394
 ; ---- the page code: in the hypervisor's page (window data), called with it in the window
-asm_1_2436_n_fp_start:		; Hyp.cls 2693
-            ASSERT asm_1_2436_n_fp_start >= #5300, "FileCall's page code: after the disc buffers and the font"		; Hyp.cls 2694
-asm_1_2436_n_fp_go:		; Hyp.cls 2695
-            ld (asm_1_2436_n_fp_sp), sp		; Hyp.cls 2696
-            ld a, (var_hyp_filecall_f)		; Hyp.cls 2697
-            cp 15		; Hyp.cls 2698
-            jp z, asm_1_2436_n_fl_open		; Hyp.cls 2699
-            cp 16		; Hyp.cls 2700
-            jp z, asm_1_2436_n_fl_close		; Hyp.cls 2701
-            cp 19		; Hyp.cls 2702
-            jp z, asm_1_2436_n_fl_del		; Hyp.cls 2703
-            cp 23		; Hyp.cls 2704
-            jp z, asm_1_2436_n_fl_ren		; Hyp.cls 2705
-            cp 20		; Hyp.cls 2706
-            jp z, asm_1_2436_n_fl_rdseq		; Hyp.cls 2707
-            cp 33		; Hyp.cls 2708
-            jp z, asm_1_2436_n_fl_rdran		; Hyp.cls 2709
-            cp 21		; Hyp.cls 2710
-            jp z, asm_1_2436_n_fl_write		; Hyp.cls 2711
-            cp 34		; Hyp.cls 2712
-            jp z, asm_1_2436_n_fl_write		; Hyp.cls 2713
-            cp 22		; Hyp.cls 2714
-            jp z, asm_1_2436_n_fl_make		; Hyp.cls 2715
-            cp 17		; Hyp.cls 2716
-            jp z, asm_1_2436_n_fl_srch1		; Hyp.cls 2717
-            cp 18		; Hyp.cls 2718
-            jp z, asm_1_2436_n_fl_srch		; Hyp.cls 2719
-            cp 35		; Hyp.cls 2720
-            jp z, asm_1_2436_n_fl_size		; Hyp.cls 2721
-            cp 36		; Hyp.cls 2722
-            jp z, asm_1_2436_n_fl_setran		; Hyp.cls 2723
-            cp 100		; Hyp.cls 2724
-            jp z, asm_1_2436_n_fl_hopen		; Hyp.cls 2725
-            cp 101		; Hyp.cls 2726
-            jp z, asm_1_2436_n_fl_hread		; Hyp.cls 2727
-            cp 102		; Hyp.cls 2728
-            jp z, asm_1_2436_n_fl_hclose		; Hyp.cls 2729
-            cp 103		; Hyp.cls 2730
-            jp z, asm_1_2436_n_fl_hload		; Hyp.cls 2731
-            cp 30		; Hyp.cls 2732
-            jp z, asm_1_2436_n_fl_unicall		; Hyp.cls 2733
-            jp asm_1_2436_n_fp_done		; Hyp.cls 2734
+asm_1_2437_n_fp_start:		; Hyp.cls 2694
+            ASSERT asm_1_2437_n_fp_start >= #5300, "FileCall's page code: after the disc buffers and the font"		; Hyp.cls 2695
+asm_1_2437_n_fp_go:		; Hyp.cls 2696
+            ld (asm_1_2437_n_fp_sp), sp		; Hyp.cls 2697
+            ld a, (var_hyp_filecall_f)		; Hyp.cls 2698
+            cp 15		; Hyp.cls 2699
+            jp z, asm_1_2437_n_fl_open		; Hyp.cls 2700
+            cp 16		; Hyp.cls 2701
+            jp z, asm_1_2437_n_fl_close		; Hyp.cls 2702
+            cp 19		; Hyp.cls 2703
+            jp z, asm_1_2437_n_fl_del		; Hyp.cls 2704
+            cp 23		; Hyp.cls 2705
+            jp z, asm_1_2437_n_fl_ren		; Hyp.cls 2706
+            cp 20		; Hyp.cls 2707
+            jp z, asm_1_2437_n_fl_rdseq		; Hyp.cls 2708
+            cp 33		; Hyp.cls 2709
+            jp z, asm_1_2437_n_fl_rdran		; Hyp.cls 2710
+            cp 21		; Hyp.cls 2711
+            jp z, asm_1_2437_n_fl_write		; Hyp.cls 2712
+            cp 34		; Hyp.cls 2713
+            jp z, asm_1_2437_n_fl_write		; Hyp.cls 2714
+            cp 22		; Hyp.cls 2715
+            jp z, asm_1_2437_n_fl_make		; Hyp.cls 2716
+            cp 17		; Hyp.cls 2717
+            jp z, asm_1_2437_n_fl_srch1		; Hyp.cls 2718
+            cp 18		; Hyp.cls 2719
+            jp z, asm_1_2437_n_fl_srch		; Hyp.cls 2720
+            cp 35		; Hyp.cls 2721
+            jp z, asm_1_2437_n_fl_size		; Hyp.cls 2722
+            cp 36		; Hyp.cls 2723
+            jp z, asm_1_2437_n_fl_setran		; Hyp.cls 2724
+            cp 100		; Hyp.cls 2725
+            jp z, asm_1_2437_n_fl_hopen		; Hyp.cls 2726
+            cp 101		; Hyp.cls 2727
+            jp z, asm_1_2437_n_fl_hread		; Hyp.cls 2728
+            cp 102		; Hyp.cls 2729
+            jp z, asm_1_2437_n_fl_hclose		; Hyp.cls 2730
+            cp 103		; Hyp.cls 2731
+            jp z, asm_1_2437_n_fl_hload		; Hyp.cls 2732
+            cp 30		; Hyp.cls 2733
+            jp z, asm_1_2437_n_fl_unicall		; Hyp.cls 2734
+            jp asm_1_2437_n_fp_done		; Hyp.cls 2735
 ; ---- the hypervisor's own reading (RUN, DIR, CD): 100 open the file named at fcb (dma
 ; characters, main RAM); 101 read dma bytes (128 at most) to buf: how many; 102 close; 103 the
 ; rest of it into the slot (setting) from address dma, fcb bytes at most: how many. Not while
 ; a slot reads a file (255)
-asm_1_2436_n_fl_hopen:		; Hyp.cls 2739
-            ld a, (var_hyp_fin)		; Hyp.cls 2740
-            or a		; Hyp.cls 2741
-            jp nz, asm_1_2436_n_fp_done		; Hyp.cls 2742
-            ld de, asm_1_2436_n_fl_name_s + 1		; Hyp.cls 2743
-            ld hl, (var_hyp_filecall_fcb)          ; a name with no drive: the hypervisor's drive's path first [2744]
-            ld bc, (var_hyp_filecall_dma)          ; when it has one (UniDOS: CD IDE: ...) [2745]
-            ld a, ':'		; Hyp.cls 2746
-            cpir		; Hyp.cls 2747
-            jr z, asm_1_2436_n_fl_ho_nm		; Hyp.cls 2748
-            ld a, (var_hyp_hdr)		; Hyp.cls 2749
-            call asm_1_2436_n_fl_pfxm		; Hyp.cls 2750
-asm_1_2436_n_fl_ho_nm:		; Hyp.cls 2751
-            ld hl, (var_hyp_filecall_fcb)		; Hyp.cls 2752
-            ld bc, (var_hyp_filecall_dma)		; Hyp.cls 2753
-            ldir		; Hyp.cls 2754
-            call asm_1_2436_n_fl_nlen		; Hyp.cls 2755
-            call asm_1_2436_n_fl_inopen		; Hyp.cls 2756
-            jr c, asm_1_2436_n_fl_ho_ok		; Hyp.cls 2757
-            ld hl, asm_1_2436_n_fl_name_s        ; NAME.CYB not there: with UniDOS NAME.COM instead (RUN - a [2758]
-            ld e, (hl)              ; .COM with no entry: UniDOS reads a file with no header to [2759]
-            ld d, 0                 ; its real end) [2760]
-            add hl, de		; Hyp.cls 2761
-            ld a, (hl)		; Hyp.cls 2762
-            cp 'B'		; Hyp.cls 2763
-            jp nz, asm_1_2436_n_fp_done		; Hyp.cls 2764
-            ld (hl), 'M'		; Hyp.cls 2765
-            dec hl		; Hyp.cls 2766
-            ld a, (hl)		; Hyp.cls 2767
-            cp 'Y'		; Hyp.cls 2768
-            jp nz, asm_1_2436_n_fp_done		; Hyp.cls 2769
-            ld (hl), 'O'		; Hyp.cls 2770
-            call asm_1_2436_n_fl_uni		; Hyp.cls 2771
-            jp nc, asm_1_2436_n_fp_done		; Hyp.cls 2772
-            call asm_1_2436_n_fl_inopen		; Hyp.cls 2773
-            jp nc, asm_1_2436_n_fp_done		; Hyp.cls 2774
-            ld hl, (var_hyp_filecall_fcb)          ; (the caller's name too: NAME.COM) [2775]
-            ld bc, (var_hyp_filecall_dma)		; Hyp.cls 2776
-            add hl, bc		; Hyp.cls 2777
-            dec hl		; Hyp.cls 2778
-            ld (hl), 'M'		; Hyp.cls 2779
-            dec hl		; Hyp.cls 2780
-            ld (hl), 'O'		; Hyp.cls 2781
-asm_1_2436_n_fl_ho_ok:		; Hyp.cls 2782
-            ld a, 99                ; (99: the hypervisor's) [2783]
-            ld (var_hyp_fin), a		; Hyp.cls 2784
-            jp asm_1_2436_n_fl_ok		; Hyp.cls 2785
-asm_1_2436_n_fl_hread:		; Hyp.cls 2786
-            ld a, (var_hyp_filecall_dma)		; Hyp.cls 2787
-            ld (asm_1_2436_n_fl_n), a		; Hyp.cls 2788
-            call asm_1_2436_n_fl_rdrec		; Hyp.cls 2789
-            ld (asm_1_2436_n_fl_res), a		; Hyp.cls 2790
-            jp asm_1_2436_n_fp_done		; Hyp.cls 2791
-asm_1_2436_n_fl_hclose:		; Hyp.cls 2792
-            ld a, (var_hyp_fin)		; Hyp.cls 2793
-            cp 99		; Hyp.cls 2794
-            jp nz, asm_1_2436_n_fp_done		; Hyp.cls 2795
-            call asm_1_2436_n_fl_inclose		; Hyp.cls 2796
-            jp asm_1_2436_n_fl_ok		; Hyp.cls 2797
-asm_1_2436_n_fl_hload:		; Hyp.cls 2798
-            ld hl, 0		; Hyp.cls 2799
-            ld (asm_1_2436_n_fl_cnt), hl		; Hyp.cls 2800
-            ld hl, (var_hyp_filecall_dma)		; Hyp.cls 2801
-            ld (asm_1_2436_n_fl_at), hl		; Hyp.cls 2802
-asm_1_2436_n_fl_hl_lp:		; Hyp.cls 2803
-            ld hl, (var_hyp_filecall_fcb)          ; what is left to load (fcb bytes at most) [2804]
-            ld de, (asm_1_2436_n_fl_cnt)		; Hyp.cls 2805
-            or a		; Hyp.cls 2806
-            sbc hl, de		; Hyp.cls 2807
-            jr z, asm_1_2436_n_fl_hl_end		; Hyp.cls 2808
-            ld a, h		; Hyp.cls 2809
-            or a		; Hyp.cls 2810
-            ld a, 128		; Hyp.cls 2811
-            jr nz, asm_1_2436_n_fl_hl_n		; Hyp.cls 2812
-            ld a, l		; Hyp.cls 2813
-            cp 128		; Hyp.cls 2814
-            jr c, asm_1_2436_n_fl_hl_n		; Hyp.cls 2815
-            ld a, 128		; Hyp.cls 2816
-asm_1_2436_n_fl_hl_n:		; Hyp.cls 2817
-            ld (asm_1_2436_n_fl_n), a		; Hyp.cls 2818
-            ld (asm_1_2436_n_fl_want), a		; Hyp.cls 2819
-            call asm_1_2436_n_fl_rdrec           ; a record's worth into buf [2820]
-            jr z, asm_1_2436_n_fl_hl_end		; Hyp.cls 2821
-            ld b, a		; Hyp.cls 2822
-            ld (asm_1_2436_n_fl_want + 1), a		; Hyp.cls 2823
-            ld hl, (asm_1_2436_n_fl_cnt)		; Hyp.cls 2824
-            ld e, a		; Hyp.cls 2825
-            ld d, 0		; Hyp.cls 2826
-            add hl, de		; Hyp.cls 2827
-            ld (asm_1_2436_n_fl_cnt), hl		; Hyp.cls 2828
-            ld hl, (asm_1_2436_n_fl_at)		; Hyp.cls 2829
-            ld c, b		; Hyp.cls 2830
-            ld b, 0		; Hyp.cls 2831
-            call asm_1_2436_n_fl_fits		; Hyp.cls 2832
-            jr c, asm_1_2436_n_fl_hl_slow		; Hyp.cls 2833
-            push bc		; Hyp.cls 2834
-            ld de, (var_hyp_filecall_buf)          ; in one page: one ldir [2835]
-            call asm_1_2436_n_fl_toslot		; Hyp.cls 2836
-            pop bc		; Hyp.cls 2837
-            ld hl, (asm_1_2436_n_fl_at)		; Hyp.cls 2838
-            add hl, bc		; Hyp.cls 2839
-            jr asm_1_2436_n_fl_hl_put		; Hyp.cls 2840
-asm_1_2436_n_fl_hl_slow:		; Hyp.cls 2841
-            ld b, c		; Hyp.cls 2842
-            ld de, (var_hyp_filecall_buf)		; Hyp.cls 2843
-asm_1_2436_n_fl_hl_cp:		; Hyp.cls 2844
-            ld a, (de)              ; into the slot [2845]
-            call asm_1_2436_n_fl_poke		; Hyp.cls 2846
-            inc hl		; Hyp.cls 2847
-            inc de		; Hyp.cls 2848
-            djnz asm_1_2436_n_fl_hl_cp		; Hyp.cls 2849
-asm_1_2436_n_fl_hl_put:		; Hyp.cls 2850
-            ld (asm_1_2436_n_fl_at), hl		; Hyp.cls 2851
-            ld a, (asm_1_2436_n_fl_want)		; Hyp.cls 2852
-            ld b, a		; Hyp.cls 2853
-            ld a, (asm_1_2436_n_fl_want + 1)		; Hyp.cls 2854
-            cp b		; Hyp.cls 2855
-            jr z, asm_1_2436_n_fl_hl_lp          ; a whole one: on [2856]
-asm_1_2436_n_fl_hl_end:		; Hyp.cls 2857
-            ld hl, (asm_1_2436_n_fl_cnt)		; Hyp.cls 2858
-            ld (asm_1_2436_n_fl_res16), hl		; Hyp.cls 2859
-            ld a, 1		; Hyp.cls 2860
-            ld (asm_1_2436_n_fl_r16), a		; Hyp.cls 2861
-            jp asm_1_2436_n_fp_done		; Hyp.cls 2862
+asm_1_2437_n_fl_hopen:		; Hyp.cls 2740
+            ld a, (var_hyp_fin)		; Hyp.cls 2741
+            or a		; Hyp.cls 2742
+            jp nz, asm_1_2437_n_fp_done		; Hyp.cls 2743
+            ld de, asm_1_2437_n_fl_name_s + 1		; Hyp.cls 2744
+            ld hl, (var_hyp_filecall_fcb)          ; a name with no drive: the hypervisor's drive's path first [2745]
+            ld bc, (var_hyp_filecall_dma)          ; when it has one (UniDOS: CD IDE: ...) [2746]
+            ld a, ':'		; Hyp.cls 2747
+            cpir		; Hyp.cls 2748
+            jr z, asm_1_2437_n_fl_ho_nm		; Hyp.cls 2749
+            ld a, (var_hyp_hdr)		; Hyp.cls 2750
+            call asm_1_2437_n_fl_pfxm		; Hyp.cls 2751
+asm_1_2437_n_fl_ho_nm:		; Hyp.cls 2752
+            ld hl, (var_hyp_filecall_fcb)		; Hyp.cls 2753
+            ld bc, (var_hyp_filecall_dma)		; Hyp.cls 2754
+            ldir		; Hyp.cls 2755
+            call asm_1_2437_n_fl_nlen		; Hyp.cls 2756
+            call asm_1_2437_n_fl_inopen		; Hyp.cls 2757
+            jr c, asm_1_2437_n_fl_ho_ok		; Hyp.cls 2758
+            ld hl, asm_1_2437_n_fl_name_s        ; NAME.CYB not there: with UniDOS NAME.COM instead (RUN - a [2759]
+            ld e, (hl)              ; .COM with no entry: UniDOS reads a file with no header to [2760]
+            ld d, 0                 ; its real end) [2761]
+            add hl, de		; Hyp.cls 2762
+            ld a, (hl)		; Hyp.cls 2763
+            cp 'B'		; Hyp.cls 2764
+            jp nz, asm_1_2437_n_fp_done		; Hyp.cls 2765
+            ld (hl), 'M'		; Hyp.cls 2766
+            dec hl		; Hyp.cls 2767
+            ld a, (hl)		; Hyp.cls 2768
+            cp 'Y'		; Hyp.cls 2769
+            jp nz, asm_1_2437_n_fp_done		; Hyp.cls 2770
+            ld (hl), 'O'		; Hyp.cls 2771
+            call asm_1_2437_n_fl_uni		; Hyp.cls 2772
+            jp nc, asm_1_2437_n_fp_done		; Hyp.cls 2773
+            call asm_1_2437_n_fl_inopen		; Hyp.cls 2774
+            jp nc, asm_1_2437_n_fp_done		; Hyp.cls 2775
+            ld hl, (var_hyp_filecall_fcb)          ; (the caller's name too: NAME.COM) [2776]
+            ld bc, (var_hyp_filecall_dma)		; Hyp.cls 2777
+            add hl, bc		; Hyp.cls 2778
+            dec hl		; Hyp.cls 2779
+            ld (hl), 'M'		; Hyp.cls 2780
+            dec hl		; Hyp.cls 2781
+            ld (hl), 'O'		; Hyp.cls 2782
+asm_1_2437_n_fl_ho_ok:		; Hyp.cls 2783
+            ld a, 99                ; (99: the hypervisor's) [2784]
+            ld (var_hyp_fin), a		; Hyp.cls 2785
+            jp asm_1_2437_n_fl_ok		; Hyp.cls 2786
+asm_1_2437_n_fl_hread:		; Hyp.cls 2787
+            ld a, (var_hyp_filecall_dma)		; Hyp.cls 2788
+            ld (asm_1_2437_n_fl_n), a		; Hyp.cls 2789
+            call asm_1_2437_n_fl_rdrec		; Hyp.cls 2790
+            ld (asm_1_2437_n_fl_res), a		; Hyp.cls 2791
+            jp asm_1_2437_n_fp_done		; Hyp.cls 2792
+asm_1_2437_n_fl_hclose:		; Hyp.cls 2793
+            ld a, (var_hyp_fin)		; Hyp.cls 2794
+            cp 99		; Hyp.cls 2795
+            jp nz, asm_1_2437_n_fp_done		; Hyp.cls 2796
+            call asm_1_2437_n_fl_inclose		; Hyp.cls 2797
+            jp asm_1_2437_n_fl_ok		; Hyp.cls 2798
+asm_1_2437_n_fl_hload:		; Hyp.cls 2799
+            ld hl, 0		; Hyp.cls 2800
+            ld (asm_1_2437_n_fl_cnt), hl		; Hyp.cls 2801
+            ld hl, (var_hyp_filecall_dma)		; Hyp.cls 2802
+            ld (asm_1_2437_n_fl_at), hl		; Hyp.cls 2803
+asm_1_2437_n_fl_hl_lp:		; Hyp.cls 2804
+            ld hl, (var_hyp_filecall_fcb)          ; what is left to load (fcb bytes at most) [2805]
+            ld de, (asm_1_2437_n_fl_cnt)		; Hyp.cls 2806
+            or a		; Hyp.cls 2807
+            sbc hl, de		; Hyp.cls 2808
+            jr z, asm_1_2437_n_fl_hl_end		; Hyp.cls 2809
+            ld a, h		; Hyp.cls 2810
+            or a		; Hyp.cls 2811
+            ld a, 128		; Hyp.cls 2812
+            jr nz, asm_1_2437_n_fl_hl_n		; Hyp.cls 2813
+            ld a, l		; Hyp.cls 2814
+            cp 128		; Hyp.cls 2815
+            jr c, asm_1_2437_n_fl_hl_n		; Hyp.cls 2816
+            ld a, 128		; Hyp.cls 2817
+asm_1_2437_n_fl_hl_n:		; Hyp.cls 2818
+            ld (asm_1_2437_n_fl_n), a		; Hyp.cls 2819
+            ld (asm_1_2437_n_fl_want), a		; Hyp.cls 2820
+            call asm_1_2437_n_fl_rdrec           ; a record's worth into buf [2821]
+            jr z, asm_1_2437_n_fl_hl_end		; Hyp.cls 2822
+            ld b, a		; Hyp.cls 2823
+            ld (asm_1_2437_n_fl_want + 1), a		; Hyp.cls 2824
+            ld hl, (asm_1_2437_n_fl_cnt)		; Hyp.cls 2825
+            ld e, a		; Hyp.cls 2826
+            ld d, 0		; Hyp.cls 2827
+            add hl, de		; Hyp.cls 2828
+            ld (asm_1_2437_n_fl_cnt), hl		; Hyp.cls 2829
+            ld hl, (asm_1_2437_n_fl_at)		; Hyp.cls 2830
+            ld c, b		; Hyp.cls 2831
+            ld b, 0		; Hyp.cls 2832
+            call asm_1_2437_n_fl_fits		; Hyp.cls 2833
+            jr c, asm_1_2437_n_fl_hl_slow		; Hyp.cls 2834
+            push bc		; Hyp.cls 2835
+            ld de, (var_hyp_filecall_buf)          ; in one page: one ldir [2836]
+            call asm_1_2437_n_fl_toslot		; Hyp.cls 2837
+            pop bc		; Hyp.cls 2838
+            ld hl, (asm_1_2437_n_fl_at)		; Hyp.cls 2839
+            add hl, bc		; Hyp.cls 2840
+            jr asm_1_2437_n_fl_hl_put		; Hyp.cls 2841
+asm_1_2437_n_fl_hl_slow:		; Hyp.cls 2842
+            ld b, c		; Hyp.cls 2843
+            ld de, (var_hyp_filecall_buf)		; Hyp.cls 2844
+asm_1_2437_n_fl_hl_cp:		; Hyp.cls 2845
+            ld a, (de)              ; into the slot [2846]
+            call asm_1_2437_n_fl_poke		; Hyp.cls 2847
+            inc hl		; Hyp.cls 2848
+            inc de		; Hyp.cls 2849
+            djnz asm_1_2437_n_fl_hl_cp		; Hyp.cls 2850
+asm_1_2437_n_fl_hl_put:		; Hyp.cls 2851
+            ld (asm_1_2437_n_fl_at), hl		; Hyp.cls 2852
+            ld a, (asm_1_2437_n_fl_want)		; Hyp.cls 2853
+            ld b, a		; Hyp.cls 2854
+            ld a, (asm_1_2437_n_fl_want + 1)		; Hyp.cls 2855
+            cp b		; Hyp.cls 2856
+            jr z, asm_1_2437_n_fl_hl_lp          ; a whole one: on [2857]
+asm_1_2437_n_fl_hl_end:		; Hyp.cls 2858
+            ld hl, (asm_1_2437_n_fl_cnt)		; Hyp.cls 2859
+            ld (asm_1_2437_n_fl_res16), hl		; Hyp.cls 2860
+            ld a, 1		; Hyp.cls 2861
+            ld (asm_1_2437_n_fl_r16), a		; Hyp.cls 2862
+            jp asm_1_2437_n_fp_done		; Hyp.cls 2863
 ; ---- 15: open (to read)
-asm_1_2436_n_fl_open:		; Hyp.cls 2864
-            ld a, (var_hyp_fin)		; Hyp.cls 2865
-            or a		; Hyp.cls 2866
-            jr z, asm_1_2436_n_fl_op_new		; Hyp.cls 2867
-            ld b, a		; Hyp.cls 2868
-            ld a, (asm_1_2436_n_fl_slot)		; Hyp.cls 2869
-            cp b		; Hyp.cls 2870
-            jp nz, asm_1_2436_n_fp_done          ; another slot's being read [2871]
-            call asm_1_2436_n_fl_inclose         ; this slot's: CP/M needs no close after reading - this open [2872]
-asm_1_2436_n_fl_op_new:                          ; replaces it (Exists opens and leaves it) [2873]
-            call asm_1_2436_n_fl_name		; Hyp.cls 2874
-            call asm_1_2436_n_fl_inopen		; Hyp.cls 2875
-            jp nc, asm_1_2436_n_fp_done		; Hyp.cls 2876
-            ld hl, asm_1_2436_n_fl_name_s        ; kept, to open it again (33 going back) [2877]
-            ld de, asm_1_2436_n_fl_inname		; Hyp.cls 2878
-            ld bc, asm_1_2436_n_FL_NL		; Hyp.cls 2879
-            ldir		; Hyp.cls 2880
-            ld a, (asm_1_2436_n_fl_slot)		; Hyp.cls 2881
-            ld (var_hyp_fin), a		; Hyp.cls 2882
-            ld hl, (var_hyp_filecall_fcb)		; Hyp.cls 2883
-            ld (asm_1_2436_n_fl_infcb), hl		; Hyp.cls 2884
-            ld a, 1		; Hyp.cls 2885
-            ld (asm_1_2436_n_fl_infcb + 2), a		; Hyp.cls 2886
-            ld hl, 0		; Hyp.cls 2887
-            ld (asm_1_2436_n_fl_inrec), hl		; Hyp.cls 2888
-            jp asm_1_2436_n_fl_ok		; Hyp.cls 2889
+asm_1_2437_n_fl_open:		; Hyp.cls 2865
+            ld a, (var_hyp_fin)		; Hyp.cls 2866
+            or a		; Hyp.cls 2867
+            jr z, asm_1_2437_n_fl_op_new		; Hyp.cls 2868
+            ld b, a		; Hyp.cls 2869
+            ld a, (asm_1_2437_n_fl_slot)		; Hyp.cls 2870
+            cp b		; Hyp.cls 2871
+            jp nz, asm_1_2437_n_fp_done          ; another slot's being read [2872]
+            call asm_1_2437_n_fl_inclose         ; this slot's: CP/M needs no close after reading - this open [2873]
+asm_1_2437_n_fl_op_new:                          ; replaces it (Exists opens and leaves it) [2874]
+            call asm_1_2437_n_fl_name		; Hyp.cls 2875
+            call asm_1_2437_n_fl_inopen		; Hyp.cls 2876
+            jp nc, asm_1_2437_n_fp_done		; Hyp.cls 2877
+            ld hl, asm_1_2437_n_fl_name_s        ; kept, to open it again (33 going back) [2878]
+            ld de, asm_1_2437_n_fl_inname		; Hyp.cls 2879
+            ld bc, asm_1_2437_n_FL_NL		; Hyp.cls 2880
+            ldir		; Hyp.cls 2881
+            ld a, (asm_1_2437_n_fl_slot)		; Hyp.cls 2882
+            ld (var_hyp_fin), a		; Hyp.cls 2883
+            ld hl, (var_hyp_filecall_fcb)		; Hyp.cls 2884
+            ld (asm_1_2437_n_fl_infcb), hl		; Hyp.cls 2885
+            ld a, 1		; Hyp.cls 2886
+            ld (asm_1_2437_n_fl_infcb + 2), a		; Hyp.cls 2887
+            ld hl, 0		; Hyp.cls 2888
+            ld (asm_1_2437_n_fl_inrec), hl		; Hyp.cls 2889
+            jp asm_1_2437_n_fl_ok		; Hyp.cls 2890
 ; ---- 22: make (a new file, to write)
-asm_1_2436_n_fl_make:		; Hyp.cls 2891
-            ld a, (var_hyp_fout)		; Hyp.cls 2892
-            or a		; Hyp.cls 2893
-            jp nz, asm_1_2436_n_fp_done		; Hyp.cls 2894
-            call asm_1_2436_n_fl_name		; Hyp.cls 2895
-            call asm_1_2436_n_fl_plain		; Hyp.cls 2896
-            ld hl, asm_1_2436_n_fl_name_s + 1		; Hyp.cls 2897
-            ld a, (asm_1_2436_n_fl_name_s)		; Hyp.cls 2898
-            ld b, a		; Hyp.cls 2899
-            ld de, #4800		; Hyp.cls 2900
-            call #BC8C              ; CAS OUT OPEN [2901]
-            di		; Hyp.cls 2902
-            jp nc, asm_1_2436_n_fp_done		; Hyp.cls 2903
-            ld a, (asm_1_2436_n_fl_slot)		; Hyp.cls 2904
-            ld (var_hyp_fout), a		; Hyp.cls 2905
-            ld hl, (var_hyp_filecall_fcb)		; Hyp.cls 2906
-            ld (asm_1_2436_n_fl_outfcb), hl		; Hyp.cls 2907
-            ld a, 1		; Hyp.cls 2908
-            ld (asm_1_2436_n_fl_outfcb + 2), a		; Hyp.cls 2909
-            ld hl, 0		; Hyp.cls 2910
-            ld (asm_1_2436_n_fl_outrec), hl		; Hyp.cls 2911
-            jp asm_1_2436_n_fl_ok		; Hyp.cls 2912
+asm_1_2437_n_fl_make:		; Hyp.cls 2892
+            ld a, (var_hyp_fout)		; Hyp.cls 2893
+            or a		; Hyp.cls 2894
+            jp nz, asm_1_2437_n_fp_done		; Hyp.cls 2895
+            call asm_1_2437_n_fl_name		; Hyp.cls 2896
+            call asm_1_2437_n_fl_plain		; Hyp.cls 2897
+            ld hl, asm_1_2437_n_fl_name_s + 1		; Hyp.cls 2898
+            ld a, (asm_1_2437_n_fl_name_s)		; Hyp.cls 2899
+            ld b, a		; Hyp.cls 2900
+            ld de, #4800		; Hyp.cls 2901
+            call #BC8C              ; CAS OUT OPEN [2902]
+            di		; Hyp.cls 2903
+            jp nc, asm_1_2437_n_fp_done		; Hyp.cls 2904
+            ld a, (asm_1_2437_n_fl_slot)		; Hyp.cls 2905
+            ld (var_hyp_fout), a		; Hyp.cls 2906
+            ld hl, (var_hyp_filecall_fcb)		; Hyp.cls 2907
+            ld (asm_1_2437_n_fl_outfcb), hl		; Hyp.cls 2908
+            ld a, 1		; Hyp.cls 2909
+            ld (asm_1_2437_n_fl_outfcb + 2), a		; Hyp.cls 2910
+            ld hl, 0		; Hyp.cls 2911
+            ld (asm_1_2437_n_fl_outrec), hl		; Hyp.cls 2912
+            jp asm_1_2437_n_fl_ok		; Hyp.cls 2913
 ; ---- 16: close
-asm_1_2436_n_fl_close:		; Hyp.cls 2914
-            call asm_1_2436_n_fl_isin		; Hyp.cls 2915
-            jr nz, asm_1_2436_n_fl_cl_out		; Hyp.cls 2916
-            call asm_1_2436_n_fl_inclose		; Hyp.cls 2917
-            jp asm_1_2436_n_fl_ok		; Hyp.cls 2918
-asm_1_2436_n_fl_cl_out:		; Hyp.cls 2919
-            call asm_1_2436_n_fl_isout		; Hyp.cls 2920
-            jp nz, asm_1_2436_n_fp_done		; Hyp.cls 2921
-            xor a		; Hyp.cls 2922
-            ld (var_hyp_fout), a		; Hyp.cls 2923
-            call asm_1_2436_n_fl_plain		; Hyp.cls 2924
-            call #BC8F              ; CAS OUT CLOSE [2925]
-            di		; Hyp.cls 2926
-            jp nc, asm_1_2436_n_fp_done		; Hyp.cls 2927
-            jp asm_1_2436_n_fl_ok		; Hyp.cls 2928
+asm_1_2437_n_fl_close:		; Hyp.cls 2915
+            call asm_1_2437_n_fl_isin		; Hyp.cls 2916
+            jr nz, asm_1_2437_n_fl_cl_out		; Hyp.cls 2917
+            call asm_1_2437_n_fl_inclose		; Hyp.cls 2918
+            jp asm_1_2437_n_fl_ok		; Hyp.cls 2919
+asm_1_2437_n_fl_cl_out:		; Hyp.cls 2920
+            call asm_1_2437_n_fl_isout		; Hyp.cls 2921
+            jp nz, asm_1_2437_n_fp_done		; Hyp.cls 2922
+            xor a		; Hyp.cls 2923
+            ld (var_hyp_fout), a		; Hyp.cls 2924
+            call asm_1_2437_n_fl_plain		; Hyp.cls 2925
+            call #BC8F              ; CAS OUT CLOSE [2926]
+            di		; Hyp.cls 2927
+            jp nc, asm_1_2437_n_fp_done		; Hyp.cls 2928
+            jp asm_1_2437_n_fl_ok		; Hyp.cls 2929
 ; ---- 19: delete (|ERA, "name")
-asm_1_2436_n_fl_del:		; Hyp.cls 2930
-            call asm_1_2436_n_fl_name		; Hyp.cls 2931
-            call asm_1_2436_n_fl_plain		; Hyp.cls 2932
-            ld hl, asm_1_2436_n_fl_name_s + 1		; Hyp.cls 2933
-            ld (asm_1_2436_n_fl_desc + 1), hl		; Hyp.cls 2934
-            ld a, (asm_1_2436_n_fl_name_s)		; Hyp.cls 2935
-            ld (asm_1_2436_n_fl_desc), a		; Hyp.cls 2936
-            ld hl, asm_1_2436_n_fl_yes           ; (UniDOS asks before it deletes a folder - all it holds too -, [2937]
-            ld a, (hl)              ; a read-only or a hidden file: KM WAIT CHAR, its text unseen, [2938]
-            ld (hl), 0              ; the VDU off. KM CHAR RETURN: the answer waiting for it - N, [2939]
-            or a                    ; so a CP/M program's delete never takes a folder; Y only after [2940]
-            ld a, 'N'               ; BDOS 30 op 8, RMDIR's, for its empty folder) [2941]
-            jr z, asm_1_2436_n_fl_del_n		; Hyp.cls 2942
-            ld a, 'Y'		; Hyp.cls 2943
-asm_1_2436_n_fl_del_n:		; Hyp.cls 2944
-            call #BB0C		; Hyp.cls 2945
-            ld hl, asm_1_2436_n_fl_era           ; KL FIND COMMAND; KM READ CHAR after [2946]
-            call #BCD4              ; takes the answer back when nothing asked [2947]
-            di		; Hyp.cls 2948
-            jp nc, asm_1_2436_n_fp_done		; Hyp.cls 2949
-            ld ix, asm_1_2436_n_fl_par		; Hyp.cls 2950
-            ld a, 1                 ; one parameter: the string [2951]
-            call #001B              ; KL FAR PCALL [2952]
-            call #BB09              ; KM READ CHAR (interrupts: off again in fl_done) [2953]
-            jp asm_1_2436_n_fl_ok		; Hyp.cls 2954
+asm_1_2437_n_fl_del:		; Hyp.cls 2931
+            call asm_1_2437_n_fl_name		; Hyp.cls 2932
+            call asm_1_2437_n_fl_plain		; Hyp.cls 2933
+            ld hl, asm_1_2437_n_fl_name_s + 1		; Hyp.cls 2934
+            ld (asm_1_2437_n_fl_desc + 1), hl		; Hyp.cls 2935
+            ld a, (asm_1_2437_n_fl_name_s)		; Hyp.cls 2936
+            ld (asm_1_2437_n_fl_desc), a		; Hyp.cls 2937
+            ld hl, asm_1_2437_n_fl_yes           ; (UniDOS asks before it deletes a folder - all it holds too -, [2938]
+            ld a, (hl)              ; a read-only or a hidden file: KM WAIT CHAR, its text unseen, [2939]
+            ld (hl), 0              ; the VDU off. KM CHAR RETURN: the answer waiting for it - N, [2940]
+            or a                    ; so a CP/M program's delete never takes a folder; Y only after [2941]
+            ld a, 'N'               ; BDOS 30 op 8, RMDIR's, for its empty folder) [2942]
+            jr z, asm_1_2437_n_fl_del_n		; Hyp.cls 2943
+            ld a, 'Y'		; Hyp.cls 2944
+asm_1_2437_n_fl_del_n:		; Hyp.cls 2945
+            call #BB0C		; Hyp.cls 2946
+            ld hl, asm_1_2437_n_fl_era           ; KL FIND COMMAND; KM READ CHAR after [2947]
+            call #BCD4              ; takes the answer back when nothing asked [2948]
+            di		; Hyp.cls 2949
+            jp nc, asm_1_2437_n_fp_done		; Hyp.cls 2950
+            ld ix, asm_1_2437_n_fl_par		; Hyp.cls 2951
+            ld a, 1                 ; one parameter: the string [2952]
+            call #001B              ; KL FAR PCALL [2953]
+            call #BB09              ; KM READ CHAR (interrupts: off again in fl_done) [2954]
+            jp asm_1_2437_n_fl_ok		; Hyp.cls 2955
 ; ---- 23: rename (the disc ROM's |REN, "new", "old"): the old name at FCB 0-11, the new
 ; at 16-27 (its drive 0: the old one's)
-asm_1_2436_n_fl_ren:		; Hyp.cls 2957
-            ld hl, (var_hyp_filecall_fcb)		; Hyp.cls 2958
-            call asm_1_2436_n_fl_peek		; Hyp.cls 2959
-            ld (asm_1_2436_n_fl_dfl), a		; Hyp.cls 2960
-            ld de, 16		; Hyp.cls 2961
-            add hl, de		; Hyp.cls 2962
-            call asm_1_2436_n_fl_namehl          ; the new name [2963]
-            xor a		; Hyp.cls 2964
-            ld (asm_1_2436_n_fl_dfl), a		; Hyp.cls 2965
-            ld hl, asm_1_2436_n_fl_name_s		; Hyp.cls 2966
-            ld de, asm_1_2436_n_fl_new_s		; Hyp.cls 2967
-            ld bc, asm_1_2436_n_FL_NL		; Hyp.cls 2968
-            ldir		; Hyp.cls 2969
-            call asm_1_2436_n_fl_name            ; the old one [2970]
-            call asm_1_2436_n_fl_plain		; Hyp.cls 2971
-            ld hl, asm_1_2436_n_fl_name_s + 1		; Hyp.cls 2972
-            ld (asm_1_2436_n_fl_desc + 1), hl		; Hyp.cls 2973
-            ld a, (asm_1_2436_n_fl_name_s)		; Hyp.cls 2974
-            ld (asm_1_2436_n_fl_desc), a		; Hyp.cls 2975
-            ld hl, asm_1_2436_n_fl_new_s + 1		; Hyp.cls 2976
-            ld (asm_1_2436_n_fl_desc2 + 1), hl		; Hyp.cls 2977
-            ld a, (asm_1_2436_n_fl_new_s)		; Hyp.cls 2978
-            ld (asm_1_2436_n_fl_desc2), a		; Hyp.cls 2979
-            ld hl, asm_1_2436_n_fl_rencmd		; Hyp.cls 2980
-            call #BCD4              ; KL FIND COMMAND [2981]
-            di		; Hyp.cls 2982
-            jp nc, asm_1_2436_n_fp_done		; Hyp.cls 2983
-            ld ix, asm_1_2436_n_fl_par2          ; IX+0: the last parameter (the old name), IX+2: the new [2984]
-            ld a, 2		; Hyp.cls 2985
-            call #001B              ; KL FAR PCALL [2986]
-            jp asm_1_2436_n_fl_ok              ; (interrupts: off again in fl_done) [2987]
+asm_1_2437_n_fl_ren:		; Hyp.cls 2958
+            ld hl, (var_hyp_filecall_fcb)		; Hyp.cls 2959
+            call asm_1_2437_n_fl_peek		; Hyp.cls 2960
+            ld (asm_1_2437_n_fl_dfl), a		; Hyp.cls 2961
+            ld de, 16		; Hyp.cls 2962
+            add hl, de		; Hyp.cls 2963
+            call asm_1_2437_n_fl_namehl          ; the new name [2964]
+            xor a		; Hyp.cls 2965
+            ld (asm_1_2437_n_fl_dfl), a		; Hyp.cls 2966
+            ld hl, asm_1_2437_n_fl_name_s		; Hyp.cls 2967
+            ld de, asm_1_2437_n_fl_new_s		; Hyp.cls 2968
+            ld bc, asm_1_2437_n_FL_NL		; Hyp.cls 2969
+            ldir		; Hyp.cls 2970
+            call asm_1_2437_n_fl_name            ; the old one [2971]
+            call asm_1_2437_n_fl_plain		; Hyp.cls 2972
+            ld hl, asm_1_2437_n_fl_name_s + 1		; Hyp.cls 2973
+            ld (asm_1_2437_n_fl_desc + 1), hl		; Hyp.cls 2974
+            ld a, (asm_1_2437_n_fl_name_s)		; Hyp.cls 2975
+            ld (asm_1_2437_n_fl_desc), a		; Hyp.cls 2976
+            ld hl, asm_1_2437_n_fl_new_s + 1		; Hyp.cls 2977
+            ld (asm_1_2437_n_fl_desc2 + 1), hl		; Hyp.cls 2978
+            ld a, (asm_1_2437_n_fl_new_s)		; Hyp.cls 2979
+            ld (asm_1_2437_n_fl_desc2), a		; Hyp.cls 2980
+            ld hl, asm_1_2437_n_fl_rencmd		; Hyp.cls 2981
+            call #BCD4              ; KL FIND COMMAND [2982]
+            di		; Hyp.cls 2983
+            jp nc, asm_1_2437_n_fp_done		; Hyp.cls 2984
+            ld ix, asm_1_2437_n_fl_par2          ; IX+0: the last parameter (the old name), IX+2: the new [2985]
+            ld a, 2		; Hyp.cls 2986
+            call #001B              ; KL FAR PCALL [2987]
+            jp asm_1_2437_n_fl_ok              ; (interrupts: off again in fl_done) [2988]
 ; ---- 33: read record r0-r1: on to it (from the start again if it is behind)
-asm_1_2436_n_fl_rdran:		; Hyp.cls 2989
-            call asm_1_2436_n_fl_isin		; Hyp.cls 2990
-            jp nz, asm_1_2436_n_fl_rdout		; Hyp.cls 2991
-            ld hl, (var_hyp_filecall_fcb)		; Hyp.cls 2992
-            ld de, 33		; Hyp.cls 2993
-            add hl, de		; Hyp.cls 2994
-            call asm_1_2436_n_fl_peek		; Hyp.cls 2995
-            ld e, a		; Hyp.cls 2996
-            inc hl		; Hyp.cls 2997
-            call asm_1_2436_n_fl_peek		; Hyp.cls 2998
-            ld d, a		; Hyp.cls 2999
-            ld (asm_1_2436_n_fl_want), de		; Hyp.cls 3000
-            ld hl, (asm_1_2436_n_fl_inrec)		; Hyp.cls 3001
-            or a		; Hyp.cls 3002
-            sbc hl, de		; Hyp.cls 3003
-            jr c, asm_1_2436_n_fl_rr_on		; Hyp.cls 3004
-            jr z, asm_1_2436_n_fl_rr_on		; Hyp.cls 3005
-            call asm_1_2436_n_fl_inclose         ; behind: open it again [3006]
-            ld hl, asm_1_2436_n_fl_inname		; Hyp.cls 3007
-            ld de, asm_1_2436_n_fl_name_s		; Hyp.cls 3008
-            ld bc, asm_1_2436_n_FL_NL		; Hyp.cls 3009
-            ldir		; Hyp.cls 3010
-            call asm_1_2436_n_fl_inopen		; Hyp.cls 3011
-            jp nc, asm_1_2436_n_fp_done		; Hyp.cls 3012
-            ld a, (asm_1_2436_n_fl_slot)		; Hyp.cls 3013
-            ld (var_hyp_fin), a		; Hyp.cls 3014
-            ld hl, 0		; Hyp.cls 3015
-            ld (asm_1_2436_n_fl_inrec), hl		; Hyp.cls 3016
-asm_1_2436_n_fl_rr_on:		; Hyp.cls 3017
-            ld hl, (asm_1_2436_n_fl_inrec)		; Hyp.cls 3018
-            ld de, (asm_1_2436_n_fl_want)		; Hyp.cls 3019
-            or a		; Hyp.cls 3020
-            sbc hl, de		; Hyp.cls 3021
-            jr nc, asm_1_2436_n_fl_rdseq		; Hyp.cls 3022
-            call asm_1_2436_n_fl_rdrec		; Hyp.cls 3023
-            jp z, asm_1_2436_n_fl_eof		; Hyp.cls 3024
-            ld hl, (asm_1_2436_n_fl_inrec)		; Hyp.cls 3025
-            inc hl		; Hyp.cls 3026
-            ld (asm_1_2436_n_fl_inrec), hl		; Hyp.cls 3027
-            jr asm_1_2436_n_fl_rr_on		; Hyp.cls 3028
+asm_1_2437_n_fl_rdran:		; Hyp.cls 2990
+            call asm_1_2437_n_fl_isin		; Hyp.cls 2991
+            jp nz, asm_1_2437_n_fl_rdout		; Hyp.cls 2992
+            ld hl, (var_hyp_filecall_fcb)		; Hyp.cls 2993
+            ld de, 33		; Hyp.cls 2994
+            add hl, de		; Hyp.cls 2995
+            call asm_1_2437_n_fl_peek		; Hyp.cls 2996
+            ld e, a		; Hyp.cls 2997
+            inc hl		; Hyp.cls 2998
+            call asm_1_2437_n_fl_peek		; Hyp.cls 2999
+            ld d, a		; Hyp.cls 3000
+            ld (asm_1_2437_n_fl_want), de		; Hyp.cls 3001
+            ld hl, (asm_1_2437_n_fl_inrec)		; Hyp.cls 3002
+            or a		; Hyp.cls 3003
+            sbc hl, de		; Hyp.cls 3004
+            jr c, asm_1_2437_n_fl_rr_on		; Hyp.cls 3005
+            jr z, asm_1_2437_n_fl_rr_on		; Hyp.cls 3006
+            call asm_1_2437_n_fl_inclose         ; behind: open it again [3007]
+            ld hl, asm_1_2437_n_fl_inname		; Hyp.cls 3008
+            ld de, asm_1_2437_n_fl_name_s		; Hyp.cls 3009
+            ld bc, asm_1_2437_n_FL_NL		; Hyp.cls 3010
+            ldir		; Hyp.cls 3011
+            call asm_1_2437_n_fl_inopen		; Hyp.cls 3012
+            jp nc, asm_1_2437_n_fp_done		; Hyp.cls 3013
+            ld a, (asm_1_2437_n_fl_slot)		; Hyp.cls 3014
+            ld (var_hyp_fin), a		; Hyp.cls 3015
+            ld hl, 0		; Hyp.cls 3016
+            ld (asm_1_2437_n_fl_inrec), hl		; Hyp.cls 3017
+asm_1_2437_n_fl_rr_on:		; Hyp.cls 3018
+            ld hl, (asm_1_2437_n_fl_inrec)		; Hyp.cls 3019
+            ld de, (asm_1_2437_n_fl_want)		; Hyp.cls 3020
+            or a		; Hyp.cls 3021
+            sbc hl, de		; Hyp.cls 3022
+            jr nc, asm_1_2437_n_fl_rdseq		; Hyp.cls 3023
+            call asm_1_2437_n_fl_rdrec		; Hyp.cls 3024
+            jp z, asm_1_2437_n_fl_eof		; Hyp.cls 3025
+            ld hl, (asm_1_2437_n_fl_inrec)		; Hyp.cls 3026
+            inc hl		; Hyp.cls 3027
+            ld (asm_1_2437_n_fl_inrec), hl		; Hyp.cls 3028
+            jr asm_1_2437_n_fl_rr_on		; Hyp.cls 3029
 ; ---- 20: read the next record
-asm_1_2436_n_fl_rdseq:		; Hyp.cls 3030
-            call asm_1_2436_n_fl_isin		; Hyp.cls 3031
-            jr nz, asm_1_2436_n_fl_rdout		; Hyp.cls 3032
-            call asm_1_2436_n_fl_rdrec		; Hyp.cls 3033
-            jr z, asm_1_2436_n_fl_eof		; Hyp.cls 3034
-            ex de, hl		; Hyp.cls 3035
-            ld hl, (asm_1_2436_n_fl_inrec)		; Hyp.cls 3036
-            inc hl		; Hyp.cls 3037
-            ld (asm_1_2436_n_fl_inrec), hl		; Hyp.cls 3038
-            ex de, hl		; Hyp.cls 3039
-            ld b, a                 ; the record padded with #1A [3040]
-            ld a, 128		; Hyp.cls 3041
-            sub b		; Hyp.cls 3042
-            jr z, asm_1_2436_n_fl_rd_put		; Hyp.cls 3043
-            ld b, a		; Hyp.cls 3044
-            ld a, #1A		; Hyp.cls 3045
-asm_1_2436_n_fl_rd_pad:		; Hyp.cls 3046
-            ld (hl), a		; Hyp.cls 3047
-            inc hl		; Hyp.cls 3048
-            djnz asm_1_2436_n_fl_rd_pad		; Hyp.cls 3049
-asm_1_2436_n_fl_rd_put:		; Hyp.cls 3050
-            ld hl, (var_hyp_filecall_dma)          ; into the slot's DMA: in one page, one ldir [3051]
-            ld bc, 128		; Hyp.cls 3052
-            call asm_1_2436_n_fl_fits		; Hyp.cls 3053
-            jr c, asm_1_2436_n_fl_rd_slow		; Hyp.cls 3054
-            ld de, (var_hyp_filecall_buf)		; Hyp.cls 3055
-            call asm_1_2436_n_fl_toslot		; Hyp.cls 3056
-            jp asm_1_2436_n_fl_ok		; Hyp.cls 3057
-asm_1_2436_n_fl_rd_slow:                         ; (across two pages: a byte at a time) [3058]
-            ld hl, (var_hyp_filecall_buf)		; Hyp.cls 3059
-            ld de, (var_hyp_filecall_dma)		; Hyp.cls 3060
-            ld b, 128		; Hyp.cls 3061
-asm_1_2436_n_fl_rd_cp:		; Hyp.cls 3062
-            ld a, (hl)		; Hyp.cls 3063
-            ex de, hl		; Hyp.cls 3064
-            call asm_1_2436_n_fl_poke		; Hyp.cls 3065
-            ex de, hl		; Hyp.cls 3066
-            inc hl		; Hyp.cls 3067
-            inc de		; Hyp.cls 3068
-            djnz asm_1_2436_n_fl_rd_cp		; Hyp.cls 3069
-            jp asm_1_2436_n_fl_ok		; Hyp.cls 3070
-asm_1_2436_n_fl_rdout:		; Hyp.cls 3071
-            call asm_1_2436_n_fl_isout           ; a file being written: nothing to read back [3072]
-            jp nz, asm_1_2436_n_fp_done		; Hyp.cls 3073
-asm_1_2436_n_fl_eof:		; Hyp.cls 3074
-            ld a, 1		; Hyp.cls 3075
-            ld (asm_1_2436_n_fl_res), a		; Hyp.cls 3076
-            jp asm_1_2436_n_fp_done		; Hyp.cls 3077
+asm_1_2437_n_fl_rdseq:		; Hyp.cls 3031
+            call asm_1_2437_n_fl_isin		; Hyp.cls 3032
+            jr nz, asm_1_2437_n_fl_rdout		; Hyp.cls 3033
+            call asm_1_2437_n_fl_rdrec		; Hyp.cls 3034
+            jr z, asm_1_2437_n_fl_eof		; Hyp.cls 3035
+            ex de, hl		; Hyp.cls 3036
+            ld hl, (asm_1_2437_n_fl_inrec)		; Hyp.cls 3037
+            inc hl		; Hyp.cls 3038
+            ld (asm_1_2437_n_fl_inrec), hl		; Hyp.cls 3039
+            ex de, hl		; Hyp.cls 3040
+            ld b, a                 ; the record padded with #1A [3041]
+            ld a, 128		; Hyp.cls 3042
+            sub b		; Hyp.cls 3043
+            jr z, asm_1_2437_n_fl_rd_put		; Hyp.cls 3044
+            ld b, a		; Hyp.cls 3045
+            ld a, #1A		; Hyp.cls 3046
+asm_1_2437_n_fl_rd_pad:		; Hyp.cls 3047
+            ld (hl), a		; Hyp.cls 3048
+            inc hl		; Hyp.cls 3049
+            djnz asm_1_2437_n_fl_rd_pad		; Hyp.cls 3050
+asm_1_2437_n_fl_rd_put:		; Hyp.cls 3051
+            ld hl, (var_hyp_filecall_dma)          ; into the slot's DMA: in one page, one ldir [3052]
+            ld bc, 128		; Hyp.cls 3053
+            call asm_1_2437_n_fl_fits		; Hyp.cls 3054
+            jr c, asm_1_2437_n_fl_rd_slow		; Hyp.cls 3055
+            ld de, (var_hyp_filecall_buf)		; Hyp.cls 3056
+            call asm_1_2437_n_fl_toslot		; Hyp.cls 3057
+            jp asm_1_2437_n_fl_ok		; Hyp.cls 3058
+asm_1_2437_n_fl_rd_slow:                         ; (across two pages: a byte at a time) [3059]
+            ld hl, (var_hyp_filecall_buf)		; Hyp.cls 3060
+            ld de, (var_hyp_filecall_dma)		; Hyp.cls 3061
+            ld b, 128		; Hyp.cls 3062
+asm_1_2437_n_fl_rd_cp:		; Hyp.cls 3063
+            ld a, (hl)		; Hyp.cls 3064
+            ex de, hl		; Hyp.cls 3065
+            call asm_1_2437_n_fl_poke		; Hyp.cls 3066
+            ex de, hl		; Hyp.cls 3067
+            inc hl		; Hyp.cls 3068
+            inc de		; Hyp.cls 3069
+            djnz asm_1_2437_n_fl_rd_cp		; Hyp.cls 3070
+            jp asm_1_2437_n_fl_ok		; Hyp.cls 3071
+asm_1_2437_n_fl_rdout:		; Hyp.cls 3072
+            call asm_1_2437_n_fl_isout           ; a file being written: nothing to read back [3073]
+            jp nz, asm_1_2437_n_fp_done		; Hyp.cls 3074
+asm_1_2437_n_fl_eof:		; Hyp.cls 3075
+            ld a, 1		; Hyp.cls 3076
+            ld (asm_1_2437_n_fl_res), a		; Hyp.cls 3077
+            jp asm_1_2437_n_fp_done		; Hyp.cls 3078
 ; ---- 21 / 34: write the next record
-asm_1_2436_n_fl_write:		; Hyp.cls 3079
-            call asm_1_2436_n_fl_isout		; Hyp.cls 3080
-            jp nz, asm_1_2436_n_fp_done		; Hyp.cls 3081
-            ld hl, (var_hyp_filecall_dma)          ; the slot's DMA into buf [3082]
-            ld bc, 128		; Hyp.cls 3083
-            call asm_1_2436_n_fl_fits		; Hyp.cls 3084
-            jr c, asm_1_2436_n_fl_wr_slow		; Hyp.cls 3085
-            ld de, (var_hyp_filecall_buf)		; Hyp.cls 3086
-            call asm_1_2436_n_fl_fromslot		; Hyp.cls 3087
-            jr asm_1_2436_n_fl_wr_got		; Hyp.cls 3088
-asm_1_2436_n_fl_wr_slow:		; Hyp.cls 3089
-            ld de, (var_hyp_filecall_buf)		; Hyp.cls 3090
-            ld b, 128		; Hyp.cls 3091
-asm_1_2436_n_fl_wr_cp:		; Hyp.cls 3092
-            call asm_1_2436_n_fl_peek		; Hyp.cls 3093
-            ld (de), a		; Hyp.cls 3094
-            inc hl		; Hyp.cls 3095
-            inc de		; Hyp.cls 3096
-            djnz asm_1_2436_n_fl_wr_cp		; Hyp.cls 3097
-asm_1_2436_n_fl_wr_got:		; Hyp.cls 3098
-            call asm_1_2436_n_fl_plain		; Hyp.cls 3099
-            ld hl, (var_hyp_filecall_buf)		; Hyp.cls 3100
-            ld b, 128		; Hyp.cls 3101
-asm_1_2436_n_fl_wr_lp:		; Hyp.cls 3102
-            ld a, (hl)		; Hyp.cls 3103
-            push bc		; Hyp.cls 3104
-            push hl		; Hyp.cls 3105
-            call #BC95              ; CAS OUT CHAR [3106]
-            di		; Hyp.cls 3107
-            pop hl		; Hyp.cls 3108
-            pop bc		; Hyp.cls 3109
-            jp nc, asm_1_2436_n_fp_done		; Hyp.cls 3110
-            inc hl		; Hyp.cls 3111
-            djnz asm_1_2436_n_fl_wr_lp		; Hyp.cls 3112
-            ld hl, (asm_1_2436_n_fl_outrec)		; Hyp.cls 3113
-            inc hl		; Hyp.cls 3114
-            ld (asm_1_2436_n_fl_outrec), hl		; Hyp.cls 3115
-            jp asm_1_2436_n_fl_ok		; Hyp.cls 3116
+asm_1_2437_n_fl_write:		; Hyp.cls 3080
+            call asm_1_2437_n_fl_isout		; Hyp.cls 3081
+            jp nz, asm_1_2437_n_fp_done		; Hyp.cls 3082
+            ld hl, (var_hyp_filecall_dma)          ; the slot's DMA into buf [3083]
+            ld bc, 128		; Hyp.cls 3084
+            call asm_1_2437_n_fl_fits		; Hyp.cls 3085
+            jr c, asm_1_2437_n_fl_wr_slow		; Hyp.cls 3086
+            ld de, (var_hyp_filecall_buf)		; Hyp.cls 3087
+            call asm_1_2437_n_fl_fromslot		; Hyp.cls 3088
+            jr asm_1_2437_n_fl_wr_got		; Hyp.cls 3089
+asm_1_2437_n_fl_wr_slow:		; Hyp.cls 3090
+            ld de, (var_hyp_filecall_buf)		; Hyp.cls 3091
+            ld b, 128		; Hyp.cls 3092
+asm_1_2437_n_fl_wr_cp:		; Hyp.cls 3093
+            call asm_1_2437_n_fl_peek		; Hyp.cls 3094
+            ld (de), a		; Hyp.cls 3095
+            inc hl		; Hyp.cls 3096
+            inc de		; Hyp.cls 3097
+            djnz asm_1_2437_n_fl_wr_cp		; Hyp.cls 3098
+asm_1_2437_n_fl_wr_got:		; Hyp.cls 3099
+            call asm_1_2437_n_fl_plain		; Hyp.cls 3100
+            ld hl, (var_hyp_filecall_buf)		; Hyp.cls 3101
+            ld b, 128		; Hyp.cls 3102
+asm_1_2437_n_fl_wr_lp:		; Hyp.cls 3103
+            ld a, (hl)		; Hyp.cls 3104
+            push bc		; Hyp.cls 3105
+            push hl		; Hyp.cls 3106
+            call #BC95              ; CAS OUT CHAR [3107]
+            di		; Hyp.cls 3108
+            pop hl		; Hyp.cls 3109
+            pop bc		; Hyp.cls 3110
+            jp nc, asm_1_2437_n_fp_done		; Hyp.cls 3111
+            inc hl		; Hyp.cls 3112
+            djnz asm_1_2437_n_fl_wr_lp		; Hyp.cls 3113
+            ld hl, (asm_1_2437_n_fl_outrec)		; Hyp.cls 3114
+            inc hl		; Hyp.cls 3115
+            ld (asm_1_2437_n_fl_outrec), hl		; Hyp.cls 3116
+            jp asm_1_2437_n_fl_ok		; Hyp.cls 3117
 ; ---- 35: the file's size in records (r0-r2): counted, reading it through. The file this slot
 ; is reading is opened again after, at its record; another slot's being read: 255
-asm_1_2436_n_fl_size:		; Hyp.cls 3119
-            ld a, (var_hyp_fin)		; Hyp.cls 3120
-            or a		; Hyp.cls 3121
-            jr z, asm_1_2436_n_fl_sz_free		; Hyp.cls 3122
-            ld b, a		; Hyp.cls 3123
-            ld a, (asm_1_2436_n_fl_slot)		; Hyp.cls 3124
-            cp b		; Hyp.cls 3125
-            jp nz, asm_1_2436_n_fp_done		; Hyp.cls 3126
-            call asm_1_2436_n_fl_inclose		; Hyp.cls 3127
-            ld a, 1		; Hyp.cls 3128
-asm_1_2436_n_fl_sz_free:		; Hyp.cls 3129
-            ld (asm_1_2436_n_fl_had), a		; Hyp.cls 3130
-            call asm_1_2436_n_fl_name		; Hyp.cls 3131
-            call asm_1_2436_n_fl_inopen		; Hyp.cls 3132
-            jr nc, asm_1_2436_n_fl_sz_back		; Hyp.cls 3133
-            ld hl, 0		; Hyp.cls 3134
-            ld (asm_1_2436_n_fl_cnt), hl		; Hyp.cls 3135
-asm_1_2436_n_fl_sz_lp:		; Hyp.cls 3136
-            call asm_1_2436_n_fl_rdrec		; Hyp.cls 3137
-            jr z, asm_1_2436_n_fl_sz_end		; Hyp.cls 3138
-            ld hl, (asm_1_2436_n_fl_cnt)		; Hyp.cls 3139
-            inc hl		; Hyp.cls 3140
-            ld (asm_1_2436_n_fl_cnt), hl		; Hyp.cls 3141
-            cp 128		; Hyp.cls 3142
-            jr z, asm_1_2436_n_fl_sz_lp		; Hyp.cls 3143
-asm_1_2436_n_fl_sz_end:		; Hyp.cls 3144
-            call asm_1_2436_n_fl_inclose		; Hyp.cls 3145
-            ld hl, (asm_1_2436_n_fl_cnt)		; Hyp.cls 3146
-            call asm_1_2436_n_fl_ranput		; Hyp.cls 3147
-            xor a		; Hyp.cls 3148
-            ld (asm_1_2436_n_fl_res), a		; Hyp.cls 3149
-asm_1_2436_n_fl_sz_back:		; Hyp.cls 3150
-            ld a, (asm_1_2436_n_fl_had)		; Hyp.cls 3151
-            or a		; Hyp.cls 3152
-            jp z, asm_1_2436_n_fp_done		; Hyp.cls 3153
-            ld hl, asm_1_2436_n_fl_inname        ; the slot's read file again, on to its record [3154]
-            ld de, asm_1_2436_n_fl_name_s		; Hyp.cls 3155
-            ld bc, asm_1_2436_n_FL_NL		; Hyp.cls 3156
-            ldir		; Hyp.cls 3157
-            call asm_1_2436_n_fl_inopen		; Hyp.cls 3158
-            jp nc, asm_1_2436_n_fp_done		; Hyp.cls 3159
-            ld a, (asm_1_2436_n_fl_slot)		; Hyp.cls 3160
-            ld (var_hyp_fin), a		; Hyp.cls 3161
-            ld hl, (asm_1_2436_n_fl_inrec)		; Hyp.cls 3162
-asm_1_2436_n_fl_sz_skip:		; Hyp.cls 3163
-            ld a, h		; Hyp.cls 3164
-            or l		; Hyp.cls 3165
-            jp z, asm_1_2436_n_fp_done		; Hyp.cls 3166
-            push hl		; Hyp.cls 3167
-            call asm_1_2436_n_fl_rdrec		; Hyp.cls 3168
-            pop hl		; Hyp.cls 3169
-            dec hl		; Hyp.cls 3170
-            jr asm_1_2436_n_fl_sz_skip		; Hyp.cls 3171
+asm_1_2437_n_fl_size:		; Hyp.cls 3120
+            ld a, (var_hyp_fin)		; Hyp.cls 3121
+            or a		; Hyp.cls 3122
+            jr z, asm_1_2437_n_fl_sz_free		; Hyp.cls 3123
+            ld b, a		; Hyp.cls 3124
+            ld a, (asm_1_2437_n_fl_slot)		; Hyp.cls 3125
+            cp b		; Hyp.cls 3126
+            jp nz, asm_1_2437_n_fp_done		; Hyp.cls 3127
+            call asm_1_2437_n_fl_inclose		; Hyp.cls 3128
+            ld a, 1		; Hyp.cls 3129
+asm_1_2437_n_fl_sz_free:		; Hyp.cls 3130
+            ld (asm_1_2437_n_fl_had), a		; Hyp.cls 3131
+            call asm_1_2437_n_fl_name		; Hyp.cls 3132
+            call asm_1_2437_n_fl_inopen		; Hyp.cls 3133
+            jr nc, asm_1_2437_n_fl_sz_back		; Hyp.cls 3134
+            ld hl, 0		; Hyp.cls 3135
+            ld (asm_1_2437_n_fl_cnt), hl		; Hyp.cls 3136
+asm_1_2437_n_fl_sz_lp:		; Hyp.cls 3137
+            call asm_1_2437_n_fl_rdrec		; Hyp.cls 3138
+            jr z, asm_1_2437_n_fl_sz_end		; Hyp.cls 3139
+            ld hl, (asm_1_2437_n_fl_cnt)		; Hyp.cls 3140
+            inc hl		; Hyp.cls 3141
+            ld (asm_1_2437_n_fl_cnt), hl		; Hyp.cls 3142
+            cp 128		; Hyp.cls 3143
+            jr z, asm_1_2437_n_fl_sz_lp		; Hyp.cls 3144
+asm_1_2437_n_fl_sz_end:		; Hyp.cls 3145
+            call asm_1_2437_n_fl_inclose		; Hyp.cls 3146
+            ld hl, (asm_1_2437_n_fl_cnt)		; Hyp.cls 3147
+            call asm_1_2437_n_fl_ranput		; Hyp.cls 3148
+            xor a		; Hyp.cls 3149
+            ld (asm_1_2437_n_fl_res), a		; Hyp.cls 3150
+asm_1_2437_n_fl_sz_back:		; Hyp.cls 3151
+            ld a, (asm_1_2437_n_fl_had)		; Hyp.cls 3152
+            or a		; Hyp.cls 3153
+            jp z, asm_1_2437_n_fp_done		; Hyp.cls 3154
+            ld hl, asm_1_2437_n_fl_inname        ; the slot's read file again, on to its record [3155]
+            ld de, asm_1_2437_n_fl_name_s		; Hyp.cls 3156
+            ld bc, asm_1_2437_n_FL_NL		; Hyp.cls 3157
+            ldir		; Hyp.cls 3158
+            call asm_1_2437_n_fl_inopen		; Hyp.cls 3159
+            jp nc, asm_1_2437_n_fp_done		; Hyp.cls 3160
+            ld a, (asm_1_2437_n_fl_slot)		; Hyp.cls 3161
+            ld (var_hyp_fin), a		; Hyp.cls 3162
+            ld hl, (asm_1_2437_n_fl_inrec)		; Hyp.cls 3163
+asm_1_2437_n_fl_sz_skip:		; Hyp.cls 3164
+            ld a, h		; Hyp.cls 3165
+            or l		; Hyp.cls 3166
+            jp z, asm_1_2437_n_fp_done		; Hyp.cls 3167
+            push hl		; Hyp.cls 3168
+            call asm_1_2437_n_fl_rdrec		; Hyp.cls 3169
+            pop hl		; Hyp.cls 3170
+            dec hl		; Hyp.cls 3171
+            jr asm_1_2437_n_fl_sz_skip		; Hyp.cls 3172
 ; ---- 36: set the random record (r0-r2) from where the file is: the next record read or
 ; written; a file not open here: from the FCB's extent and record (ex * 128 + cr)
-asm_1_2436_n_fl_setran:		; Hyp.cls 3174
-            call asm_1_2436_n_fl_isin		; Hyp.cls 3175
-            ld hl, (asm_1_2436_n_fl_inrec)		; Hyp.cls 3176
-            jr z, asm_1_2436_n_fl_sr_put		; Hyp.cls 3177
-            call asm_1_2436_n_fl_isout		; Hyp.cls 3178
-            ld hl, (asm_1_2436_n_fl_outrec)		; Hyp.cls 3179
-            jr z, asm_1_2436_n_fl_sr_put		; Hyp.cls 3180
-            ld hl, (var_hyp_filecall_fcb)		; Hyp.cls 3181
-            ld de, 32		; Hyp.cls 3182
-            add hl, de		; Hyp.cls 3183
-            call asm_1_2436_n_fl_peek            ; cr [3184]
-            ld e, a		; Hyp.cls 3185
-            ld bc, -20		; Hyp.cls 3186
-            add hl, bc		; Hyp.cls 3187
-            call asm_1_2436_n_fl_peek            ; ex [3188]
-            ld h, a		; Hyp.cls 3189
-            srl h		; Hyp.cls 3190
-            ld a, e		; Hyp.cls 3191
-            jr nc, asm_1_2436_n_fl_sr_lo		; Hyp.cls 3192
-            or #80		; Hyp.cls 3193
-asm_1_2436_n_fl_sr_lo:		; Hyp.cls 3194
-            ld l, a		; Hyp.cls 3195
-asm_1_2436_n_fl_sr_put:		; Hyp.cls 3196
-            call asm_1_2436_n_fl_ranput		; Hyp.cls 3197
-            jp asm_1_2436_n_fl_ok		; Hyp.cls 3198
+asm_1_2437_n_fl_setran:		; Hyp.cls 3175
+            call asm_1_2437_n_fl_isin		; Hyp.cls 3176
+            ld hl, (asm_1_2437_n_fl_inrec)		; Hyp.cls 3177
+            jr z, asm_1_2437_n_fl_sr_put		; Hyp.cls 3178
+            call asm_1_2437_n_fl_isout		; Hyp.cls 3179
+            ld hl, (asm_1_2437_n_fl_outrec)		; Hyp.cls 3180
+            jr z, asm_1_2437_n_fl_sr_put		; Hyp.cls 3181
+            ld hl, (var_hyp_filecall_fcb)		; Hyp.cls 3182
+            ld de, 32		; Hyp.cls 3183
+            add hl, de		; Hyp.cls 3184
+            call asm_1_2437_n_fl_peek            ; cr [3185]
+            ld e, a		; Hyp.cls 3186
+            ld bc, -20		; Hyp.cls 3187
+            add hl, bc		; Hyp.cls 3188
+            call asm_1_2437_n_fl_peek            ; ex [3189]
+            ld h, a		; Hyp.cls 3190
+            srl h		; Hyp.cls 3191
+            ld a, e		; Hyp.cls 3192
+            jr nc, asm_1_2437_n_fl_sr_lo		; Hyp.cls 3193
+            or #80		; Hyp.cls 3194
+asm_1_2437_n_fl_sr_lo:		; Hyp.cls 3195
+            ld l, a		; Hyp.cls 3196
+asm_1_2437_n_fl_sr_put:		; Hyp.cls 3197
+            call asm_1_2437_n_fl_ranput		; Hyp.cls 3198
+            jp asm_1_2437_n_fl_ok		; Hyp.cls 3199
 ; ---- 17 / 18: search the folder (UniDOS: the FCB's drive's, else the slot's) for BDOS 17's
 ; name ("?" any character; kept at SRCH in the bank, SRCH + 12 the entries passed - 18 goes on
 ; from there): the next one, as a CP/M directory entry at the DMA (its record count from its
 ; length, 128 at most). 17 examines the folder (Ctrl J) into the hypervisor's page (#6000-#7BFF:
 ; 112 entries at most), then 17 and 18 look there. No UniDOS (or an AMSDOS floppy): none (255)
-asm_1_2436_n_fl_srch1:		; Hyp.cls 3204
-            ld hl, (var_hyp_filecall_fcb)		; Hyp.cls 3205
-            ld de, 63216		; Hyp.cls 3206
-            ld b, 12		; Hyp.cls 3207
-asm_1_2436_n_fl_s1_lp:		; Hyp.cls 3208
-            call asm_1_2436_n_fl_peek		; Hyp.cls 3209
-            ex de, hl		; Hyp.cls 3210
-            call asm_1_2436_n_fl_poke		; Hyp.cls 3211
-            ex de, hl		; Hyp.cls 3212
-            inc hl		; Hyp.cls 3213
-            inc de		; Hyp.cls 3214
-            djnz asm_1_2436_n_fl_s1_lp		; Hyp.cls 3215
-            ex de, hl		; Hyp.cls 3216
-            xor a		; Hyp.cls 3217
-            call asm_1_2436_n_fl_poke            ; none passed [3218]
-            xor a		; Hyp.cls 3219
-            ld (asm_1_2436_n_fl_cn), a		; Hyp.cls 3220
-            ld hl, #6000		; Hyp.cls 3221
-            ld (asm_1_2436_n_fl_at), hl		; Hyp.cls 3222
-            ld de, asm_1_2436_n_fl_name_s + 1    ; "B:" (or B's path) [3223]
-            ld hl, 63216		; Hyp.cls 3224
-            call asm_1_2436_n_fl_peek		; Hyp.cls 3225
-            or a		; Hyp.cls 3226
-            jr z, asm_1_2436_n_fl_s_own		; Hyp.cls 3227
-            add a, 64		; Hyp.cls 3228
-            jr asm_1_2436_n_fl_s_drv		; Hyp.cls 3229
-asm_1_2436_n_fl_s_own:		; Hyp.cls 3230
-            ld a, (var_hyp_filecall_drive)		; Hyp.cls 3231
-            or a		; Hyp.cls 3232
-            jr z, asm_1_2436_n_fl_s_nod		; Hyp.cls 3233
-asm_1_2436_n_fl_s_drv:		; Hyp.cls 3234
-            call asm_1_2436_n_fl_pfx		; Hyp.cls 3235
-asm_1_2436_n_fl_s_nod:		; Hyp.cls 3236
+asm_1_2437_n_fl_srch1:		; Hyp.cls 3205
+            ld hl, (var_hyp_filecall_fcb)		; Hyp.cls 3206
+            ld de, 63216		; Hyp.cls 3207
+            ld b, 12		; Hyp.cls 3208
+asm_1_2437_n_fl_s1_lp:		; Hyp.cls 3209
+            call asm_1_2437_n_fl_peek		; Hyp.cls 3210
+            ex de, hl		; Hyp.cls 3211
+            call asm_1_2437_n_fl_poke		; Hyp.cls 3212
+            ex de, hl		; Hyp.cls 3213
+            inc hl		; Hyp.cls 3214
+            inc de		; Hyp.cls 3215
+            djnz asm_1_2437_n_fl_s1_lp		; Hyp.cls 3216
+            ex de, hl		; Hyp.cls 3217
+            xor a		; Hyp.cls 3218
+            call asm_1_2437_n_fl_poke            ; none passed [3219]
+            xor a		; Hyp.cls 3220
+            ld (asm_1_2437_n_fl_cn), a		; Hyp.cls 3221
+            ld hl, #6000		; Hyp.cls 3222
+            ld (asm_1_2437_n_fl_at), hl		; Hyp.cls 3223
+            ld de, asm_1_2437_n_fl_name_s + 1    ; "B:" (or B's path) [3224]
+            ld hl, 63216		; Hyp.cls 3225
+            call asm_1_2437_n_fl_peek		; Hyp.cls 3226
+            or a		; Hyp.cls 3227
+            jr z, asm_1_2437_n_fl_s_own		; Hyp.cls 3228
+            add a, 64		; Hyp.cls 3229
+            jr asm_1_2437_n_fl_s_drv		; Hyp.cls 3230
+asm_1_2437_n_fl_s_own:		; Hyp.cls 3231
+            ld a, (var_hyp_filecall_drive)		; Hyp.cls 3232
+            or a		; Hyp.cls 3233
+            jr z, asm_1_2437_n_fl_s_nod		; Hyp.cls 3234
+asm_1_2437_n_fl_s_drv:		; Hyp.cls 3235
+            call asm_1_2437_n_fl_pfx		; Hyp.cls 3236
+asm_1_2437_n_fl_s_nod:		; Hyp.cls 3237
 ; UniDOS: the directory itself (Ctrl J examine), its files into the cache - no file opened (so
 ; not held up by another slot's reading)
-            push de		; Hyp.cls 3239
-            call asm_1_2436_n_fl_exdir		; Hyp.cls 3240
-            pop de		; Hyp.cls 3241
-            jp nz, asm_1_2436_n_fp_done          ; (none to list: no UniDOS, an AMSDOS floppy - 255) [3242]
-asm_1_2436_n_fl_sx_lp:		; Hyp.cls 3243
-            ld hl, (asm_1_2436_n_fl_at)		; Hyp.cls 3244
-            inc hl                  ; (the name straight into the entry) [3245]
-            ld ix, asm_1_2436_n_FL_DATE		; Hyp.cls 3246
-            ld c, 13                ; examine next [3247]
-            call asm_1_2436_n_fl_cjc		; Hyp.cls 3248
-            jr nc, asm_1_2436_n_fl_sx_end		; Hyp.cls 3249
-            jr nz, asm_1_2436_n_fl_sx_end		; Hyp.cls 3250
-            bit 4, a		; Hyp.cls 3251
-            jr nz, asm_1_2436_n_fl_sx_lp         ; (a folder: not for CP/M) [3252]
-            ld hl, (asm_1_2436_n_fl_at)		; Hyp.cls 3253
-            ld (hl), 1              ; in use [3254]
-            ld a, b		; Hyp.cls 3255
-            or c		; Hyp.cls 3256
-            jr z, asm_1_2436_n_fl_sx_sz		; Hyp.cls 3257
-            ld de, #FFFF            ; (64K or more) [3258]
-asm_1_2436_n_fl_sx_sz:		; Hyp.cls 3259
-            ld bc, 12		; Hyp.cls 3260
-            add hl, bc		; Hyp.cls 3261
-            ld (hl), b              ; kind, flags 0 [3262]
-            inc hl		; Hyp.cls 3263
-            ld (hl), b		; Hyp.cls 3264
-            inc hl		; Hyp.cls 3265
-            ld (hl), e              ; its length [3266]
-            inc hl		; Hyp.cls 3267
-            ld (hl), d		; Hyp.cls 3268
-            ld hl, (asm_1_2436_n_fl_at)		; Hyp.cls 3269
-            ld bc, 64		; Hyp.cls 3270
-            add hl, bc		; Hyp.cls 3271
-            ld (asm_1_2436_n_fl_at), hl		; Hyp.cls 3272
-            ld hl, asm_1_2436_n_fl_cn		; Hyp.cls 3273
-            inc (hl)		; Hyp.cls 3274
-            ld a, (hl)		; Hyp.cls 3275
-            cp asm_1_2436_n_FL_CMAX		; Hyp.cls 3276
-            jr c, asm_1_2436_n_fl_sx_lp		; Hyp.cls 3277
-asm_1_2436_n_fl_sx_end:		; Hyp.cls 3278
-            jp asm_1_2436_n_fl_srch		; Hyp.cls 3279
-asm_1_2436_n_fl_srch:		; Hyp.cls 3280
-            ld hl, 63216 + 12		; Hyp.cls 3281
-            call asm_1_2436_n_fl_peek		; Hyp.cls 3282
-            ld (asm_1_2436_n_fl_skip), a		; Hyp.cls 3283
-            xor a		; Hyp.cls 3284
-            ld (asm_1_2436_n_fl_k), a		; Hyp.cls 3285
-asm_1_2436_n_fl_s_lp:		; Hyp.cls 3286
-            ld a, (asm_1_2436_n_fl_cn)           ; the next entry, from the cache [3287]
-            ld b, a		; Hyp.cls 3288
-            ld a, (asm_1_2436_n_fl_k)		; Hyp.cls 3289
-            cp b		; Hyp.cls 3290
-            jp nc, asm_1_2436_n_fp_done          ; (none: 255) [3291]
-            ld l, a		; Hyp.cls 3292
-            ld h, 0		; Hyp.cls 3293
-            add hl, hl		; Hyp.cls 3294
+            push de		; Hyp.cls 3240
+            call asm_1_2437_n_fl_exdir		; Hyp.cls 3241
+            pop de		; Hyp.cls 3242
+            jp nz, asm_1_2437_n_fp_done          ; (none to list: no UniDOS, an AMSDOS floppy - 255) [3243]
+asm_1_2437_n_fl_sx_lp:		; Hyp.cls 3244
+            ld hl, (asm_1_2437_n_fl_at)		; Hyp.cls 3245
+            inc hl                  ; (the name straight into the entry) [3246]
+            ld ix, asm_1_2437_n_FL_DATE		; Hyp.cls 3247
+            ld c, 13                ; examine next [3248]
+            call asm_1_2437_n_fl_cjc		; Hyp.cls 3249
+            jr nc, asm_1_2437_n_fl_sx_end		; Hyp.cls 3250
+            jr nz, asm_1_2437_n_fl_sx_end		; Hyp.cls 3251
+            bit 4, a		; Hyp.cls 3252
+            jr nz, asm_1_2437_n_fl_sx_lp         ; (a folder: not for CP/M) [3253]
+            ld hl, (asm_1_2437_n_fl_at)		; Hyp.cls 3254
+            ld (hl), 1              ; in use [3255]
+            ld a, b		; Hyp.cls 3256
+            or c		; Hyp.cls 3257
+            jr z, asm_1_2437_n_fl_sx_sz		; Hyp.cls 3258
+            ld de, #FFFF            ; (64K or more) [3259]
+asm_1_2437_n_fl_sx_sz:		; Hyp.cls 3260
+            ld bc, 12		; Hyp.cls 3261
+            add hl, bc		; Hyp.cls 3262
+            ld (hl), b              ; kind, flags 0 [3263]
+            inc hl		; Hyp.cls 3264
+            ld (hl), b		; Hyp.cls 3265
+            inc hl		; Hyp.cls 3266
+            ld (hl), e              ; its length [3267]
+            inc hl		; Hyp.cls 3268
+            ld (hl), d		; Hyp.cls 3269
+            ld hl, (asm_1_2437_n_fl_at)		; Hyp.cls 3270
+            ld bc, 64		; Hyp.cls 3271
+            add hl, bc		; Hyp.cls 3272
+            ld (asm_1_2437_n_fl_at), hl		; Hyp.cls 3273
+            ld hl, asm_1_2437_n_fl_cn		; Hyp.cls 3274
+            inc (hl)		; Hyp.cls 3275
+            ld a, (hl)		; Hyp.cls 3276
+            cp asm_1_2437_n_FL_CMAX		; Hyp.cls 3277
+            jr c, asm_1_2437_n_fl_sx_lp		; Hyp.cls 3278
+asm_1_2437_n_fl_sx_end:		; Hyp.cls 3279
+            jp asm_1_2437_n_fl_srch		; Hyp.cls 3280
+asm_1_2437_n_fl_srch:		; Hyp.cls 3281
+            ld hl, 63216 + 12		; Hyp.cls 3282
+            call asm_1_2437_n_fl_peek		; Hyp.cls 3283
+            ld (asm_1_2437_n_fl_skip), a		; Hyp.cls 3284
+            xor a		; Hyp.cls 3285
+            ld (asm_1_2437_n_fl_k), a		; Hyp.cls 3286
+asm_1_2437_n_fl_s_lp:		; Hyp.cls 3287
+            ld a, (asm_1_2437_n_fl_cn)           ; the next entry, from the cache [3288]
+            ld b, a		; Hyp.cls 3289
+            ld a, (asm_1_2437_n_fl_k)		; Hyp.cls 3290
+            cp b		; Hyp.cls 3291
+            jp nc, asm_1_2437_n_fp_done          ; (none: 255) [3292]
+            ld l, a		; Hyp.cls 3293
+            ld h, 0		; Hyp.cls 3294
             add hl, hl		; Hyp.cls 3295
             add hl, hl		; Hyp.cls 3296
             add hl, hl		; Hyp.cls 3297
             add hl, hl		; Hyp.cls 3298
             add hl, hl		; Hyp.cls 3299
-            ld de, #6000		; Hyp.cls 3300
-            add hl, de		; Hyp.cls 3301
-            ld de, (var_hyp_filecall_buf)		; Hyp.cls 3302
-            ld bc, 64		; Hyp.cls 3303
-            ldir		; Hyp.cls 3304
-            ld hl, asm_1_2436_n_fl_k		; Hyp.cls 3305
-            inc (hl)		; Hyp.cls 3306
-            ld a, (asm_1_2436_n_fl_skip)		; Hyp.cls 3307
-            cp (hl)		; Hyp.cls 3308
-            jr nc, asm_1_2436_n_fl_s_lp          ; passed already [3309]
-            ld hl, (var_hyp_filecall_buf)		; Hyp.cls 3310
-            ld a, (hl)		; Hyp.cls 3311
-            dec a		; Hyp.cls 3312
-            jr nz, asm_1_2436_n_fl_s_lp          ; not in use (1) [3313]
-            inc hl		; Hyp.cls 3314
-            ld de, 63216 + 1		; Hyp.cls 3315
-            ld b, 11		; Hyp.cls 3316
-asm_1_2436_n_fl_s_cmp:		; Hyp.cls 3317
-            ex de, hl		; Hyp.cls 3318
-            call asm_1_2436_n_fl_peek		; Hyp.cls 3319
-            ex de, hl		; Hyp.cls 3320
-            and #7F		; Hyp.cls 3321
-            cp '?'		; Hyp.cls 3322
-            jr z, asm_1_2436_n_fl_s_any		; Hyp.cls 3323
-            ld c, a		; Hyp.cls 3324
-            ld a, (hl)		; Hyp.cls 3325
-            and #7F		; Hyp.cls 3326
-            cp c		; Hyp.cls 3327
-            jr nz, asm_1_2436_n_fl_s_lp		; Hyp.cls 3328
-asm_1_2436_n_fl_s_any:		; Hyp.cls 3329
-            inc hl		; Hyp.cls 3330
-            inc de		; Hyp.cls 3331
-            djnz asm_1_2436_n_fl_s_cmp		; Hyp.cls 3332
-            ld hl, (var_hyp_filecall_buf)          ; the entry: user 0, the name, extent 0, the records, no blocks [3333]
-            ld (hl), 0		; Hyp.cls 3334
-            ld de, 14		; Hyp.cls 3335
-            add hl, de		; Hyp.cls 3336
-            ld e, (hl)		; Hyp.cls 3337
-            inc hl		; Hyp.cls 3338
-            ld d, (hl)		; Hyp.cls 3339
-            ex de, hl		; Hyp.cls 3340
-            ld bc, 127		; Hyp.cls 3341
-            add hl, bc		; Hyp.cls 3342
-            jr c, asm_1_2436_n_fl_s_big		; Hyp.cls 3343
-            ld a, h		; Hyp.cls 3344
-            cp #40		; Hyp.cls 3345
-            jr nc, asm_1_2436_n_fl_s_big		; Hyp.cls 3346
-            sla l		; Hyp.cls 3347
-            rla		; Hyp.cls 3348
-            jr asm_1_2436_n_fl_s_rc		; Hyp.cls 3349
-asm_1_2436_n_fl_s_big:		; Hyp.cls 3350
-            ld a, 128		; Hyp.cls 3351
-asm_1_2436_n_fl_s_rc:		; Hyp.cls 3352
-            ex de, hl		; Hyp.cls 3353
-            ld (hl), a		; Hyp.cls 3354
-            ld b, 3		; Hyp.cls 3355
-asm_1_2436_n_fl_s_z1:		; Hyp.cls 3356
-            dec hl		; Hyp.cls 3357
-            ld (hl), 0		; Hyp.cls 3358
-            djnz asm_1_2436_n_fl_s_z1		; Hyp.cls 3359
-            ld de, 4		; Hyp.cls 3360
-            add hl, de		; Hyp.cls 3361
-            ld b, 16		; Hyp.cls 3362
-asm_1_2436_n_fl_s_z2:		; Hyp.cls 3363
-            ld (hl), 0		; Hyp.cls 3364
-            inc hl		; Hyp.cls 3365
-            djnz asm_1_2436_n_fl_s_z2		; Hyp.cls 3366
-            ld hl, (var_hyp_filecall_dma)		; Hyp.cls 3367
-            ld de, (var_hyp_filecall_buf)		; Hyp.cls 3368
-            ld b, 32		; Hyp.cls 3369
-asm_1_2436_n_fl_s_put:		; Hyp.cls 3370
-            ld a, (de)		; Hyp.cls 3371
-            call asm_1_2436_n_fl_poke		; Hyp.cls 3372
-            inc hl		; Hyp.cls 3373
-            inc de		; Hyp.cls 3374
-            djnz asm_1_2436_n_fl_s_put		; Hyp.cls 3375
-            ld hl, 63216 + 12		; Hyp.cls 3376
-            ld a, (asm_1_2436_n_fl_k)		; Hyp.cls 3377
-            call asm_1_2436_n_fl_poke		; Hyp.cls 3378
-            jp asm_1_2436_n_fl_ok		; Hyp.cls 3379
-asm_1_2436_n_fl_skip:    db 0		; Hyp.cls 3380
-asm_1_2436_n_fl_k:       db 0		; Hyp.cls 3381
-asm_1_2436_n_fl_cn:      db 0                    ; the folder's entries in the cache (#6000) [3382]
-asm_1_2436_n_fl_ranput:                          ; the FCB's r0-r2 = HL [3383]
-            ex de, hl		; Hyp.cls 3384
-            ld hl, (var_hyp_filecall_fcb)		; Hyp.cls 3385
-            ld bc, 33		; Hyp.cls 3386
-            add hl, bc		; Hyp.cls 3387
-            ld a, e		; Hyp.cls 3388
-            call asm_1_2436_n_fl_poke		; Hyp.cls 3389
-            inc hl		; Hyp.cls 3390
-            ld a, d		; Hyp.cls 3391
-            call asm_1_2436_n_fl_poke		; Hyp.cls 3392
-            inc hl		; Hyp.cls 3393
-            xor a		; Hyp.cls 3394
-            jp asm_1_2436_n_fl_poke		; Hyp.cls 3395
+            add hl, hl		; Hyp.cls 3300
+            ld de, #6000		; Hyp.cls 3301
+            add hl, de		; Hyp.cls 3302
+            ld de, (var_hyp_filecall_buf)		; Hyp.cls 3303
+            ld bc, 64		; Hyp.cls 3304
+            ldir		; Hyp.cls 3305
+            ld hl, asm_1_2437_n_fl_k		; Hyp.cls 3306
+            inc (hl)		; Hyp.cls 3307
+            ld a, (asm_1_2437_n_fl_skip)		; Hyp.cls 3308
+            cp (hl)		; Hyp.cls 3309
+            jr nc, asm_1_2437_n_fl_s_lp          ; passed already [3310]
+            ld hl, (var_hyp_filecall_buf)		; Hyp.cls 3311
+            ld a, (hl)		; Hyp.cls 3312
+            dec a		; Hyp.cls 3313
+            jr nz, asm_1_2437_n_fl_s_lp          ; not in use (1) [3314]
+            inc hl		; Hyp.cls 3315
+            ld de, 63216 + 1		; Hyp.cls 3316
+            ld b, 11		; Hyp.cls 3317
+asm_1_2437_n_fl_s_cmp:		; Hyp.cls 3318
+            ex de, hl		; Hyp.cls 3319
+            call asm_1_2437_n_fl_peek		; Hyp.cls 3320
+            ex de, hl		; Hyp.cls 3321
+            and #7F		; Hyp.cls 3322
+            cp '?'		; Hyp.cls 3323
+            jr z, asm_1_2437_n_fl_s_any		; Hyp.cls 3324
+            ld c, a		; Hyp.cls 3325
+            ld a, (hl)		; Hyp.cls 3326
+            and #7F		; Hyp.cls 3327
+            cp c		; Hyp.cls 3328
+            jr nz, asm_1_2437_n_fl_s_lp		; Hyp.cls 3329
+asm_1_2437_n_fl_s_any:		; Hyp.cls 3330
+            inc hl		; Hyp.cls 3331
+            inc de		; Hyp.cls 3332
+            djnz asm_1_2437_n_fl_s_cmp		; Hyp.cls 3333
+            ld hl, (var_hyp_filecall_buf)          ; the entry: user 0, the name, extent 0, the records, no blocks [3334]
+            ld (hl), 0		; Hyp.cls 3335
+            ld de, 14		; Hyp.cls 3336
+            add hl, de		; Hyp.cls 3337
+            ld e, (hl)		; Hyp.cls 3338
+            inc hl		; Hyp.cls 3339
+            ld d, (hl)		; Hyp.cls 3340
+            ex de, hl		; Hyp.cls 3341
+            ld bc, 127		; Hyp.cls 3342
+            add hl, bc		; Hyp.cls 3343
+            jr c, asm_1_2437_n_fl_s_big		; Hyp.cls 3344
+            ld a, h		; Hyp.cls 3345
+            cp #40		; Hyp.cls 3346
+            jr nc, asm_1_2437_n_fl_s_big		; Hyp.cls 3347
+            sla l		; Hyp.cls 3348
+            rla		; Hyp.cls 3349
+            jr asm_1_2437_n_fl_s_rc		; Hyp.cls 3350
+asm_1_2437_n_fl_s_big:		; Hyp.cls 3351
+            ld a, 128		; Hyp.cls 3352
+asm_1_2437_n_fl_s_rc:		; Hyp.cls 3353
+            ex de, hl		; Hyp.cls 3354
+            ld (hl), a		; Hyp.cls 3355
+            ld b, 3		; Hyp.cls 3356
+asm_1_2437_n_fl_s_z1:		; Hyp.cls 3357
+            dec hl		; Hyp.cls 3358
+            ld (hl), 0		; Hyp.cls 3359
+            djnz asm_1_2437_n_fl_s_z1		; Hyp.cls 3360
+            ld de, 4		; Hyp.cls 3361
+            add hl, de		; Hyp.cls 3362
+            ld b, 16		; Hyp.cls 3363
+asm_1_2437_n_fl_s_z2:		; Hyp.cls 3364
+            ld (hl), 0		; Hyp.cls 3365
+            inc hl		; Hyp.cls 3366
+            djnz asm_1_2437_n_fl_s_z2		; Hyp.cls 3367
+            ld hl, (var_hyp_filecall_dma)		; Hyp.cls 3368
+            ld de, (var_hyp_filecall_buf)		; Hyp.cls 3369
+            ld b, 32		; Hyp.cls 3370
+asm_1_2437_n_fl_s_put:		; Hyp.cls 3371
+            ld a, (de)		; Hyp.cls 3372
+            call asm_1_2437_n_fl_poke		; Hyp.cls 3373
+            inc hl		; Hyp.cls 3374
+            inc de		; Hyp.cls 3375
+            djnz asm_1_2437_n_fl_s_put		; Hyp.cls 3376
+            ld hl, 63216 + 12		; Hyp.cls 3377
+            ld a, (asm_1_2437_n_fl_k)		; Hyp.cls 3378
+            call asm_1_2437_n_fl_poke		; Hyp.cls 3379
+            jp asm_1_2437_n_fl_ok		; Hyp.cls 3380
+asm_1_2437_n_fl_skip:    db 0		; Hyp.cls 3381
+asm_1_2437_n_fl_k:       db 0		; Hyp.cls 3382
+asm_1_2437_n_fl_cn:      db 0                    ; the folder's entries in the cache (#6000) [3383]
+asm_1_2437_n_fl_ranput:                          ; the FCB's r0-r2 = HL [3384]
+            ex de, hl		; Hyp.cls 3385
+            ld hl, (var_hyp_filecall_fcb)		; Hyp.cls 3386
+            ld bc, 33		; Hyp.cls 3387
+            add hl, bc		; Hyp.cls 3388
+            ld a, e		; Hyp.cls 3389
+            call asm_1_2437_n_fl_poke		; Hyp.cls 3390
+            inc hl		; Hyp.cls 3391
+            ld a, d		; Hyp.cls 3392
+            call asm_1_2437_n_fl_poke		; Hyp.cls 3393
+            inc hl		; Hyp.cls 3394
+            xor a		; Hyp.cls 3395
+            jp asm_1_2437_n_fl_poke		; Hyp.cls 3396
 ; ---- the parts
-asm_1_2436_n_fl_inopen:                          ; open fl_name_s to read: carry = done [3397]
-            call asm_1_2436_n_fl_plain		; Hyp.cls 3398
-            ld hl, asm_1_2436_n_fl_name_s + 1		; Hyp.cls 3399
-            ld a, (asm_1_2436_n_fl_name_s)		; Hyp.cls 3400
-            ld b, a		; Hyp.cls 3401
-            ld de, #4000		; Hyp.cls 3402
-            call #BC77              ; CAS IN OPEN [3403]
-            di		; Hyp.cls 3404
-            ld (asm_1_2436_n_fl_hdr), hl         ; (its header: BDOS 30 #C7) [3405]
-            ret		; Hyp.cls 3406
-asm_1_2436_n_fl_inclose:		; Hyp.cls 3407
-            xor a		; Hyp.cls 3408
-            ld (var_hyp_fin), a		; Hyp.cls 3409
-            call asm_1_2436_n_fl_plain		; Hyp.cls 3410
-            call #BC7A              ; CAS IN CLOSE [3411]
-            di		; Hyp.cls 3412
-            ret		; Hyp.cls 3413
-asm_1_2436_n_fl_rdrec:                           ; read up to fl_n bytes (128) into buf: A = how many (Z [3414]
-            call asm_1_2436_n_fl_plain           ; none), HL past them. A #1A is a byte (the soft end of file) [3415]
-            ld hl, (var_hyp_filecall_buf)		; Hyp.cls 3416
-            ld a, (asm_1_2436_n_fl_n)		; Hyp.cls 3417
-            ld b, a		; Hyp.cls 3418
-asm_1_2436_n_fl_rr_lp:		; Hyp.cls 3419
-            push bc		; Hyp.cls 3420
-            push hl		; Hyp.cls 3421
-            call #BC80              ; CAS IN CHAR [3422]
-            di		; Hyp.cls 3423
-            pop hl		; Hyp.cls 3424
-            pop bc		; Hyp.cls 3425
-            jr c, asm_1_2436_n_fl_rr_b		; Hyp.cls 3426
-            cp #1A		; Hyp.cls 3427
-            jr nz, asm_1_2436_n_fl_rr_end		; Hyp.cls 3428
-asm_1_2436_n_fl_rr_b:		; Hyp.cls 3429
-            ld (hl), a		; Hyp.cls 3430
-            inc hl		; Hyp.cls 3431
-            djnz asm_1_2436_n_fl_rr_lp		; Hyp.cls 3432
-asm_1_2436_n_fl_rr_end:		; Hyp.cls 3433
-            ld a, (asm_1_2436_n_fl_n)		; Hyp.cls 3434
-            sub b		; Hyp.cls 3435
-            ld c, a		; Hyp.cls 3436
-            ld a, 128		; Hyp.cls 3437
-            ld (asm_1_2436_n_fl_n), a            ; (128 again for the next) [3438]
-            ld a, c		; Hyp.cls 3439
-            or a		; Hyp.cls 3440
-            ret		; Hyp.cls 3441
-asm_1_2436_n_fl_fits:                            ; HL = a slot address, BC = bytes: NC = all in its 16K page. [3442]
-            push hl                 ; Keeps BC, DE, HL [3443]
-            ld a, h		; Hyp.cls 3444
-            and #3F		; Hyp.cls 3445
-            ld h, a		; Hyp.cls 3446
-            add hl, bc		; Hyp.cls 3447
-            ld a, h		; Hyp.cls 3448
-            cp #40		; Hyp.cls 3449
-            jr c, asm_1_2436_n_fl_ft_ok		; Hyp.cls 3450
-            jr nz, asm_1_2436_n_fl_ft_no		; Hyp.cls 3451
-            ld a, l		; Hyp.cls 3452
-            or a		; Hyp.cls 3453
-            jr nz, asm_1_2436_n_fl_ft_no		; Hyp.cls 3454
-asm_1_2436_n_fl_ft_ok:		; Hyp.cls 3455
-            pop hl		; Hyp.cls 3456
-            or a		; Hyp.cls 3457
-            ret		; Hyp.cls 3458
-asm_1_2436_n_fl_ft_no:		; Hyp.cls 3459
-            pop hl		; Hyp.cls 3460
-            scf		; Hyp.cls 3461
-            ret		; Hyp.cls 3462
-asm_1_2436_n_fl_plain:                           ; the hypervisor's page in the window (the buffers) [3463]
-            ld bc, (var_hyp_hps)		; Hyp.cls 3464
-            out (c), c		; Hyp.cls 3465
-            ret		; Hyp.cls 3466
-asm_1_2436_n_fl_name:                            ; fl_name_s = the FCB's file: length, "B:NAME.EXT" [3467]
-            ld hl, (var_hyp_filecall_fcb)		; Hyp.cls 3468
-asm_1_2436_n_fl_namehl:                          ; (HL = an FCB in the slot) [3469]
-            ld de, asm_1_2436_n_fl_name_s + 1		; Hyp.cls 3470
-            call asm_1_2436_n_fl_peek            ; its drive: 0 = the slot's (or fl_dfl's) [3471]
-            or a		; Hyp.cls 3472
-            jr nz, asm_1_2436_n_fl_nm_d		; Hyp.cls 3473
-            ld a, (asm_1_2436_n_fl_dfl)		; Hyp.cls 3474
-            or a		; Hyp.cls 3475
-            jr nz, asm_1_2436_n_fl_nm_d		; Hyp.cls 3476
-            ld a, (var_hyp_filecall_drive)		; Hyp.cls 3477
-            or a		; Hyp.cls 3478
-            jr z, asm_1_2436_n_fl_nm_nod		; Hyp.cls 3479
-            sub 64		; Hyp.cls 3480
-asm_1_2436_n_fl_nm_d:		; Hyp.cls 3481
-            add a, 64		; Hyp.cls 3482
-            call asm_1_2436_n_fl_pfx             ; "B:", or B's path (UniDOS: "IDE:GAMES/") [3483]
-asm_1_2436_n_fl_nm_nod:		; Hyp.cls 3484
-            ld b, 11		; Hyp.cls 3485
-asm_1_2436_n_fl_nm_lp:		; Hyp.cls 3486
-            inc hl		; Hyp.cls 3487
-            ld a, b		; Hyp.cls 3488
-            cp 3		; Hyp.cls 3489
-            jr nz, asm_1_2436_n_fl_nm_c		; Hyp.cls 3490
-            ld a, '.'		; Hyp.cls 3491
-            ld (de), a		; Hyp.cls 3492
-            inc de		; Hyp.cls 3493
-asm_1_2436_n_fl_nm_c:		; Hyp.cls 3494
-            call asm_1_2436_n_fl_peek		; Hyp.cls 3495
-            and #7F		; Hyp.cls 3496
-            cp ' ' + 1		; Hyp.cls 3497
-            jr c, asm_1_2436_n_fl_nm_sk		; Hyp.cls 3498
-            ld (de), a		; Hyp.cls 3499
-            inc de		; Hyp.cls 3500
-asm_1_2436_n_fl_nm_sk:		; Hyp.cls 3501
-            djnz asm_1_2436_n_fl_nm_lp		; Hyp.cls 3502
-            ex de, hl		; Hyp.cls 3503
-            ld de, asm_1_2436_n_fl_name_s + 1		; Hyp.cls 3504
-            or a		; Hyp.cls 3505
-            sbc hl, de		; Hyp.cls 3506
-            ld a, l		; Hyp.cls 3507
-            ld (asm_1_2436_n_fl_name_s), a		; Hyp.cls 3508
-            ret		; Hyp.cls 3509
-asm_1_2436_n_fl_ok:		; Hyp.cls 3510
-            xor a		; Hyp.cls 3511
-            ld (asm_1_2436_n_fl_res), a		; Hyp.cls 3512
-asm_1_2436_n_fp_done:                            ; back to FileCall in main RAM (fp_done) [3513]
-            ld sp, (asm_1_2436_n_fp_sp)		; Hyp.cls 3514
-            ret		; Hyp.cls 3515
-asm_1_2436_n_fl_era:     db "ER", "A" + #80		; Hyp.cls 3516
-asm_1_2436_n_fl_rencmd:  db "RE", "N" + #80		; Hyp.cls 3517
-asm_1_2436_n_fl_par2:    dw asm_1_2436_n_fl_desc, asm_1_2436_n_fl_desc2		; Hyp.cls 3518
-asm_1_2436_n_fl_desc2:   db 0		; Hyp.cls 3519
-            dw 0		; Hyp.cls 3520
-asm_1_2436_n_fl_dfl:     db 0                    ; fl_name: the drive for an FCB whose own is 0 (rename) [3521]
-asm_1_2436_n_fl_par:     dw asm_1_2436_n_fl_desc		; Hyp.cls 3522
-asm_1_2436_n_fl_desc:    db 0		; Hyp.cls 3523
-            dw 0		; Hyp.cls 3524
-asm_1_2436_n_fl_n:       db 128                  ; bytes fl_rdrec reads [3525]
-asm_1_2436_n_fl_cnt:     dw 0		; Hyp.cls 3526
-asm_1_2436_n_fl_at:      dw 0		; Hyp.cls 3527
-asm_1_2436_n_fl_infcb:   dw 0		; Hyp.cls 3528
-            db 0                    ; (1: fl_infcb the open's - fl_is) [3529]
-asm_1_2436_n_fl_inrec:   dw 0		; Hyp.cls 3530
-asm_1_2436_n_fl_want:    dw 0		; Hyp.cls 3531
-asm_1_2436_n_fl_outfcb:  dw 0		; Hyp.cls 3532
-            db 0		; Hyp.cls 3533
-asm_1_2436_n_fl_outrec:  dw 0                    ; the next record written (36) [3534]
-asm_1_2436_n_fl_had:     db 0                    ; 35: this slot's read file closed for it [3535]
-asm_1_2436_n_fp_sp:      dw 0		; Hyp.cls 3536
+asm_1_2437_n_fl_inopen:                          ; open fl_name_s to read: carry = done [3398]
+            call asm_1_2437_n_fl_plain		; Hyp.cls 3399
+            ld hl, asm_1_2437_n_fl_name_s + 1		; Hyp.cls 3400
+            ld a, (asm_1_2437_n_fl_name_s)		; Hyp.cls 3401
+            ld b, a		; Hyp.cls 3402
+            ld de, #4000		; Hyp.cls 3403
+            call #BC77              ; CAS IN OPEN [3404]
+            di		; Hyp.cls 3405
+            ld (asm_1_2437_n_fl_hdr), hl         ; (its header: BDOS 30 #C7) [3406]
+            ret		; Hyp.cls 3407
+asm_1_2437_n_fl_inclose:		; Hyp.cls 3408
+            xor a		; Hyp.cls 3409
+            ld (var_hyp_fin), a		; Hyp.cls 3410
+            call asm_1_2437_n_fl_plain		; Hyp.cls 3411
+            call #BC7A              ; CAS IN CLOSE [3412]
+            di		; Hyp.cls 3413
+            ret		; Hyp.cls 3414
+asm_1_2437_n_fl_rdrec:                           ; read up to fl_n bytes (128) into buf: A = how many (Z [3415]
+            call asm_1_2437_n_fl_plain           ; none), HL past them. A #1A is a byte (the soft end of file) [3416]
+            ld hl, (var_hyp_filecall_buf)		; Hyp.cls 3417
+            ld a, (asm_1_2437_n_fl_n)		; Hyp.cls 3418
+            ld b, a		; Hyp.cls 3419
+asm_1_2437_n_fl_rr_lp:		; Hyp.cls 3420
+            push bc		; Hyp.cls 3421
+            push hl		; Hyp.cls 3422
+            call #BC80              ; CAS IN CHAR [3423]
+            di		; Hyp.cls 3424
+            pop hl		; Hyp.cls 3425
+            pop bc		; Hyp.cls 3426
+            jr c, asm_1_2437_n_fl_rr_b		; Hyp.cls 3427
+            cp #1A		; Hyp.cls 3428
+            jr nz, asm_1_2437_n_fl_rr_end		; Hyp.cls 3429
+asm_1_2437_n_fl_rr_b:		; Hyp.cls 3430
+            ld (hl), a		; Hyp.cls 3431
+            inc hl		; Hyp.cls 3432
+            djnz asm_1_2437_n_fl_rr_lp		; Hyp.cls 3433
+asm_1_2437_n_fl_rr_end:		; Hyp.cls 3434
+            ld a, (asm_1_2437_n_fl_n)		; Hyp.cls 3435
+            sub b		; Hyp.cls 3436
+            ld c, a		; Hyp.cls 3437
+            ld a, 128		; Hyp.cls 3438
+            ld (asm_1_2437_n_fl_n), a            ; (128 again for the next) [3439]
+            ld a, c		; Hyp.cls 3440
+            or a		; Hyp.cls 3441
+            ret		; Hyp.cls 3442
+asm_1_2437_n_fl_fits:                            ; HL = a slot address, BC = bytes: NC = all in its 16K page. [3443]
+            push hl                 ; Keeps BC, DE, HL [3444]
+            ld a, h		; Hyp.cls 3445
+            and #3F		; Hyp.cls 3446
+            ld h, a		; Hyp.cls 3447
+            add hl, bc		; Hyp.cls 3448
+            ld a, h		; Hyp.cls 3449
+            cp #40		; Hyp.cls 3450
+            jr c, asm_1_2437_n_fl_ft_ok		; Hyp.cls 3451
+            jr nz, asm_1_2437_n_fl_ft_no		; Hyp.cls 3452
+            ld a, l		; Hyp.cls 3453
+            or a		; Hyp.cls 3454
+            jr nz, asm_1_2437_n_fl_ft_no		; Hyp.cls 3455
+asm_1_2437_n_fl_ft_ok:		; Hyp.cls 3456
+            pop hl		; Hyp.cls 3457
+            or a		; Hyp.cls 3458
+            ret		; Hyp.cls 3459
+asm_1_2437_n_fl_ft_no:		; Hyp.cls 3460
+            pop hl		; Hyp.cls 3461
+            scf		; Hyp.cls 3462
+            ret		; Hyp.cls 3463
+asm_1_2437_n_fl_plain:                           ; the hypervisor's page in the window (the buffers) [3464]
+            ld bc, (var_hyp_hps)		; Hyp.cls 3465
+            out (c), c		; Hyp.cls 3466
+            ret		; Hyp.cls 3467
+asm_1_2437_n_fl_name:                            ; fl_name_s = the FCB's file: length, "B:NAME.EXT" [3468]
+            ld hl, (var_hyp_filecall_fcb)		; Hyp.cls 3469
+asm_1_2437_n_fl_namehl:                          ; (HL = an FCB in the slot) [3470]
+            ld de, asm_1_2437_n_fl_name_s + 1		; Hyp.cls 3471
+            call asm_1_2437_n_fl_peek            ; its drive: 0 = the slot's (or fl_dfl's) [3472]
+            or a		; Hyp.cls 3473
+            jr nz, asm_1_2437_n_fl_nm_d		; Hyp.cls 3474
+            ld a, (asm_1_2437_n_fl_dfl)		; Hyp.cls 3475
+            or a		; Hyp.cls 3476
+            jr nz, asm_1_2437_n_fl_nm_d		; Hyp.cls 3477
+            ld a, (var_hyp_filecall_drive)		; Hyp.cls 3478
+            or a		; Hyp.cls 3479
+            jr z, asm_1_2437_n_fl_nm_nod		; Hyp.cls 3480
+            sub 64		; Hyp.cls 3481
+asm_1_2437_n_fl_nm_d:		; Hyp.cls 3482
+            add a, 64		; Hyp.cls 3483
+            call asm_1_2437_n_fl_pfx             ; "B:", or B's path (UniDOS: "IDE:GAMES/") [3484]
+asm_1_2437_n_fl_nm_nod:		; Hyp.cls 3485
+            ld b, 11		; Hyp.cls 3486
+asm_1_2437_n_fl_nm_lp:		; Hyp.cls 3487
+            inc hl		; Hyp.cls 3488
+            ld a, b		; Hyp.cls 3489
+            cp 3		; Hyp.cls 3490
+            jr nz, asm_1_2437_n_fl_nm_c		; Hyp.cls 3491
+            ld a, '.'		; Hyp.cls 3492
+            ld (de), a		; Hyp.cls 3493
+            inc de		; Hyp.cls 3494
+asm_1_2437_n_fl_nm_c:		; Hyp.cls 3495
+            call asm_1_2437_n_fl_peek		; Hyp.cls 3496
+            and #7F		; Hyp.cls 3497
+            cp ' ' + 1		; Hyp.cls 3498
+            jr c, asm_1_2437_n_fl_nm_sk		; Hyp.cls 3499
+            ld (de), a		; Hyp.cls 3500
+            inc de		; Hyp.cls 3501
+asm_1_2437_n_fl_nm_sk:		; Hyp.cls 3502
+            djnz asm_1_2437_n_fl_nm_lp		; Hyp.cls 3503
+            ex de, hl		; Hyp.cls 3504
+            ld de, asm_1_2437_n_fl_name_s + 1		; Hyp.cls 3505
+            or a		; Hyp.cls 3506
+            sbc hl, de		; Hyp.cls 3507
+            ld a, l		; Hyp.cls 3508
+            ld (asm_1_2437_n_fl_name_s), a		; Hyp.cls 3509
+            ret		; Hyp.cls 3510
+asm_1_2437_n_fl_ok:		; Hyp.cls 3511
+            xor a		; Hyp.cls 3512
+            ld (asm_1_2437_n_fl_res), a		; Hyp.cls 3513
+asm_1_2437_n_fp_done:                            ; back to FileCall in main RAM (fp_done) [3514]
+            ld sp, (asm_1_2437_n_fp_sp)		; Hyp.cls 3515
+            ret		; Hyp.cls 3516
+asm_1_2437_n_fl_era:     db "ER", "A" + #80		; Hyp.cls 3517
+asm_1_2437_n_fl_rencmd:  db "RE", "N" + #80		; Hyp.cls 3518
+asm_1_2437_n_fl_par2:    dw asm_1_2437_n_fl_desc, asm_1_2437_n_fl_desc2		; Hyp.cls 3519
+asm_1_2437_n_fl_desc2:   db 0		; Hyp.cls 3520
+            dw 0		; Hyp.cls 3521
+asm_1_2437_n_fl_dfl:     db 0                    ; fl_name: the drive for an FCB whose own is 0 (rename) [3522]
+asm_1_2437_n_fl_par:     dw asm_1_2437_n_fl_desc		; Hyp.cls 3523
+asm_1_2437_n_fl_desc:    db 0		; Hyp.cls 3524
+            dw 0		; Hyp.cls 3525
+asm_1_2437_n_fl_n:       db 128                  ; bytes fl_rdrec reads [3526]
+asm_1_2437_n_fl_cnt:     dw 0		; Hyp.cls 3527
+asm_1_2437_n_fl_at:      dw 0		; Hyp.cls 3528
+asm_1_2437_n_fl_infcb:   dw 0		; Hyp.cls 3529
+            db 0                    ; (1: fl_infcb the open's - fl_is) [3530]
+asm_1_2437_n_fl_inrec:   dw 0		; Hyp.cls 3531
+asm_1_2437_n_fl_want:    dw 0		; Hyp.cls 3532
+asm_1_2437_n_fl_outfcb:  dw 0		; Hyp.cls 3533
+            db 0		; Hyp.cls 3534
+asm_1_2437_n_fl_outrec:  dw 0                    ; the next record written (36) [3535]
+asm_1_2437_n_fl_had:     db 0                    ; 35: this slot's read file closed for it [3536]
+asm_1_2437_n_fp_sp:      dw 0		; Hyp.cls 3537
 ; ---- UniDOS: its Ctrl J BIOS command (found once, KL FIND COMMAND) - a drive letter can be a
 ; path (CD IDE:, CD SD:GAMES ...: any UniDOS device's folder), folders listed (examine). FL_MAP:
 ; letters A-P, 32 bytes each: the path's length (0 none: the letter itself, "B:"), the path
@@ -1412,164 +1412,164 @@ asm_1_2436_n_fp_sp:      dw 0		; Hyp.cls 3536
 ; UniDOS is found, and only set with it: with AMSDOS no letter has a path. Up there with the
 ; names (48 characters: a path and NAME.EXT), BDOS 132's block, DIR's listing: the FILES.DIR
 ; cache is #6000-#7BFF (112 entries)
-asm_1_2436_n_FL_CMAX:    equ 112                 ; the cache's entries [3544]
-asm_1_2436_n_FL_NL:      equ 49                  ; a name: its length, then the characters [3545]
-asm_1_2436_n_fl_name_s:  equ #7C00               ; length, then "B:NAME.EXT" (or "IDE:GAMES/NAME.EXT") [3546]
-asm_1_2436_n_fl_inname:  equ asm_1_2436_n_fl_name_s + asm_1_2436_n_FL_NL   ; the one being read's (33 going back) [3547]
-asm_1_2436_n_fl_new_s:   equ asm_1_2436_n_fl_inname + asm_1_2436_n_FL_NL   ; (23: the new name) [3548]
-asm_1_2436_n_FL_UB:      equ #7D00               ; BDOS 132's block (72 bytes) [3549]
-asm_1_2436_n_FL_EXK:     equ #7D48               ; the folder DIR lists (its path: length, 31 characters) [3550]
-asm_1_2436_n_FL_DATE:    equ #7D68               ; a date examine gives (7), then a name (11) [3551]
-asm_1_2436_n_FL_TN:      equ #7D70		; Hyp.cls 3552
-asm_1_2436_n_FL_MAP:     equ #7E00		; Hyp.cls 3553
-            ASSERT #6000 + asm_1_2436_n_FL_CMAX * 64 <= asm_1_2436_n_fl_name_s, "the search's cache, below the names"		; Hyp.cls 3554
-            ASSERT asm_1_2436_n_fl_new_s + asm_1_2436_n_FL_NL <= asm_1_2436_n_FL_UB, "the names, below BDOS 132's block"		; Hyp.cls 3555
-            ASSERT (asm_1_2436_n_FL_MAP & 255) = 0, "asm_1_2436_n_FL_MAP: a page's start (asm_1_2436_n_fl_mapa)"		; Hyp.cls 3556
-asm_1_2436_n_fl_cjf:     db 0                    ; 0: not looked for yet, 1: UniDOS, 2: none [3557]
-asm_1_2436_n_fl_cj:      dw 0                    ; Ctrl J's far address (address, ROM) [3558]
-            db 0		; Hyp.cls 3559
-asm_1_2436_n_fl_cjn:     db #8A                  ; (its name) [3560]
-asm_1_2436_n_fl_exv:     db 0                    ; FL_EXK's listing is the one UniDOS examines now ... [3561]
-asm_1_2436_n_fl_exi:     dw 0                    ; ... at this entry next [3562]
-asm_1_2436_n_fl_ue:      dw 0		; Hyp.cls 3563
+asm_1_2437_n_FL_CMAX:    equ 112                 ; the cache's entries [3545]
+asm_1_2437_n_FL_NL:      equ 49                  ; a name: its length, then the characters [3546]
+asm_1_2437_n_fl_name_s:  equ #7C00               ; length, then "B:NAME.EXT" (or "IDE:GAMES/NAME.EXT") [3547]
+asm_1_2437_n_fl_inname:  equ asm_1_2437_n_fl_name_s + asm_1_2437_n_FL_NL   ; the one being read's (33 going back) [3548]
+asm_1_2437_n_fl_new_s:   equ asm_1_2437_n_fl_inname + asm_1_2437_n_FL_NL   ; (23: the new name) [3549]
+asm_1_2437_n_FL_UB:      equ #7D00               ; BDOS 132's block (72 bytes) [3550]
+asm_1_2437_n_FL_EXK:     equ #7D48               ; the folder DIR lists (its path: length, 31 characters) [3551]
+asm_1_2437_n_FL_DATE:    equ #7D68               ; a date examine gives (7), then a name (11) [3552]
+asm_1_2437_n_FL_TN:      equ #7D70		; Hyp.cls 3553
+asm_1_2437_n_FL_MAP:     equ #7E00		; Hyp.cls 3554
+            ASSERT #6000 + asm_1_2437_n_FL_CMAX * 64 <= asm_1_2437_n_fl_name_s, "the search's cache, below the names"		; Hyp.cls 3555
+            ASSERT asm_1_2437_n_fl_new_s + asm_1_2437_n_FL_NL <= asm_1_2437_n_FL_UB, "the names, below BDOS 132's block"		; Hyp.cls 3556
+            ASSERT (asm_1_2437_n_FL_MAP & 255) = 0, "asm_1_2437_n_FL_MAP: a page's start (asm_1_2437_n_fl_mapa)"		; Hyp.cls 3557
+asm_1_2437_n_fl_cjf:     db 0                    ; 0: not looked for yet, 1: UniDOS, 2: none [3558]
+asm_1_2437_n_fl_cj:      dw 0                    ; Ctrl J's far address (address, ROM) [3559]
+            db 0		; Hyp.cls 3560
+asm_1_2437_n_fl_cjn:     db #8A                  ; (its name) [3561]
+asm_1_2437_n_fl_exv:     db 0                    ; FL_EXK's listing is the one UniDOS examines now ... [3562]
+asm_1_2437_n_fl_exi:     dw 0                    ; ... at this entry next [3563]
+asm_1_2437_n_fl_ue:      dw 0		; Hyp.cls 3564
 ; carry: UniDOS here (the first time: looked for, the paths cleared)
-asm_1_2436_n_fl_uni:		; Hyp.cls 3565
-            ld a, (asm_1_2436_n_fl_cjf)		; Hyp.cls 3566
-            cp 1		; Hyp.cls 3567
-            jr z, asm_1_2436_n_fl_un_y		; Hyp.cls 3568
-            or a		; Hyp.cls 3569
-            ret nz                  ; (2: none - NC) [3570]
-            ld hl, asm_1_2436_n_fl_cjn		; Hyp.cls 3571
-            call #BCD4              ; KL FIND COMMAND: C = its ROM, HL = its address [3572]
-            di		; Hyp.cls 3573
-            ld a, 2		; Hyp.cls 3574
-            jr nc, asm_1_2436_n_fl_un_s		; Hyp.cls 3575
-            ld (asm_1_2436_n_fl_cj), hl		; Hyp.cls 3576
-            ld a, c		; Hyp.cls 3577
-            ld (asm_1_2436_n_fl_cj + 2), a		; Hyp.cls 3578
-            ld hl, asm_1_2436_n_FL_MAP		; Hyp.cls 3579
-            ld de, asm_1_2436_n_FL_MAP + 1		; Hyp.cls 3580
-            ld bc, 511		; Hyp.cls 3581
-            ld (hl), 0		; Hyp.cls 3582
-            ldir		; Hyp.cls 3583
-            ld a, 1		; Hyp.cls 3584
-asm_1_2436_n_fl_un_s:		; Hyp.cls 3585
-            ld (asm_1_2436_n_fl_cjf), a		; Hyp.cls 3586
-            jr asm_1_2436_n_fl_uni		; Hyp.cls 3587
-asm_1_2436_n_fl_un_y:		; Hyp.cls 3588
-            scf		; Hyp.cls 3589
-            ret		; Hyp.cls 3590
+asm_1_2437_n_fl_uni:		; Hyp.cls 3566
+            ld a, (asm_1_2437_n_fl_cjf)		; Hyp.cls 3567
+            cp 1		; Hyp.cls 3568
+            jr z, asm_1_2437_n_fl_un_y		; Hyp.cls 3569
+            or a		; Hyp.cls 3570
+            ret nz                  ; (2: none - NC) [3571]
+            ld hl, asm_1_2437_n_fl_cjn		; Hyp.cls 3572
+            call #BCD4              ; KL FIND COMMAND: C = its ROM, HL = its address [3573]
+            di		; Hyp.cls 3574
+            ld a, 2		; Hyp.cls 3575
+            jr nc, asm_1_2437_n_fl_un_s		; Hyp.cls 3576
+            ld (asm_1_2437_n_fl_cj), hl		; Hyp.cls 3577
+            ld a, c		; Hyp.cls 3578
+            ld (asm_1_2437_n_fl_cj + 2), a		; Hyp.cls 3579
+            ld hl, asm_1_2437_n_FL_MAP		; Hyp.cls 3580
+            ld de, asm_1_2437_n_FL_MAP + 1		; Hyp.cls 3581
+            ld bc, 511		; Hyp.cls 3582
+            ld (hl), 0		; Hyp.cls 3583
+            ldir		; Hyp.cls 3584
+            ld a, 1		; Hyp.cls 3585
+asm_1_2437_n_fl_un_s:		; Hyp.cls 3586
+            ld (asm_1_2437_n_fl_cjf), a		; Hyp.cls 3587
+            jr asm_1_2437_n_fl_uni		; Hyp.cls 3588
+asm_1_2437_n_fl_un_y:		; Hyp.cls 3589
+            scf		; Hyp.cls 3590
+            ret		; Hyp.cls 3591
 ; Ctrl J command C (the other registers its input; its output back)
-asm_1_2436_n_fl_cjc:		; Hyp.cls 3592
-            rst #18                 ; (RST 3: a far call) [3593]
-            dw asm_1_2436_n_fl_cj		; Hyp.cls 3594
-            di		; Hyp.cls 3595
-            ret		; Hyp.cls 3596
+asm_1_2437_n_fl_cjc:		; Hyp.cls 3593
+            rst #18                 ; (RST 3: a far call) [3594]
+            dw asm_1_2437_n_fl_cj		; Hyp.cls 3595
+            di		; Hyp.cls 3596
+            ret		; Hyp.cls 3597
 ; A = a drive letter: HL = its FL_MAP entry, A = its path's length (Z: none). Carry: not A-P,
 ; or no UniDOS (no paths). A, HL only
-asm_1_2436_n_fl_mapa:		; Hyp.cls 3599
-            sub 'A'		; Hyp.cls 3600
-            cp 16		; Hyp.cls 3601
-            ccf		; Hyp.cls 3602
-            ret c		; Hyp.cls 3603
-            ld l, a		; Hyp.cls 3604
-            ld a, (asm_1_2436_n_fl_cjf)		; Hyp.cls 3605
-            cp 1		; Hyp.cls 3606
-            scf		; Hyp.cls 3607
-            ret nz		; Hyp.cls 3608
-            ld h, 0		; Hyp.cls 3609
-            add hl, hl		; Hyp.cls 3610
+asm_1_2437_n_fl_mapa:		; Hyp.cls 3600
+            sub 'A'		; Hyp.cls 3601
+            cp 16		; Hyp.cls 3602
+            ccf		; Hyp.cls 3603
+            ret c		; Hyp.cls 3604
+            ld l, a		; Hyp.cls 3605
+            ld a, (asm_1_2437_n_fl_cjf)		; Hyp.cls 3606
+            cp 1		; Hyp.cls 3607
+            scf		; Hyp.cls 3608
+            ret nz		; Hyp.cls 3609
+            ld h, 0		; Hyp.cls 3610
             add hl, hl		; Hyp.cls 3611
             add hl, hl		; Hyp.cls 3612
             add hl, hl		; Hyp.cls 3613
             add hl, hl		; Hyp.cls 3614
-            ld a, h		; Hyp.cls 3615
-            add a, asm_1_2436_n_FL_MAP / 256		; Hyp.cls 3616
-            ld h, a		; Hyp.cls 3617
-            ld a, (hl)		; Hyp.cls 3618
-            or a		; Hyp.cls 3619
-            ret		; Hyp.cls 3620
+            add hl, hl		; Hyp.cls 3615
+            ld a, h		; Hyp.cls 3616
+            add a, asm_1_2437_n_FL_MAP / 256		; Hyp.cls 3617
+            ld h, a		; Hyp.cls 3618
+            ld a, (hl)		; Hyp.cls 3619
+            or a		; Hyp.cls 3620
+            ret		; Hyp.cls 3621
 ; A = a drive letter: "B:" at DE, or its path - DE past it (BC, HL kept). Without UniDOS the
 ; boot drive's letter is left off (the bare name: the current drive's): the M4's ROM knows no
 ; drive letters - "A:KERNEL.CYB" isn't found there. With UniDOS "A:" stays: it's A's own folder
 ; (IDE:CYBORGOS ...) there, and DIR's listings need it
-asm_1_2436_n_fl_pfx:		; Hyp.cls 3625
-            push af		; Hyp.cls 3626
-            call asm_1_2436_n_fl_pfxm		; Hyp.cls 3627
-            jr nz, asm_1_2436_n_fl_px_d		; Hyp.cls 3628
-            push bc		; Hyp.cls 3629
-            push de		; Hyp.cls 3630
-            push hl		; Hyp.cls 3631
-            call asm_1_2436_n_fl_uni             ; (carry: UniDOS - looked for the first time) [3632]
-            pop hl		; Hyp.cls 3633
-            pop de		; Hyp.cls 3634
-            pop bc		; Hyp.cls 3635
-            jr c, asm_1_2436_n_fl_px_u		; Hyp.cls 3636
-            pop af		; Hyp.cls 3637
-            push hl		; Hyp.cls 3638
-            ld hl, var_hyp_svbd		; Hyp.cls 3639
-            cp (hl)		; Hyp.cls 3640
-            pop hl		; Hyp.cls 3641
-            ret z		; Hyp.cls 3642
-            jr asm_1_2436_n_fl_px_l		; Hyp.cls 3643
-asm_1_2436_n_fl_px_u:		; Hyp.cls 3644
-            pop af		; Hyp.cls 3645
-asm_1_2436_n_fl_px_l:		; Hyp.cls 3646
-            ld (de), a		; Hyp.cls 3647
-            inc de		; Hyp.cls 3648
-            ld a, ':'		; Hyp.cls 3649
-            ld (de), a		; Hyp.cls 3650
-            inc de		; Hyp.cls 3651
-            ret		; Hyp.cls 3652
-asm_1_2436_n_fl_px_d:		; Hyp.cls 3653
-            pop af		; Hyp.cls 3654
-            ret		; Hyp.cls 3655
+asm_1_2437_n_fl_pfx:		; Hyp.cls 3626
+            push af		; Hyp.cls 3627
+            call asm_1_2437_n_fl_pfxm		; Hyp.cls 3628
+            jr nz, asm_1_2437_n_fl_px_d		; Hyp.cls 3629
+            push bc		; Hyp.cls 3630
+            push de		; Hyp.cls 3631
+            push hl		; Hyp.cls 3632
+            call asm_1_2437_n_fl_uni             ; (carry: UniDOS - looked for the first time) [3633]
+            pop hl		; Hyp.cls 3634
+            pop de		; Hyp.cls 3635
+            pop bc		; Hyp.cls 3636
+            jr c, asm_1_2437_n_fl_px_u		; Hyp.cls 3637
+            pop af		; Hyp.cls 3638
+            push hl		; Hyp.cls 3639
+            ld hl, var_hyp_svbd		; Hyp.cls 3640
+            cp (hl)		; Hyp.cls 3641
+            pop hl		; Hyp.cls 3642
+            ret z		; Hyp.cls 3643
+            jr asm_1_2437_n_fl_px_l		; Hyp.cls 3644
+asm_1_2437_n_fl_px_u:		; Hyp.cls 3645
+            pop af		; Hyp.cls 3646
+asm_1_2437_n_fl_px_l:		; Hyp.cls 3647
+            ld (de), a		; Hyp.cls 3648
+            inc de		; Hyp.cls 3649
+            ld a, ':'		; Hyp.cls 3650
+            ld (de), a		; Hyp.cls 3651
+            inc de		; Hyp.cls 3652
+            ret		; Hyp.cls 3653
+asm_1_2437_n_fl_px_d:		; Hyp.cls 3654
+            pop af		; Hyp.cls 3655
+            ret		; Hyp.cls 3656
 ; ... its path only, if it has one (NZ; Z: none, nothing put)
-asm_1_2436_n_fl_pfxm:		; Hyp.cls 3657
-            push hl		; Hyp.cls 3658
-            call asm_1_2436_n_fl_mapa		; Hyp.cls 3659
-            jr c, asm_1_2436_n_fl_pm_no		; Hyp.cls 3660
-            jr z, asm_1_2436_n_fl_pm_no		; Hyp.cls 3661
-            push bc		; Hyp.cls 3662
-            ld c, a		; Hyp.cls 3663
-            ld b, 0		; Hyp.cls 3664
-            inc hl		; Hyp.cls 3665
-            ldir		; Hyp.cls 3666
-            pop bc		; Hyp.cls 3667
-            or a		; Hyp.cls 3668
-            jr asm_1_2436_n_fl_pm_r		; Hyp.cls 3669
-asm_1_2436_n_fl_pm_no:		; Hyp.cls 3670
-            xor a		; Hyp.cls 3671
-asm_1_2436_n_fl_pm_r:		; Hyp.cls 3672
-            pop hl		; Hyp.cls 3673
-            ret		; Hyp.cls 3674
-asm_1_2436_n_fl_nlen:                            ; fl_name_s's length: its characters end at DE [3675]
-            ld hl, -(asm_1_2436_n_fl_name_s + 1)		; Hyp.cls 3676
-            add hl, de		; Hyp.cls 3677
-            ld a, l		; Hyp.cls 3678
-            ld (asm_1_2436_n_fl_name_s), a		; Hyp.cls 3679
-            ret		; Hyp.cls 3680
+asm_1_2437_n_fl_pfxm:		; Hyp.cls 3658
+            push hl		; Hyp.cls 3659
+            call asm_1_2437_n_fl_mapa		; Hyp.cls 3660
+            jr c, asm_1_2437_n_fl_pm_no		; Hyp.cls 3661
+            jr z, asm_1_2437_n_fl_pm_no		; Hyp.cls 3662
+            push bc		; Hyp.cls 3663
+            ld c, a		; Hyp.cls 3664
+            ld b, 0		; Hyp.cls 3665
+            inc hl		; Hyp.cls 3666
+            ldir		; Hyp.cls 3667
+            pop bc		; Hyp.cls 3668
+            or a		; Hyp.cls 3669
+            jr asm_1_2437_n_fl_pm_r		; Hyp.cls 3670
+asm_1_2437_n_fl_pm_no:		; Hyp.cls 3671
+            xor a		; Hyp.cls 3672
+asm_1_2437_n_fl_pm_r:		; Hyp.cls 3673
+            pop hl		; Hyp.cls 3674
+            ret		; Hyp.cls 3675
+asm_1_2437_n_fl_nlen:                            ; fl_name_s's length: its characters end at DE [3676]
+            ld hl, -(asm_1_2437_n_fl_name_s + 1)		; Hyp.cls 3677
+            add hl, de		; Hyp.cls 3678
+            ld a, l		; Hyp.cls 3679
+            ld (asm_1_2437_n_fl_name_s), a		; Hyp.cls 3680
+            ret		; Hyp.cls 3681
 ; the folder whose path is at fl_name_s + 1 to DE (fl_exdir2: fl_name_s, its length set)
 ; examined (Ctrl J 12): Z its listing ready (examine next: Ctrl J 13), NZ no UniDOS, a drive
 ; it can't examine (AMSDOS's floppies), not a folder
-asm_1_2436_n_fl_exdir:		; Hyp.cls 3684
-            call asm_1_2436_n_fl_nlen		; Hyp.cls 3685
-asm_1_2436_n_fl_exdir2:		; Hyp.cls 3686
-            call asm_1_2436_n_fl_uni		; Hyp.cls 3687
-            jr nc, asm_1_2436_n_fl_ed_no		; Hyp.cls 3688
-            xor a		; Hyp.cls 3689
-            ld (asm_1_2436_n_fl_exv), a		; Hyp.cls 3690
-            ld hl, asm_1_2436_n_fl_name_s		; Hyp.cls 3691
-            ld b, (hl)		; Hyp.cls 3692
-            inc hl		; Hyp.cls 3693
-            ld ix, asm_1_2436_n_FL_DATE		; Hyp.cls 3694
-            ld c, 12		; Hyp.cls 3695
-            call asm_1_2436_n_fl_cjc		; Hyp.cls 3696
-            ret c		; Hyp.cls 3697
-asm_1_2436_n_fl_ed_no:		; Hyp.cls 3698
-            ld a, 254               ; (254: no UniDOS, or a drive it can't examine) [3699]
-            or a		; Hyp.cls 3700
-            ret		; Hyp.cls 3701
+asm_1_2437_n_fl_exdir:		; Hyp.cls 3685
+            call asm_1_2437_n_fl_nlen		; Hyp.cls 3686
+asm_1_2437_n_fl_exdir2:		; Hyp.cls 3687
+            call asm_1_2437_n_fl_uni		; Hyp.cls 3688
+            jr nc, asm_1_2437_n_fl_ed_no		; Hyp.cls 3689
+            xor a		; Hyp.cls 3690
+            ld (asm_1_2437_n_fl_exv), a		; Hyp.cls 3691
+            ld hl, asm_1_2437_n_fl_name_s		; Hyp.cls 3692
+            ld b, (hl)		; Hyp.cls 3693
+            inc hl		; Hyp.cls 3694
+            ld ix, asm_1_2437_n_FL_DATE		; Hyp.cls 3695
+            ld c, 12		; Hyp.cls 3696
+            call asm_1_2437_n_fl_cjc		; Hyp.cls 3697
+            ret c		; Hyp.cls 3698
+asm_1_2437_n_fl_ed_no:		; Hyp.cls 3699
+            ld a, 254               ; (254: no UniDOS, or a drive it can't examine) [3700]
+            or a		; Hyp.cls 3701
+            ret		; Hyp.cls 3702
 ; ---- 30: CP/M's set file attributes - not done here (255) - unless the block at DE (72 bytes)
 ; is CyborgOS's UniDOS call (CD, DIR): Byte(0) #C0 + the call (an FCB's drive byte is 0-16:
 ; never that), Byte(1) a drive letter (A-P). 255: no UniDOS (or a bad block). So Main sends it
@@ -1593,1096 +1593,1096 @@ asm_1_2436_n_fl_ed_no:		; Hyp.cls 3698
 ;      UniDOS's error (255 also while a file is being written)
 ;   7  the header of the file this slot reads (the disc ROM's copy, 69 bytes - UniDOS's made-up
 ;      one for a file with none: its 24 bit length at 64 #800000) at Byte(2): 0; 255 none open
-asm_1_2436_n_fl_unicall:		; Hyp.cls 3725
-            ld hl, (var_hyp_filecall_fcb)		; Hyp.cls 3726
-            ld de, asm_1_2436_n_FL_UB		; Hyp.cls 3727
-            ld b, 72		; Hyp.cls 3728
-asm_1_2436_n_fl_uc_in:		; Hyp.cls 3729
-            call asm_1_2436_n_fl_peek		; Hyp.cls 3730
-            ld (de), a		; Hyp.cls 3731
-            inc hl		; Hyp.cls 3732
-            inc de		; Hyp.cls 3733
-            djnz asm_1_2436_n_fl_uc_in		; Hyp.cls 3734
-            ld a, (asm_1_2436_n_FL_UB)		; Hyp.cls 3735
-            sub #C0		; Hyp.cls 3736
-            cp 9		; Hyp.cls 3737
-            jp nc, asm_1_2436_n_fp_done          ; (CP/M's 30) [3738]
-            ld (asm_1_2436_n_FL_UB), a		; Hyp.cls 3739
-            call asm_1_2436_n_fl_uni		; Hyp.cls 3740
-            jp nc, asm_1_2436_n_fp_done		; Hyp.cls 3741
-            ld a, (asm_1_2436_n_FL_UB)		; Hyp.cls 3742
-            or a		; Hyp.cls 3743
-            jp z, asm_1_2436_n_fl_ok		; Hyp.cls 3744
-            dec a		; Hyp.cls 3745
-            jp z, asm_1_2436_n_fl_uc_get		; Hyp.cls 3746
-            dec a		; Hyp.cls 3747
-            jp z, asm_1_2436_n_fl_uc_set		; Hyp.cls 3748
-            dec a		; Hyp.cls 3749
-            jp z, asm_1_2436_n_fl_uc_dev		; Hyp.cls 3750
-            dec a		; Hyp.cls 3751
-            jp z, asm_1_2436_n_fl_uc_inf		; Hyp.cls 3752
-            dec a		; Hyp.cls 3753
-            jp z, asm_1_2436_n_fl_uc_dir		; Hyp.cls 3754
-            dec a		; Hyp.cls 3755
-            jr z, asm_1_2436_n_fl_uc_md		; Hyp.cls 3756
-            cp 2		; Hyp.cls 3757
-            jr z, asm_1_2436_n_fl_uc_yes		; Hyp.cls 3758
-            ld a, (var_hyp_fin)           ; 7: the header of the file this slot reads (the disc ROM's, [3759]
-            ld hl, asm_1_2436_n_fl_slot          ; from CAS IN OPEN: 69 bytes) to Byte(2) [3760]
-            cp (hl)		; Hyp.cls 3761
-            jp nz, asm_1_2436_n_fp_done		; Hyp.cls 3762
-            ld hl, (asm_1_2436_n_fl_hdr)		; Hyp.cls 3763
-            ld de, asm_1_2436_n_FL_UB + 2		; Hyp.cls 3764
-            ld bc, 69		; Hyp.cls 3765
-            ldir		; Hyp.cls 3766
-            xor a		; Hyp.cls 3767
-            ld b, 71		; Hyp.cls 3768
-            jp asm_1_2436_n_fl_uc_back		; Hyp.cls 3769
-asm_1_2436_n_fl_hdr:     dw 0		; Hyp.cls 3770
-asm_1_2436_n_fl_uc_yes:                          ; 8: the next delete (19) may take a folder (RMDIR's) [3771]
-            ld a, 1		; Hyp.cls 3772
-            ld (asm_1_2436_n_fl_yes), a		; Hyp.cls 3773
-            jp asm_1_2436_n_fl_ok		; Hyp.cls 3774
-asm_1_2436_n_fl_yes:     db 0		; Hyp.cls 3775
-asm_1_2436_n_fl_uc_md:                           ; 6: a folder made (CAS OUT OPEN, the path ending "/") [3776]
-            ld a, (var_hyp_fout)		; Hyp.cls 3777
-            or a		; Hyp.cls 3778
-            jp nz, asm_1_2436_n_fp_done		; Hyp.cls 3779
-            ld hl, asm_1_2436_n_FL_UB + 2		; Hyp.cls 3780
-            ld a, (hl)		; Hyp.cls 3781
-            or a		; Hyp.cls 3782
-            jp z, asm_1_2436_n_fp_done		; Hyp.cls 3783
-            ld b, a		; Hyp.cls 3784
-            inc hl		; Hyp.cls 3785
-            ld de, #4800		; Hyp.cls 3786
-            call #BC8C              ; CAS OUT OPEN [3787]
-            di		; Hyp.cls 3788
-            jr nc, asm_1_2436_n_fl_md_nc		; Hyp.cls 3789
-            call #BC92              ; (a file: CAS OUT ABANDON - not made) [3790]
-            di		; Hyp.cls 3791
-            ld a, 1		; Hyp.cls 3792
-            jr asm_1_2436_n_fl_md_r		; Hyp.cls 3793
-asm_1_2436_n_fl_md_nc:		; Hyp.cls 3794
-            and #7F		; Hyp.cls 3795
-            cp #17                  ; (DSK_ERR_DIRECTORY_FOUND: made) [3796]
-            jp z, asm_1_2436_n_fl_ok		; Hyp.cls 3797
-            or a		; Hyp.cls 3798
-            jr nz, asm_1_2436_n_fl_md_r		; Hyp.cls 3799
-            inc a		; Hyp.cls 3800
-asm_1_2436_n_fl_md_r:		; Hyp.cls 3801
-            ld (asm_1_2436_n_fl_res), a		; Hyp.cls 3802
-            jp asm_1_2436_n_fp_done		; Hyp.cls 3803
-asm_1_2436_n_fl_uc_back:                         ; A the answer, the block's first B bytes back to the slot [3804]
-            ld (asm_1_2436_n_fl_res), a		; Hyp.cls 3805
-            ld a, (asm_1_2436_n_FL_UB)		; Hyp.cls 3806
-            add a, #C0		; Hyp.cls 3807
-            ld (asm_1_2436_n_FL_UB), a		; Hyp.cls 3808
-            ld hl, (var_hyp_filecall_fcb)		; Hyp.cls 3809
-            ld de, asm_1_2436_n_FL_UB		; Hyp.cls 3810
-asm_1_2436_n_fl_uc_out:		; Hyp.cls 3811
-            ld a, (de)		; Hyp.cls 3812
-            call asm_1_2436_n_fl_poke		; Hyp.cls 3813
-            inc hl		; Hyp.cls 3814
-            inc de		; Hyp.cls 3815
-            djnz asm_1_2436_n_fl_uc_out		; Hyp.cls 3816
-            jp asm_1_2436_n_fp_done		; Hyp.cls 3817
-asm_1_2436_n_fl_uc_get:		; Hyp.cls 3818
-            ld a, (asm_1_2436_n_FL_UB + 1)		; Hyp.cls 3819
-            call asm_1_2436_n_fl_mapa		; Hyp.cls 3820
-            jp c, asm_1_2436_n_fp_done		; Hyp.cls 3821
-            ld de, asm_1_2436_n_FL_UB + 2		; Hyp.cls 3822
-            ld c, (hl)		; Hyp.cls 3823
-            ld b, 0		; Hyp.cls 3824
-            inc bc		; Hyp.cls 3825
-            ldir		; Hyp.cls 3826
-            xor a		; Hyp.cls 3827
-            ld b, 34		; Hyp.cls 3828
-            jr asm_1_2436_n_fl_uc_back		; Hyp.cls 3829
-asm_1_2436_n_fl_uc_dev:		; Hyp.cls 3830
-            ld de, asm_1_2436_n_FL_UB + 2		; Hyp.cls 3831
-            ld c, 1		; Hyp.cls 3832
-            call asm_1_2436_n_fl_cjc		; Hyp.cls 3833
-            jp nc, asm_1_2436_n_fp_done		; Hyp.cls 3834
-            xor a		; Hyp.cls 3835
-            ld b, 66		; Hyp.cls 3836
-            jr asm_1_2436_n_fl_uc_back		; Hyp.cls 3837
-asm_1_2436_n_fl_uc_inf:		; Hyp.cls 3838
-            ld hl, asm_1_2436_n_FL_UB + 2		; Hyp.cls 3839
-            ld de, asm_1_2436_n_FL_UB + 8		; Hyp.cls 3840
-            ld c, 2		; Hyp.cls 3841
-            call asm_1_2436_n_fl_cjc		; Hyp.cls 3842
-            jp nc, asm_1_2436_n_fp_done		; Hyp.cls 3843
-            xor a		; Hyp.cls 3844
-            ld b, 72		; Hyp.cls 3845
-            jr asm_1_2436_n_fl_uc_back		; Hyp.cls 3846
-asm_1_2436_n_fl_uc_set:		; Hyp.cls 3847
-            ld a, (asm_1_2436_n_FL_UB + 1)		; Hyp.cls 3848
-            call asm_1_2436_n_fl_mapa		; Hyp.cls 3849
-            jp c, asm_1_2436_n_fp_done		; Hyp.cls 3850
-            ld (asm_1_2436_n_fl_ue), hl		; Hyp.cls 3851
-            xor a		; Hyp.cls 3852
-            ld (asm_1_2436_n_fl_exv), a		; Hyp.cls 3853
-            ld a, (asm_1_2436_n_FL_UB + 2)		; Hyp.cls 3854
-            or a		; Hyp.cls 3855
-            jr z, asm_1_2436_n_fl_us_put         ; none: the letter itself again [3856]
-            cp 32		; Hyp.cls 3857
-            jp nc, asm_1_2436_n_fp_done		; Hyp.cls 3858
-            ld b, a		; Hyp.cls 3859
-            ld hl, asm_1_2436_n_FL_UB + 3		; Hyp.cls 3860
-asm_1_2436_n_fl_us_up:                           ; capitals [3861]
-            ld a, (hl)		; Hyp.cls 3862
-            cp 'a'		; Hyp.cls 3863
-            jr c, asm_1_2436_n_fl_us_c		; Hyp.cls 3864
-            cp 'z' + 1		; Hyp.cls 3865
-            jr nc, asm_1_2436_n_fl_us_c		; Hyp.cls 3866
-            sub 32		; Hyp.cls 3867
-            ld (hl), a		; Hyp.cls 3868
-asm_1_2436_n_fl_us_c:		; Hyp.cls 3869
-            inc hl		; Hyp.cls 3870
-            djnz asm_1_2436_n_fl_us_up		; Hyp.cls 3871
-            dec hl		; Hyp.cls 3872
-            ld a, (hl)		; Hyp.cls 3873
-            cp ':'		; Hyp.cls 3874
-            jr z, asm_1_2436_n_fl_us_ex		; Hyp.cls 3875
-            cp '/'		; Hyp.cls 3876
-            jr z, asm_1_2436_n_fl_us_ex		; Hyp.cls 3877
-            ld a, (asm_1_2436_n_FL_UB + 2)		; Hyp.cls 3878
-            cp 31		; Hyp.cls 3879
-            jp nc, asm_1_2436_n_fp_done		; Hyp.cls 3880
-            inc a		; Hyp.cls 3881
-            ld (asm_1_2436_n_FL_UB + 2), a		; Hyp.cls 3882
-            inc hl		; Hyp.cls 3883
-            ld (hl), '/'		; Hyp.cls 3884
-asm_1_2436_n_fl_us_ex:		; Hyp.cls 3885
-            ld hl, asm_1_2436_n_FL_UB + 2        ; a folder? [3886]
-            ld de, asm_1_2436_n_fl_name_s		; Hyp.cls 3887
-            ld bc, 32		; Hyp.cls 3888
-            ldir		; Hyp.cls 3889
-            call asm_1_2436_n_fl_exdir2		; Hyp.cls 3890
-            jr z, asm_1_2436_n_fl_us_put		; Hyp.cls 3891
-            cp 254		; Hyp.cls 3892
-            jr z, asm_1_2436_n_fl_us_put         ; (a floppy AMSDOS runs - DFA:, DFB: - can't be examined: taken) [3893]
-            or a		; Hyp.cls 3894
-            jr nz, asm_1_2436_n_fl_us_err		; Hyp.cls 3895
-            inc a		; Hyp.cls 3896
-asm_1_2436_n_fl_us_err:		; Hyp.cls 3897
-            ld (asm_1_2436_n_fl_res), a		; Hyp.cls 3898
-            jp asm_1_2436_n_fp_done		; Hyp.cls 3899
-asm_1_2436_n_fl_us_put:		; Hyp.cls 3900
-            ld hl, asm_1_2436_n_FL_UB + 2		; Hyp.cls 3901
-            ld de, (asm_1_2436_n_fl_ue)		; Hyp.cls 3902
-            ld bc, 32		; Hyp.cls 3903
-            ldir		; Hyp.cls 3904
-            jp asm_1_2436_n_fl_ok		; Hyp.cls 3905
-asm_1_2436_n_fl_uc_dir:		; Hyp.cls 3906
-            ld de, asm_1_2436_n_fl_name_s + 1    ; the folder's path [3907]
-            ld a, (asm_1_2436_n_FL_UB + 1)		; Hyp.cls 3908
-            or a		; Hyp.cls 3909
-            jr z, asm_1_2436_n_fl_ud_p		; Hyp.cls 3910
-            call asm_1_2436_n_fl_pfx		; Hyp.cls 3911
-            jr asm_1_2436_n_fl_ud_k		; Hyp.cls 3912
-asm_1_2436_n_fl_ud_p:		; Hyp.cls 3913
-            ld hl, asm_1_2436_n_FL_UB + 28		; Hyp.cls 3914
-            ld a, (hl)		; Hyp.cls 3915
-            cp 32		; Hyp.cls 3916
-            jp nc, asm_1_2436_n_fp_done		; Hyp.cls 3917
-            ld c, a		; Hyp.cls 3918
-            ld b, 0		; Hyp.cls 3919
-            inc hl		; Hyp.cls 3920
-            ldir		; Hyp.cls 3921
-asm_1_2436_n_fl_ud_k:		; Hyp.cls 3922
-            call asm_1_2436_n_fl_nlen		; Hyp.cls 3923
-            ld hl, asm_1_2436_n_fl_name_s        ; the same folder, still the one examined, at this entry: [3924]
-            ld de, asm_1_2436_n_FL_EXK           ; on from there [3925]
-            ld a, (asm_1_2436_n_fl_exv)		; Hyp.cls 3926
-            or a		; Hyp.cls 3927
-            jr z, asm_1_2436_n_fl_ud_new		; Hyp.cls 3928
-            ld a, (hl)		; Hyp.cls 3929
-            inc a		; Hyp.cls 3930
-            ld b, a		; Hyp.cls 3931
-asm_1_2436_n_fl_ud_cmp:		; Hyp.cls 3932
-            ld a, (de)		; Hyp.cls 3933
-            cp (hl)		; Hyp.cls 3934
-            jr nz, asm_1_2436_n_fl_ud_new		; Hyp.cls 3935
-            inc hl		; Hyp.cls 3936
-            inc de		; Hyp.cls 3937
-            djnz asm_1_2436_n_fl_ud_cmp		; Hyp.cls 3938
-            ld hl, (asm_1_2436_n_fl_exi)		; Hyp.cls 3939
-            ld de, (asm_1_2436_n_FL_UB + 2)		; Hyp.cls 3940
-            or a		; Hyp.cls 3941
-            sbc hl, de		; Hyp.cls 3942
-            jr z, asm_1_2436_n_fl_ud_next		; Hyp.cls 3943
-asm_1_2436_n_fl_ud_new:		; Hyp.cls 3944
-            ld hl, asm_1_2436_n_fl_name_s		; Hyp.cls 3945
-            ld de, asm_1_2436_n_FL_EXK		; Hyp.cls 3946
-            ld bc, 32		; Hyp.cls 3947
-            ldir		; Hyp.cls 3948
-            call asm_1_2436_n_fl_exdir2		; Hyp.cls 3949
-            jr z, asm_1_2436_n_fl_ud_ok		; Hyp.cls 3950
-            or a		; Hyp.cls 3951
-            jr nz, asm_1_2436_n_fl_us_err		; Hyp.cls 3952
-            inc a		; Hyp.cls 3953
-            jr asm_1_2436_n_fl_us_err		; Hyp.cls 3954
-asm_1_2436_n_fl_ud_ok:		; Hyp.cls 3955
-            ld hl, 0		; Hyp.cls 3956
-            ld (asm_1_2436_n_fl_exi), hl		; Hyp.cls 3957
-            ld a, 1		; Hyp.cls 3958
-            ld (asm_1_2436_n_fl_exv), a		; Hyp.cls 3959
-asm_1_2436_n_fl_ud_skip:                         ; on to entry Word(2) [3960]
-            ld hl, (asm_1_2436_n_fl_exi)		; Hyp.cls 3961
-            ld de, (asm_1_2436_n_FL_UB + 2)		; Hyp.cls 3962
-            or a		; Hyp.cls 3963
-            sbc hl, de		; Hyp.cls 3964
-            jr z, asm_1_2436_n_fl_ud_next		; Hyp.cls 3965
-            ld hl, asm_1_2436_n_FL_TN		; Hyp.cls 3966
-            ld ix, asm_1_2436_n_FL_DATE		; Hyp.cls 3967
-            ld c, 13		; Hyp.cls 3968
-            call asm_1_2436_n_fl_cjc		; Hyp.cls 3969
-            jr nc, asm_1_2436_n_fl_ud_end		; Hyp.cls 3970
-            jr nz, asm_1_2436_n_fl_ud_end		; Hyp.cls 3971
-            ld hl, (asm_1_2436_n_fl_exi)		; Hyp.cls 3972
-            inc hl		; Hyp.cls 3973
-            ld (asm_1_2436_n_fl_exi), hl		; Hyp.cls 3974
-            jr asm_1_2436_n_fl_ud_skip		; Hyp.cls 3975
-asm_1_2436_n_fl_ud_next:		; Hyp.cls 3976
-            ld hl, asm_1_2436_n_FL_UB + 16		; Hyp.cls 3977
-            ld ix, asm_1_2436_n_FL_UB + 9		; Hyp.cls 3978
-            ld c, 13		; Hyp.cls 3979
-            call asm_1_2436_n_fl_cjc		; Hyp.cls 3980
-            jr nc, asm_1_2436_n_fl_ud_end		; Hyp.cls 3981
-            jr nz, asm_1_2436_n_fl_ud_end		; Hyp.cls 3982
-            ld (asm_1_2436_n_FL_UB + 4), a		; Hyp.cls 3983
-            ld (asm_1_2436_n_FL_UB + 5), de		; Hyp.cls 3984
-            ld (asm_1_2436_n_FL_UB + 7), bc		; Hyp.cls 3985
-            ld hl, (asm_1_2436_n_fl_exi)		; Hyp.cls 3986
-            inc hl		; Hyp.cls 3987
-            ld (asm_1_2436_n_fl_exi), hl		; Hyp.cls 3988
-            xor a		; Hyp.cls 3989
-            ld b, 28		; Hyp.cls 3990
-            jp asm_1_2436_n_fl_uc_back		; Hyp.cls 3991
-asm_1_2436_n_fl_ud_end:		; Hyp.cls 3992
-            xor a		; Hyp.cls 3993
-            ld (asm_1_2436_n_fl_exv), a		; Hyp.cls 3994
-            inc a		; Hyp.cls 3995
-            ld (asm_1_2436_n_fl_res), a		; Hyp.cls 3996
-            jp asm_1_2436_n_fp_done		; Hyp.cls 3997
-asm_1_2436_n_fp_end:		; Hyp.cls 3998
-            ASSERT asm_1_2436_n_fp_end <= #6000, "FileCall's page code: below the search's cache (#6000)"		; Hyp.cls 3999
+asm_1_2437_n_fl_unicall:		; Hyp.cls 3726
+            ld hl, (var_hyp_filecall_fcb)		; Hyp.cls 3727
+            ld de, asm_1_2437_n_FL_UB		; Hyp.cls 3728
+            ld b, 72		; Hyp.cls 3729
+asm_1_2437_n_fl_uc_in:		; Hyp.cls 3730
+            call asm_1_2437_n_fl_peek		; Hyp.cls 3731
+            ld (de), a		; Hyp.cls 3732
+            inc hl		; Hyp.cls 3733
+            inc de		; Hyp.cls 3734
+            djnz asm_1_2437_n_fl_uc_in		; Hyp.cls 3735
+            ld a, (asm_1_2437_n_FL_UB)		; Hyp.cls 3736
+            sub #C0		; Hyp.cls 3737
+            cp 9		; Hyp.cls 3738
+            jp nc, asm_1_2437_n_fp_done          ; (CP/M's 30) [3739]
+            ld (asm_1_2437_n_FL_UB), a		; Hyp.cls 3740
+            call asm_1_2437_n_fl_uni		; Hyp.cls 3741
+            jp nc, asm_1_2437_n_fp_done		; Hyp.cls 3742
+            ld a, (asm_1_2437_n_FL_UB)		; Hyp.cls 3743
+            or a		; Hyp.cls 3744
+            jp z, asm_1_2437_n_fl_ok		; Hyp.cls 3745
+            dec a		; Hyp.cls 3746
+            jp z, asm_1_2437_n_fl_uc_get		; Hyp.cls 3747
+            dec a		; Hyp.cls 3748
+            jp z, asm_1_2437_n_fl_uc_set		; Hyp.cls 3749
+            dec a		; Hyp.cls 3750
+            jp z, asm_1_2437_n_fl_uc_dev		; Hyp.cls 3751
+            dec a		; Hyp.cls 3752
+            jp z, asm_1_2437_n_fl_uc_inf		; Hyp.cls 3753
+            dec a		; Hyp.cls 3754
+            jp z, asm_1_2437_n_fl_uc_dir		; Hyp.cls 3755
+            dec a		; Hyp.cls 3756
+            jr z, asm_1_2437_n_fl_uc_md		; Hyp.cls 3757
+            cp 2		; Hyp.cls 3758
+            jr z, asm_1_2437_n_fl_uc_yes		; Hyp.cls 3759
+            ld a, (var_hyp_fin)           ; 7: the header of the file this slot reads (the disc ROM's, [3760]
+            ld hl, asm_1_2437_n_fl_slot          ; from CAS IN OPEN: 69 bytes) to Byte(2) [3761]
+            cp (hl)		; Hyp.cls 3762
+            jp nz, asm_1_2437_n_fp_done		; Hyp.cls 3763
+            ld hl, (asm_1_2437_n_fl_hdr)		; Hyp.cls 3764
+            ld de, asm_1_2437_n_FL_UB + 2		; Hyp.cls 3765
+            ld bc, 69		; Hyp.cls 3766
+            ldir		; Hyp.cls 3767
+            xor a		; Hyp.cls 3768
+            ld b, 71		; Hyp.cls 3769
+            jp asm_1_2437_n_fl_uc_back		; Hyp.cls 3770
+asm_1_2437_n_fl_hdr:     dw 0		; Hyp.cls 3771
+asm_1_2437_n_fl_uc_yes:                          ; 8: the next delete (19) may take a folder (RMDIR's) [3772]
+            ld a, 1		; Hyp.cls 3773
+            ld (asm_1_2437_n_fl_yes), a		; Hyp.cls 3774
+            jp asm_1_2437_n_fl_ok		; Hyp.cls 3775
+asm_1_2437_n_fl_yes:     db 0		; Hyp.cls 3776
+asm_1_2437_n_fl_uc_md:                           ; 6: a folder made (CAS OUT OPEN, the path ending "/") [3777]
+            ld a, (var_hyp_fout)		; Hyp.cls 3778
+            or a		; Hyp.cls 3779
+            jp nz, asm_1_2437_n_fp_done		; Hyp.cls 3780
+            ld hl, asm_1_2437_n_FL_UB + 2		; Hyp.cls 3781
+            ld a, (hl)		; Hyp.cls 3782
+            or a		; Hyp.cls 3783
+            jp z, asm_1_2437_n_fp_done		; Hyp.cls 3784
+            ld b, a		; Hyp.cls 3785
+            inc hl		; Hyp.cls 3786
+            ld de, #4800		; Hyp.cls 3787
+            call #BC8C              ; CAS OUT OPEN [3788]
+            di		; Hyp.cls 3789
+            jr nc, asm_1_2437_n_fl_md_nc		; Hyp.cls 3790
+            call #BC92              ; (a file: CAS OUT ABANDON - not made) [3791]
+            di		; Hyp.cls 3792
+            ld a, 1		; Hyp.cls 3793
+            jr asm_1_2437_n_fl_md_r		; Hyp.cls 3794
+asm_1_2437_n_fl_md_nc:		; Hyp.cls 3795
+            and #7F		; Hyp.cls 3796
+            cp #17                  ; (DSK_ERR_DIRECTORY_FOUND: made) [3797]
+            jp z, asm_1_2437_n_fl_ok		; Hyp.cls 3798
+            or a		; Hyp.cls 3799
+            jr nz, asm_1_2437_n_fl_md_r		; Hyp.cls 3800
+            inc a		; Hyp.cls 3801
+asm_1_2437_n_fl_md_r:		; Hyp.cls 3802
+            ld (asm_1_2437_n_fl_res), a		; Hyp.cls 3803
+            jp asm_1_2437_n_fp_done		; Hyp.cls 3804
+asm_1_2437_n_fl_uc_back:                         ; A the answer, the block's first B bytes back to the slot [3805]
+            ld (asm_1_2437_n_fl_res), a		; Hyp.cls 3806
+            ld a, (asm_1_2437_n_FL_UB)		; Hyp.cls 3807
+            add a, #C0		; Hyp.cls 3808
+            ld (asm_1_2437_n_FL_UB), a		; Hyp.cls 3809
+            ld hl, (var_hyp_filecall_fcb)		; Hyp.cls 3810
+            ld de, asm_1_2437_n_FL_UB		; Hyp.cls 3811
+asm_1_2437_n_fl_uc_out:		; Hyp.cls 3812
+            ld a, (de)		; Hyp.cls 3813
+            call asm_1_2437_n_fl_poke		; Hyp.cls 3814
+            inc hl		; Hyp.cls 3815
+            inc de		; Hyp.cls 3816
+            djnz asm_1_2437_n_fl_uc_out		; Hyp.cls 3817
+            jp asm_1_2437_n_fp_done		; Hyp.cls 3818
+asm_1_2437_n_fl_uc_get:		; Hyp.cls 3819
+            ld a, (asm_1_2437_n_FL_UB + 1)		; Hyp.cls 3820
+            call asm_1_2437_n_fl_mapa		; Hyp.cls 3821
+            jp c, asm_1_2437_n_fp_done		; Hyp.cls 3822
+            ld de, asm_1_2437_n_FL_UB + 2		; Hyp.cls 3823
+            ld c, (hl)		; Hyp.cls 3824
+            ld b, 0		; Hyp.cls 3825
+            inc bc		; Hyp.cls 3826
+            ldir		; Hyp.cls 3827
+            xor a		; Hyp.cls 3828
+            ld b, 34		; Hyp.cls 3829
+            jr asm_1_2437_n_fl_uc_back		; Hyp.cls 3830
+asm_1_2437_n_fl_uc_dev:		; Hyp.cls 3831
+            ld de, asm_1_2437_n_FL_UB + 2		; Hyp.cls 3832
+            ld c, 1		; Hyp.cls 3833
+            call asm_1_2437_n_fl_cjc		; Hyp.cls 3834
+            jp nc, asm_1_2437_n_fp_done		; Hyp.cls 3835
+            xor a		; Hyp.cls 3836
+            ld b, 66		; Hyp.cls 3837
+            jr asm_1_2437_n_fl_uc_back		; Hyp.cls 3838
+asm_1_2437_n_fl_uc_inf:		; Hyp.cls 3839
+            ld hl, asm_1_2437_n_FL_UB + 2		; Hyp.cls 3840
+            ld de, asm_1_2437_n_FL_UB + 8		; Hyp.cls 3841
+            ld c, 2		; Hyp.cls 3842
+            call asm_1_2437_n_fl_cjc		; Hyp.cls 3843
+            jp nc, asm_1_2437_n_fp_done		; Hyp.cls 3844
+            xor a		; Hyp.cls 3845
+            ld b, 72		; Hyp.cls 3846
+            jr asm_1_2437_n_fl_uc_back		; Hyp.cls 3847
+asm_1_2437_n_fl_uc_set:		; Hyp.cls 3848
+            ld a, (asm_1_2437_n_FL_UB + 1)		; Hyp.cls 3849
+            call asm_1_2437_n_fl_mapa		; Hyp.cls 3850
+            jp c, asm_1_2437_n_fp_done		; Hyp.cls 3851
+            ld (asm_1_2437_n_fl_ue), hl		; Hyp.cls 3852
+            xor a		; Hyp.cls 3853
+            ld (asm_1_2437_n_fl_exv), a		; Hyp.cls 3854
+            ld a, (asm_1_2437_n_FL_UB + 2)		; Hyp.cls 3855
+            or a		; Hyp.cls 3856
+            jr z, asm_1_2437_n_fl_us_put         ; none: the letter itself again [3857]
+            cp 32		; Hyp.cls 3858
+            jp nc, asm_1_2437_n_fp_done		; Hyp.cls 3859
+            ld b, a		; Hyp.cls 3860
+            ld hl, asm_1_2437_n_FL_UB + 3		; Hyp.cls 3861
+asm_1_2437_n_fl_us_up:                           ; capitals [3862]
+            ld a, (hl)		; Hyp.cls 3863
+            cp 'a'		; Hyp.cls 3864
+            jr c, asm_1_2437_n_fl_us_c		; Hyp.cls 3865
+            cp 'z' + 1		; Hyp.cls 3866
+            jr nc, asm_1_2437_n_fl_us_c		; Hyp.cls 3867
+            sub 32		; Hyp.cls 3868
+            ld (hl), a		; Hyp.cls 3869
+asm_1_2437_n_fl_us_c:		; Hyp.cls 3870
+            inc hl		; Hyp.cls 3871
+            djnz asm_1_2437_n_fl_us_up		; Hyp.cls 3872
+            dec hl		; Hyp.cls 3873
+            ld a, (hl)		; Hyp.cls 3874
+            cp ':'		; Hyp.cls 3875
+            jr z, asm_1_2437_n_fl_us_ex		; Hyp.cls 3876
+            cp '/'		; Hyp.cls 3877
+            jr z, asm_1_2437_n_fl_us_ex		; Hyp.cls 3878
+            ld a, (asm_1_2437_n_FL_UB + 2)		; Hyp.cls 3879
+            cp 31		; Hyp.cls 3880
+            jp nc, asm_1_2437_n_fp_done		; Hyp.cls 3881
+            inc a		; Hyp.cls 3882
+            ld (asm_1_2437_n_FL_UB + 2), a		; Hyp.cls 3883
+            inc hl		; Hyp.cls 3884
+            ld (hl), '/'		; Hyp.cls 3885
+asm_1_2437_n_fl_us_ex:		; Hyp.cls 3886
+            ld hl, asm_1_2437_n_FL_UB + 2        ; a folder? [3887]
+            ld de, asm_1_2437_n_fl_name_s		; Hyp.cls 3888
+            ld bc, 32		; Hyp.cls 3889
+            ldir		; Hyp.cls 3890
+            call asm_1_2437_n_fl_exdir2		; Hyp.cls 3891
+            jr z, asm_1_2437_n_fl_us_put		; Hyp.cls 3892
+            cp 254		; Hyp.cls 3893
+            jr z, asm_1_2437_n_fl_us_put         ; (a floppy AMSDOS runs - DFA:, DFB: - can't be examined: taken) [3894]
+            or a		; Hyp.cls 3895
+            jr nz, asm_1_2437_n_fl_us_err		; Hyp.cls 3896
+            inc a		; Hyp.cls 3897
+asm_1_2437_n_fl_us_err:		; Hyp.cls 3898
+            ld (asm_1_2437_n_fl_res), a		; Hyp.cls 3899
+            jp asm_1_2437_n_fp_done		; Hyp.cls 3900
+asm_1_2437_n_fl_us_put:		; Hyp.cls 3901
+            ld hl, asm_1_2437_n_FL_UB + 2		; Hyp.cls 3902
+            ld de, (asm_1_2437_n_fl_ue)		; Hyp.cls 3903
+            ld bc, 32		; Hyp.cls 3904
+            ldir		; Hyp.cls 3905
+            jp asm_1_2437_n_fl_ok		; Hyp.cls 3906
+asm_1_2437_n_fl_uc_dir:		; Hyp.cls 3907
+            ld de, asm_1_2437_n_fl_name_s + 1    ; the folder's path [3908]
+            ld a, (asm_1_2437_n_FL_UB + 1)		; Hyp.cls 3909
+            or a		; Hyp.cls 3910
+            jr z, asm_1_2437_n_fl_ud_p		; Hyp.cls 3911
+            call asm_1_2437_n_fl_pfx		; Hyp.cls 3912
+            jr asm_1_2437_n_fl_ud_k		; Hyp.cls 3913
+asm_1_2437_n_fl_ud_p:		; Hyp.cls 3914
+            ld hl, asm_1_2437_n_FL_UB + 28		; Hyp.cls 3915
+            ld a, (hl)		; Hyp.cls 3916
+            cp 32		; Hyp.cls 3917
+            jp nc, asm_1_2437_n_fp_done		; Hyp.cls 3918
+            ld c, a		; Hyp.cls 3919
+            ld b, 0		; Hyp.cls 3920
+            inc hl		; Hyp.cls 3921
+            ldir		; Hyp.cls 3922
+asm_1_2437_n_fl_ud_k:		; Hyp.cls 3923
+            call asm_1_2437_n_fl_nlen		; Hyp.cls 3924
+            ld hl, asm_1_2437_n_fl_name_s        ; the same folder, still the one examined, at this entry: [3925]
+            ld de, asm_1_2437_n_FL_EXK           ; on from there [3926]
+            ld a, (asm_1_2437_n_fl_exv)		; Hyp.cls 3927
+            or a		; Hyp.cls 3928
+            jr z, asm_1_2437_n_fl_ud_new		; Hyp.cls 3929
+            ld a, (hl)		; Hyp.cls 3930
+            inc a		; Hyp.cls 3931
+            ld b, a		; Hyp.cls 3932
+asm_1_2437_n_fl_ud_cmp:		; Hyp.cls 3933
+            ld a, (de)		; Hyp.cls 3934
+            cp (hl)		; Hyp.cls 3935
+            jr nz, asm_1_2437_n_fl_ud_new		; Hyp.cls 3936
+            inc hl		; Hyp.cls 3937
+            inc de		; Hyp.cls 3938
+            djnz asm_1_2437_n_fl_ud_cmp		; Hyp.cls 3939
+            ld hl, (asm_1_2437_n_fl_exi)		; Hyp.cls 3940
+            ld de, (asm_1_2437_n_FL_UB + 2)		; Hyp.cls 3941
+            or a		; Hyp.cls 3942
+            sbc hl, de		; Hyp.cls 3943
+            jr z, asm_1_2437_n_fl_ud_next		; Hyp.cls 3944
+asm_1_2437_n_fl_ud_new:		; Hyp.cls 3945
+            ld hl, asm_1_2437_n_fl_name_s		; Hyp.cls 3946
+            ld de, asm_1_2437_n_FL_EXK		; Hyp.cls 3947
+            ld bc, 32		; Hyp.cls 3948
+            ldir		; Hyp.cls 3949
+            call asm_1_2437_n_fl_exdir2		; Hyp.cls 3950
+            jr z, asm_1_2437_n_fl_ud_ok		; Hyp.cls 3951
+            or a		; Hyp.cls 3952
+            jr nz, asm_1_2437_n_fl_us_err		; Hyp.cls 3953
+            inc a		; Hyp.cls 3954
+            jr asm_1_2437_n_fl_us_err		; Hyp.cls 3955
+asm_1_2437_n_fl_ud_ok:		; Hyp.cls 3956
+            ld hl, 0		; Hyp.cls 3957
+            ld (asm_1_2437_n_fl_exi), hl		; Hyp.cls 3958
+            ld a, 1		; Hyp.cls 3959
+            ld (asm_1_2437_n_fl_exv), a		; Hyp.cls 3960
+asm_1_2437_n_fl_ud_skip:                         ; on to entry Word(2) [3961]
+            ld hl, (asm_1_2437_n_fl_exi)		; Hyp.cls 3962
+            ld de, (asm_1_2437_n_FL_UB + 2)		; Hyp.cls 3963
+            or a		; Hyp.cls 3964
+            sbc hl, de		; Hyp.cls 3965
+            jr z, asm_1_2437_n_fl_ud_next		; Hyp.cls 3966
+            ld hl, asm_1_2437_n_FL_TN		; Hyp.cls 3967
+            ld ix, asm_1_2437_n_FL_DATE		; Hyp.cls 3968
+            ld c, 13		; Hyp.cls 3969
+            call asm_1_2437_n_fl_cjc		; Hyp.cls 3970
+            jr nc, asm_1_2437_n_fl_ud_end		; Hyp.cls 3971
+            jr nz, asm_1_2437_n_fl_ud_end		; Hyp.cls 3972
+            ld hl, (asm_1_2437_n_fl_exi)		; Hyp.cls 3973
+            inc hl		; Hyp.cls 3974
+            ld (asm_1_2437_n_fl_exi), hl		; Hyp.cls 3975
+            jr asm_1_2437_n_fl_ud_skip		; Hyp.cls 3976
+asm_1_2437_n_fl_ud_next:		; Hyp.cls 3977
+            ld hl, asm_1_2437_n_FL_UB + 16		; Hyp.cls 3978
+            ld ix, asm_1_2437_n_FL_UB + 9		; Hyp.cls 3979
+            ld c, 13		; Hyp.cls 3980
+            call asm_1_2437_n_fl_cjc		; Hyp.cls 3981
+            jr nc, asm_1_2437_n_fl_ud_end		; Hyp.cls 3982
+            jr nz, asm_1_2437_n_fl_ud_end		; Hyp.cls 3983
+            ld (asm_1_2437_n_FL_UB + 4), a		; Hyp.cls 3984
+            ld (asm_1_2437_n_FL_UB + 5), de		; Hyp.cls 3985
+            ld (asm_1_2437_n_FL_UB + 7), bc		; Hyp.cls 3986
+            ld hl, (asm_1_2437_n_fl_exi)		; Hyp.cls 3987
+            inc hl		; Hyp.cls 3988
+            ld (asm_1_2437_n_fl_exi), hl		; Hyp.cls 3989
+            xor a		; Hyp.cls 3990
+            ld b, 28		; Hyp.cls 3991
+            jp asm_1_2437_n_fl_uc_back		; Hyp.cls 3992
+asm_1_2437_n_fl_ud_end:		; Hyp.cls 3993
+            xor a		; Hyp.cls 3994
+            ld (asm_1_2437_n_fl_exv), a		; Hyp.cls 3995
+            inc a		; Hyp.cls 3996
+            ld (asm_1_2437_n_fl_res), a		; Hyp.cls 3997
+            jp asm_1_2437_n_fp_done		; Hyp.cls 3998
+asm_1_2437_n_fp_end:		; Hyp.cls 3999
+            ASSERT asm_1_2437_n_fp_end <= #6000, "FileCall's page code: below the search's cache (#6000)"		; Hyp.cls 4000
 ; ---- the service page's code (window data from #6000, copied there by FileCall 99)
-            ds #6000 - $		; Hyp.cls 4217
-asm_1_4085_n_sv_go:		; Hyp.cls 4218
-            ld (asm_1_4085_n_sv_sp), sp		; Hyp.cls 4219
-            ld hl, (var_hyp_svc_p)            ; p 0: slot t's claims freed (Main's FilesShut) [4220]
-            ld a, h		; Hyp.cls 4221
-            or l		; Hyp.cls 4222
-            jp z, asm_1_4085_n_sv_cfree		; Hyp.cls 4223
-            ld hl, (var_hyp_svc_p)            ; the request (16 bytes) from the slot [4224]
-            ld de, (var_hyp_svc_setting)		; Hyp.cls 4225
-            call asm_1_4085_n_sv_sw		; Hyp.cls 4226
-            push bc		; Hyp.cls 4227
-            pop ix		; Hyp.cls 4228
-            ld iy, (var_hyp_svp)		; Hyp.cls 4229
-            ld de, asm_1_4085_n_sv_blk		; Hyp.cls 4230
-            ld a, 16		; Hyp.cls 4231
-            call asm_1_4085_n_sv_dx		; Hyp.cls 4232
-            ld hl, (asm_1_4085_n_sv_blk + 8)     ; how many: 2K at most [4233]
-            bit 7, h		; Hyp.cls 4234
-            jr nz, asm_1_4085_n_sv_n2		; Hyp.cls 4235
-            ld de, 2049		; Hyp.cls 4236
-            or a		; Hyp.cls 4237
-            sbc hl, de		; Hyp.cls 4238
-            add hl, de		; Hyp.cls 4239
-            jr c, asm_1_4085_n_sv_n1		; Hyp.cls 4240
-asm_1_4085_n_sv_n2:		; Hyp.cls 4241
-            ld hl, 2048		; Hyp.cls 4242
-asm_1_4085_n_sv_n1:		; Hyp.cls 4243
-            ld (asm_1_4085_n_sv_n), hl		; Hyp.cls 4244
-            xor a		; Hyp.cls 4245
-            ld (asm_1_4085_n_sv_stop), a		; Hyp.cls 4246
-            ld a, 2                 ; (the copies to the slot: its bank) [4247]
-            ld (asm_1_4085_n_sv_dk), a		; Hyp.cls 4248
-            ld hl, (var_hyp_svc_setting)		; Hyp.cls 4249
-            ld (asm_1_4085_n_sv_ds), hl		; Hyp.cls 4250
-            ld hl, (asm_1_4085_n_sv_blk + 6)		; Hyp.cls 4251
-            ld (asm_1_4085_n_sv_da), hl		; Hyp.cls 4252
-            ld a, (asm_1_4085_n_sv_blk)		; Hyp.cls 4253
-            cp 10		; Hyp.cls 4254
-            jp z, asm_1_4085_n_sv_mem		; Hyp.cls 4255
-            cp 11		; Hyp.cls 4256
-            jp z, asm_1_4085_n_sv_ptr		; Hyp.cls 4257
-            cp 13		; Hyp.cls 4258
-            jp z, asm_1_4085_n_sv_store		; Hyp.cls 4259
-            cp 14		; Hyp.cls 4260
-            jp z, asm_1_4085_n_sv_store		; Hyp.cls 4261
-            cp 15		; Hyp.cls 4262
-            jp z, asm_1_4085_n_sv_tab		; Hyp.cls 4263
-            cp 16		; Hyp.cls 4264
-            jp c, asm_1_4085_n_sv_err		; Hyp.cls 4265
-            cp 20		; Hyp.cls 4266
-            jp c, asm_1_4085_n_sv_claim		; Hyp.cls 4267
-            cp 28		; Hyp.cls 4268
-            jp c, asm_1_4085_n_sv_net		; Hyp.cls 4269
-            cp 34		; Hyp.cls 4270
-            jp c, asm_1_4085_n_sv_port		; Hyp.cls 4271
-            jp z, asm_1_4085_n_pt_list		; Hyp.cls 4272
-asm_1_4085_n_sv_err:		; Hyp.cls 4273
-            ld sp, (asm_1_4085_n_sv_sp)		; Hyp.cls 4274
-            ld a, 255		; Hyp.cls 4275
-            ret		; Hyp.cls 4276
-asm_1_4085_n_sv_ok:		; Hyp.cls 4277
-            ld sp, (asm_1_4085_n_sv_sp)		; Hyp.cls 4278
-            xor a		; Hyp.cls 4279
-            ret		; Hyp.cls 4280
+            ds #6000 - $		; Hyp.cls 4218
+asm_1_4086_n_sv_go:		; Hyp.cls 4219
+            ld (asm_1_4086_n_sv_sp), sp		; Hyp.cls 4220
+            ld hl, (var_hyp_svc_p)            ; p 0: slot t's claims freed (Main's FilesShut) [4221]
+            ld a, h		; Hyp.cls 4222
+            or l		; Hyp.cls 4223
+            jp z, asm_1_4086_n_sv_cfree		; Hyp.cls 4224
+            ld hl, (var_hyp_svc_p)            ; the request (16 bytes) from the slot [4225]
+            ld de, (var_hyp_svc_setting)		; Hyp.cls 4226
+            call asm_1_4086_n_sv_sw		; Hyp.cls 4227
+            push bc		; Hyp.cls 4228
+            pop ix		; Hyp.cls 4229
+            ld iy, (var_hyp_svp)		; Hyp.cls 4230
+            ld de, asm_1_4086_n_sv_blk		; Hyp.cls 4231
+            ld a, 16		; Hyp.cls 4232
+            call asm_1_4086_n_sv_dx		; Hyp.cls 4233
+            ld hl, (asm_1_4086_n_sv_blk + 8)     ; how many: 2K at most [4234]
+            bit 7, h		; Hyp.cls 4235
+            jr nz, asm_1_4086_n_sv_n2		; Hyp.cls 4236
+            ld de, 2049		; Hyp.cls 4237
+            or a		; Hyp.cls 4238
+            sbc hl, de		; Hyp.cls 4239
+            add hl, de		; Hyp.cls 4240
+            jr c, asm_1_4086_n_sv_n1		; Hyp.cls 4241
+asm_1_4086_n_sv_n2:		; Hyp.cls 4242
+            ld hl, 2048		; Hyp.cls 4243
+asm_1_4086_n_sv_n1:		; Hyp.cls 4244
+            ld (asm_1_4086_n_sv_n), hl		; Hyp.cls 4245
+            xor a		; Hyp.cls 4246
+            ld (asm_1_4086_n_sv_stop), a		; Hyp.cls 4247
+            ld a, 2                 ; (the copies to the slot: its bank) [4248]
+            ld (asm_1_4086_n_sv_dk), a		; Hyp.cls 4249
+            ld hl, (var_hyp_svc_setting)		; Hyp.cls 4250
+            ld (asm_1_4086_n_sv_ds), hl		; Hyp.cls 4251
+            ld hl, (asm_1_4086_n_sv_blk + 6)		; Hyp.cls 4252
+            ld (asm_1_4086_n_sv_da), hl		; Hyp.cls 4253
+            ld a, (asm_1_4086_n_sv_blk)		; Hyp.cls 4254
+            cp 10		; Hyp.cls 4255
+            jp z, asm_1_4086_n_sv_mem		; Hyp.cls 4256
+            cp 11		; Hyp.cls 4257
+            jp z, asm_1_4086_n_sv_ptr		; Hyp.cls 4258
+            cp 13		; Hyp.cls 4259
+            jp z, asm_1_4086_n_sv_store		; Hyp.cls 4260
+            cp 14		; Hyp.cls 4261
+            jp z, asm_1_4086_n_sv_store		; Hyp.cls 4262
+            cp 15		; Hyp.cls 4263
+            jp z, asm_1_4086_n_sv_tab		; Hyp.cls 4264
+            cp 16		; Hyp.cls 4265
+            jp c, asm_1_4086_n_sv_err		; Hyp.cls 4266
+            cp 20		; Hyp.cls 4267
+            jp c, asm_1_4086_n_sv_claim		; Hyp.cls 4268
+            cp 28		; Hyp.cls 4269
+            jp c, asm_1_4086_n_sv_net		; Hyp.cls 4270
+            cp 34		; Hyp.cls 4271
+            jp c, asm_1_4086_n_sv_port		; Hyp.cls 4272
+            jp z, asm_1_4086_n_pt_list		; Hyp.cls 4273
+asm_1_4086_n_sv_err:		; Hyp.cls 4274
+            ld sp, (asm_1_4086_n_sv_sp)		; Hyp.cls 4275
+            ld a, 255		; Hyp.cls 4276
+            ret		; Hyp.cls 4277
+asm_1_4086_n_sv_ok:		; Hyp.cls 4278
+            ld sp, (asm_1_4086_n_sv_sp)		; Hyp.cls 4279
+            xor a		; Hyp.cls 4280
+            ret		; Hyp.cls 4281
 ; 10: memory
-asm_1_4085_n_sv_mem:		; Hyp.cls 4282
-            ld a, (asm_1_4085_n_sv_blk + 1)		; Hyp.cls 4283
-            cp 4		; Hyp.cls 4284
-            jr z, asm_1_4085_n_sv_m4             ; 4: the caller's Word(6) into slot Word(2) at Word(4) [4285]
-            ld hl, (asm_1_4085_n_sv_blk + 4)		; Hyp.cls 4286
-            ld (asm_1_4085_n_sv_sa), hl		; Hyp.cls 4287
-            ld hl, (asm_1_4085_n_sv_blk + 2)		; Hyp.cls 4288
-            or a		; Hyp.cls 4289
-            jr nz, asm_1_4085_n_sv_m1		; Hyp.cls 4290
-            ld de, (mem_count)      ; 0: a page (below Pages) [4291]
-            push hl		; Hyp.cls 4292
-            or a		; Hyp.cls 4293
-            sbc hl, de		; Hyp.cls 4294
-            pop hl		; Hyp.cls 4295
-            jp nc, asm_1_4085_n_sv_err		; Hyp.cls 4296
-            call asm_1_4085_n_sv_pgset		; Hyp.cls 4297
-            ld (asm_1_4085_n_sv_ss), bc		; Hyp.cls 4298
-            ld a, 1		; Hyp.cls 4299
-            ld (asm_1_4085_n_sv_stop), a		; Hyp.cls 4300
-            jr asm_1_4085_n_sv_mgo		; Hyp.cls 4301
-asm_1_4085_n_sv_m1:		; Hyp.cls 4302
-            dec a		; Hyp.cls 4303
-            jr nz, asm_1_4085_n_sv_m2		; Hyp.cls 4304
-            ld (asm_1_4085_n_sv_ss), hl          ; 1: a ROM [4305]
-            ld a, 1		; Hyp.cls 4306
-            ld (asm_1_4085_n_sv_stop), a		; Hyp.cls 4307
-            ld a, 3		; Hyp.cls 4308
-            jr asm_1_4085_n_sv_mgo1		; Hyp.cls 4309
-asm_1_4085_n_sv_m2:		; Hyp.cls 4310
-            dec a		; Hyp.cls 4311
-            jr nz, asm_1_4085_n_sv_m3		; Hyp.cls 4312
-            ld a, 4                 ; 2: main RAM [4313]
-            jr asm_1_4085_n_sv_mgo1		; Hyp.cls 4314
-asm_1_4085_n_sv_m3:		; Hyp.cls 4315
-            dec a		; Hyp.cls 4316
-            jp nz, asm_1_4085_n_sv_err		; Hyp.cls 4317
-            call asm_1_4085_n_sv_slot            ; 3: a slot's memory (one in use) [4318]
-            jp z, asm_1_4085_n_sv_err		; Hyp.cls 4319
-            ld (asm_1_4085_n_sv_ss), de		; Hyp.cls 4320
-            ld a, 2		; Hyp.cls 4321
-            jr asm_1_4085_n_sv_mgo1		; Hyp.cls 4322
-asm_1_4085_n_sv_mgo:		; Hyp.cls 4323
-            ld a, 1		; Hyp.cls 4324
-asm_1_4085_n_sv_mgo1:		; Hyp.cls 4325
-            ld (asm_1_4085_n_sv_sk), a		; Hyp.cls 4326
-            call asm_1_4085_n_sv_copy		; Hyp.cls 4327
-            jr asm_1_4085_n_sv_ok		; Hyp.cls 4328
+asm_1_4086_n_sv_mem:		; Hyp.cls 4283
+            ld a, (asm_1_4086_n_sv_blk + 1)		; Hyp.cls 4284
+            cp 4		; Hyp.cls 4285
+            jr z, asm_1_4086_n_sv_m4             ; 4: the caller's Word(6) into slot Word(2) at Word(4) [4286]
+            ld hl, (asm_1_4086_n_sv_blk + 4)		; Hyp.cls 4287
+            ld (asm_1_4086_n_sv_sa), hl		; Hyp.cls 4288
+            ld hl, (asm_1_4086_n_sv_blk + 2)		; Hyp.cls 4289
+            or a		; Hyp.cls 4290
+            jr nz, asm_1_4086_n_sv_m1		; Hyp.cls 4291
+            ld de, (mem_count)      ; 0: a page (below Pages) [4292]
+            push hl		; Hyp.cls 4293
+            or a		; Hyp.cls 4294
+            sbc hl, de		; Hyp.cls 4295
+            pop hl		; Hyp.cls 4296
+            jp nc, asm_1_4086_n_sv_err		; Hyp.cls 4297
+            call asm_1_4086_n_sv_pgset		; Hyp.cls 4298
+            ld (asm_1_4086_n_sv_ss), bc		; Hyp.cls 4299
+            ld a, 1		; Hyp.cls 4300
+            ld (asm_1_4086_n_sv_stop), a		; Hyp.cls 4301
+            jr asm_1_4086_n_sv_mgo		; Hyp.cls 4302
+asm_1_4086_n_sv_m1:		; Hyp.cls 4303
+            dec a		; Hyp.cls 4304
+            jr nz, asm_1_4086_n_sv_m2		; Hyp.cls 4305
+            ld (asm_1_4086_n_sv_ss), hl          ; 1: a ROM [4306]
+            ld a, 1		; Hyp.cls 4307
+            ld (asm_1_4086_n_sv_stop), a		; Hyp.cls 4308
+            ld a, 3		; Hyp.cls 4309
+            jr asm_1_4086_n_sv_mgo1		; Hyp.cls 4310
+asm_1_4086_n_sv_m2:		; Hyp.cls 4311
+            dec a		; Hyp.cls 4312
+            jr nz, asm_1_4086_n_sv_m3		; Hyp.cls 4313
+            ld a, 4                 ; 2: main RAM [4314]
+            jr asm_1_4086_n_sv_mgo1		; Hyp.cls 4315
+asm_1_4086_n_sv_m3:		; Hyp.cls 4316
+            dec a		; Hyp.cls 4317
+            jp nz, asm_1_4086_n_sv_err		; Hyp.cls 4318
+            call asm_1_4086_n_sv_slot            ; 3: a slot's memory (one in use) [4319]
+            jp z, asm_1_4086_n_sv_err		; Hyp.cls 4320
+            ld (asm_1_4086_n_sv_ss), de		; Hyp.cls 4321
+            ld a, 2		; Hyp.cls 4322
+            jr asm_1_4086_n_sv_mgo1		; Hyp.cls 4323
+asm_1_4086_n_sv_mgo:		; Hyp.cls 4324
+            ld a, 1		; Hyp.cls 4325
+asm_1_4086_n_sv_mgo1:		; Hyp.cls 4326
+            ld (asm_1_4086_n_sv_sk), a		; Hyp.cls 4327
+            call asm_1_4086_n_sv_copy		; Hyp.cls 4328
+            jr asm_1_4086_n_sv_ok		; Hyp.cls 4329
 ; 10 Byte(1) 4: the caller's own Word(6) written into slot Word(2) at Word(4), Word(8) bytes
-asm_1_4085_n_sv_m4:		; Hyp.cls 4330
-            ld hl, (asm_1_4085_n_sv_blk + 2)		; Hyp.cls 4331
-            call asm_1_4085_n_sv_slot            ; the target slot (one in use): DE its RAM setting [4332]
-            jp z, asm_1_4085_n_sv_err		; Hyp.cls 4333
-            ld (asm_1_4085_n_sv_ds), de          ; dest: that slot's bank, at Word(4) [4334]
-            ld a, 2		; Hyp.cls 4335
-            ld (asm_1_4085_n_sv_dk), a		; Hyp.cls 4336
-            ld hl, (asm_1_4085_n_sv_blk + 4)		; Hyp.cls 4337
-            ld (asm_1_4085_n_sv_da), hl		; Hyp.cls 4338
-            ld hl, (var_hyp_svc_setting)      ; source: the caller's bank, at Word(6) [4339]
-            ld (asm_1_4085_n_sv_ss), hl		; Hyp.cls 4340
-            ld a, 2		; Hyp.cls 4341
-            ld (asm_1_4085_n_sv_sk), a		; Hyp.cls 4342
-            ld hl, (asm_1_4085_n_sv_blk + 6)		; Hyp.cls 4343
-            ld (asm_1_4085_n_sv_sa), hl		; Hyp.cls 4344
-            xor a		; Hyp.cls 4345
-            ld (asm_1_4085_n_sv_stop), a		; Hyp.cls 4346
-            call asm_1_4085_n_sv_copy		; Hyp.cls 4347
-            jp asm_1_4085_n_sv_ok		; Hyp.cls 4348
+asm_1_4086_n_sv_m4:		; Hyp.cls 4331
+            ld hl, (asm_1_4086_n_sv_blk + 2)		; Hyp.cls 4332
+            call asm_1_4086_n_sv_slot            ; the target slot (one in use): DE its RAM setting [4333]
+            jp z, asm_1_4086_n_sv_err		; Hyp.cls 4334
+            ld (asm_1_4086_n_sv_ds), de          ; dest: that slot's bank, at Word(4) [4335]
+            ld a, 2		; Hyp.cls 4336
+            ld (asm_1_4086_n_sv_dk), a		; Hyp.cls 4337
+            ld hl, (asm_1_4086_n_sv_blk + 4)		; Hyp.cls 4338
+            ld (asm_1_4086_n_sv_da), hl		; Hyp.cls 4339
+            ld hl, (var_hyp_svc_setting)      ; source: the caller's bank, at Word(6) [4340]
+            ld (asm_1_4086_n_sv_ss), hl		; Hyp.cls 4341
+            ld a, 2		; Hyp.cls 4342
+            ld (asm_1_4086_n_sv_sk), a		; Hyp.cls 4343
+            ld hl, (asm_1_4086_n_sv_blk + 6)		; Hyp.cls 4344
+            ld (asm_1_4086_n_sv_sa), hl		; Hyp.cls 4345
+            xor a		; Hyp.cls 4346
+            ld (asm_1_4086_n_sv_stop), a		; Hyp.cls 4347
+            call asm_1_4086_n_sv_copy		; Hyp.cls 4348
+            jp asm_1_4086_n_sv_ok		; Hyp.cls 4349
 ; HL = a slot number: Z when it isn't one in use, else DE = its RAM setting
-asm_1_4085_n_sv_slot:		; Hyp.cls 4350
-            ld a, h		; Hyp.cls 4351
-            or a		; Hyp.cls 4352
-            jr nz, asm_1_4085_n_sv_sl0		; Hyp.cls 4353
-            or l		; Hyp.cls 4354
-            ret z		; Hyp.cls 4355
-            ld de, (var_hyp_svns)		; Hyp.cls 4356
-            ld a, (de)		; Hyp.cls 4357
-            cp l		; Hyp.cls 4358
-            jr c, asm_1_4085_n_sv_sl0		; Hyp.cls 4359
-            add hl, hl		; Hyp.cls 4360
-            push hl		; Hyp.cls 4361
-            ld de, (var_hyp_svst)		; Hyp.cls 4362
-            add hl, de		; Hyp.cls 4363
-            ld a, (hl)		; Hyp.cls 4364
-            pop hl		; Hyp.cls 4365
-            or a		; Hyp.cls 4366
-            ret z		; Hyp.cls 4367
-            ld de, (var_hyp_svsg)		; Hyp.cls 4368
-            add hl, de		; Hyp.cls 4369
-            ld e, (hl)		; Hyp.cls 4370
-            inc hl		; Hyp.cls 4371
-            ld d, (hl)		; Hyp.cls 4372
-            or 1                    ; (NZ) [4373]
-            ret		; Hyp.cls 4374
-asm_1_4085_n_sv_sl0:		; Hyp.cls 4375
-            xor a		; Hyp.cls 4376
-            ret		; Hyp.cls 4377
+asm_1_4086_n_sv_slot:		; Hyp.cls 4351
+            ld a, h		; Hyp.cls 4352
+            or a		; Hyp.cls 4353
+            jr nz, asm_1_4086_n_sv_sl0		; Hyp.cls 4354
+            or l		; Hyp.cls 4355
+            ret z		; Hyp.cls 4356
+            ld de, (var_hyp_svns)		; Hyp.cls 4357
+            ld a, (de)		; Hyp.cls 4358
+            cp l		; Hyp.cls 4359
+            jr c, asm_1_4086_n_sv_sl0		; Hyp.cls 4360
+            add hl, hl		; Hyp.cls 4361
+            push hl		; Hyp.cls 4362
+            ld de, (var_hyp_svst)		; Hyp.cls 4363
+            add hl, de		; Hyp.cls 4364
+            ld a, (hl)		; Hyp.cls 4365
+            pop hl		; Hyp.cls 4366
+            or a		; Hyp.cls 4367
+            ret z		; Hyp.cls 4368
+            ld de, (var_hyp_svsg)		; Hyp.cls 4369
+            add hl, de		; Hyp.cls 4370
+            ld e, (hl)		; Hyp.cls 4371
+            inc hl		; Hyp.cls 4372
+            ld d, (hl)		; Hyp.cls 4373
+            or 1                    ; (NZ) [4374]
+            ret		; Hyp.cls 4375
+asm_1_4086_n_sv_sl0:		; Hyp.cls 4376
+            xor a		; Hyp.cls 4377
+            ret		; Hyp.cls 4378
 ; 13 / 14: a 2K block of the store (13 from the slot, 14 to it) - Byte(1) 1: from Word(4) bytes into
 ; the block (any part of its 16K page, not past the page's end: Pluto's KEYMAN reads a key a byte at a time)
-asm_1_4085_n_sv_store:		; Hyp.cls 4380
-            ld hl, (asm_1_4085_n_sv_blk + 2)		; Hyp.cls 4381
-            ld a, h		; Hyp.cls 4382
-            or a		; Hyp.cls 4383
-            jp nz, asm_1_4085_n_sv_err		; Hyp.cls 4384
-            ld a, l		; Hyp.cls 4385
-            and 7		; Hyp.cls 4386
-            add a, a		; Hyp.cls 4387
+asm_1_4086_n_sv_store:		; Hyp.cls 4381
+            ld hl, (asm_1_4086_n_sv_blk + 2)		; Hyp.cls 4382
+            ld a, h		; Hyp.cls 4383
+            or a		; Hyp.cls 4384
+            jp nz, asm_1_4086_n_sv_err		; Hyp.cls 4385
+            ld a, l		; Hyp.cls 4386
+            and 7		; Hyp.cls 4387
             add a, a		; Hyp.cls 4388
             add a, a		; Hyp.cls 4389
-            ld (asm_1_4085_n_sv_sa + 1), a       ; the block's place in its page [4390]
-            xor a		; Hyp.cls 4391
-            ld (asm_1_4085_n_sv_sa), a		; Hyp.cls 4392
-            srl l		; Hyp.cls 4393
+            add a, a		; Hyp.cls 4390
+            ld (asm_1_4086_n_sv_sa + 1), a       ; the block's place in its page [4391]
+            xor a		; Hyp.cls 4392
+            ld (asm_1_4086_n_sv_sa), a		; Hyp.cls 4393
             srl l		; Hyp.cls 4394
             srl l		; Hyp.cls 4395
-            ld a, (asm_1_4085_n_sv_blk + 1)      ; Byte(1) 1: Word(4) bytes on from the block's start (its page's end the limit) [4396]
-            or a		; Hyp.cls 4397
-            jr z, asm_1_4085_n_sv_sto0		; Hyp.cls 4398
-            ld a, (asm_1_4085_n_sv_blk + 4)		; Hyp.cls 4399
-            ld (asm_1_4085_n_sv_sa), a		; Hyp.cls 4400
-            ld a, (asm_1_4085_n_sv_blk + 5)		; Hyp.cls 4401
-            ld b, a		; Hyp.cls 4402
-            ld a, (asm_1_4085_n_sv_sa + 1)		; Hyp.cls 4403
-            add a, b		; Hyp.cls 4404
-            and #3F		; Hyp.cls 4405
-            ld (asm_1_4085_n_sv_sa + 1), a		; Hyp.cls 4406
-asm_1_4085_n_sv_sto0:		; Hyp.cls 4407
-            ld h, #FF               ; its page: the slot's byte at #FF00 + block / 8 [4408]
-            ld de, (var_hyp_svc_setting)		; Hyp.cls 4409
-            call asm_1_4085_n_sv_sw		; Hyp.cls 4410
-            push bc		; Hyp.cls 4411
-            pop ix		; Hyp.cls 4412
-            ld iy, (var_hyp_svp)		; Hyp.cls 4413
-            ld de, asm_1_4085_n_sv_tmp		; Hyp.cls 4414
-            ld a, 1		; Hyp.cls 4415
-            call asm_1_4085_n_sv_dx		; Hyp.cls 4416
-            ld a, (asm_1_4085_n_sv_tmp)		; Hyp.cls 4417
-            or a		; Hyp.cls 4418
-            jp z, asm_1_4085_n_sv_err		; Hyp.cls 4419
-            ld l, a		; Hyp.cls 4420
-            ld h, 0		; Hyp.cls 4421
-            call asm_1_4085_n_sv_pgset		; Hyp.cls 4422
-            ld (asm_1_4085_n_sv_ss), bc		; Hyp.cls 4423
-            ld a, 1		; Hyp.cls 4424
-            ld (asm_1_4085_n_sv_sk), a		; Hyp.cls 4425
-            ld a, (asm_1_4085_n_sv_blk)		; Hyp.cls 4426
-            cp 14		; Hyp.cls 4427
-            jr z, asm_1_4085_n_sv_st1		; Hyp.cls 4428
-            ld hl, (asm_1_4085_n_sv_sa)          ; 13: the slot to the page [4429]
-            ld (asm_1_4085_n_sv_da), hl		; Hyp.cls 4430
-            ld hl, (asm_1_4085_n_sv_ss)		; Hyp.cls 4431
-            ld (asm_1_4085_n_sv_ds), hl		; Hyp.cls 4432
-            ld a, 1		; Hyp.cls 4433
-            ld (asm_1_4085_n_sv_dk), a		; Hyp.cls 4434
-            ld hl, (asm_1_4085_n_sv_blk + 6)		; Hyp.cls 4435
-            ld (asm_1_4085_n_sv_sa), hl		; Hyp.cls 4436
-            ld hl, (var_hyp_svc_setting)		; Hyp.cls 4437
-            ld (asm_1_4085_n_sv_ss), hl		; Hyp.cls 4438
-            ld a, 2		; Hyp.cls 4439
-            ld (asm_1_4085_n_sv_sk), a		; Hyp.cls 4440
-asm_1_4085_n_sv_st1:		; Hyp.cls 4441
-            call asm_1_4085_n_sv_copy		; Hyp.cls 4442
-            jp asm_1_4085_n_sv_ok		; Hyp.cls 4443
+            srl l		; Hyp.cls 4396
+            ld a, (asm_1_4086_n_sv_blk + 1)      ; Byte(1) 1: Word(4) bytes on from the block's start (its page's end the limit) [4397]
+            or a		; Hyp.cls 4398
+            jr z, asm_1_4086_n_sv_sto0		; Hyp.cls 4399
+            ld a, (asm_1_4086_n_sv_blk + 4)		; Hyp.cls 4400
+            ld (asm_1_4086_n_sv_sa), a		; Hyp.cls 4401
+            ld a, (asm_1_4086_n_sv_blk + 5)		; Hyp.cls 4402
+            ld b, a		; Hyp.cls 4403
+            ld a, (asm_1_4086_n_sv_sa + 1)		; Hyp.cls 4404
+            add a, b		; Hyp.cls 4405
+            and #3F		; Hyp.cls 4406
+            ld (asm_1_4086_n_sv_sa + 1), a		; Hyp.cls 4407
+asm_1_4086_n_sv_sto0:		; Hyp.cls 4408
+            ld h, #FF               ; its page: the slot's byte at #FF00 + block / 8 [4409]
+            ld de, (var_hyp_svc_setting)		; Hyp.cls 4410
+            call asm_1_4086_n_sv_sw		; Hyp.cls 4411
+            push bc		; Hyp.cls 4412
+            pop ix		; Hyp.cls 4413
+            ld iy, (var_hyp_svp)		; Hyp.cls 4414
+            ld de, asm_1_4086_n_sv_tmp		; Hyp.cls 4415
+            ld a, 1		; Hyp.cls 4416
+            call asm_1_4086_n_sv_dx		; Hyp.cls 4417
+            ld a, (asm_1_4086_n_sv_tmp)		; Hyp.cls 4418
+            or a		; Hyp.cls 4419
+            jp z, asm_1_4086_n_sv_err		; Hyp.cls 4420
+            ld l, a		; Hyp.cls 4421
+            ld h, 0		; Hyp.cls 4422
+            call asm_1_4086_n_sv_pgset		; Hyp.cls 4423
+            ld (asm_1_4086_n_sv_ss), bc		; Hyp.cls 4424
+            ld a, 1		; Hyp.cls 4425
+            ld (asm_1_4086_n_sv_sk), a		; Hyp.cls 4426
+            ld a, (asm_1_4086_n_sv_blk)		; Hyp.cls 4427
+            cp 14		; Hyp.cls 4428
+            jr z, asm_1_4086_n_sv_st1		; Hyp.cls 4429
+            ld hl, (asm_1_4086_n_sv_sa)          ; 13: the slot to the page [4430]
+            ld (asm_1_4086_n_sv_da), hl		; Hyp.cls 4431
+            ld hl, (asm_1_4086_n_sv_ss)		; Hyp.cls 4432
+            ld (asm_1_4086_n_sv_ds), hl		; Hyp.cls 4433
+            ld a, 1		; Hyp.cls 4434
+            ld (asm_1_4086_n_sv_dk), a		; Hyp.cls 4435
+            ld hl, (asm_1_4086_n_sv_blk + 6)		; Hyp.cls 4436
+            ld (asm_1_4086_n_sv_sa), hl		; Hyp.cls 4437
+            ld hl, (var_hyp_svc_setting)		; Hyp.cls 4438
+            ld (asm_1_4086_n_sv_ss), hl		; Hyp.cls 4439
+            ld a, 2		; Hyp.cls 4440
+            ld (asm_1_4086_n_sv_sk), a		; Hyp.cls 4441
+asm_1_4086_n_sv_st1:		; Hyp.cls 4442
+            call asm_1_4086_n_sv_copy		; Hyp.cls 4443
+            jp asm_1_4086_n_sv_ok		; Hyp.cls 4444
 ; 11: the pointer, while the slot is in front
-asm_1_4085_n_sv_ptr:		; Hyp.cls 4445
-            ld hl, (var_hyp_svfr)		; Hyp.cls 4446
-            ld a, (hl)		; Hyp.cls 4447
-            ld hl, var_hyp_svc_t		; Hyp.cls 4448
-            cp (hl)		; Hyp.cls 4449
-            jp nz, asm_1_4085_n_sv_ok		; Hyp.cls 4450
-            ld a, (var_hyp_pon)		; Hyp.cls 4451
-            or a		; Hyp.cls 4452
-            call nz, asm_1_4085_n_pt_xor		; Hyp.cls 4453
-            xor a		; Hyp.cls 4454
-            ld (var_hyp_pon), a		; Hyp.cls 4455
-            ld a, (asm_1_4085_n_sv_blk + 1)		; Hyp.cls 4456
-            or a		; Hyp.cls 4457
-            jp z, asm_1_4085_n_sv_ok		; Hyp.cls 4458
-            ld a, (asm_1_4085_n_sv_blk + 2)		; Hyp.cls 4459
-            ld hl, var_hyp_scc		; Hyp.cls 4460
-            cp (hl)		; Hyp.cls 4461
-            jp nc, asm_1_4085_n_sv_ok            ; (off the screen: none) [4462]
-            ld (var_hyp_pox), a		; Hyp.cls 4463
-            ld a, (asm_1_4085_n_sv_blk + 3)		; Hyp.cls 4464
-            ld (var_hyp_poy), a		; Hyp.cls 4465
-            call asm_1_4085_n_pt_xor		; Hyp.cls 4466
-            ld a, 1		; Hyp.cls 4467
-            ld (var_hyp_pon), a		; Hyp.cls 4468
-            jp asm_1_4085_n_sv_ok		; Hyp.cls 4469
+asm_1_4086_n_sv_ptr:		; Hyp.cls 4446
+            ld hl, (var_hyp_svfr)		; Hyp.cls 4447
+            ld a, (hl)		; Hyp.cls 4448
+            ld hl, var_hyp_svc_t		; Hyp.cls 4449
+            cp (hl)		; Hyp.cls 4450
+            jp nz, asm_1_4086_n_sv_ok		; Hyp.cls 4451
+            ld a, (var_hyp_pon)		; Hyp.cls 4452
+            or a		; Hyp.cls 4453
+            call nz, asm_1_4086_n_pt_xor		; Hyp.cls 4454
+            xor a		; Hyp.cls 4455
+            ld (var_hyp_pon), a		; Hyp.cls 4456
+            ld a, (asm_1_4086_n_sv_blk + 1)		; Hyp.cls 4457
+            or a		; Hyp.cls 4458
+            jp z, asm_1_4086_n_sv_ok		; Hyp.cls 4459
+            ld a, (asm_1_4086_n_sv_blk + 2)		; Hyp.cls 4460
+            ld hl, var_hyp_scc		; Hyp.cls 4461
+            cp (hl)		; Hyp.cls 4462
+            jp nc, asm_1_4086_n_sv_ok            ; (off the screen: none) [4463]
+            ld (var_hyp_pox), a		; Hyp.cls 4464
+            ld a, (asm_1_4086_n_sv_blk + 3)		; Hyp.cls 4465
+            ld (var_hyp_poy), a		; Hyp.cls 4466
+            call asm_1_4086_n_pt_xor		; Hyp.cls 4467
+            ld a, 1		; Hyp.cls 4468
+            ld (var_hyp_pon), a		; Hyp.cls 4469
+            jp asm_1_4086_n_sv_ok		; Hyp.cls 4470
 ; 15: a table
-asm_1_4085_n_sv_tab:		; Hyp.cls 4471
-            ld hl, (asm_1_4085_n_sv_blk + 2)		; Hyp.cls 4472
-            ld (asm_1_4085_n_sv_da), hl		; Hyp.cls 4473
-            ld a, (asm_1_4085_n_sv_blk + 1)		; Hyp.cls 4474
-            or a		; Hyp.cls 4475
-            jr z, asm_1_4085_n_sv_t0		; Hyp.cls 4476
-            dec a		; Hyp.cls 4477
-            jp z, asm_1_4085_n_sv_t1		; Hyp.cls 4478
-            dec a		; Hyp.cls 4479
-            jp z, asm_1_4085_n_sv_t2		; Hyp.cls 4480
-            dec a		; Hyp.cls 4481
-            jp z, asm_1_4085_n_sv_t3		; Hyp.cls 4482
-            dec a		; Hyp.cls 4483
-            jp z, asm_1_4085_n_sv_t4		; Hyp.cls 4484
-            jp asm_1_4085_n_sv_err		; Hyp.cls 4485
+asm_1_4086_n_sv_tab:		; Hyp.cls 4472
+            ld hl, (asm_1_4086_n_sv_blk + 2)		; Hyp.cls 4473
+            ld (asm_1_4086_n_sv_da), hl		; Hyp.cls 4474
+            ld a, (asm_1_4086_n_sv_blk + 1)		; Hyp.cls 4475
+            or a		; Hyp.cls 4476
+            jr z, asm_1_4086_n_sv_t0		; Hyp.cls 4477
+            dec a		; Hyp.cls 4478
+            jp z, asm_1_4086_n_sv_t1		; Hyp.cls 4479
+            dec a		; Hyp.cls 4480
+            jp z, asm_1_4086_n_sv_t2		; Hyp.cls 4481
+            dec a		; Hyp.cls 4482
+            jp z, asm_1_4086_n_sv_t3		; Hyp.cls 4483
+            dec a		; Hyp.cls 4484
+            jp z, asm_1_4086_n_sv_t4		; Hyp.cls 4485
+            jp asm_1_4086_n_sv_err		; Hyp.cls 4486
 ; 4: the claims - CL_N records of 10 bytes: the slot holding it (0: a free record), the unit,
 ; the name (8 characters, spaces after it)
-asm_1_4085_n_sv_t4:		; Hyp.cls 4488
-            ld hl, asm_1_4085_n_sv_cl		; Hyp.cls 4489
-            ld de, (asm_1_4085_n_sv_da)		; Hyp.cls 4490
-            ld bc, asm_1_4085_n_CL_N * 10		; Hyp.cls 4491
-            call asm_1_4085_n_sv_out		; Hyp.cls 4492
-            jp asm_1_4085_n_sv_ok		; Hyp.cls 4493
+asm_1_4086_n_sv_t4:		; Hyp.cls 4489
+            ld hl, asm_1_4086_n_sv_cl		; Hyp.cls 4490
+            ld de, (asm_1_4086_n_sv_da)		; Hyp.cls 4491
+            ld bc, asm_1_4086_n_CL_N * 10		; Hyp.cls 4492
+            call asm_1_4086_n_sv_out		; Hyp.cls 4493
+            jp asm_1_4086_n_sv_ok		; Hyp.cls 4494
 ; 0: the slots - a word how many, then from 16 a record each: state, in front, MODE, the name's
 ; length, the name
-asm_1_4085_n_sv_t0:		; Hyp.cls 4496
-            call asm_1_4085_n_sv_clr		; Hyp.cls 4497
-            ld hl, (var_hyp_svns)		; Hyp.cls 4498
-            ld a, (hl)		; Hyp.cls 4499
-            ld (asm_1_4085_n_sv_rec), a		; Hyp.cls 4500
-            ld (asm_1_4085_n_sv_tn), a		; Hyp.cls 4501
-            call asm_1_4085_n_sv_out16		; Hyp.cls 4502
-            ld a, 1		; Hyp.cls 4503
-            ld (asm_1_4085_n_sv_tj), a		; Hyp.cls 4504
-asm_1_4085_n_sv_t0lp:		; Hyp.cls 4505
-            ld a, (asm_1_4085_n_sv_tn)		; Hyp.cls 4506
-            ld b, a		; Hyp.cls 4507
-            ld a, (asm_1_4085_n_sv_tj)		; Hyp.cls 4508
-            cp b		; Hyp.cls 4509
-            jr z, asm_1_4085_n_sv_t0a		; Hyp.cls 4510
-            jp nc, asm_1_4085_n_sv_ok		; Hyp.cls 4511
-asm_1_4085_n_sv_t0a:		; Hyp.cls 4512
-            ld hl, (asm_1_4085_n_sv_da)		; Hyp.cls 4513
-            ld de, 16		; Hyp.cls 4514
-            add hl, de		; Hyp.cls 4515
-            ld (asm_1_4085_n_sv_da), hl		; Hyp.cls 4516
-            call asm_1_4085_n_sv_clr		; Hyp.cls 4517
-            ld a, (asm_1_4085_n_sv_tj)		; Hyp.cls 4518
-            ld l, a		; Hyp.cls 4519
-            ld h, 0		; Hyp.cls 4520
-            add hl, hl		; Hyp.cls 4521
-            ld de, (var_hyp_svst)		; Hyp.cls 4522
-            add hl, de		; Hyp.cls 4523
-            ld a, (hl)		; Hyp.cls 4524
-            ld (asm_1_4085_n_sv_rec), a          ; its state [4525]
-            ld hl, (var_hyp_svfr)		; Hyp.cls 4526
-            ld a, (asm_1_4085_n_sv_tj)		; Hyp.cls 4527
-            cp (hl)		; Hyp.cls 4528
-            jr nz, asm_1_4085_n_sv_t0b		; Hyp.cls 4529
-            ld a, 1		; Hyp.cls 4530
-            ld (asm_1_4085_n_sv_rec + 1), a      ; in front [4531]
-asm_1_4085_n_sv_t0b:		; Hyp.cls 4532
-            ld a, (asm_1_4085_n_sv_rec)		; Hyp.cls 4533
-            or a		; Hyp.cls 4534
-            jr z, asm_1_4085_n_sv_t0d		; Hyp.cls 4535
-            ld a, (asm_1_4085_n_sv_tj)           ; its RAM setting [4536]
-            ld l, a		; Hyp.cls 4537
-            ld h, 0		; Hyp.cls 4538
-            add hl, hl		; Hyp.cls 4539
-            ld de, (var_hyp_svsg)		; Hyp.cls 4540
-            add hl, de		; Hyp.cls 4541
-            ld e, (hl)		; Hyp.cls 4542
-            inc hl		; Hyp.cls 4543
-            ld d, (hl)		; Hyp.cls 4544
-            ld (asm_1_4085_n_sv_tsg), de		; Hyp.cls 4545
-            ld hl, 63113          ; MODE [4546]
-            ld a, 1		; Hyp.cls 4547
-            call asm_1_4085_n_sv_from		; Hyp.cls 4548
-            ld a, (asm_1_4085_n_sv_tmp)		; Hyp.cls 4549
-            ld (asm_1_4085_n_sv_rec + 2), a		; Hyp.cls 4550
-            ld a, (asm_1_4085_n_sv_rec)		; Hyp.cls 4551
-            cp 2		; Hyp.cls 4552
-            jr nz, asm_1_4085_n_sv_t0d		; Hyp.cls 4553
-            ld de, (asm_1_4085_n_sv_tsg)		; Hyp.cls 4554
-            ld hl, #F6D8            ; the program's name: its length, then 12 [4555]
-            ld a, 13		; Hyp.cls 4556
-            call asm_1_4085_n_sv_from		; Hyp.cls 4557
-            ld a, (asm_1_4085_n_sv_tmp)		; Hyp.cls 4558
-            cp 13		; Hyp.cls 4559
-            jr c, asm_1_4085_n_sv_t0c		; Hyp.cls 4560
-            ld a, 12		; Hyp.cls 4561
-asm_1_4085_n_sv_t0c:		; Hyp.cls 4562
-            ld (asm_1_4085_n_sv_rec + 3), a		; Hyp.cls 4563
-            ld hl, asm_1_4085_n_sv_tmp + 1		; Hyp.cls 4564
-            ld de, asm_1_4085_n_sv_rec + 4		; Hyp.cls 4565
-            ld bc, 12		; Hyp.cls 4566
-            ldir		; Hyp.cls 4567
-asm_1_4085_n_sv_t0d:		; Hyp.cls 4568
-            ld hl, asm_1_4085_n_sv_tj		; Hyp.cls 4569
-            push hl		; Hyp.cls 4570
-            call asm_1_4085_n_sv_out16		; Hyp.cls 4571
-            pop hl		; Hyp.cls 4572
-            inc (hl)		; Hyp.cls 4573
-            jp asm_1_4085_n_sv_t0lp		; Hyp.cls 4574
+asm_1_4086_n_sv_t0:		; Hyp.cls 4497
+            call asm_1_4086_n_sv_clr		; Hyp.cls 4498
+            ld hl, (var_hyp_svns)		; Hyp.cls 4499
+            ld a, (hl)		; Hyp.cls 4500
+            ld (asm_1_4086_n_sv_rec), a		; Hyp.cls 4501
+            ld (asm_1_4086_n_sv_tn), a		; Hyp.cls 4502
+            call asm_1_4086_n_sv_out16		; Hyp.cls 4503
+            ld a, 1		; Hyp.cls 4504
+            ld (asm_1_4086_n_sv_tj), a		; Hyp.cls 4505
+asm_1_4086_n_sv_t0lp:		; Hyp.cls 4506
+            ld a, (asm_1_4086_n_sv_tn)		; Hyp.cls 4507
+            ld b, a		; Hyp.cls 4508
+            ld a, (asm_1_4086_n_sv_tj)		; Hyp.cls 4509
+            cp b		; Hyp.cls 4510
+            jr z, asm_1_4086_n_sv_t0a		; Hyp.cls 4511
+            jp nc, asm_1_4086_n_sv_ok		; Hyp.cls 4512
+asm_1_4086_n_sv_t0a:		; Hyp.cls 4513
+            ld hl, (asm_1_4086_n_sv_da)		; Hyp.cls 4514
+            ld de, 16		; Hyp.cls 4515
+            add hl, de		; Hyp.cls 4516
+            ld (asm_1_4086_n_sv_da), hl		; Hyp.cls 4517
+            call asm_1_4086_n_sv_clr		; Hyp.cls 4518
+            ld a, (asm_1_4086_n_sv_tj)		; Hyp.cls 4519
+            ld l, a		; Hyp.cls 4520
+            ld h, 0		; Hyp.cls 4521
+            add hl, hl		; Hyp.cls 4522
+            ld de, (var_hyp_svst)		; Hyp.cls 4523
+            add hl, de		; Hyp.cls 4524
+            ld a, (hl)		; Hyp.cls 4525
+            ld (asm_1_4086_n_sv_rec), a          ; its state [4526]
+            ld hl, (var_hyp_svfr)		; Hyp.cls 4527
+            ld a, (asm_1_4086_n_sv_tj)		; Hyp.cls 4528
+            cp (hl)		; Hyp.cls 4529
+            jr nz, asm_1_4086_n_sv_t0b		; Hyp.cls 4530
+            ld a, 1		; Hyp.cls 4531
+            ld (asm_1_4086_n_sv_rec + 1), a      ; in front [4532]
+asm_1_4086_n_sv_t0b:		; Hyp.cls 4533
+            ld a, (asm_1_4086_n_sv_rec)		; Hyp.cls 4534
+            or a		; Hyp.cls 4535
+            jr z, asm_1_4086_n_sv_t0d		; Hyp.cls 4536
+            ld a, (asm_1_4086_n_sv_tj)           ; its RAM setting [4537]
+            ld l, a		; Hyp.cls 4538
+            ld h, 0		; Hyp.cls 4539
+            add hl, hl		; Hyp.cls 4540
+            ld de, (var_hyp_svsg)		; Hyp.cls 4541
+            add hl, de		; Hyp.cls 4542
+            ld e, (hl)		; Hyp.cls 4543
+            inc hl		; Hyp.cls 4544
+            ld d, (hl)		; Hyp.cls 4545
+            ld (asm_1_4086_n_sv_tsg), de		; Hyp.cls 4546
+            ld hl, 63113          ; MODE [4547]
+            ld a, 1		; Hyp.cls 4548
+            call asm_1_4086_n_sv_from		; Hyp.cls 4549
+            ld a, (asm_1_4086_n_sv_tmp)		; Hyp.cls 4550
+            ld (asm_1_4086_n_sv_rec + 2), a		; Hyp.cls 4551
+            ld a, (asm_1_4086_n_sv_rec)		; Hyp.cls 4552
+            cp 2		; Hyp.cls 4553
+            jr nz, asm_1_4086_n_sv_t0d		; Hyp.cls 4554
+            ld de, (asm_1_4086_n_sv_tsg)		; Hyp.cls 4555
+            ld hl, #F6D8            ; the program's name: its length, then 12 [4556]
+            ld a, 13		; Hyp.cls 4557
+            call asm_1_4086_n_sv_from		; Hyp.cls 4558
+            ld a, (asm_1_4086_n_sv_tmp)		; Hyp.cls 4559
+            cp 13		; Hyp.cls 4560
+            jr c, asm_1_4086_n_sv_t0c		; Hyp.cls 4561
+            ld a, 12		; Hyp.cls 4562
+asm_1_4086_n_sv_t0c:		; Hyp.cls 4563
+            ld (asm_1_4086_n_sv_rec + 3), a		; Hyp.cls 4564
+            ld hl, asm_1_4086_n_sv_tmp + 1		; Hyp.cls 4565
+            ld de, asm_1_4086_n_sv_rec + 4		; Hyp.cls 4566
+            ld bc, 12		; Hyp.cls 4567
+            ldir		; Hyp.cls 4568
+asm_1_4086_n_sv_t0d:		; Hyp.cls 4569
+            ld hl, asm_1_4086_n_sv_tj		; Hyp.cls 4570
+            push hl		; Hyp.cls 4571
+            call asm_1_4086_n_sv_out16		; Hyp.cls 4572
+            pop hl		; Hyp.cls 4573
+            inc (hl)		; Hyp.cls 4574
+            jp asm_1_4086_n_sv_t0lp		; Hyp.cls 4575
 ; 1: the memory - words: the tables' end, the top, the pages, total K, free pages; from 16 a byte a page
-asm_1_4085_n_sv_t1:		; Hyp.cls 4576
-            call asm_1_4085_n_sv_clr		; Hyp.cls 4577
-            ld hl, (mem_tend)		; Hyp.cls 4578
-            ld (asm_1_4085_n_sv_rec), hl		; Hyp.cls 4579
-            call mem_top		; Hyp.cls 4580
-            ld (asm_1_4085_n_sv_rec + 2), hl		; Hyp.cls 4581
-            ld hl, (mem_count)		; Hyp.cls 4582
-            ld (asm_1_4085_n_sv_rec + 4), hl		; Hyp.cls 4583
-            call mem_ramsize		; Hyp.cls 4584
-            ld (asm_1_4085_n_sv_rec + 6), hl		; Hyp.cls 4585
-            call mem_freepages		; Hyp.cls 4586
-            ld (asm_1_4085_n_sv_rec + 8), hl		; Hyp.cls 4587
-            ld hl, asm_1_4085_n_sv_rec		; Hyp.cls 4588
-            ld de, (asm_1_4085_n_sv_da)		; Hyp.cls 4589
-            ld bc, 18               ; (and pages 0, 1: 0) [4590]
-            call asm_1_4085_n_sv_out		; Hyp.cls 4591
-            ld hl, (mem_count)      ; pages 2 on: the RAT (2030 at most) [4592]
-            dec hl		; Hyp.cls 4593
-            ld a, h		; Hyp.cls 4594
-            or l		; Hyp.cls 4595
-            jp z, asm_1_4085_n_sv_ok		; Hyp.cls 4596
-            ld de, 2031		; Hyp.cls 4597
-            or a		; Hyp.cls 4598
-            sbc hl, de		; Hyp.cls 4599
-            add hl, de		; Hyp.cls 4600
-            jr c, asm_1_4085_n_sv_t1a		; Hyp.cls 4601
-            ld hl, 2030		; Hyp.cls 4602
-asm_1_4085_n_sv_t1a:		; Hyp.cls 4603
-            ld (asm_1_4085_n_sv_n), hl		; Hyp.cls 4604
-            ld hl, (mem_ttype)		; Hyp.cls 4605
-            inc hl		; Hyp.cls 4606
-            ld (asm_1_4085_n_sv_sa), hl		; Hyp.cls 4607
-            ld hl, (asm_1_4085_n_sv_blk + 2)		; Hyp.cls 4608
-            ld de, 18		; Hyp.cls 4609
-            add hl, de		; Hyp.cls 4610
-            ld (asm_1_4085_n_sv_da), hl		; Hyp.cls 4611
-            xor a		; Hyp.cls 4612
-            ld (asm_1_4085_n_sv_sk), a		; Hyp.cls 4613
-            ld (asm_1_4085_n_sv_stop), a		; Hyp.cls 4614
-            call asm_1_4085_n_sv_copy		; Hyp.cls 4615
-            jp asm_1_4085_n_sv_ok		; Hyp.cls 4616
+asm_1_4086_n_sv_t1:		; Hyp.cls 4577
+            call asm_1_4086_n_sv_clr		; Hyp.cls 4578
+            ld hl, (mem_tend)		; Hyp.cls 4579
+            ld (asm_1_4086_n_sv_rec), hl		; Hyp.cls 4580
+            call mem_top		; Hyp.cls 4581
+            ld (asm_1_4086_n_sv_rec + 2), hl		; Hyp.cls 4582
+            ld hl, (mem_count)		; Hyp.cls 4583
+            ld (asm_1_4086_n_sv_rec + 4), hl		; Hyp.cls 4584
+            call mem_ramsize		; Hyp.cls 4585
+            ld (asm_1_4086_n_sv_rec + 6), hl		; Hyp.cls 4586
+            call mem_freepages		; Hyp.cls 4587
+            ld (asm_1_4086_n_sv_rec + 8), hl		; Hyp.cls 4588
+            ld hl, asm_1_4086_n_sv_rec		; Hyp.cls 4589
+            ld de, (asm_1_4086_n_sv_da)		; Hyp.cls 4590
+            ld bc, 18               ; (and pages 0, 1: 0) [4591]
+            call asm_1_4086_n_sv_out		; Hyp.cls 4592
+            ld hl, (mem_count)      ; pages 2 on: the RAT (2030 at most) [4593]
+            dec hl		; Hyp.cls 4594
+            ld a, h		; Hyp.cls 4595
+            or l		; Hyp.cls 4596
+            jp z, asm_1_4086_n_sv_ok		; Hyp.cls 4597
+            ld de, 2031		; Hyp.cls 4598
+            or a		; Hyp.cls 4599
+            sbc hl, de		; Hyp.cls 4600
+            add hl, de		; Hyp.cls 4601
+            jr c, asm_1_4086_n_sv_t1a		; Hyp.cls 4602
+            ld hl, 2030		; Hyp.cls 4603
+asm_1_4086_n_sv_t1a:		; Hyp.cls 4604
+            ld (asm_1_4086_n_sv_n), hl		; Hyp.cls 4605
+            ld hl, (mem_ttype)		; Hyp.cls 4606
+            inc hl		; Hyp.cls 4607
+            ld (asm_1_4086_n_sv_sa), hl		; Hyp.cls 4608
+            ld hl, (asm_1_4086_n_sv_blk + 2)		; Hyp.cls 4609
+            ld de, 18		; Hyp.cls 4610
+            add hl, de		; Hyp.cls 4611
+            ld (asm_1_4086_n_sv_da), hl		; Hyp.cls 4612
+            xor a		; Hyp.cls 4613
+            ld (asm_1_4086_n_sv_sk), a		; Hyp.cls 4614
+            ld (asm_1_4086_n_sv_stop), a		; Hyp.cls 4615
+            call asm_1_4086_n_sv_copy		; Hyp.cls 4616
+            jp asm_1_4086_n_sv_ok		; Hyp.cls 4617
 ; 2: the upper ROMs 0-31 - 64 bytes each: the first 16, then 48 of the name table (0s if none)
-asm_1_4085_n_sv_t2:		; Hyp.cls 4618
-            xor a		; Hyp.cls 4619
-            ld (asm_1_4085_n_sv_tj), a		; Hyp.cls 4620
-asm_1_4085_n_sv_t2lp:		; Hyp.cls 4621
-            call asm_1_4085_n_sv_clr		; Hyp.cls 4622
-            ld a, (asm_1_4085_n_sv_tj)		; Hyp.cls 4623
-            ld c, a		; Hyp.cls 4624
-            call #B90F              ; KL ROM SELECT (#C000 only: this code at #6000 stays) [4625]
-            di		; Hyp.cls 4626
-            push bc		; Hyp.cls 4627
-            ld hl, #C000		; Hyp.cls 4628
-            ld de, asm_1_4085_n_sv_rec		; Hyp.cls 4629
-            ld bc, 16		; Hyp.cls 4630
-            ldir		; Hyp.cls 4631
-            ld hl, (asm_1_4085_n_sv_rec + 4)		; Hyp.cls 4632
-            ld a, h		; Hyp.cls 4633
-            and #C0		; Hyp.cls 4634
-            cp #C0		; Hyp.cls 4635
-            jr nz, asm_1_4085_n_sv_t2a		; Hyp.cls 4636
-            ld de, #FF90		; Hyp.cls 4637
-            or a		; Hyp.cls 4638
-            sbc hl, de		; Hyp.cls 4639
-            add hl, de		; Hyp.cls 4640
-            jr nc, asm_1_4085_n_sv_t2a		; Hyp.cls 4641
-            ld de, asm_1_4085_n_sv_rec + 16		; Hyp.cls 4642
-            ld bc, 48		; Hyp.cls 4643
-            ldir		; Hyp.cls 4644
-asm_1_4085_n_sv_t2a:		; Hyp.cls 4645
-            pop bc		; Hyp.cls 4646
-            call #B918              ; KL ROM DESELECT [4647]
-            di		; Hyp.cls 4648
-            ld hl, asm_1_4085_n_sv_rec		; Hyp.cls 4649
-            ld de, (asm_1_4085_n_sv_da)		; Hyp.cls 4650
-            ld bc, 64		; Hyp.cls 4651
-            call asm_1_4085_n_sv_out		; Hyp.cls 4652
-            ld hl, (asm_1_4085_n_sv_da)		; Hyp.cls 4653
-            ld de, 64		; Hyp.cls 4654
-            add hl, de		; Hyp.cls 4655
-            ld (asm_1_4085_n_sv_da), hl		; Hyp.cls 4656
-            ld hl, asm_1_4085_n_sv_tj		; Hyp.cls 4657
-            inc (hl)		; Hyp.cls 4658
-            ld a, (hl)		; Hyp.cls 4659
-            cp 32		; Hyp.cls 4660
-            jr c, asm_1_4085_n_sv_t2lp		; Hyp.cls 4661
-            jp asm_1_4085_n_sv_ok		; Hyp.cls 4662
+asm_1_4086_n_sv_t2:		; Hyp.cls 4619
+            xor a		; Hyp.cls 4620
+            ld (asm_1_4086_n_sv_tj), a		; Hyp.cls 4621
+asm_1_4086_n_sv_t2lp:		; Hyp.cls 4622
+            call asm_1_4086_n_sv_clr		; Hyp.cls 4623
+            ld a, (asm_1_4086_n_sv_tj)		; Hyp.cls 4624
+            ld c, a		; Hyp.cls 4625
+            call #B90F              ; KL ROM SELECT (#C000 only: this code at #6000 stays) [4626]
+            di		; Hyp.cls 4627
+            push bc		; Hyp.cls 4628
+            ld hl, #C000		; Hyp.cls 4629
+            ld de, asm_1_4086_n_sv_rec		; Hyp.cls 4630
+            ld bc, 16		; Hyp.cls 4631
+            ldir		; Hyp.cls 4632
+            ld hl, (asm_1_4086_n_sv_rec + 4)		; Hyp.cls 4633
+            ld a, h		; Hyp.cls 4634
+            and #C0		; Hyp.cls 4635
+            cp #C0		; Hyp.cls 4636
+            jr nz, asm_1_4086_n_sv_t2a		; Hyp.cls 4637
+            ld de, #FF90		; Hyp.cls 4638
+            or a		; Hyp.cls 4639
+            sbc hl, de		; Hyp.cls 4640
+            add hl, de		; Hyp.cls 4641
+            jr nc, asm_1_4086_n_sv_t2a		; Hyp.cls 4642
+            ld de, asm_1_4086_n_sv_rec + 16		; Hyp.cls 4643
+            ld bc, 48		; Hyp.cls 4644
+            ldir		; Hyp.cls 4645
+asm_1_4086_n_sv_t2a:		; Hyp.cls 4646
+            pop bc		; Hyp.cls 4647
+            call #B918              ; KL ROM DESELECT [4648]
+            di		; Hyp.cls 4649
+            ld hl, asm_1_4086_n_sv_rec		; Hyp.cls 4650
+            ld de, (asm_1_4086_n_sv_da)		; Hyp.cls 4651
+            ld bc, 64		; Hyp.cls 4652
+            call asm_1_4086_n_sv_out		; Hyp.cls 4653
+            ld hl, (asm_1_4086_n_sv_da)		; Hyp.cls 4654
+            ld de, 64		; Hyp.cls 4655
+            add hl, de		; Hyp.cls 4656
+            ld (asm_1_4086_n_sv_da), hl		; Hyp.cls 4657
+            ld hl, asm_1_4086_n_sv_tj		; Hyp.cls 4658
+            inc (hl)		; Hyp.cls 4659
+            ld a, (hl)		; Hyp.cls 4660
+            cp 32		; Hyp.cls 4661
+            jr c, asm_1_4086_n_sv_t2lp		; Hyp.cls 4662
+            jp asm_1_4086_n_sv_ok		; Hyp.cls 4663
 ; 3: the RAM discs - the driver's table (its page, #6A00: 128 bytes), 0s if none
-asm_1_4085_n_sv_t3:		; Hyp.cls 4664
-            call asm_1_4085_n_sv_clr		; Hyp.cls 4665
-            ld hl, (var_hyp_svdp)		; Hyp.cls 4666
-            ld e, (hl)		; Hyp.cls 4667
-            inc hl		; Hyp.cls 4668
-            ld d, (hl)		; Hyp.cls 4669
-            ld a, d		; Hyp.cls 4670
-            or e		; Hyp.cls 4671
-            jr z, asm_1_4085_n_sv_t3a		; Hyp.cls 4672
-            ex de, hl		; Hyp.cls 4673
-            call asm_1_4085_n_sv_pgset		; Hyp.cls 4674
-            ld (asm_1_4085_n_sv_ss), bc		; Hyp.cls 4675
-            ld hl, #6A00		; Hyp.cls 4676
-            ld (asm_1_4085_n_sv_sa), hl		; Hyp.cls 4677
-            ld hl, 128		; Hyp.cls 4678
-            ld (asm_1_4085_n_sv_n), hl		; Hyp.cls 4679
-            ld a, 1		; Hyp.cls 4680
-            ld (asm_1_4085_n_sv_sk), a		; Hyp.cls 4681
-            xor a		; Hyp.cls 4682
-            ld (asm_1_4085_n_sv_stop), a		; Hyp.cls 4683
-            call asm_1_4085_n_sv_copy		; Hyp.cls 4684
-            jp asm_1_4085_n_sv_ok		; Hyp.cls 4685
-asm_1_4085_n_sv_t3a:		; Hyp.cls 4686
-            ld hl, asm_1_4085_n_sv_rec		; Hyp.cls 4687
-            ld de, (asm_1_4085_n_sv_da)		; Hyp.cls 4688
-            ld bc, 128		; Hyp.cls 4689
-            call asm_1_4085_n_sv_out		; Hyp.cls 4690
-            jp asm_1_4085_n_sv_ok		; Hyp.cls 4691
+asm_1_4086_n_sv_t3:		; Hyp.cls 4665
+            call asm_1_4086_n_sv_clr		; Hyp.cls 4666
+            ld hl, (var_hyp_svdp)		; Hyp.cls 4667
+            ld e, (hl)		; Hyp.cls 4668
+            inc hl		; Hyp.cls 4669
+            ld d, (hl)		; Hyp.cls 4670
+            ld a, d		; Hyp.cls 4671
+            or e		; Hyp.cls 4672
+            jr z, asm_1_4086_n_sv_t3a		; Hyp.cls 4673
+            ex de, hl		; Hyp.cls 4674
+            call asm_1_4086_n_sv_pgset		; Hyp.cls 4675
+            ld (asm_1_4086_n_sv_ss), bc		; Hyp.cls 4676
+            ld hl, #6A00		; Hyp.cls 4677
+            ld (asm_1_4086_n_sv_sa), hl		; Hyp.cls 4678
+            ld hl, 128		; Hyp.cls 4679
+            ld (asm_1_4086_n_sv_n), hl		; Hyp.cls 4680
+            ld a, 1		; Hyp.cls 4681
+            ld (asm_1_4086_n_sv_sk), a		; Hyp.cls 4682
+            xor a		; Hyp.cls 4683
+            ld (asm_1_4086_n_sv_stop), a		; Hyp.cls 4684
+            call asm_1_4086_n_sv_copy		; Hyp.cls 4685
+            jp asm_1_4086_n_sv_ok		; Hyp.cls 4686
+asm_1_4086_n_sv_t3a:		; Hyp.cls 4687
+            ld hl, asm_1_4086_n_sv_rec		; Hyp.cls 4688
+            ld de, (asm_1_4086_n_sv_da)		; Hyp.cls 4689
+            ld bc, 128		; Hyp.cls 4690
+            call asm_1_4086_n_sv_out		; Hyp.cls 4691
+            jp asm_1_4086_n_sv_ok		; Hyp.cls 4692
 ; sv_from - A bytes from slot (sv_tsg's) HL into sv_tmp
-asm_1_4085_n_sv_from:		; Hyp.cls 4693
-            ld de, (asm_1_4085_n_sv_tsg)		; Hyp.cls 4694
-            push af		; Hyp.cls 4695
-            call asm_1_4085_n_sv_sw		; Hyp.cls 4696
-            push bc		; Hyp.cls 4697
-            pop ix		; Hyp.cls 4698
-            ld iy, (var_hyp_svp)		; Hyp.cls 4699
-            ld de, asm_1_4085_n_sv_tmp		; Hyp.cls 4700
-            pop af		; Hyp.cls 4701
-            jp asm_1_4085_n_sv_dx		; Hyp.cls 4702
+asm_1_4086_n_sv_from:		; Hyp.cls 4694
+            ld de, (asm_1_4086_n_sv_tsg)		; Hyp.cls 4695
+            push af		; Hyp.cls 4696
+            call asm_1_4086_n_sv_sw		; Hyp.cls 4697
+            push bc		; Hyp.cls 4698
+            pop ix		; Hyp.cls 4699
+            ld iy, (var_hyp_svp)		; Hyp.cls 4700
+            ld de, asm_1_4086_n_sv_tmp		; Hyp.cls 4701
+            pop af		; Hyp.cls 4702
+            jp asm_1_4086_n_sv_dx		; Hyp.cls 4703
 ; sv_clr - sv_rec (128 bytes) 0
-asm_1_4085_n_sv_clr:		; Hyp.cls 4704
-            ld hl, asm_1_4085_n_sv_rec		; Hyp.cls 4705
-            ld de, asm_1_4085_n_sv_rec + 1		; Hyp.cls 4706
-            ld bc, 127		; Hyp.cls 4707
-            ld (hl), 0		; Hyp.cls 4708
-            ldir		; Hyp.cls 4709
-            ret		; Hyp.cls 4710
+asm_1_4086_n_sv_clr:		; Hyp.cls 4705
+            ld hl, asm_1_4086_n_sv_rec		; Hyp.cls 4706
+            ld de, asm_1_4086_n_sv_rec + 1		; Hyp.cls 4707
+            ld bc, 127		; Hyp.cls 4708
+            ld (hl), 0		; Hyp.cls 4709
+            ldir		; Hyp.cls 4710
+            ret		; Hyp.cls 4711
 ; sv_out16 - sv_rec's first 16 to the slot at sv_da; sv_out - BC bytes from HL (here) to the slot's DE
-asm_1_4085_n_sv_out16:		; Hyp.cls 4712
-            ld hl, asm_1_4085_n_sv_rec		; Hyp.cls 4713
-            ld de, (asm_1_4085_n_sv_da)		; Hyp.cls 4714
-            ld bc, 16		; Hyp.cls 4715
-asm_1_4085_n_sv_out:		; Hyp.cls 4716
-            ld (asm_1_4085_n_sv_sa), hl		; Hyp.cls 4717
-            ld (asm_1_4085_n_sv_da), de		; Hyp.cls 4718
-            ld (asm_1_4085_n_sv_n), bc		; Hyp.cls 4719
-            ld a, 1		; Hyp.cls 4720
-            ld (asm_1_4085_n_sv_sk), a		; Hyp.cls 4721
-            ld hl, (var_hyp_svp)		; Hyp.cls 4722
-            ld (asm_1_4085_n_sv_ss), hl		; Hyp.cls 4723
-            xor a		; Hyp.cls 4724
-            ld (asm_1_4085_n_sv_stop), a		; Hyp.cls 4725
-            ld hl, (asm_1_4085_n_sv_da)		; Hyp.cls 4726
-            push hl		; Hyp.cls 4727
-            call asm_1_4085_n_sv_copy		; Hyp.cls 4728
-            pop hl		; Hyp.cls 4729
-            ld (asm_1_4085_n_sv_da), hl          ; (where it went: kept) [4730]
-            ret		; Hyp.cls 4731
+asm_1_4086_n_sv_out16:		; Hyp.cls 4713
+            ld hl, asm_1_4086_n_sv_rec		; Hyp.cls 4714
+            ld de, (asm_1_4086_n_sv_da)		; Hyp.cls 4715
+            ld bc, 16		; Hyp.cls 4716
+asm_1_4086_n_sv_out:		; Hyp.cls 4717
+            ld (asm_1_4086_n_sv_sa), hl		; Hyp.cls 4718
+            ld (asm_1_4086_n_sv_da), de		; Hyp.cls 4719
+            ld (asm_1_4086_n_sv_n), bc		; Hyp.cls 4720
+            ld a, 1		; Hyp.cls 4721
+            ld (asm_1_4086_n_sv_sk), a		; Hyp.cls 4722
+            ld hl, (var_hyp_svp)		; Hyp.cls 4723
+            ld (asm_1_4086_n_sv_ss), hl		; Hyp.cls 4724
+            xor a		; Hyp.cls 4725
+            ld (asm_1_4086_n_sv_stop), a		; Hyp.cls 4726
+            ld hl, (asm_1_4086_n_sv_da)		; Hyp.cls 4727
+            push hl		; Hyp.cls 4728
+            call asm_1_4086_n_sv_copy		; Hyp.cls 4729
+            pop hl		; Hyp.cls 4730
+            ld (asm_1_4086_n_sv_da), hl          ; (where it went: kept) [4731]
+            ret		; Hyp.cls 4732
 ; sv_copy - sv_n bytes from the source (sv_sk: 0 main RAM outside the window, 1 a page - RAM setting
 ; sv_ss, 2 a bank - C2 setting sv_ss, 3 ROM sv_ss, 4 main RAM anywhere) at sv_sa to the
 ; destination (sv_dk: 1 a page, 2 a bank; sv_ds) at sv_da, 128 at most a go, none across a 16K
 ; page's end; sv_stop: at the source's page end, stop
-asm_1_4085_n_sv_copy:		; Hyp.cls 4736
-            ld hl, (asm_1_4085_n_sv_n)		; Hyp.cls 4737
-            ld a, h		; Hyp.cls 4738
-            or l		; Hyp.cls 4739
-            ret z		; Hyp.cls 4740
-            ld bc, 128		; Hyp.cls 4741
-            or a		; Hyp.cls 4742
-            sbc hl, bc		; Hyp.cls 4743
-            add hl, bc		; Hyp.cls 4744
-            jr nc, asm_1_4085_n_sc_c1		; Hyp.cls 4745
-            ld b, h		; Hyp.cls 4746
-            ld c, l		; Hyp.cls 4747
-asm_1_4085_n_sc_c1:		; Hyp.cls 4748
-            ld (asm_1_4085_n_sv_c), bc		; Hyp.cls 4749
-            ld a, (asm_1_4085_n_sv_sk)		; Hyp.cls 4750
-            or a		; Hyp.cls 4751
-            jr z, asm_1_4085_n_sc_dl		; Hyp.cls 4752
-            ld hl, (asm_1_4085_n_sv_sa)		; Hyp.cls 4753
-            call asm_1_4085_n_sc_room		; Hyp.cls 4754
-asm_1_4085_n_sc_dl:		; Hyp.cls 4755
-            ld hl, (asm_1_4085_n_sv_da)		; Hyp.cls 4756
-            call asm_1_4085_n_sc_room		; Hyp.cls 4757
-            ld a, (asm_1_4085_n_sv_sk)           ; the source: IX its RAM setting, HL where [4758]
-            ld hl, (asm_1_4085_n_sv_sa)		; Hyp.cls 4759
-            ld ix, 0		; Hyp.cls 4760
-            or a		; Hyp.cls 4761
-            jr z, asm_1_4085_n_sc_sok		; Hyp.cls 4762
-            cp 1		; Hyp.cls 4763
-            jr nz, asm_1_4085_n_sc_s2		; Hyp.cls 4764
-            ld ix, (asm_1_4085_n_sv_ss)		; Hyp.cls 4765
-            call asm_1_4085_n_sc_win		; Hyp.cls 4766
-            jr asm_1_4085_n_sc_sok		; Hyp.cls 4767
-asm_1_4085_n_sc_s2:		; Hyp.cls 4768
-            cp 2		; Hyp.cls 4769
-            jr nz, asm_1_4085_n_sc_s3		; Hyp.cls 4770
-            ld de, (asm_1_4085_n_sv_ss)		; Hyp.cls 4771
-            call asm_1_4085_n_sv_sw		; Hyp.cls 4772
-            push bc		; Hyp.cls 4773
-            pop ix		; Hyp.cls 4774
-            jr asm_1_4085_n_sc_sok		; Hyp.cls 4775
-asm_1_4085_n_sc_s3:		; Hyp.cls 4776
-            cp 3		; Hyp.cls 4777
-            jr nz, asm_1_4085_n_sc_s4		; Hyp.cls 4778
-            ld a, (asm_1_4085_n_sv_ss)           ; a ROM: its bytes into buf first [4779]
-            ld c, a		; Hyp.cls 4780
-            call #B90F              ; KL ROM SELECT [4781]
-            di		; Hyp.cls 4782
-            push bc		; Hyp.cls 4783
-            ld hl, (asm_1_4085_n_sv_sa)		; Hyp.cls 4784
-            ld a, h		; Hyp.cls 4785
-            or #C0		; Hyp.cls 4786
-            ld h, a		; Hyp.cls 4787
-            ld de, (var_hyp_svc_buf)		; Hyp.cls 4788
-            ld bc, (asm_1_4085_n_sv_c)		; Hyp.cls 4789
-            ldir		; Hyp.cls 4790
-            pop bc		; Hyp.cls 4791
-            call #B918              ; KL ROM DESELECT [4792]
-            di		; Hyp.cls 4793
-            ld hl, (var_hyp_svc_buf)		; Hyp.cls 4794
-            jr asm_1_4085_n_sc_sok		; Hyp.cls 4795
-asm_1_4085_n_sc_s4:		; Hyp.cls 4796
-            ld a, h                 ; main RAM: its #4000-#7FFF is page 1 [4797]
-            and #C0		; Hyp.cls 4798
-            cp #40		; Hyp.cls 4799
-            jr nz, asm_1_4085_n_sc_sok		; Hyp.cls 4800
-            push hl		; Hyp.cls 4801
-            ld hl, 1		; Hyp.cls 4802
-            call asm_1_4085_n_sv_pgset		; Hyp.cls 4803
-            pop hl		; Hyp.cls 4804
-            push bc		; Hyp.cls 4805
-            pop ix		; Hyp.cls 4806
-asm_1_4085_n_sc_sok:		; Hyp.cls 4807
-            push hl		; Hyp.cls 4808
-            ld a, (asm_1_4085_n_sv_dk)           ; the destination: IY, DE [4809]
-            ld hl, (asm_1_4085_n_sv_da)		; Hyp.cls 4810
-            cp 1		; Hyp.cls 4811
-            jr nz, asm_1_4085_n_sc_d2		; Hyp.cls 4812
-            ld iy, (asm_1_4085_n_sv_ds)		; Hyp.cls 4813
-            call asm_1_4085_n_sc_win		; Hyp.cls 4814
-            jr asm_1_4085_n_sc_dok		; Hyp.cls 4815
-asm_1_4085_n_sc_d2:		; Hyp.cls 4816
-            ld de, (asm_1_4085_n_sv_ds)		; Hyp.cls 4817
-            call asm_1_4085_n_sv_sw		; Hyp.cls 4818
-            push bc		; Hyp.cls 4819
-            pop iy		; Hyp.cls 4820
-asm_1_4085_n_sc_dok:		; Hyp.cls 4821
-            ex de, hl		; Hyp.cls 4822
-            pop hl		; Hyp.cls 4823
-            ld a, (asm_1_4085_n_sv_c)		; Hyp.cls 4824
-            call asm_1_4085_n_sv_dx		; Hyp.cls 4825
-            ld bc, (asm_1_4085_n_sv_c)		; Hyp.cls 4826
-            ld hl, (asm_1_4085_n_sv_sa)		; Hyp.cls 4827
-            add hl, bc		; Hyp.cls 4828
-            ld (asm_1_4085_n_sv_sa), hl		; Hyp.cls 4829
-            ld hl, (asm_1_4085_n_sv_da)		; Hyp.cls 4830
-            add hl, bc		; Hyp.cls 4831
-            ld (asm_1_4085_n_sv_da), hl		; Hyp.cls 4832
-            ld hl, (asm_1_4085_n_sv_n)		; Hyp.cls 4833
-            or a		; Hyp.cls 4834
-            sbc hl, bc		; Hyp.cls 4835
-            ld (asm_1_4085_n_sv_n), hl		; Hyp.cls 4836
-            ld a, (asm_1_4085_n_sv_stop)		; Hyp.cls 4837
-            or a		; Hyp.cls 4838
-            jp z, asm_1_4085_n_sv_copy		; Hyp.cls 4839
-            ld a, (asm_1_4085_n_sv_sa + 1)		; Hyp.cls 4840
-            and #3F		; Hyp.cls 4841
-            ld b, a		; Hyp.cls 4842
-            ld a, (asm_1_4085_n_sv_sa)		; Hyp.cls 4843
-            or b		; Hyp.cls 4844
-            jp nz, asm_1_4085_n_sv_copy		; Hyp.cls 4845
-            ret		; Hyp.cls 4846
-asm_1_4085_n_sc_room:                            ; sv_c no more than to HL's 16K page's end [4847]
-            ld a, h		; Hyp.cls 4848
-            and #3F		; Hyp.cls 4849
-            ld h, a		; Hyp.cls 4850
-            ex de, hl		; Hyp.cls 4851
-            ld hl, 16384		; Hyp.cls 4852
-            or a		; Hyp.cls 4853
-            sbc hl, de		; Hyp.cls 4854
-            ld de, (asm_1_4085_n_sv_c)		; Hyp.cls 4855
-            or a		; Hyp.cls 4856
-            sbc hl, de		; Hyp.cls 4857
-            ret nc		; Hyp.cls 4858
-            add hl, de		; Hyp.cls 4859
-            ld (asm_1_4085_n_sv_c), hl		; Hyp.cls 4860
-            ret		; Hyp.cls 4861
-asm_1_4085_n_sc_win:                             ; HL: its place in the window [4862]
-            ld a, h		; Hyp.cls 4863
-            and #3F		; Hyp.cls 4864
-            or #40		; Hyp.cls 4865
-            ld h, a		; Hyp.cls 4866
-            ret		; Hyp.cls 4867
+asm_1_4086_n_sv_copy:		; Hyp.cls 4737
+            ld hl, (asm_1_4086_n_sv_n)		; Hyp.cls 4738
+            ld a, h		; Hyp.cls 4739
+            or l		; Hyp.cls 4740
+            ret z		; Hyp.cls 4741
+            ld bc, 128		; Hyp.cls 4742
+            or a		; Hyp.cls 4743
+            sbc hl, bc		; Hyp.cls 4744
+            add hl, bc		; Hyp.cls 4745
+            jr nc, asm_1_4086_n_sc_c1		; Hyp.cls 4746
+            ld b, h		; Hyp.cls 4747
+            ld c, l		; Hyp.cls 4748
+asm_1_4086_n_sc_c1:		; Hyp.cls 4749
+            ld (asm_1_4086_n_sv_c), bc		; Hyp.cls 4750
+            ld a, (asm_1_4086_n_sv_sk)		; Hyp.cls 4751
+            or a		; Hyp.cls 4752
+            jr z, asm_1_4086_n_sc_dl		; Hyp.cls 4753
+            ld hl, (asm_1_4086_n_sv_sa)		; Hyp.cls 4754
+            call asm_1_4086_n_sc_room		; Hyp.cls 4755
+asm_1_4086_n_sc_dl:		; Hyp.cls 4756
+            ld hl, (asm_1_4086_n_sv_da)		; Hyp.cls 4757
+            call asm_1_4086_n_sc_room		; Hyp.cls 4758
+            ld a, (asm_1_4086_n_sv_sk)           ; the source: IX its RAM setting, HL where [4759]
+            ld hl, (asm_1_4086_n_sv_sa)		; Hyp.cls 4760
+            ld ix, 0		; Hyp.cls 4761
+            or a		; Hyp.cls 4762
+            jr z, asm_1_4086_n_sc_sok		; Hyp.cls 4763
+            cp 1		; Hyp.cls 4764
+            jr nz, asm_1_4086_n_sc_s2		; Hyp.cls 4765
+            ld ix, (asm_1_4086_n_sv_ss)		; Hyp.cls 4766
+            call asm_1_4086_n_sc_win		; Hyp.cls 4767
+            jr asm_1_4086_n_sc_sok		; Hyp.cls 4768
+asm_1_4086_n_sc_s2:		; Hyp.cls 4769
+            cp 2		; Hyp.cls 4770
+            jr nz, asm_1_4086_n_sc_s3		; Hyp.cls 4771
+            ld de, (asm_1_4086_n_sv_ss)		; Hyp.cls 4772
+            call asm_1_4086_n_sv_sw		; Hyp.cls 4773
+            push bc		; Hyp.cls 4774
+            pop ix		; Hyp.cls 4775
+            jr asm_1_4086_n_sc_sok		; Hyp.cls 4776
+asm_1_4086_n_sc_s3:		; Hyp.cls 4777
+            cp 3		; Hyp.cls 4778
+            jr nz, asm_1_4086_n_sc_s4		; Hyp.cls 4779
+            ld a, (asm_1_4086_n_sv_ss)           ; a ROM: its bytes into buf first [4780]
+            ld c, a		; Hyp.cls 4781
+            call #B90F              ; KL ROM SELECT [4782]
+            di		; Hyp.cls 4783
+            push bc		; Hyp.cls 4784
+            ld hl, (asm_1_4086_n_sv_sa)		; Hyp.cls 4785
+            ld a, h		; Hyp.cls 4786
+            or #C0		; Hyp.cls 4787
+            ld h, a		; Hyp.cls 4788
+            ld de, (var_hyp_svc_buf)		; Hyp.cls 4789
+            ld bc, (asm_1_4086_n_sv_c)		; Hyp.cls 4790
+            ldir		; Hyp.cls 4791
+            pop bc		; Hyp.cls 4792
+            call #B918              ; KL ROM DESELECT [4793]
+            di		; Hyp.cls 4794
+            ld hl, (var_hyp_svc_buf)		; Hyp.cls 4795
+            jr asm_1_4086_n_sc_sok		; Hyp.cls 4796
+asm_1_4086_n_sc_s4:		; Hyp.cls 4797
+            ld a, h                 ; main RAM: its #4000-#7FFF is page 1 [4798]
+            and #C0		; Hyp.cls 4799
+            cp #40		; Hyp.cls 4800
+            jr nz, asm_1_4086_n_sc_sok		; Hyp.cls 4801
+            push hl		; Hyp.cls 4802
+            ld hl, 1		; Hyp.cls 4803
+            call asm_1_4086_n_sv_pgset		; Hyp.cls 4804
+            pop hl		; Hyp.cls 4805
+            push bc		; Hyp.cls 4806
+            pop ix		; Hyp.cls 4807
+asm_1_4086_n_sc_sok:		; Hyp.cls 4808
+            push hl		; Hyp.cls 4809
+            ld a, (asm_1_4086_n_sv_dk)           ; the destination: IY, DE [4810]
+            ld hl, (asm_1_4086_n_sv_da)		; Hyp.cls 4811
+            cp 1		; Hyp.cls 4812
+            jr nz, asm_1_4086_n_sc_d2		; Hyp.cls 4813
+            ld iy, (asm_1_4086_n_sv_ds)		; Hyp.cls 4814
+            call asm_1_4086_n_sc_win		; Hyp.cls 4815
+            jr asm_1_4086_n_sc_dok		; Hyp.cls 4816
+asm_1_4086_n_sc_d2:		; Hyp.cls 4817
+            ld de, (asm_1_4086_n_sv_ds)		; Hyp.cls 4818
+            call asm_1_4086_n_sv_sw		; Hyp.cls 4819
+            push bc		; Hyp.cls 4820
+            pop iy		; Hyp.cls 4821
+asm_1_4086_n_sc_dok:		; Hyp.cls 4822
+            ex de, hl		; Hyp.cls 4823
+            pop hl		; Hyp.cls 4824
+            ld a, (asm_1_4086_n_sv_c)		; Hyp.cls 4825
+            call asm_1_4086_n_sv_dx		; Hyp.cls 4826
+            ld bc, (asm_1_4086_n_sv_c)		; Hyp.cls 4827
+            ld hl, (asm_1_4086_n_sv_sa)		; Hyp.cls 4828
+            add hl, bc		; Hyp.cls 4829
+            ld (asm_1_4086_n_sv_sa), hl		; Hyp.cls 4830
+            ld hl, (asm_1_4086_n_sv_da)		; Hyp.cls 4831
+            add hl, bc		; Hyp.cls 4832
+            ld (asm_1_4086_n_sv_da), hl		; Hyp.cls 4833
+            ld hl, (asm_1_4086_n_sv_n)		; Hyp.cls 4834
+            or a		; Hyp.cls 4835
+            sbc hl, bc		; Hyp.cls 4836
+            ld (asm_1_4086_n_sv_n), hl		; Hyp.cls 4837
+            ld a, (asm_1_4086_n_sv_stop)		; Hyp.cls 4838
+            or a		; Hyp.cls 4839
+            jp z, asm_1_4086_n_sv_copy		; Hyp.cls 4840
+            ld a, (asm_1_4086_n_sv_sa + 1)		; Hyp.cls 4841
+            and #3F		; Hyp.cls 4842
+            ld b, a		; Hyp.cls 4843
+            ld a, (asm_1_4086_n_sv_sa)		; Hyp.cls 4844
+            or b		; Hyp.cls 4845
+            jp nz, asm_1_4086_n_sv_copy		; Hyp.cls 4846
+            ret		; Hyp.cls 4847
+asm_1_4086_n_sc_room:                            ; sv_c no more than to HL's 16K page's end [4848]
+            ld a, h		; Hyp.cls 4849
+            and #3F		; Hyp.cls 4850
+            ld h, a		; Hyp.cls 4851
+            ex de, hl		; Hyp.cls 4852
+            ld hl, 16384		; Hyp.cls 4853
+            or a		; Hyp.cls 4854
+            sbc hl, de		; Hyp.cls 4855
+            ld de, (asm_1_4086_n_sv_c)		; Hyp.cls 4856
+            or a		; Hyp.cls 4857
+            sbc hl, de		; Hyp.cls 4858
+            ret nc		; Hyp.cls 4859
+            add hl, de		; Hyp.cls 4860
+            ld (asm_1_4086_n_sv_c), hl		; Hyp.cls 4861
+            ret		; Hyp.cls 4862
+asm_1_4086_n_sc_win:                             ; HL: its place in the window [4863]
+            ld a, h		; Hyp.cls 4864
+            and #3F		; Hyp.cls 4865
+            or #40		; Hyp.cls 4866
+            ld h, a		; Hyp.cls 4867
+            ret		; Hyp.cls 4868
 ; sv_sw - DE = a bank's C2 setting, HL = an address in it: BC = the setting with its page in the
 ; window, HL = the address there
-asm_1_4085_n_sv_sw:		; Hyp.cls 4870
-            ld a, h		; Hyp.cls 4871
-            rlca		; Hyp.cls 4872
+asm_1_4086_n_sv_sw:		; Hyp.cls 4871
+            ld a, h		; Hyp.cls 4872
             rlca		; Hyp.cls 4873
-            and 3		; Hyp.cls 4874
-            add a, 4		; Hyp.cls 4875
-            ld b, a		; Hyp.cls 4876
-            ld a, e		; Hyp.cls 4877
-            and #F8		; Hyp.cls 4878
-            or b		; Hyp.cls 4879
-            ld c, a		; Hyp.cls 4880
-            ld b, d		; Hyp.cls 4881
-            jr asm_1_4085_n_sc_win		; Hyp.cls 4882
+            rlca		; Hyp.cls 4874
+            and 3		; Hyp.cls 4875
+            add a, 4		; Hyp.cls 4876
+            ld b, a		; Hyp.cls 4877
+            ld a, e		; Hyp.cls 4878
+            and #F8		; Hyp.cls 4879
+            or b		; Hyp.cls 4880
+            ld c, a		; Hyp.cls 4881
+            ld b, d		; Hyp.cls 4882
+            jr asm_1_4086_n_sc_win		; Hyp.cls 4883
 ; sv_pgset - HL = a page: BC = its RAM setting (the Memory class's port table; 0 main RAM)
-asm_1_4085_n_sv_pgset:		; Hyp.cls 4884
-            ld a, h		; Hyp.cls 4885
-            or l		; Hyp.cls 4886
-            ld bc, #7FC0		; Hyp.cls 4887
-            ret z		; Hyp.cls 4888
-            add hl, hl		; Hyp.cls 4889
-            ld de, (mem_tport)		; Hyp.cls 4890
-            add hl, de		; Hyp.cls 4891
-            dec hl		; Hyp.cls 4892
-            ld b, (hl)		; Hyp.cls 4893
-            dec hl		; Hyp.cls 4894
-            ld c, (hl)		; Hyp.cls 4895
-            ret		; Hyp.cls 4896
+asm_1_4086_n_sv_pgset:		; Hyp.cls 4885
+            ld a, h		; Hyp.cls 4886
+            or l		; Hyp.cls 4887
+            ld bc, #7FC0		; Hyp.cls 4888
+            ret z		; Hyp.cls 4889
+            add hl, hl		; Hyp.cls 4890
+            ld de, (mem_tport)		; Hyp.cls 4891
+            add hl, de		; Hyp.cls 4892
+            dec hl		; Hyp.cls 4893
+            ld b, (hl)		; Hyp.cls 4894
+            dec hl		; Hyp.cls 4895
+            ld c, (hl)		; Hyp.cls 4896
+            ret		; Hyp.cls 4897
 ; ---- 16-19: the claims - hardware a program drives itself (FDC, SOUND, MF2, NVRAM, M4 ...): a
 ; name (Byte(2-9): 8 characters, spaces after) and a unit (Byte(1): which of them - a LUN), held
 ; by one slot at a time; all a slot's freed when its program ends, is killed or reset (p 0). The
 ; answer: 16 claim - 0 yours (now, or already), else the slot holding it (255: CL_N in use);
 ; 17 release - 0 done, 1 not yours; 18 take - yours now, whoever had it: the slot that had it
 ; (0 nobody); 19 held - 0 yours, else the slot holding it (254 nobody)
-asm_1_4085_n_CL_N:       equ 16		; Hyp.cls 4903
-asm_1_4085_n_sv_claim:		; Hyp.cls 4904
-            ld b, a                 ; B = the op [4905]
-            call asm_1_4085_n_cl_find            ; Z: HL = its record [4906]
-            ld a, (var_hyp_svc_t)		; Hyp.cls 4907
-            ld c, a                 ; C = this slot [4908]
-            jr nz, asm_1_4085_n_cl_none		; Hyp.cls 4909
-            ld a, b		; Hyp.cls 4910
-            cp 17		; Hyp.cls 4911
-            jr z, asm_1_4085_n_cl_rel		; Hyp.cls 4912
-            ld a, (hl)              ; who has it [4913]
-            ld (asm_1_4085_n_sv_tn), a		; Hyp.cls 4914
-            ld a, b		; Hyp.cls 4915
-            cp 18		; Hyp.cls 4916
-            jr nz, asm_1_4085_n_cl_who		; Hyp.cls 4917
-            ld (hl), c              ; 18: taken [4918]
-            ld a, (asm_1_4085_n_sv_tn)		; Hyp.cls 4919
-            jr asm_1_4085_n_cl_ret		; Hyp.cls 4920
-asm_1_4085_n_cl_who:		; Hyp.cls 4921
-            ld a, (asm_1_4085_n_sv_tn)           ; 16, 19: 0 when it is this slot's [4922]
-            cp c		; Hyp.cls 4923
-            jp z, asm_1_4085_n_sv_ok		; Hyp.cls 4924
-            jr asm_1_4085_n_cl_ret		; Hyp.cls 4925
-asm_1_4085_n_cl_rel:		; Hyp.cls 4926
-            ld a, (hl)		; Hyp.cls 4927
-            cp c		; Hyp.cls 4928
-            jr nz, asm_1_4085_n_cl_one		; Hyp.cls 4929
-            ld (hl), 0		; Hyp.cls 4930
-            jp asm_1_4085_n_sv_ok		; Hyp.cls 4931
-asm_1_4085_n_cl_none:		; Hyp.cls 4932
-            ld a, b		; Hyp.cls 4933
-            cp 17		; Hyp.cls 4934
-            jr z, asm_1_4085_n_cl_one		; Hyp.cls 4935
-            cp 19		; Hyp.cls 4936
-            ld a, 254		; Hyp.cls 4937
-            jr z, asm_1_4085_n_cl_ret		; Hyp.cls 4938
-            ld hl, asm_1_4085_n_sv_cl            ; 16, 18: into a free record [4939]
-            ld de, 10		; Hyp.cls 4940
-            ld b, asm_1_4085_n_CL_N		; Hyp.cls 4941
-asm_1_4085_n_cl_fr:		; Hyp.cls 4942
-            ld a, (hl)		; Hyp.cls 4943
-            or a		; Hyp.cls 4944
-            jr z, asm_1_4085_n_cl_put		; Hyp.cls 4945
-            add hl, de		; Hyp.cls 4946
-            djnz asm_1_4085_n_cl_fr		; Hyp.cls 4947
-            jp asm_1_4085_n_sv_err		; Hyp.cls 4948
-asm_1_4085_n_cl_put:		; Hyp.cls 4949
-            ld (hl), c		; Hyp.cls 4950
-            inc hl		; Hyp.cls 4951
-            ex de, hl		; Hyp.cls 4952
-            ld hl, asm_1_4085_n_sv_blk + 1		; Hyp.cls 4953
-            ld bc, 9		; Hyp.cls 4954
-            ldir		; Hyp.cls 4955
-            jp asm_1_4085_n_sv_ok		; Hyp.cls 4956
-asm_1_4085_n_cl_one:		; Hyp.cls 4957
-            ld a, 1		; Hyp.cls 4958
-asm_1_4085_n_cl_ret:		; Hyp.cls 4959
-            ld sp, (asm_1_4085_n_sv_sp)		; Hyp.cls 4960
-            ret		; Hyp.cls 4961
+asm_1_4086_n_CL_N:       equ 16		; Hyp.cls 4904
+asm_1_4086_n_sv_claim:		; Hyp.cls 4905
+            ld b, a                 ; B = the op [4906]
+            call asm_1_4086_n_cl_find            ; Z: HL = its record [4907]
+            ld a, (var_hyp_svc_t)		; Hyp.cls 4908
+            ld c, a                 ; C = this slot [4909]
+            jr nz, asm_1_4086_n_cl_none		; Hyp.cls 4910
+            ld a, b		; Hyp.cls 4911
+            cp 17		; Hyp.cls 4912
+            jr z, asm_1_4086_n_cl_rel		; Hyp.cls 4913
+            ld a, (hl)              ; who has it [4914]
+            ld (asm_1_4086_n_sv_tn), a		; Hyp.cls 4915
+            ld a, b		; Hyp.cls 4916
+            cp 18		; Hyp.cls 4917
+            jr nz, asm_1_4086_n_cl_who		; Hyp.cls 4918
+            ld (hl), c              ; 18: taken [4919]
+            ld a, (asm_1_4086_n_sv_tn)		; Hyp.cls 4920
+            jr asm_1_4086_n_cl_ret		; Hyp.cls 4921
+asm_1_4086_n_cl_who:		; Hyp.cls 4922
+            ld a, (asm_1_4086_n_sv_tn)           ; 16, 19: 0 when it is this slot's [4923]
+            cp c		; Hyp.cls 4924
+            jp z, asm_1_4086_n_sv_ok		; Hyp.cls 4925
+            jr asm_1_4086_n_cl_ret		; Hyp.cls 4926
+asm_1_4086_n_cl_rel:		; Hyp.cls 4927
+            ld a, (hl)		; Hyp.cls 4928
+            cp c		; Hyp.cls 4929
+            jr nz, asm_1_4086_n_cl_one		; Hyp.cls 4930
+            ld (hl), 0		; Hyp.cls 4931
+            jp asm_1_4086_n_sv_ok		; Hyp.cls 4932
+asm_1_4086_n_cl_none:		; Hyp.cls 4933
+            ld a, b		; Hyp.cls 4934
+            cp 17		; Hyp.cls 4935
+            jr z, asm_1_4086_n_cl_one		; Hyp.cls 4936
+            cp 19		; Hyp.cls 4937
+            ld a, 254		; Hyp.cls 4938
+            jr z, asm_1_4086_n_cl_ret		; Hyp.cls 4939
+            ld hl, asm_1_4086_n_sv_cl            ; 16, 18: into a free record [4940]
+            ld de, 10		; Hyp.cls 4941
+            ld b, asm_1_4086_n_CL_N		; Hyp.cls 4942
+asm_1_4086_n_cl_fr:		; Hyp.cls 4943
+            ld a, (hl)		; Hyp.cls 4944
+            or a		; Hyp.cls 4945
+            jr z, asm_1_4086_n_cl_put		; Hyp.cls 4946
+            add hl, de		; Hyp.cls 4947
+            djnz asm_1_4086_n_cl_fr		; Hyp.cls 4948
+            jp asm_1_4086_n_sv_err		; Hyp.cls 4949
+asm_1_4086_n_cl_put:		; Hyp.cls 4950
+            ld (hl), c		; Hyp.cls 4951
+            inc hl		; Hyp.cls 4952
+            ex de, hl		; Hyp.cls 4953
+            ld hl, asm_1_4086_n_sv_blk + 1		; Hyp.cls 4954
+            ld bc, 9		; Hyp.cls 4955
+            ldir		; Hyp.cls 4956
+            jp asm_1_4086_n_sv_ok		; Hyp.cls 4957
+asm_1_4086_n_cl_one:		; Hyp.cls 4958
+            ld a, 1		; Hyp.cls 4959
+asm_1_4086_n_cl_ret:		; Hyp.cls 4960
+            ld sp, (asm_1_4086_n_sv_sp)		; Hyp.cls 4961
+            ret		; Hyp.cls 4962
 ; cl_find - Z: HL = the record with sv_blk's unit and name, else NZ (B kept)
-asm_1_4085_n_cl_find:		; Hyp.cls 4963
-            ld hl, asm_1_4085_n_sv_cl		; Hyp.cls 4964
-            ld c, asm_1_4085_n_CL_N		; Hyp.cls 4965
-asm_1_4085_n_cl_f1:		; Hyp.cls 4966
-            ld a, (hl)		; Hyp.cls 4967
-            or a		; Hyp.cls 4968
-            jr z, asm_1_4085_n_cl_f3             ; (a free record) [4969]
-            push hl		; Hyp.cls 4970
-            push bc		; Hyp.cls 4971
-            inc hl		; Hyp.cls 4972
-            ld de, asm_1_4085_n_sv_blk + 1		; Hyp.cls 4973
-            ld b, 9		; Hyp.cls 4974
-asm_1_4085_n_cl_f2:		; Hyp.cls 4975
-            ld a, (de)		; Hyp.cls 4976
-            cp (hl)		; Hyp.cls 4977
-            jr nz, asm_1_4085_n_cl_f4		; Hyp.cls 4978
-            inc hl		; Hyp.cls 4979
-            inc de		; Hyp.cls 4980
-            djnz asm_1_4085_n_cl_f2		; Hyp.cls 4981
-asm_1_4085_n_cl_f4:		; Hyp.cls 4982
-            pop bc		; Hyp.cls 4983
-            pop hl		; Hyp.cls 4984
-            ret z		; Hyp.cls 4985
-asm_1_4085_n_cl_f3:		; Hyp.cls 4986
-            ld de, 10		; Hyp.cls 4987
-            add hl, de		; Hyp.cls 4988
-            dec c		; Hyp.cls 4989
-            jr nz, asm_1_4085_n_cl_f1		; Hyp.cls 4990
-            or 1		; Hyp.cls 4991
-            ret		; Hyp.cls 4992
+asm_1_4086_n_cl_find:		; Hyp.cls 4964
+            ld hl, asm_1_4086_n_sv_cl		; Hyp.cls 4965
+            ld c, asm_1_4086_n_CL_N		; Hyp.cls 4966
+asm_1_4086_n_cl_f1:		; Hyp.cls 4967
+            ld a, (hl)		; Hyp.cls 4968
+            or a		; Hyp.cls 4969
+            jr z, asm_1_4086_n_cl_f3             ; (a free record) [4970]
+            push hl		; Hyp.cls 4971
+            push bc		; Hyp.cls 4972
+            inc hl		; Hyp.cls 4973
+            ld de, asm_1_4086_n_sv_blk + 1		; Hyp.cls 4974
+            ld b, 9		; Hyp.cls 4975
+asm_1_4086_n_cl_f2:		; Hyp.cls 4976
+            ld a, (de)		; Hyp.cls 4977
+            cp (hl)		; Hyp.cls 4978
+            jr nz, asm_1_4086_n_cl_f4		; Hyp.cls 4979
+            inc hl		; Hyp.cls 4980
+            inc de		; Hyp.cls 4981
+            djnz asm_1_4086_n_cl_f2		; Hyp.cls 4982
+asm_1_4086_n_cl_f4:		; Hyp.cls 4983
+            pop bc		; Hyp.cls 4984
+            pop hl		; Hyp.cls 4985
+            ret z		; Hyp.cls 4986
+asm_1_4086_n_cl_f3:		; Hyp.cls 4987
+            ld de, 10		; Hyp.cls 4988
+            add hl, de		; Hyp.cls 4989
+            dec c		; Hyp.cls 4990
+            jr nz, asm_1_4086_n_cl_f1		; Hyp.cls 4991
+            or 1		; Hyp.cls 4992
+            ret		; Hyp.cls 4993
 ; p 0: slot t's claims all freed
-asm_1_4085_n_sv_cfree:		; Hyp.cls 4994
-            ld a, (var_hyp_svc_t)		; Hyp.cls 4995
-            ld c, a		; Hyp.cls 4996
-            ld hl, asm_1_4085_n_sv_cl		; Hyp.cls 4997
-            ld de, 10		; Hyp.cls 4998
-            ld b, asm_1_4085_n_CL_N		; Hyp.cls 4999
-asm_1_4085_n_cl_cf:		; Hyp.cls 5000
-            ld a, (hl)		; Hyp.cls 5001
-            cp c		; Hyp.cls 5002
-            jr nz, asm_1_4085_n_cl_cf1		; Hyp.cls 5003
-            ld (hl), 0		; Hyp.cls 5004
-asm_1_4085_n_cl_cf1:		; Hyp.cls 5005
-            add hl, de		; Hyp.cls 5006
-            djnz asm_1_4085_n_cl_cf		; Hyp.cls 5007
-            call asm_1_4085_n_pt_free            ; its ports closed, its calls forgotten (C = the slot) [5008]
-            ld a, (asm_1_4085_n_nt_rom)          ; its sockets closed [5009]
-            inc a		; Hyp.cls 5010
-            jp z, asm_1_4085_n_sv_ok		; Hyp.cls 5011
-            ld b, 0		; Hyp.cls 5012
-asm_1_4085_n_cl_cs:		; Hyp.cls 5013
-            ld hl, asm_1_4085_n_nt_own		; Hyp.cls 5014
-            ld e, b		; Hyp.cls 5015
-            ld d, 0		; Hyp.cls 5016
-            add hl, de		; Hyp.cls 5017
-            ld a, (hl)		; Hyp.cls 5018
-            cp c		; Hyp.cls 5019
-            jr nz, asm_1_4085_n_cl_cs1		; Hyp.cls 5020
-            push bc		; Hyp.cls 5021
-            ld a, b		; Hyp.cls 5022
-            call asm_1_4085_n_nt_close		; Hyp.cls 5023
-            pop bc		; Hyp.cls 5024
-asm_1_4085_n_cl_cs1:		; Hyp.cls 5025
-            inc b		; Hyp.cls 5026
-            ld a, b		; Hyp.cls 5027
-            cp 8		; Hyp.cls 5028
-            jr c, asm_1_4085_n_cl_cs		; Hyp.cls 5029
-            jp asm_1_4085_n_sv_ok		; Hyp.cls 5030
+asm_1_4086_n_sv_cfree:		; Hyp.cls 4995
+            ld a, (var_hyp_svc_t)		; Hyp.cls 4996
+            ld c, a		; Hyp.cls 4997
+            ld hl, asm_1_4086_n_sv_cl		; Hyp.cls 4998
+            ld de, 10		; Hyp.cls 4999
+            ld b, asm_1_4086_n_CL_N		; Hyp.cls 5000
+asm_1_4086_n_cl_cf:		; Hyp.cls 5001
+            ld a, (hl)		; Hyp.cls 5002
+            cp c		; Hyp.cls 5003
+            jr nz, asm_1_4086_n_cl_cf1		; Hyp.cls 5004
+            ld (hl), 0		; Hyp.cls 5005
+asm_1_4086_n_cl_cf1:		; Hyp.cls 5006
+            add hl, de		; Hyp.cls 5007
+            djnz asm_1_4086_n_cl_cf		; Hyp.cls 5008
+            call asm_1_4086_n_pt_free            ; its ports closed, its calls forgotten (C = the slot) [5009]
+            ld a, (asm_1_4086_n_nt_rom)          ; its sockets closed [5010]
+            inc a		; Hyp.cls 5011
+            jp z, asm_1_4086_n_sv_ok		; Hyp.cls 5012
+            ld b, 0		; Hyp.cls 5013
+asm_1_4086_n_cl_cs:		; Hyp.cls 5014
+            ld hl, asm_1_4086_n_nt_own		; Hyp.cls 5015
+            ld e, b		; Hyp.cls 5016
+            ld d, 0		; Hyp.cls 5017
+            add hl, de		; Hyp.cls 5018
+            ld a, (hl)		; Hyp.cls 5019
+            cp c		; Hyp.cls 5020
+            jr nz, asm_1_4086_n_cl_cs1		; Hyp.cls 5021
+            push bc		; Hyp.cls 5022
+            ld a, b		; Hyp.cls 5023
+            call asm_1_4086_n_nt_close		; Hyp.cls 5024
+            pop bc		; Hyp.cls 5025
+asm_1_4086_n_cl_cs1:		; Hyp.cls 5026
+            inc b		; Hyp.cls 5027
+            ld a, b		; Hyp.cls 5028
+            cp 8		; Hyp.cls 5029
+            jr c, asm_1_4086_n_cl_cs		; Hyp.cls 5030
+            jp asm_1_4086_n_sv_ok		; Hyp.cls 5031
 ; ---- 20-27: the network - the M4's sockets (NET M4 turns it on: CyborgOS uses the M4, which is
 ; then claimed as M4 0 by CyborgOS itself - slot 255). A command to the M4: a packet (its size,
 ; the command - a word -, its data) out of #FE00 a byte at a time, a write to #FC00; its answer
@@ -2711,653 +2711,653 @@ asm_1_4085_n_cl_cs1:		; Hyp.cls 5025
 ;   26  up to Word(4) bytes (2048 at most) of socket Byte(1)'s to Word(2): 0 done - how many
 ;       written back to the request's Word(6)
 ;   27  socket Byte(1) closed
-asm_1_4085_n_NT_N:       equ 8                   ; sockets 0-7 [5059]
-asm_1_4085_n_sv_net:		; Hyp.cls 5060
-            ld b, a		; Hyp.cls 5061
-            cp 20		; Hyp.cls 5062
-            jr z, asm_1_4085_n_nt_20		; Hyp.cls 5063
-            ld a, (asm_1_4085_n_nt_rom)		; Hyp.cls 5064
-            inc a		; Hyp.cls 5065
-            jp z, asm_1_4085_n_sv_err            ; (no network) [5066]
-            ld a, b		; Hyp.cls 5067
-            cp 21		; Hyp.cls 5068
-            jp z, asm_1_4085_n_nt_look		; Hyp.cls 5069
-            cp 23		; Hyp.cls 5070
-            jp z, asm_1_4085_n_nt_sock		; Hyp.cls 5071
-            call asm_1_4085_n_nt_chk             ; (the rest: one of the slot's sockets) [5072]
-            ld a, b		; Hyp.cls 5073
-            cp 22		; Hyp.cls 5074
-            jp z, asm_1_4085_n_nt_stat		; Hyp.cls 5075
-            cp 24		; Hyp.cls 5076
-            jp z, asm_1_4085_n_nt_conn		; Hyp.cls 5077
-            cp 25		; Hyp.cls 5078
-            jp z, asm_1_4085_n_nt_send		; Hyp.cls 5079
-            cp 26		; Hyp.cls 5080
-            jp z, asm_1_4085_n_nt_recv		; Hyp.cls 5081
-            ld a, (asm_1_4085_n_sv_blk + 1)      ; 27 [5082]
-            call asm_1_4085_n_nt_close		; Hyp.cls 5083
-            jp asm_1_4085_n_nt_ans		; Hyp.cls 5084
-asm_1_4085_n_nt_20:		; Hyp.cls 5085
-            ld a, (asm_1_4085_n_sv_blk + 1)		; Hyp.cls 5086
-            or a		; Hyp.cls 5087
-            jr nz, asm_1_4085_n_nt_20a		; Hyp.cls 5088
-            ld a, (asm_1_4085_n_nt_rom)		; Hyp.cls 5089
-            jp asm_1_4085_n_nt_ret		; Hyp.cls 5090
-asm_1_4085_n_nt_20a:		; Hyp.cls 5091
-            cp 10		; Hyp.cls 5092
-            jp z, asm_1_4085_n_nt_list		; Hyp.cls 5093
-            cp 9		; Hyp.cls 5094
-            jp z, asm_1_4085_n_nt_set		; Hyp.cls 5095
-            cp 8		; Hyp.cls 5096
-            jp z, asm_1_4085_n_nt_info		; Hyp.cls 5097
-            cp 7		; Hyp.cls 5098
-            jp z, asm_1_4085_n_nt_shared		; Hyp.cls 5099
-            cp 6		; Hyp.cls 5100
-            jp z, asm_1_4085_n_nt_boot		; Hyp.cls 5101
-            cp 5		; Hyp.cls 5102
-            jp z, asm_1_4085_n_nt_host		; Hyp.cls 5103
-            cp 4		; Hyp.cls 5104
-            jp z, asm_1_4085_n_nt_uptime		; Hyp.cls 5105
-            cp 3		; Hyp.cls 5106
-            jp z, asm_1_4085_n_nt_time		; Hyp.cls 5107
-            dec a		; Hyp.cls 5108
-            jp nz, asm_1_4085_n_nt_off		; Hyp.cls 5109
-            ld a, (asm_1_4085_n_sv_blk + 2)      ; on: the M4's ROM, where its answers and sockets are [5110]
-            ld (asm_1_4085_n_nt_rom), a		; Hyp.cls 5111
-            ld a, 1                 ; the network indicator: up [5112]
-            ld (var_hyp_ntu), a		; Hyp.cls 5113
-            ld hl, #FF02		; Hyp.cls 5114
-            ld de, asm_1_4085_n_nt_rsp		; Hyp.cls 5115
-            ld bc, 2		; Hyp.cls 5116
-            call asm_1_4085_n_nt_rd		; Hyp.cls 5117
-            ld hl, #FF06		; Hyp.cls 5118
-            ld de, asm_1_4085_n_nt_skt		; Hyp.cls 5119
-            ld bc, 2		; Hyp.cls 5120
-            call asm_1_4085_n_nt_rd		; Hyp.cls 5121
-            ld c, 255               ; M4 0: CyborgOS's [5122]
-            call asm_1_4085_n_nt_m4c		; Hyp.cls 5123
-            jp asm_1_4085_n_sv_ok		; Hyp.cls 5124
-asm_1_4085_n_nt_off:		; Hyp.cls 5125
-            ld b, 0                 ; off: every socket closed, M4 0 given back [5126]
-asm_1_4085_n_nt_of1:		; Hyp.cls 5127
-            ld hl, asm_1_4085_n_nt_own		; Hyp.cls 5128
-            ld e, b		; Hyp.cls 5129
-            ld d, 0		; Hyp.cls 5130
-            add hl, de		; Hyp.cls 5131
-            ld a, (hl)		; Hyp.cls 5132
-            or a		; Hyp.cls 5133
-            jr z, asm_1_4085_n_nt_of2		; Hyp.cls 5134
-            push bc		; Hyp.cls 5135
-            ld a, b		; Hyp.cls 5136
-            call asm_1_4085_n_nt_close		; Hyp.cls 5137
-            pop bc		; Hyp.cls 5138
-asm_1_4085_n_nt_of2:		; Hyp.cls 5139
-            inc b		; Hyp.cls 5140
-            ld a, b		; Hyp.cls 5141
-            cp asm_1_4085_n_NT_N		; Hyp.cls 5142
-            jr c, asm_1_4085_n_nt_of1		; Hyp.cls 5143
-            ld c, 0		; Hyp.cls 5144
-            call asm_1_4085_n_nt_m4c		; Hyp.cls 5145
-            ld a, 255		; Hyp.cls 5146
-            ld (asm_1_4085_n_nt_rom), a		; Hyp.cls 5147
-            xor a                   ; the network indicator: off [5148]
-            ld (var_hyp_ntu), a		; Hyp.cls 5149
-            jp asm_1_4085_n_sv_ok		; Hyp.cls 5150
-asm_1_4085_n_nt_time:		; Hyp.cls 5151
-            call #BD0D              ; 3: KL TIME PLEASE - its low word (300 a second) to Word(6) [5152]
-            di		; Hyp.cls 5153
-            ld (asm_1_4085_n_sv_tmp + 4), hl		; Hyp.cls 5154
-            ld hl, (var_hyp_svc_p)		; Hyp.cls 5155
-            ld de, 6		; Hyp.cls 5156
-            add hl, de		; Hyp.cls 5157
-            ex de, hl		; Hyp.cls 5158
-            ld hl, asm_1_4085_n_sv_tmp + 4		; Hyp.cls 5159
-            ld bc, 2		; Hyp.cls 5160
-            call asm_1_4085_n_sv_out		; Hyp.cls 5161
-            jp asm_1_4085_n_sv_ok		; Hyp.cls 5162
-asm_1_4085_n_nt_uptime:		; Hyp.cls 5163
-            call #BD0D              ; 4: KL TIME PLEASE - all 32 bits (300 a second since the reset) to Word(6), Word(8) [5164]
-            di		; Hyp.cls 5165
-            ld (asm_1_4085_n_sv_tmp + 4), hl		; Hyp.cls 5166
-            ld (asm_1_4085_n_sv_tmp + 6), de		; Hyp.cls 5167
-            ld hl, (var_hyp_svc_p)		; Hyp.cls 5168
-            ld de, 6		; Hyp.cls 5169
-            add hl, de		; Hyp.cls 5170
-            ex de, hl		; Hyp.cls 5171
-            ld hl, asm_1_4085_n_sv_tmp + 4		; Hyp.cls 5172
-            ld bc, 4		; Hyp.cls 5173
-            call asm_1_4085_n_sv_out		; Hyp.cls 5174
-            jp asm_1_4085_n_sv_ok		; Hyp.cls 5175
-asm_1_4085_n_nt_ans:		; Hyp.cls 5176
-            ld a, (asm_1_4085_n_sv_tmp + 3)      ; the M4's answer [5177]
-asm_1_4085_n_nt_ret:		; Hyp.cls 5178
-            ld sp, (asm_1_4085_n_sv_sp)		; Hyp.cls 5179
-            ret		; Hyp.cls 5180
-asm_1_4085_n_nt_host:                            ; 5: the host machine (CybSys.Host): 0 an Amstrad CPC, 1 a ZX Spectrum Next [5181]
-            xor a		; Hyp.cls 5182
-            jp asm_1_4085_n_nt_ret		; Hyp.cls 5183
-asm_1_4085_n_nt_boot:                            ; 6: the boot drive's letter (CybSys.BootDrive): CD on it gives the [5184]
-            ld a, (var_hyp_svbd)          ; slot a free letter, as on A and B (the letter is every slot's: [5185]
-            jp asm_1_4085_n_nt_ret               ; its path changed would move them all) [5186]
-asm_1_4085_n_nt_shared:                          ; 7: the other slots (open) on drive letter Byte(2) - their dv(), [5187]
-            ld a, (var_hyp_svc_t)             ; 0 being the boot drive's (CybSys.Shared: CD moves a letter only [5188]
-            ld c, a                 ; nobody else is on - a letter's path is every slot's) [5189]
-            ld b, 0                 ; B = the count [5190]
-            ld hl, (var_hyp_svns)		; Hyp.cls 5191
-            ld a, (hl)		; Hyp.cls 5192
-            or a		; Hyp.cls 5193
-            jr z, asm_1_4085_n_ns_end		; Hyp.cls 5194
-            ld e, a                 ; E = the slot [5195]
-asm_1_4085_n_ns_lp:		; Hyp.cls 5196
-            ld a, e		; Hyp.cls 5197
-            cp c		; Hyp.cls 5198
-            jr z, asm_1_4085_n_ns_nx		; Hyp.cls 5199
-            ld l, e		; Hyp.cls 5200
-            ld h, 0		; Hyp.cls 5201
-            add hl, hl		; Hyp.cls 5202
-            push hl		; Hyp.cls 5203
-            push de		; Hyp.cls 5204
-            ld de, (var_hyp_svst)		; Hyp.cls 5205
-            add hl, de		; Hyp.cls 5206
-            ld a, (hl)		; Hyp.cls 5207
-            pop de		; Hyp.cls 5208
-            pop hl		; Hyp.cls 5209
-            or a		; Hyp.cls 5210
-            jr z, asm_1_4085_n_ns_nx		; Hyp.cls 5211
-            push de		; Hyp.cls 5212
-            ld de, (var_hyp_svdv)		; Hyp.cls 5213
-            add hl, de		; Hyp.cls 5214
-            pop de		; Hyp.cls 5215
-            ld a, (hl)		; Hyp.cls 5216
-            or a		; Hyp.cls 5217
-            jr nz, asm_1_4085_n_ns_d		; Hyp.cls 5218
-            ld a, (var_hyp_svbd)		; Hyp.cls 5219
-asm_1_4085_n_ns_d:		; Hyp.cls 5220
-            ld d, a		; Hyp.cls 5221
-            ld a, (asm_1_4085_n_sv_blk + 2)		; Hyp.cls 5222
-            cp d		; Hyp.cls 5223
-            jr nz, asm_1_4085_n_ns_nx		; Hyp.cls 5224
-            inc b		; Hyp.cls 5225
-asm_1_4085_n_ns_nx:		; Hyp.cls 5226
-            dec e		; Hyp.cls 5227
-            jr nz, asm_1_4085_n_ns_lp		; Hyp.cls 5228
-asm_1_4085_n_ns_end:		; Hyp.cls 5229
-            ld a, b		; Hyp.cls 5230
-            jp asm_1_4085_n_nt_ret		; Hyp.cls 5231
+asm_1_4086_n_NT_N:       equ 8                   ; sockets 0-7 [5060]
+asm_1_4086_n_sv_net:		; Hyp.cls 5061
+            ld b, a		; Hyp.cls 5062
+            cp 20		; Hyp.cls 5063
+            jr z, asm_1_4086_n_nt_20		; Hyp.cls 5064
+            ld a, (asm_1_4086_n_nt_rom)		; Hyp.cls 5065
+            inc a		; Hyp.cls 5066
+            jp z, asm_1_4086_n_sv_err            ; (no network) [5067]
+            ld a, b		; Hyp.cls 5068
+            cp 21		; Hyp.cls 5069
+            jp z, asm_1_4086_n_nt_look		; Hyp.cls 5070
+            cp 23		; Hyp.cls 5071
+            jp z, asm_1_4086_n_nt_sock		; Hyp.cls 5072
+            call asm_1_4086_n_nt_chk             ; (the rest: one of the slot's sockets) [5073]
+            ld a, b		; Hyp.cls 5074
+            cp 22		; Hyp.cls 5075
+            jp z, asm_1_4086_n_nt_stat		; Hyp.cls 5076
+            cp 24		; Hyp.cls 5077
+            jp z, asm_1_4086_n_nt_conn		; Hyp.cls 5078
+            cp 25		; Hyp.cls 5079
+            jp z, asm_1_4086_n_nt_send		; Hyp.cls 5080
+            cp 26		; Hyp.cls 5081
+            jp z, asm_1_4086_n_nt_recv		; Hyp.cls 5082
+            ld a, (asm_1_4086_n_sv_blk + 1)      ; 27 [5083]
+            call asm_1_4086_n_nt_close		; Hyp.cls 5084
+            jp asm_1_4086_n_nt_ans		; Hyp.cls 5085
+asm_1_4086_n_nt_20:		; Hyp.cls 5086
+            ld a, (asm_1_4086_n_sv_blk + 1)		; Hyp.cls 5087
+            or a		; Hyp.cls 5088
+            jr nz, asm_1_4086_n_nt_20a		; Hyp.cls 5089
+            ld a, (asm_1_4086_n_nt_rom)		; Hyp.cls 5090
+            jp asm_1_4086_n_nt_ret		; Hyp.cls 5091
+asm_1_4086_n_nt_20a:		; Hyp.cls 5092
+            cp 10		; Hyp.cls 5093
+            jp z, asm_1_4086_n_nt_list		; Hyp.cls 5094
+            cp 9		; Hyp.cls 5095
+            jp z, asm_1_4086_n_nt_set		; Hyp.cls 5096
+            cp 8		; Hyp.cls 5097
+            jp z, asm_1_4086_n_nt_info		; Hyp.cls 5098
+            cp 7		; Hyp.cls 5099
+            jp z, asm_1_4086_n_nt_shared		; Hyp.cls 5100
+            cp 6		; Hyp.cls 5101
+            jp z, asm_1_4086_n_nt_boot		; Hyp.cls 5102
+            cp 5		; Hyp.cls 5103
+            jp z, asm_1_4086_n_nt_host		; Hyp.cls 5104
+            cp 4		; Hyp.cls 5105
+            jp z, asm_1_4086_n_nt_uptime		; Hyp.cls 5106
+            cp 3		; Hyp.cls 5107
+            jp z, asm_1_4086_n_nt_time		; Hyp.cls 5108
+            dec a		; Hyp.cls 5109
+            jp nz, asm_1_4086_n_nt_off		; Hyp.cls 5110
+            ld a, (asm_1_4086_n_sv_blk + 2)      ; on: the M4's ROM, where its answers and sockets are [5111]
+            ld (asm_1_4086_n_nt_rom), a		; Hyp.cls 5112
+            ld a, 1                 ; the network indicator: up [5113]
+            ld (var_hyp_ntu), a		; Hyp.cls 5114
+            ld hl, #FF02		; Hyp.cls 5115
+            ld de, asm_1_4086_n_nt_rsp		; Hyp.cls 5116
+            ld bc, 2		; Hyp.cls 5117
+            call asm_1_4086_n_nt_rd		; Hyp.cls 5118
+            ld hl, #FF06		; Hyp.cls 5119
+            ld de, asm_1_4086_n_nt_skt		; Hyp.cls 5120
+            ld bc, 2		; Hyp.cls 5121
+            call asm_1_4086_n_nt_rd		; Hyp.cls 5122
+            ld c, 255               ; M4 0: CyborgOS's [5123]
+            call asm_1_4086_n_nt_m4c		; Hyp.cls 5124
+            jp asm_1_4086_n_sv_ok		; Hyp.cls 5125
+asm_1_4086_n_nt_off:		; Hyp.cls 5126
+            ld b, 0                 ; off: every socket closed, M4 0 given back [5127]
+asm_1_4086_n_nt_of1:		; Hyp.cls 5128
+            ld hl, asm_1_4086_n_nt_own		; Hyp.cls 5129
+            ld e, b		; Hyp.cls 5130
+            ld d, 0		; Hyp.cls 5131
+            add hl, de		; Hyp.cls 5132
+            ld a, (hl)		; Hyp.cls 5133
+            or a		; Hyp.cls 5134
+            jr z, asm_1_4086_n_nt_of2		; Hyp.cls 5135
+            push bc		; Hyp.cls 5136
+            ld a, b		; Hyp.cls 5137
+            call asm_1_4086_n_nt_close		; Hyp.cls 5138
+            pop bc		; Hyp.cls 5139
+asm_1_4086_n_nt_of2:		; Hyp.cls 5140
+            inc b		; Hyp.cls 5141
+            ld a, b		; Hyp.cls 5142
+            cp asm_1_4086_n_NT_N		; Hyp.cls 5143
+            jr c, asm_1_4086_n_nt_of1		; Hyp.cls 5144
+            ld c, 0		; Hyp.cls 5145
+            call asm_1_4086_n_nt_m4c		; Hyp.cls 5146
+            ld a, 255		; Hyp.cls 5147
+            ld (asm_1_4086_n_nt_rom), a		; Hyp.cls 5148
+            xor a                   ; the network indicator: off [5149]
+            ld (var_hyp_ntu), a		; Hyp.cls 5150
+            jp asm_1_4086_n_sv_ok		; Hyp.cls 5151
+asm_1_4086_n_nt_time:		; Hyp.cls 5152
+            call #BD0D              ; 3: KL TIME PLEASE - its low word (300 a second) to Word(6) [5153]
+            di		; Hyp.cls 5154
+            ld (asm_1_4086_n_sv_tmp + 4), hl		; Hyp.cls 5155
+            ld hl, (var_hyp_svc_p)		; Hyp.cls 5156
+            ld de, 6		; Hyp.cls 5157
+            add hl, de		; Hyp.cls 5158
+            ex de, hl		; Hyp.cls 5159
+            ld hl, asm_1_4086_n_sv_tmp + 4		; Hyp.cls 5160
+            ld bc, 2		; Hyp.cls 5161
+            call asm_1_4086_n_sv_out		; Hyp.cls 5162
+            jp asm_1_4086_n_sv_ok		; Hyp.cls 5163
+asm_1_4086_n_nt_uptime:		; Hyp.cls 5164
+            call #BD0D              ; 4: KL TIME PLEASE - all 32 bits (300 a second since the reset) to Word(6), Word(8) [5165]
+            di		; Hyp.cls 5166
+            ld (asm_1_4086_n_sv_tmp + 4), hl		; Hyp.cls 5167
+            ld (asm_1_4086_n_sv_tmp + 6), de		; Hyp.cls 5168
+            ld hl, (var_hyp_svc_p)		; Hyp.cls 5169
+            ld de, 6		; Hyp.cls 5170
+            add hl, de		; Hyp.cls 5171
+            ex de, hl		; Hyp.cls 5172
+            ld hl, asm_1_4086_n_sv_tmp + 4		; Hyp.cls 5173
+            ld bc, 4		; Hyp.cls 5174
+            call asm_1_4086_n_sv_out		; Hyp.cls 5175
+            jp asm_1_4086_n_sv_ok		; Hyp.cls 5176
+asm_1_4086_n_nt_ans:		; Hyp.cls 5177
+            ld a, (asm_1_4086_n_sv_tmp + 3)      ; the M4's answer [5178]
+asm_1_4086_n_nt_ret:		; Hyp.cls 5179
+            ld sp, (asm_1_4086_n_sv_sp)		; Hyp.cls 5180
+            ret		; Hyp.cls 5181
+asm_1_4086_n_nt_host:                            ; 5: the host machine (CybSys.Host): 0 an Amstrad CPC, 1 a ZX Spectrum Next [5182]
+            xor a		; Hyp.cls 5183
+            jp asm_1_4086_n_nt_ret		; Hyp.cls 5184
+asm_1_4086_n_nt_boot:                            ; 6: the boot drive's letter (CybSys.BootDrive): CD on it gives the [5185]
+            ld a, (var_hyp_svbd)          ; slot a free letter, as on A and B (the letter is every slot's: [5186]
+            jp asm_1_4086_n_nt_ret               ; its path changed would move them all) [5187]
+asm_1_4086_n_nt_shared:                          ; 7: the other slots (open) on drive letter Byte(2) - their dv(), [5188]
+            ld a, (var_hyp_svc_t)             ; 0 being the boot drive's (CybSys.Shared: CD moves a letter only [5189]
+            ld c, a                 ; nobody else is on - a letter's path is every slot's) [5190]
+            ld b, 0                 ; B = the count [5191]
+            ld hl, (var_hyp_svns)		; Hyp.cls 5192
+            ld a, (hl)		; Hyp.cls 5193
+            or a		; Hyp.cls 5194
+            jr z, asm_1_4086_n_ns_end		; Hyp.cls 5195
+            ld e, a                 ; E = the slot [5196]
+asm_1_4086_n_ns_lp:		; Hyp.cls 5197
+            ld a, e		; Hyp.cls 5198
+            cp c		; Hyp.cls 5199
+            jr z, asm_1_4086_n_ns_nx		; Hyp.cls 5200
+            ld l, e		; Hyp.cls 5201
+            ld h, 0		; Hyp.cls 5202
+            add hl, hl		; Hyp.cls 5203
+            push hl		; Hyp.cls 5204
+            push de		; Hyp.cls 5205
+            ld de, (var_hyp_svst)		; Hyp.cls 5206
+            add hl, de		; Hyp.cls 5207
+            ld a, (hl)		; Hyp.cls 5208
+            pop de		; Hyp.cls 5209
+            pop hl		; Hyp.cls 5210
+            or a		; Hyp.cls 5211
+            jr z, asm_1_4086_n_ns_nx		; Hyp.cls 5212
+            push de		; Hyp.cls 5213
+            ld de, (var_hyp_svdv)		; Hyp.cls 5214
+            add hl, de		; Hyp.cls 5215
+            pop de		; Hyp.cls 5216
+            ld a, (hl)		; Hyp.cls 5217
+            or a		; Hyp.cls 5218
+            jr nz, asm_1_4086_n_ns_d		; Hyp.cls 5219
+            ld a, (var_hyp_svbd)		; Hyp.cls 5220
+asm_1_4086_n_ns_d:		; Hyp.cls 5221
+            ld d, a		; Hyp.cls 5222
+            ld a, (asm_1_4086_n_sv_blk + 2)		; Hyp.cls 5223
+            cp d		; Hyp.cls 5224
+            jr nz, asm_1_4086_n_ns_nx		; Hyp.cls 5225
+            inc b		; Hyp.cls 5226
+asm_1_4086_n_ns_nx:		; Hyp.cls 5227
+            dec e		; Hyp.cls 5228
+            jr nz, asm_1_4086_n_ns_lp		; Hyp.cls 5229
+asm_1_4086_n_ns_end:		; Hyp.cls 5230
+            ld a, b		; Hyp.cls 5231
+            jp asm_1_4086_n_nt_ret		; Hyp.cls 5232
 ; 8: the network's details (IPCONFIG): the M4's NETSTAT (its message; 5 at its end: connected),
 ; then NETRSSI (the signal) and GETNETWORK (+112 the addresses, +190 the MAC) - as its |NETSTAT
-asm_1_4085_n_nt_info:		; Hyp.cls 5234
-            ld hl, asm_1_4085_n_nt_pk + 192      ; (the 64 bytes made at nt_pk + 192; the M4's answers read to nt_pk) [5235]
-            ld b, 64		; Hyp.cls 5236
-asm_1_4085_n_ni_clr:		; Hyp.cls 5237
-            ld (hl), 0		; Hyp.cls 5238
-            inc hl		; Hyp.cls 5239
-            djnz asm_1_4085_n_ni_clr		; Hyp.cls 5240
-            ld a, 255		; Hyp.cls 5241
-            ld (asm_1_4085_n_nt_pk + 193), a     ; (the signal: none) [5242]
-            ld a, (asm_1_4085_n_nt_rom)		; Hyp.cls 5243
-            inc a		; Hyp.cls 5244
-            jp z, asm_1_4085_n_ni_out            ; (off: 0) [5245]
-            ld a, 2		; Hyp.cls 5246
-            ld hl, #4323            ; C_NETSTAT [5247]
-            call asm_1_4085_n_nt_hdr		; Hyp.cls 5248
-            call asm_1_4085_n_nt_go		; Hyp.cls 5249
-            ld hl, (asm_1_4085_n_nt_rsp)		; Hyp.cls 5250
-            ld de, asm_1_4085_n_nt_pk		; Hyp.cls 5251
-            ld bc, 64		; Hyp.cls 5252
-            call asm_1_4085_n_nt_rd		; Hyp.cls 5253
-            ld hl, asm_1_4085_n_nt_pk + 3        ; its message, to its end or a control character [5254]
-            ld de, asm_1_4085_n_nt_pk + 220		; Hyp.cls 5255
-            ld b, 31		; Hyp.cls 5256
-asm_1_4085_n_ni_txt:		; Hyp.cls 5257
-            ld a, (hl)		; Hyp.cls 5258
-            cp 32		; Hyp.cls 5259
-            jr c, asm_1_4085_n_ni_t1		; Hyp.cls 5260
-            ld (de), a		; Hyp.cls 5261
-            inc hl		; Hyp.cls 5262
-            inc de		; Hyp.cls 5263
-            djnz asm_1_4085_n_ni_txt		; Hyp.cls 5264
-asm_1_4085_n_ni_t1:		; Hyp.cls 5265
-            ld a, 1		; Hyp.cls 5266
-            ld (asm_1_4085_n_nt_pk + 192), a     ; on (not connected) [5267]
-            ld a, (asm_1_4085_n_nt_pk)           ; the state: at [the answer's length] [5268]
-            cp 64		; Hyp.cls 5269
-            jp nc, asm_1_4085_n_ni_out		; Hyp.cls 5270
-            ld e, a		; Hyp.cls 5271
-            ld d, 0		; Hyp.cls 5272
-            ld hl, asm_1_4085_n_nt_pk		; Hyp.cls 5273
-            add hl, de		; Hyp.cls 5274
-            ld a, (hl)		; Hyp.cls 5275
-            cp 5		; Hyp.cls 5276
-            jp nz, asm_1_4085_n_ni_out		; Hyp.cls 5277
-            ld a, 2		; Hyp.cls 5278
-            ld (asm_1_4085_n_nt_pk + 192), a     ; connected [5279]
-            ld hl, #4337            ; C_NETRSSI [5280]
-            call asm_1_4085_n_nt_hdr		; Hyp.cls 5281
-            call asm_1_4085_n_nt_go		; Hyp.cls 5282
-            ld a, (asm_1_4085_n_sv_tmp + 3)		; Hyp.cls 5283
-            ld (asm_1_4085_n_nt_pk + 193), a		; Hyp.cls 5284
-            ld a, 2		; Hyp.cls 5285
-            ld hl, #433B            ; C_GETNETWORK [5286]
-            call asm_1_4085_n_nt_hdr		; Hyp.cls 5287
-            call asm_1_4085_n_nt_go		; Hyp.cls 5288
-            ld hl, (asm_1_4085_n_nt_rsp)		; Hyp.cls 5289
-            ld de, 115		; Hyp.cls 5290
-            add hl, de		; Hyp.cls 5291
-            ld de, asm_1_4085_n_nt_pk		; Hyp.cls 5292
-            ld bc, 84               ; (its +115 to +198: the addresses, the MAC) [5293]
-            call asm_1_4085_n_nt_rd		; Hyp.cls 5294
-            ld hl, asm_1_4085_n_nt_pk		; Hyp.cls 5295
-            ld de, asm_1_4085_n_nt_pk + 194		; Hyp.cls 5296
-            ld bc, 20		; Hyp.cls 5297
-            ldir		; Hyp.cls 5298
-            ld hl, asm_1_4085_n_nt_pk + 78		; Hyp.cls 5299
-            ld de, asm_1_4085_n_nt_pk + 214		; Hyp.cls 5300
-            ld bc, 6		; Hyp.cls 5301
-            ldir		; Hyp.cls 5302
-asm_1_4085_n_ni_out:		; Hyp.cls 5303
-            ld hl, asm_1_4085_n_nt_pk + 192		; Hyp.cls 5304
-            ld de, (asm_1_4085_n_sv_blk + 2)		; Hyp.cls 5305
-            ld bc, 64		; Hyp.cls 5306
-            call asm_1_4085_n_sv_out		; Hyp.cls 5307
-            ld a, (asm_1_4085_n_nt_pk + 192)		; Hyp.cls 5308
-            jp asm_1_4085_n_nt_ret		; Hyp.cls 5309
+asm_1_4086_n_nt_info:		; Hyp.cls 5235
+            ld hl, asm_1_4086_n_nt_pk + 192      ; (the 64 bytes made at nt_pk + 192; the M4's answers read to nt_pk) [5236]
+            ld b, 64		; Hyp.cls 5237
+asm_1_4086_n_ni_clr:		; Hyp.cls 5238
+            ld (hl), 0		; Hyp.cls 5239
+            inc hl		; Hyp.cls 5240
+            djnz asm_1_4086_n_ni_clr		; Hyp.cls 5241
+            ld a, 255		; Hyp.cls 5242
+            ld (asm_1_4086_n_nt_pk + 193), a     ; (the signal: none) [5243]
+            ld a, (asm_1_4086_n_nt_rom)		; Hyp.cls 5244
+            inc a		; Hyp.cls 5245
+            jp z, asm_1_4086_n_ni_out            ; (off: 0) [5246]
+            ld a, 2		; Hyp.cls 5247
+            ld hl, #4323            ; C_NETSTAT [5248]
+            call asm_1_4086_n_nt_hdr		; Hyp.cls 5249
+            call asm_1_4086_n_nt_go		; Hyp.cls 5250
+            ld hl, (asm_1_4086_n_nt_rsp)		; Hyp.cls 5251
+            ld de, asm_1_4086_n_nt_pk		; Hyp.cls 5252
+            ld bc, 64		; Hyp.cls 5253
+            call asm_1_4086_n_nt_rd		; Hyp.cls 5254
+            ld hl, asm_1_4086_n_nt_pk + 3        ; its message, to its end or a control character [5255]
+            ld de, asm_1_4086_n_nt_pk + 220		; Hyp.cls 5256
+            ld b, 31		; Hyp.cls 5257
+asm_1_4086_n_ni_txt:		; Hyp.cls 5258
+            ld a, (hl)		; Hyp.cls 5259
+            cp 32		; Hyp.cls 5260
+            jr c, asm_1_4086_n_ni_t1		; Hyp.cls 5261
+            ld (de), a		; Hyp.cls 5262
+            inc hl		; Hyp.cls 5263
+            inc de		; Hyp.cls 5264
+            djnz asm_1_4086_n_ni_txt		; Hyp.cls 5265
+asm_1_4086_n_ni_t1:		; Hyp.cls 5266
+            ld a, 1		; Hyp.cls 5267
+            ld (asm_1_4086_n_nt_pk + 192), a     ; on (not connected) [5268]
+            ld a, (asm_1_4086_n_nt_pk)           ; the state: at [the answer's length] [5269]
+            cp 64		; Hyp.cls 5270
+            jp nc, asm_1_4086_n_ni_out		; Hyp.cls 5271
+            ld e, a		; Hyp.cls 5272
+            ld d, 0		; Hyp.cls 5273
+            ld hl, asm_1_4086_n_nt_pk		; Hyp.cls 5274
+            add hl, de		; Hyp.cls 5275
+            ld a, (hl)		; Hyp.cls 5276
+            cp 5		; Hyp.cls 5277
+            jp nz, asm_1_4086_n_ni_out		; Hyp.cls 5278
+            ld a, 2		; Hyp.cls 5279
+            ld (asm_1_4086_n_nt_pk + 192), a     ; connected [5280]
+            ld hl, #4337            ; C_NETRSSI [5281]
+            call asm_1_4086_n_nt_hdr		; Hyp.cls 5282
+            call asm_1_4086_n_nt_go		; Hyp.cls 5283
+            ld a, (asm_1_4086_n_sv_tmp + 3)		; Hyp.cls 5284
+            ld (asm_1_4086_n_nt_pk + 193), a		; Hyp.cls 5285
+            ld a, 2		; Hyp.cls 5286
+            ld hl, #433B            ; C_GETNETWORK [5287]
+            call asm_1_4086_n_nt_hdr		; Hyp.cls 5288
+            call asm_1_4086_n_nt_go		; Hyp.cls 5289
+            ld hl, (asm_1_4086_n_nt_rsp)		; Hyp.cls 5290
+            ld de, 115		; Hyp.cls 5291
+            add hl, de		; Hyp.cls 5292
+            ld de, asm_1_4086_n_nt_pk		; Hyp.cls 5293
+            ld bc, 84               ; (its +115 to +198: the addresses, the MAC) [5294]
+            call asm_1_4086_n_nt_rd		; Hyp.cls 5295
+            ld hl, asm_1_4086_n_nt_pk		; Hyp.cls 5296
+            ld de, asm_1_4086_n_nt_pk + 194		; Hyp.cls 5297
+            ld bc, 20		; Hyp.cls 5298
+            ldir		; Hyp.cls 5299
+            ld hl, asm_1_4086_n_nt_pk + 78		; Hyp.cls 5300
+            ld de, asm_1_4086_n_nt_pk + 214		; Hyp.cls 5301
+            ld bc, 6		; Hyp.cls 5302
+            ldir		; Hyp.cls 5303
+asm_1_4086_n_ni_out:		; Hyp.cls 5304
+            ld hl, asm_1_4086_n_nt_pk + 192		; Hyp.cls 5305
+            ld de, (asm_1_4086_n_sv_blk + 2)		; Hyp.cls 5306
+            ld bc, 64		; Hyp.cls 5307
+            call asm_1_4086_n_sv_out		; Hyp.cls 5308
+            ld a, (asm_1_4086_n_nt_pk + 192)		; Hyp.cls 5309
+            jp asm_1_4086_n_nt_ret		; Hyp.cls 5310
 ; 9: the network set - the M4's SETNETWORK with the text (what |NETSET takes)
-asm_1_4085_n_nt_set:		; Hyp.cls 5311
-            ld a, (asm_1_4085_n_nt_rom)		; Hyp.cls 5312
-            inc a		; Hyp.cls 5313
-            jp z, asm_1_4085_n_sv_err		; Hyp.cls 5314
-            ld a, (asm_1_4085_n_sv_blk + 4)		; Hyp.cls 5315
-            cp 120		; Hyp.cls 5316
-            jp nc, asm_1_4085_n_sv_err		; Hyp.cls 5317
-            ld c, a		; Hyp.cls 5318
-            ld b, 0		; Hyp.cls 5319
-            ld hl, (asm_1_4085_n_sv_blk + 2)		; Hyp.cls 5320
-            ld de, asm_1_4085_n_nt_pk + 3		; Hyp.cls 5321
-            push bc		; Hyp.cls 5322
-            call asm_1_4085_n_sv_in		; Hyp.cls 5323
-            pop bc		; Hyp.cls 5324
-            ld hl, asm_1_4085_n_nt_pk + 3		; Hyp.cls 5325
-            add hl, bc		; Hyp.cls 5326
-            ld (hl), 0		; Hyp.cls 5327
-            ld a, c		; Hyp.cls 5328
-            add a, 3		; Hyp.cls 5329
-            ld hl, #4321            ; C_SETNETWORK [5330]
-            call asm_1_4085_n_nt_hdr		; Hyp.cls 5331
-            call asm_1_4085_n_nt_go		; Hyp.cls 5332
-            jp asm_1_4085_n_sv_ok		; Hyp.cls 5333
+asm_1_4086_n_nt_set:		; Hyp.cls 5312
+            ld a, (asm_1_4086_n_nt_rom)		; Hyp.cls 5313
+            inc a		; Hyp.cls 5314
+            jp z, asm_1_4086_n_sv_err		; Hyp.cls 5315
+            ld a, (asm_1_4086_n_sv_blk + 4)		; Hyp.cls 5316
+            cp 120		; Hyp.cls 5317
+            jp nc, asm_1_4086_n_sv_err		; Hyp.cls 5318
+            ld c, a		; Hyp.cls 5319
+            ld b, 0		; Hyp.cls 5320
+            ld hl, (asm_1_4086_n_sv_blk + 2)		; Hyp.cls 5321
+            ld de, asm_1_4086_n_nt_pk + 3		; Hyp.cls 5322
+            push bc		; Hyp.cls 5323
+            call asm_1_4086_n_sv_in		; Hyp.cls 5324
+            pop bc		; Hyp.cls 5325
+            ld hl, asm_1_4086_n_nt_pk + 3		; Hyp.cls 5326
+            add hl, bc		; Hyp.cls 5327
+            ld (hl), 0		; Hyp.cls 5328
+            ld a, c		; Hyp.cls 5329
+            add a, 3		; Hyp.cls 5330
+            ld hl, #4321            ; C_SETNETWORK [5331]
+            call asm_1_4086_n_nt_hdr		; Hyp.cls 5332
+            call asm_1_4086_n_nt_go		; Hyp.cls 5333
+            jp asm_1_4086_n_sv_ok		; Hyp.cls 5334
 ; 10: the sockets (NETSTAT): 8 bytes each - the slot, the state, the bytes waiting, the IP
-asm_1_4085_n_nt_list:		; Hyp.cls 5335
-            ld hl, asm_1_4085_n_nt_pk + 192		; Hyp.cls 5336
-            ld b, 64		; Hyp.cls 5337
-asm_1_4085_n_nl_clr:		; Hyp.cls 5338
-            ld (hl), 0		; Hyp.cls 5339
-            inc hl		; Hyp.cls 5340
-            djnz asm_1_4085_n_nl_clr		; Hyp.cls 5341
-            xor a		; Hyp.cls 5342
-            ld (asm_1_4085_n_sv_tmp), a		; Hyp.cls 5343
-            ld a, (asm_1_4085_n_nt_rom)		; Hyp.cls 5344
-            inc a		; Hyp.cls 5345
-            jp z, asm_1_4085_n_nl_out		; Hyp.cls 5346
-            ld bc, 0                ; B the socket, C how many in use [5347]
-asm_1_4085_n_nl_lp:		; Hyp.cls 5348
-            push bc		; Hyp.cls 5349
-            ld hl, asm_1_4085_n_nt_own		; Hyp.cls 5350
-            ld e, b		; Hyp.cls 5351
-            ld d, 0		; Hyp.cls 5352
-            add hl, de		; Hyp.cls 5353
-            ld a, (hl)		; Hyp.cls 5354
-            or a		; Hyp.cls 5355
-            jr z, asm_1_4085_n_nl_nx		; Hyp.cls 5356
-            ld l, b		; Hyp.cls 5357
-            ld h, 0		; Hyp.cls 5358
-            add hl, hl		; Hyp.cls 5359
+asm_1_4086_n_nt_list:		; Hyp.cls 5336
+            ld hl, asm_1_4086_n_nt_pk + 192		; Hyp.cls 5337
+            ld b, 64		; Hyp.cls 5338
+asm_1_4086_n_nl_clr:		; Hyp.cls 5339
+            ld (hl), 0		; Hyp.cls 5340
+            inc hl		; Hyp.cls 5341
+            djnz asm_1_4086_n_nl_clr		; Hyp.cls 5342
+            xor a		; Hyp.cls 5343
+            ld (asm_1_4086_n_sv_tmp), a		; Hyp.cls 5344
+            ld a, (asm_1_4086_n_nt_rom)		; Hyp.cls 5345
+            inc a		; Hyp.cls 5346
+            jp z, asm_1_4086_n_nl_out		; Hyp.cls 5347
+            ld bc, 0                ; B the socket, C how many in use [5348]
+asm_1_4086_n_nl_lp:		; Hyp.cls 5349
+            push bc		; Hyp.cls 5350
+            ld hl, asm_1_4086_n_nt_own		; Hyp.cls 5351
+            ld e, b		; Hyp.cls 5352
+            ld d, 0		; Hyp.cls 5353
+            add hl, de		; Hyp.cls 5354
+            ld a, (hl)		; Hyp.cls 5355
+            or a		; Hyp.cls 5356
+            jr z, asm_1_4086_n_nl_nx		; Hyp.cls 5357
+            ld l, b		; Hyp.cls 5358
+            ld h, 0		; Hyp.cls 5359
             add hl, hl		; Hyp.cls 5360
             add hl, hl		; Hyp.cls 5361
-            ld de, asm_1_4085_n_nt_pk + 192		; Hyp.cls 5362
-            add hl, de		; Hyp.cls 5363
-            ld (hl), a              ; the slot [5364]
-            push hl		; Hyp.cls 5365
-            ld a, b		; Hyp.cls 5366
-            call asm_1_4085_n_nt_ent		; Hyp.cls 5367
-            ld de, asm_1_4085_n_sv_tmp + 8       ; (its 16 bytes: the state, +2 the bytes waiting, +4 the IP) [5368]
-            ld bc, 8		; Hyp.cls 5369
-            call asm_1_4085_n_nt_rd		; Hyp.cls 5370
-            pop de		; Hyp.cls 5371
-            inc de		; Hyp.cls 5372
-            ld hl, asm_1_4085_n_sv_tmp + 8		; Hyp.cls 5373
-            ldi                     ; the state [5374]
-            inc hl		; Hyp.cls 5375
-            ldi                     ; the bytes waiting [5376]
-            ldi		; Hyp.cls 5377
-            ldi                     ; the IP [5378]
-            ldi		; Hyp.cls 5379
+            add hl, hl		; Hyp.cls 5362
+            ld de, asm_1_4086_n_nt_pk + 192		; Hyp.cls 5363
+            add hl, de		; Hyp.cls 5364
+            ld (hl), a              ; the slot [5365]
+            push hl		; Hyp.cls 5366
+            ld a, b		; Hyp.cls 5367
+            call asm_1_4086_n_nt_ent		; Hyp.cls 5368
+            ld de, asm_1_4086_n_sv_tmp + 8       ; (its 16 bytes: the state, +2 the bytes waiting, +4 the IP) [5369]
+            ld bc, 8		; Hyp.cls 5370
+            call asm_1_4086_n_nt_rd		; Hyp.cls 5371
+            pop de		; Hyp.cls 5372
+            inc de		; Hyp.cls 5373
+            ld hl, asm_1_4086_n_sv_tmp + 8		; Hyp.cls 5374
+            ldi                     ; the state [5375]
+            inc hl		; Hyp.cls 5376
+            ldi                     ; the bytes waiting [5377]
+            ldi		; Hyp.cls 5378
+            ldi                     ; the IP [5379]
             ldi		; Hyp.cls 5380
             ldi		; Hyp.cls 5381
-            pop bc		; Hyp.cls 5382
-            inc c		; Hyp.cls 5383
-            push bc		; Hyp.cls 5384
-asm_1_4085_n_nl_nx:		; Hyp.cls 5385
-            pop bc		; Hyp.cls 5386
-            inc b		; Hyp.cls 5387
-            ld a, b		; Hyp.cls 5388
-            cp asm_1_4085_n_NT_N		; Hyp.cls 5389
-            jr c, asm_1_4085_n_nl_lp		; Hyp.cls 5390
-            ld a, c		; Hyp.cls 5391
-            ld (asm_1_4085_n_sv_tmp), a		; Hyp.cls 5392
-asm_1_4085_n_nl_out:		; Hyp.cls 5393
-            ld hl, asm_1_4085_n_nt_pk + 192		; Hyp.cls 5394
-            ld de, (asm_1_4085_n_sv_blk + 2)		; Hyp.cls 5395
-            ld bc, 64		; Hyp.cls 5396
-            call asm_1_4085_n_sv_out		; Hyp.cls 5397
-            ld a, (asm_1_4085_n_sv_tmp)		; Hyp.cls 5398
-            jp asm_1_4085_n_nt_ret		; Hyp.cls 5399
+            ldi		; Hyp.cls 5382
+            pop bc		; Hyp.cls 5383
+            inc c		; Hyp.cls 5384
+            push bc		; Hyp.cls 5385
+asm_1_4086_n_nl_nx:		; Hyp.cls 5386
+            pop bc		; Hyp.cls 5387
+            inc b		; Hyp.cls 5388
+            ld a, b		; Hyp.cls 5389
+            cp asm_1_4086_n_NT_N		; Hyp.cls 5390
+            jr c, asm_1_4086_n_nl_lp		; Hyp.cls 5391
+            ld a, c		; Hyp.cls 5392
+            ld (asm_1_4086_n_sv_tmp), a		; Hyp.cls 5393
+asm_1_4086_n_nl_out:		; Hyp.cls 5394
+            ld hl, asm_1_4086_n_nt_pk + 192		; Hyp.cls 5395
+            ld de, (asm_1_4086_n_sv_blk + 2)		; Hyp.cls 5396
+            ld bc, 64		; Hyp.cls 5397
+            call asm_1_4086_n_sv_out		; Hyp.cls 5398
+            ld a, (asm_1_4086_n_sv_tmp)		; Hyp.cls 5399
+            jp asm_1_4086_n_nt_ret		; Hyp.cls 5400
 ; 21: a name looked up
-asm_1_4085_n_nt_look:		; Hyp.cls 5401
-            ld a, (asm_1_4085_n_sv_blk + 4)		; Hyp.cls 5402
-            cp 64		; Hyp.cls 5403
-            jp nc, asm_1_4085_n_sv_err		; Hyp.cls 5404
-            ld c, a		; Hyp.cls 5405
-            ld b, 0		; Hyp.cls 5406
-            ld hl, (asm_1_4085_n_sv_blk + 2)		; Hyp.cls 5407
-            ld de, asm_1_4085_n_nt_pk + 3		; Hyp.cls 5408
-            push bc		; Hyp.cls 5409
-            call asm_1_4085_n_sv_in		; Hyp.cls 5410
-            pop bc		; Hyp.cls 5411
-            ld hl, asm_1_4085_n_nt_pk + 3		; Hyp.cls 5412
-            add hl, bc		; Hyp.cls 5413
-            ld (hl), 0		; Hyp.cls 5414
-            ld a, c		; Hyp.cls 5415
-            add a, 3		; Hyp.cls 5416
-            ld hl, #4336            ; C_NETHOSTIP [5417]
-            call asm_1_4085_n_nt_hdr		; Hyp.cls 5418
-            call asm_1_4085_n_nt_go		; Hyp.cls 5419
-            jp asm_1_4085_n_nt_ans		; Hyp.cls 5420
+asm_1_4086_n_nt_look:		; Hyp.cls 5402
+            ld a, (asm_1_4086_n_sv_blk + 4)		; Hyp.cls 5403
+            cp 64		; Hyp.cls 5404
+            jp nc, asm_1_4086_n_sv_err		; Hyp.cls 5405
+            ld c, a		; Hyp.cls 5406
+            ld b, 0		; Hyp.cls 5407
+            ld hl, (asm_1_4086_n_sv_blk + 2)		; Hyp.cls 5408
+            ld de, asm_1_4086_n_nt_pk + 3		; Hyp.cls 5409
+            push bc		; Hyp.cls 5410
+            call asm_1_4086_n_sv_in		; Hyp.cls 5411
+            pop bc		; Hyp.cls 5412
+            ld hl, asm_1_4086_n_nt_pk + 3		; Hyp.cls 5413
+            add hl, bc		; Hyp.cls 5414
+            ld (hl), 0		; Hyp.cls 5415
+            ld a, c		; Hyp.cls 5416
+            add a, 3		; Hyp.cls 5417
+            ld hl, #4336            ; C_NETHOSTIP [5418]
+            call asm_1_4086_n_nt_hdr		; Hyp.cls 5419
+            call asm_1_4086_n_nt_go		; Hyp.cls 5420
+            jp asm_1_4086_n_nt_ans		; Hyp.cls 5421
 ; 22: a socket's 16 bytes to the slot
-asm_1_4085_n_nt_stat:		; Hyp.cls 5422
-            ld a, (asm_1_4085_n_sv_blk + 1)		; Hyp.cls 5423
-            call asm_1_4085_n_nt_ent		; Hyp.cls 5424
-            ld de, asm_1_4085_n_sv_tmp		; Hyp.cls 5425
-            ld bc, 16		; Hyp.cls 5426
-            call asm_1_4085_n_nt_rd		; Hyp.cls 5427
-            ld hl, asm_1_4085_n_sv_tmp		; Hyp.cls 5428
-            ld de, (asm_1_4085_n_sv_blk + 2)		; Hyp.cls 5429
-            ld bc, 16		; Hyp.cls 5430
-            call asm_1_4085_n_sv_out		; Hyp.cls 5431
-            ld a, (asm_1_4085_n_sv_tmp)		; Hyp.cls 5432
-            jp asm_1_4085_n_nt_ret		; Hyp.cls 5433
+asm_1_4086_n_nt_stat:		; Hyp.cls 5423
+            ld a, (asm_1_4086_n_sv_blk + 1)		; Hyp.cls 5424
+            call asm_1_4086_n_nt_ent		; Hyp.cls 5425
+            ld de, asm_1_4086_n_sv_tmp		; Hyp.cls 5426
+            ld bc, 16		; Hyp.cls 5427
+            call asm_1_4086_n_nt_rd		; Hyp.cls 5428
+            ld hl, asm_1_4086_n_sv_tmp		; Hyp.cls 5429
+            ld de, (asm_1_4086_n_sv_blk + 2)		; Hyp.cls 5430
+            ld bc, 16		; Hyp.cls 5431
+            call asm_1_4086_n_sv_out		; Hyp.cls 5432
+            ld a, (asm_1_4086_n_sv_tmp)		; Hyp.cls 5433
+            jp asm_1_4086_n_nt_ret		; Hyp.cls 5434
 ; 23: a TCP socket
-asm_1_4085_n_nt_sock:		; Hyp.cls 5435
-            ld hl, #0600            ; (domain 0, type 0, protocol 6: TCP) [5436]
-            ld (asm_1_4085_n_nt_pk + 4), hl		; Hyp.cls 5437
-            xor a		; Hyp.cls 5438
-            ld (asm_1_4085_n_nt_pk + 3), a		; Hyp.cls 5439
-            ld a, 5		; Hyp.cls 5440
-            ld hl, #4331            ; C_NETSOCKET [5441]
-            call asm_1_4085_n_nt_hdr		; Hyp.cls 5442
-            call asm_1_4085_n_nt_go		; Hyp.cls 5443
-            ld a, (asm_1_4085_n_sv_tmp + 3)		; Hyp.cls 5444
-            cp asm_1_4085_n_NT_N		; Hyp.cls 5445
-            jp nc, asm_1_4085_n_nt_sk1		; Hyp.cls 5446
-            ld e, a		; Hyp.cls 5447
-            ld d, 0		; Hyp.cls 5448
-            ld hl, asm_1_4085_n_nt_own		; Hyp.cls 5449
-            add hl, de		; Hyp.cls 5450
-            ld a, (var_hyp_svc_t)		; Hyp.cls 5451
-            ld (hl), a		; Hyp.cls 5452
-            jp asm_1_4085_n_nt_ans		; Hyp.cls 5453
-asm_1_4085_n_nt_sk1:		; Hyp.cls 5454
-            cp 255		; Hyp.cls 5455
-            jp z, asm_1_4085_n_nt_ret		; Hyp.cls 5456
-            call asm_1_4085_n_nt_close           ; (one this can't keep: closed) [5457]
-            ld a, 255		; Hyp.cls 5458
-            jp asm_1_4085_n_nt_ret		; Hyp.cls 5459
+asm_1_4086_n_nt_sock:		; Hyp.cls 5436
+            ld hl, #0600            ; (domain 0, type 0, protocol 6: TCP) [5437]
+            ld (asm_1_4086_n_nt_pk + 4), hl		; Hyp.cls 5438
+            xor a		; Hyp.cls 5439
+            ld (asm_1_4086_n_nt_pk + 3), a		; Hyp.cls 5440
+            ld a, 5		; Hyp.cls 5441
+            ld hl, #4331            ; C_NETSOCKET [5442]
+            call asm_1_4086_n_nt_hdr		; Hyp.cls 5443
+            call asm_1_4086_n_nt_go		; Hyp.cls 5444
+            ld a, (asm_1_4086_n_sv_tmp + 3)		; Hyp.cls 5445
+            cp asm_1_4086_n_NT_N		; Hyp.cls 5446
+            jp nc, asm_1_4086_n_nt_sk1		; Hyp.cls 5447
+            ld e, a		; Hyp.cls 5448
+            ld d, 0		; Hyp.cls 5449
+            ld hl, asm_1_4086_n_nt_own		; Hyp.cls 5450
+            add hl, de		; Hyp.cls 5451
+            ld a, (var_hyp_svc_t)		; Hyp.cls 5452
+            ld (hl), a		; Hyp.cls 5453
+            jp asm_1_4086_n_nt_ans		; Hyp.cls 5454
+asm_1_4086_n_nt_sk1:		; Hyp.cls 5455
+            cp 255		; Hyp.cls 5456
+            jp z, asm_1_4086_n_nt_ret		; Hyp.cls 5457
+            call asm_1_4086_n_nt_close           ; (one this can't keep: closed) [5458]
+            ld a, 255		; Hyp.cls 5459
+            jp asm_1_4086_n_nt_ret		; Hyp.cls 5460
 ; 24: connected to an IP address and port
-asm_1_4085_n_nt_conn:		; Hyp.cls 5461
-            ld hl, asm_1_4085_n_sv_blk + 1		; Hyp.cls 5462
-            ld de, asm_1_4085_n_nt_pk + 3		; Hyp.cls 5463
-            ld bc, 7		; Hyp.cls 5464
-            ldir		; Hyp.cls 5465
-            ld a, 9		; Hyp.cls 5466
-            ld hl, #4332            ; C_NETCONNECT [5467]
-            call asm_1_4085_n_nt_hdr		; Hyp.cls 5468
-            call asm_1_4085_n_nt_go		; Hyp.cls 5469
-            jp asm_1_4085_n_nt_ans		; Hyp.cls 5470
+asm_1_4086_n_nt_conn:		; Hyp.cls 5462
+            ld hl, asm_1_4086_n_sv_blk + 1		; Hyp.cls 5463
+            ld de, asm_1_4086_n_nt_pk + 3		; Hyp.cls 5464
+            ld bc, 7		; Hyp.cls 5465
+            ldir		; Hyp.cls 5466
+            ld a, 9		; Hyp.cls 5467
+            ld hl, #4332            ; C_NETCONNECT [5468]
+            call asm_1_4086_n_nt_hdr		; Hyp.cls 5469
+            call asm_1_4086_n_nt_go		; Hyp.cls 5470
+            jp asm_1_4086_n_nt_ans		; Hyp.cls 5471
 ; 25: bytes sent
-asm_1_4085_n_nt_send:		; Hyp.cls 5472
-            ld a, 4                 ; the network indicator: blink for the next ~2s (4 x 0.5s) [5473]
-            ld (var_hyp_nta), a		; Hyp.cls 5474
-            ld hl, (asm_1_4085_n_sv_blk + 4)		; Hyp.cls 5475
-            ld a, h		; Hyp.cls 5476
-            or a		; Hyp.cls 5477
-            jp nz, asm_1_4085_n_sv_err		; Hyp.cls 5478
-            ld a, l		; Hyp.cls 5479
-            or a		; Hyp.cls 5480
-            jp z, asm_1_4085_n_sv_err		; Hyp.cls 5481
-            cp 241		; Hyp.cls 5482
-            jp nc, asm_1_4085_n_sv_err		; Hyp.cls 5483
-            ld (asm_1_4085_n_nt_pk + 4), hl		; Hyp.cls 5484
-            ld a, (asm_1_4085_n_sv_blk + 1)		; Hyp.cls 5485
-            ld (asm_1_4085_n_nt_pk + 3), a		; Hyp.cls 5486
-            ld b, h		; Hyp.cls 5487
-            ld c, l		; Hyp.cls 5488
-            ld hl, (asm_1_4085_n_sv_blk + 2)		; Hyp.cls 5489
-            ld de, asm_1_4085_n_nt_pk + 6		; Hyp.cls 5490
-            call asm_1_4085_n_sv_in		; Hyp.cls 5491
-            ld a, (asm_1_4085_n_sv_blk + 4)		; Hyp.cls 5492
-            add a, 5		; Hyp.cls 5493
-            ld hl, #4334            ; C_NETSEND [5494]
-            call asm_1_4085_n_nt_hdr		; Hyp.cls 5495
-            call asm_1_4085_n_nt_go		; Hyp.cls 5496
-            jp asm_1_4085_n_nt_ans		; Hyp.cls 5497
+asm_1_4086_n_nt_send:		; Hyp.cls 5473
+            ld a, 4                 ; the network indicator: blink for the next ~2s (4 x 0.5s) [5474]
+            ld (var_hyp_nta), a		; Hyp.cls 5475
+            ld hl, (asm_1_4086_n_sv_blk + 4)		; Hyp.cls 5476
+            ld a, h		; Hyp.cls 5477
+            or a		; Hyp.cls 5478
+            jp nz, asm_1_4086_n_sv_err		; Hyp.cls 5479
+            ld a, l		; Hyp.cls 5480
+            or a		; Hyp.cls 5481
+            jp z, asm_1_4086_n_sv_err		; Hyp.cls 5482
+            cp 241		; Hyp.cls 5483
+            jp nc, asm_1_4086_n_sv_err		; Hyp.cls 5484
+            ld (asm_1_4086_n_nt_pk + 4), hl		; Hyp.cls 5485
+            ld a, (asm_1_4086_n_sv_blk + 1)		; Hyp.cls 5486
+            ld (asm_1_4086_n_nt_pk + 3), a		; Hyp.cls 5487
+            ld b, h		; Hyp.cls 5488
+            ld c, l		; Hyp.cls 5489
+            ld hl, (asm_1_4086_n_sv_blk + 2)		; Hyp.cls 5490
+            ld de, asm_1_4086_n_nt_pk + 6		; Hyp.cls 5491
+            call asm_1_4086_n_sv_in		; Hyp.cls 5492
+            ld a, (asm_1_4086_n_sv_blk + 4)		; Hyp.cls 5493
+            add a, 5		; Hyp.cls 5494
+            ld hl, #4334            ; C_NETSEND [5495]
+            call asm_1_4086_n_nt_hdr		; Hyp.cls 5496
+            call asm_1_4086_n_nt_go		; Hyp.cls 5497
+            jp asm_1_4086_n_nt_ans		; Hyp.cls 5498
 ; 26: bytes received
-asm_1_4085_n_nt_recv:		; Hyp.cls 5499
-            ld a, 4                 ; the network indicator: blink for the next ~2s (4 x 0.5s) [5500]
-            ld (var_hyp_nta), a		; Hyp.cls 5501
-            ld hl, (asm_1_4085_n_sv_blk + 4)		; Hyp.cls 5502
-            ld de, 2049		; Hyp.cls 5503
-            or a		; Hyp.cls 5504
-            sbc hl, de		; Hyp.cls 5505
-            jp nc, asm_1_4085_n_sv_err		; Hyp.cls 5506
-            ld hl, (asm_1_4085_n_sv_blk + 4)		; Hyp.cls 5507
-            ld (asm_1_4085_n_nt_pk + 4), hl		; Hyp.cls 5508
-            ld a, (asm_1_4085_n_sv_blk + 1)		; Hyp.cls 5509
-            ld (asm_1_4085_n_nt_pk + 3), a		; Hyp.cls 5510
-            ld a, 5		; Hyp.cls 5511
-            ld hl, #4335            ; C_NETRECV [5512]
-            call asm_1_4085_n_nt_hdr		; Hyp.cls 5513
-            call asm_1_4085_n_nt_go		; Hyp.cls 5514
-            ld hl, 0		; Hyp.cls 5515
-            ld a, (asm_1_4085_n_sv_tmp + 3)		; Hyp.cls 5516
-            or a		; Hyp.cls 5517
-            jr nz, asm_1_4085_n_nt_rc1		; Hyp.cls 5518
-            ld hl, (asm_1_4085_n_sv_tmp + 4)     ; how many (no more than asked for) [5519]
-            ld de, (asm_1_4085_n_sv_blk + 4)		; Hyp.cls 5520
-            or a		; Hyp.cls 5521
-            sbc hl, de		; Hyp.cls 5522
-            add hl, de		; Hyp.cls 5523
-            jr c, asm_1_4085_n_nt_rc0		; Hyp.cls 5524
-            ex de, hl		; Hyp.cls 5525
-asm_1_4085_n_nt_rc0:		; Hyp.cls 5526
-            ld (asm_1_4085_n_sv_n), hl		; Hyp.cls 5527
-            push hl		; Hyp.cls 5528
-            ld hl, (asm_1_4085_n_nt_rsp)         ; from the M4's ROM to the slot [5529]
-            ld de, 6		; Hyp.cls 5530
-            add hl, de		; Hyp.cls 5531
-            ld (asm_1_4085_n_sv_sa), hl		; Hyp.cls 5532
-            ld a, (asm_1_4085_n_nt_rom)		; Hyp.cls 5533
-            ld (asm_1_4085_n_sv_ss), a		; Hyp.cls 5534
-            ld a, 3		; Hyp.cls 5535
-            ld (asm_1_4085_n_sv_sk), a		; Hyp.cls 5536
-            ld hl, (asm_1_4085_n_sv_blk + 2)		; Hyp.cls 5537
-            ld (asm_1_4085_n_sv_da), hl		; Hyp.cls 5538
-            xor a		; Hyp.cls 5539
-            ld (asm_1_4085_n_sv_stop), a		; Hyp.cls 5540
-            call asm_1_4085_n_sv_copy		; Hyp.cls 5541
-            pop hl		; Hyp.cls 5542
-asm_1_4085_n_nt_rc1:		; Hyp.cls 5543
-            ld (asm_1_4085_n_sv_tmp + 4), hl     ; how many: to the request's Word(6) [5544]
-            ld hl, (var_hyp_svc_p)		; Hyp.cls 5545
-            ld de, 6		; Hyp.cls 5546
-            add hl, de		; Hyp.cls 5547
-            ex de, hl		; Hyp.cls 5548
-            ld hl, asm_1_4085_n_sv_tmp + 4		; Hyp.cls 5549
-            ld bc, 2		; Hyp.cls 5550
-            call asm_1_4085_n_sv_out		; Hyp.cls 5551
-            jp asm_1_4085_n_nt_ans		; Hyp.cls 5552
+asm_1_4086_n_nt_recv:		; Hyp.cls 5500
+            ld a, 4                 ; the network indicator: blink for the next ~2s (4 x 0.5s) [5501]
+            ld (var_hyp_nta), a		; Hyp.cls 5502
+            ld hl, (asm_1_4086_n_sv_blk + 4)		; Hyp.cls 5503
+            ld de, 2049		; Hyp.cls 5504
+            or a		; Hyp.cls 5505
+            sbc hl, de		; Hyp.cls 5506
+            jp nc, asm_1_4086_n_sv_err		; Hyp.cls 5507
+            ld hl, (asm_1_4086_n_sv_blk + 4)		; Hyp.cls 5508
+            ld (asm_1_4086_n_nt_pk + 4), hl		; Hyp.cls 5509
+            ld a, (asm_1_4086_n_sv_blk + 1)		; Hyp.cls 5510
+            ld (asm_1_4086_n_nt_pk + 3), a		; Hyp.cls 5511
+            ld a, 5		; Hyp.cls 5512
+            ld hl, #4335            ; C_NETRECV [5513]
+            call asm_1_4086_n_nt_hdr		; Hyp.cls 5514
+            call asm_1_4086_n_nt_go		; Hyp.cls 5515
+            ld hl, 0		; Hyp.cls 5516
+            ld a, (asm_1_4086_n_sv_tmp + 3)		; Hyp.cls 5517
+            or a		; Hyp.cls 5518
+            jr nz, asm_1_4086_n_nt_rc1		; Hyp.cls 5519
+            ld hl, (asm_1_4086_n_sv_tmp + 4)     ; how many (no more than asked for) [5520]
+            ld de, (asm_1_4086_n_sv_blk + 4)		; Hyp.cls 5521
+            or a		; Hyp.cls 5522
+            sbc hl, de		; Hyp.cls 5523
+            add hl, de		; Hyp.cls 5524
+            jr c, asm_1_4086_n_nt_rc0		; Hyp.cls 5525
+            ex de, hl		; Hyp.cls 5526
+asm_1_4086_n_nt_rc0:		; Hyp.cls 5527
+            ld (asm_1_4086_n_sv_n), hl		; Hyp.cls 5528
+            push hl		; Hyp.cls 5529
+            ld hl, (asm_1_4086_n_nt_rsp)         ; from the M4's ROM to the slot [5530]
+            ld de, 6		; Hyp.cls 5531
+            add hl, de		; Hyp.cls 5532
+            ld (asm_1_4086_n_sv_sa), hl		; Hyp.cls 5533
+            ld a, (asm_1_4086_n_nt_rom)		; Hyp.cls 5534
+            ld (asm_1_4086_n_sv_ss), a		; Hyp.cls 5535
+            ld a, 3		; Hyp.cls 5536
+            ld (asm_1_4086_n_sv_sk), a		; Hyp.cls 5537
+            ld hl, (asm_1_4086_n_sv_blk + 2)		; Hyp.cls 5538
+            ld (asm_1_4086_n_sv_da), hl		; Hyp.cls 5539
+            xor a		; Hyp.cls 5540
+            ld (asm_1_4086_n_sv_stop), a		; Hyp.cls 5541
+            call asm_1_4086_n_sv_copy		; Hyp.cls 5542
+            pop hl		; Hyp.cls 5543
+asm_1_4086_n_nt_rc1:		; Hyp.cls 5544
+            ld (asm_1_4086_n_sv_tmp + 4), hl     ; how many: to the request's Word(6) [5545]
+            ld hl, (var_hyp_svc_p)		; Hyp.cls 5546
+            ld de, 6		; Hyp.cls 5547
+            add hl, de		; Hyp.cls 5548
+            ex de, hl		; Hyp.cls 5549
+            ld hl, asm_1_4086_n_sv_tmp + 4		; Hyp.cls 5550
+            ld bc, 2		; Hyp.cls 5551
+            call asm_1_4086_n_sv_out		; Hyp.cls 5552
+            jp asm_1_4086_n_nt_ans		; Hyp.cls 5553
 ; nt_chk - Byte(1): a socket of this slot's (else the request fails)
-asm_1_4085_n_nt_chk:		; Hyp.cls 5554
-            ld a, (asm_1_4085_n_sv_blk + 1)		; Hyp.cls 5555
-            cp asm_1_4085_n_NT_N		; Hyp.cls 5556
-            jp nc, asm_1_4085_n_nt_chk1		; Hyp.cls 5557
-            ld e, a		; Hyp.cls 5558
-            ld d, 0		; Hyp.cls 5559
-            ld hl, asm_1_4085_n_nt_own		; Hyp.cls 5560
-            add hl, de		; Hyp.cls 5561
-            ld a, (var_hyp_svc_t)		; Hyp.cls 5562
-            cp (hl)		; Hyp.cls 5563
-            ret z		; Hyp.cls 5564
-            jp asm_1_4085_n_sv_err		; Hyp.cls 5565
-asm_1_4085_n_nt_chk1:		; Hyp.cls 5566
-            cp 255                  ; (255: the lookup's - 22 only) [5567]
-            jp nz, asm_1_4085_n_sv_err		; Hyp.cls 5568
-            ld a, b		; Hyp.cls 5569
-            cp 22		; Hyp.cls 5570
-            ret z		; Hyp.cls 5571
-            jp asm_1_4085_n_sv_err		; Hyp.cls 5572
+asm_1_4086_n_nt_chk:		; Hyp.cls 5555
+            ld a, (asm_1_4086_n_sv_blk + 1)		; Hyp.cls 5556
+            cp asm_1_4086_n_NT_N		; Hyp.cls 5557
+            jp nc, asm_1_4086_n_nt_chk1		; Hyp.cls 5558
+            ld e, a		; Hyp.cls 5559
+            ld d, 0		; Hyp.cls 5560
+            ld hl, asm_1_4086_n_nt_own		; Hyp.cls 5561
+            add hl, de		; Hyp.cls 5562
+            ld a, (var_hyp_svc_t)		; Hyp.cls 5563
+            cp (hl)		; Hyp.cls 5564
+            ret z		; Hyp.cls 5565
+            jp asm_1_4086_n_sv_err		; Hyp.cls 5566
+asm_1_4086_n_nt_chk1:		; Hyp.cls 5567
+            cp 255                  ; (255: the lookup's - 22 only) [5568]
+            jp nz, asm_1_4086_n_sv_err		; Hyp.cls 5569
+            ld a, b		; Hyp.cls 5570
+            cp 22		; Hyp.cls 5571
+            ret z		; Hyp.cls 5572
+            jp asm_1_4086_n_sv_err		; Hyp.cls 5573
 ; nt_close - socket A closed (no longer anyone's)
-asm_1_4085_n_nt_close:		; Hyp.cls 5574
-            ld (asm_1_4085_n_nt_pk + 3), a		; Hyp.cls 5575
-            cp asm_1_4085_n_NT_N		; Hyp.cls 5576
-            jr nc, asm_1_4085_n_nt_cl1		; Hyp.cls 5577
-            ld e, a		; Hyp.cls 5578
-            ld d, 0		; Hyp.cls 5579
-            ld hl, asm_1_4085_n_nt_own		; Hyp.cls 5580
-            add hl, de		; Hyp.cls 5581
-            ld (hl), 0		; Hyp.cls 5582
-asm_1_4085_n_nt_cl1:		; Hyp.cls 5583
-            ld a, 3		; Hyp.cls 5584
-            ld hl, #4333            ; C_NETCLOSE [5585]
-            call asm_1_4085_n_nt_hdr		; Hyp.cls 5586
+asm_1_4086_n_nt_close:		; Hyp.cls 5575
+            ld (asm_1_4086_n_nt_pk + 3), a		; Hyp.cls 5576
+            cp asm_1_4086_n_NT_N		; Hyp.cls 5577
+            jr nc, asm_1_4086_n_nt_cl1		; Hyp.cls 5578
+            ld e, a		; Hyp.cls 5579
+            ld d, 0		; Hyp.cls 5580
+            ld hl, asm_1_4086_n_nt_own		; Hyp.cls 5581
+            add hl, de		; Hyp.cls 5582
+            ld (hl), 0		; Hyp.cls 5583
+asm_1_4086_n_nt_cl1:		; Hyp.cls 5584
+            ld a, 3		; Hyp.cls 5585
+            ld hl, #4333            ; C_NETCLOSE [5586]
+            call asm_1_4086_n_nt_hdr		; Hyp.cls 5587
 ; nt_go - the packet at nt_pk to the M4 (its size first); the answer's first 8 bytes to sv_tmp
-asm_1_4085_n_nt_go:		; Hyp.cls 5588
-            ld hl, asm_1_4085_n_nt_pk		; Hyp.cls 5589
-            ld bc, #FE00		; Hyp.cls 5590
-            ld d, (hl)		; Hyp.cls 5591
-            inc d		; Hyp.cls 5592
-asm_1_4085_n_nt_go1:		; Hyp.cls 5593
-            inc b		; Hyp.cls 5594
-            outi		; Hyp.cls 5595
-            dec d		; Hyp.cls 5596
-            jr nz, asm_1_4085_n_nt_go1		; Hyp.cls 5597
-            ld bc, #FC00		; Hyp.cls 5598
-            out (c), c		; Hyp.cls 5599
-            ld hl, (asm_1_4085_n_nt_rsp)		; Hyp.cls 5600
-            ld de, asm_1_4085_n_sv_tmp		; Hyp.cls 5601
-            ld bc, 8		; Hyp.cls 5602
+asm_1_4086_n_nt_go:		; Hyp.cls 5589
+            ld hl, asm_1_4086_n_nt_pk		; Hyp.cls 5590
+            ld bc, #FE00		; Hyp.cls 5591
+            ld d, (hl)		; Hyp.cls 5592
+            inc d		; Hyp.cls 5593
+asm_1_4086_n_nt_go1:		; Hyp.cls 5594
+            inc b		; Hyp.cls 5595
+            outi		; Hyp.cls 5596
+            dec d		; Hyp.cls 5597
+            jr nz, asm_1_4086_n_nt_go1		; Hyp.cls 5598
+            ld bc, #FC00		; Hyp.cls 5599
+            out (c), c		; Hyp.cls 5600
+            ld hl, (asm_1_4086_n_nt_rsp)		; Hyp.cls 5601
+            ld de, asm_1_4086_n_sv_tmp		; Hyp.cls 5602
+            ld bc, 8		; Hyp.cls 5603
 ; nt_rd - BC bytes of the M4's ROM from HL to DE (here)
-asm_1_4085_n_nt_rd:		; Hyp.cls 5604
-            push hl		; Hyp.cls 5605
-            push de		; Hyp.cls 5606
-            push bc		; Hyp.cls 5607
-            ld a, (asm_1_4085_n_nt_rom)		; Hyp.cls 5608
-            ld c, a		; Hyp.cls 5609
-            call #B90F              ; KL ROM SELECT [5610]
-            di		; Hyp.cls 5611
-            ld (asm_1_4085_n_nt_old), bc		; Hyp.cls 5612
-            pop bc		; Hyp.cls 5613
-            pop de		; Hyp.cls 5614
-            pop hl		; Hyp.cls 5615
-            ld a, h		; Hyp.cls 5616
-            or #C0		; Hyp.cls 5617
-            ld h, a		; Hyp.cls 5618
-            ldir		; Hyp.cls 5619
-            ld bc, (asm_1_4085_n_nt_old)		; Hyp.cls 5620
-            call #B918              ; KL ROM DESELECT [5621]
-            di		; Hyp.cls 5622
-            ret		; Hyp.cls 5623
+asm_1_4086_n_nt_rd:		; Hyp.cls 5605
+            push hl		; Hyp.cls 5606
+            push de		; Hyp.cls 5607
+            push bc		; Hyp.cls 5608
+            ld a, (asm_1_4086_n_nt_rom)		; Hyp.cls 5609
+            ld c, a		; Hyp.cls 5610
+            call #B90F              ; KL ROM SELECT [5611]
+            di		; Hyp.cls 5612
+            ld (asm_1_4086_n_nt_old), bc		; Hyp.cls 5613
+            pop bc		; Hyp.cls 5614
+            pop de		; Hyp.cls 5615
+            pop hl		; Hyp.cls 5616
+            ld a, h		; Hyp.cls 5617
+            or #C0		; Hyp.cls 5618
+            ld h, a		; Hyp.cls 5619
+            ldir		; Hyp.cls 5620
+            ld bc, (asm_1_4086_n_nt_old)		; Hyp.cls 5621
+            call #B918              ; KL ROM DESELECT [5622]
+            di		; Hyp.cls 5623
+            ret		; Hyp.cls 5624
 ; nt_hdr - the packet's size A, its command HL
-asm_1_4085_n_nt_hdr:		; Hyp.cls 5625
-            ld (asm_1_4085_n_nt_pk), a		; Hyp.cls 5626
-            ld (asm_1_4085_n_nt_pk + 1), hl		; Hyp.cls 5627
-            ret		; Hyp.cls 5628
+asm_1_4086_n_nt_hdr:		; Hyp.cls 5626
+            ld (asm_1_4086_n_nt_pk), a		; Hyp.cls 5627
+            ld (asm_1_4086_n_nt_pk + 1), hl		; Hyp.cls 5628
+            ret		; Hyp.cls 5629
 ; nt_ent - socket A's 16 bytes in the M4's table: HL (255: the first - the lookup's)
-asm_1_4085_n_nt_ent:		; Hyp.cls 5630
-            cp 255		; Hyp.cls 5631
-            jr nz, asm_1_4085_n_nt_e1		; Hyp.cls 5632
-            xor a		; Hyp.cls 5633
-asm_1_4085_n_nt_e1:		; Hyp.cls 5634
-            ld l, a		; Hyp.cls 5635
-            ld h, 0		; Hyp.cls 5636
-            add hl, hl		; Hyp.cls 5637
+asm_1_4086_n_nt_ent:		; Hyp.cls 5631
+            cp 255		; Hyp.cls 5632
+            jr nz, asm_1_4086_n_nt_e1		; Hyp.cls 5633
+            xor a		; Hyp.cls 5634
+asm_1_4086_n_nt_e1:		; Hyp.cls 5635
+            ld l, a		; Hyp.cls 5636
+            ld h, 0		; Hyp.cls 5637
             add hl, hl		; Hyp.cls 5638
             add hl, hl		; Hyp.cls 5639
             add hl, hl		; Hyp.cls 5640
-            ld de, (asm_1_4085_n_nt_skt)		; Hyp.cls 5641
-            add hl, de		; Hyp.cls 5642
-            ret		; Hyp.cls 5643
+            add hl, hl		; Hyp.cls 5641
+            ld de, (asm_1_4086_n_nt_skt)		; Hyp.cls 5642
+            add hl, de		; Hyp.cls 5643
+            ret		; Hyp.cls 5644
 ; nt_m4c - the claim on M4 0 held by C (255 CyborgOS, 0 given back)
-asm_1_4085_n_nt_m4c:		; Hyp.cls 5645
-            push bc		; Hyp.cls 5646
-            ld hl, asm_1_4085_n_sv_blk + 1		; Hyp.cls 5647
-            ld (hl), 0		; Hyp.cls 5648
-            inc hl		; Hyp.cls 5649
-            ld (hl), 'M'		; Hyp.cls 5650
-            inc hl		; Hyp.cls 5651
-            ld (hl), '4'		; Hyp.cls 5652
-            ld b, 6		; Hyp.cls 5653
-asm_1_4085_n_nt_m4c1:		; Hyp.cls 5654
-            inc hl		; Hyp.cls 5655
-            ld (hl), ' '		; Hyp.cls 5656
-            djnz asm_1_4085_n_nt_m4c1		; Hyp.cls 5657
-            call asm_1_4085_n_cl_find		; Hyp.cls 5658
-            pop bc		; Hyp.cls 5659
-            jr nz, asm_1_4085_n_nt_m4c2		; Hyp.cls 5660
-            ld (hl), c              ; (CyborgOS's now - or no one's) [5661]
-            ret		; Hyp.cls 5662
-asm_1_4085_n_nt_m4c2:		; Hyp.cls 5663
-            ld a, c		; Hyp.cls 5664
-            or a		; Hyp.cls 5665
-            ret z		; Hyp.cls 5666
-            ld hl, asm_1_4085_n_sv_cl            ; into a free record [5667]
-            ld de, 10		; Hyp.cls 5668
-            ld b, asm_1_4085_n_CL_N		; Hyp.cls 5669
-asm_1_4085_n_nt_m4c3:		; Hyp.cls 5670
-            ld a, (hl)		; Hyp.cls 5671
-            or a		; Hyp.cls 5672
-            jr z, asm_1_4085_n_nt_m4c4		; Hyp.cls 5673
-            add hl, de		; Hyp.cls 5674
-            djnz asm_1_4085_n_nt_m4c3		; Hyp.cls 5675
-            ret		; Hyp.cls 5676
-asm_1_4085_n_nt_m4c4:		; Hyp.cls 5677
-            ld (hl), c		; Hyp.cls 5678
-            inc hl		; Hyp.cls 5679
-            ex de, hl		; Hyp.cls 5680
-            ld hl, asm_1_4085_n_sv_blk + 1		; Hyp.cls 5681
-            ld bc, 9		; Hyp.cls 5682
-            ldir		; Hyp.cls 5683
-            ret		; Hyp.cls 5684
+asm_1_4086_n_nt_m4c:		; Hyp.cls 5646
+            push bc		; Hyp.cls 5647
+            ld hl, asm_1_4086_n_sv_blk + 1		; Hyp.cls 5648
+            ld (hl), 0		; Hyp.cls 5649
+            inc hl		; Hyp.cls 5650
+            ld (hl), 'M'		; Hyp.cls 5651
+            inc hl		; Hyp.cls 5652
+            ld (hl), '4'		; Hyp.cls 5653
+            ld b, 6		; Hyp.cls 5654
+asm_1_4086_n_nt_m4c1:		; Hyp.cls 5655
+            inc hl		; Hyp.cls 5656
+            ld (hl), ' '		; Hyp.cls 5657
+            djnz asm_1_4086_n_nt_m4c1		; Hyp.cls 5658
+            call asm_1_4086_n_cl_find		; Hyp.cls 5659
+            pop bc		; Hyp.cls 5660
+            jr nz, asm_1_4086_n_nt_m4c2		; Hyp.cls 5661
+            ld (hl), c              ; (CyborgOS's now - or no one's) [5662]
+            ret		; Hyp.cls 5663
+asm_1_4086_n_nt_m4c2:		; Hyp.cls 5664
+            ld a, c		; Hyp.cls 5665
+            or a		; Hyp.cls 5666
+            ret z		; Hyp.cls 5667
+            ld hl, asm_1_4086_n_sv_cl            ; into a free record [5668]
+            ld de, 10		; Hyp.cls 5669
+            ld b, asm_1_4086_n_CL_N		; Hyp.cls 5670
+asm_1_4086_n_nt_m4c3:		; Hyp.cls 5671
+            ld a, (hl)		; Hyp.cls 5672
+            or a		; Hyp.cls 5673
+            jr z, asm_1_4086_n_nt_m4c4		; Hyp.cls 5674
+            add hl, de		; Hyp.cls 5675
+            djnz asm_1_4086_n_nt_m4c3		; Hyp.cls 5676
+            ret		; Hyp.cls 5677
+asm_1_4086_n_nt_m4c4:		; Hyp.cls 5678
+            ld (hl), c		; Hyp.cls 5679
+            inc hl		; Hyp.cls 5680
+            ex de, hl		; Hyp.cls 5681
+            ld hl, asm_1_4086_n_sv_blk + 1		; Hyp.cls 5682
+            ld bc, 9		; Hyp.cls 5683
+            ldir		; Hyp.cls 5684
+            ret		; Hyp.cls 5685
 ; sv_in - BC bytes from the slot's HL to DE (here, in the service page)
-asm_1_4085_n_sv_in:		; Hyp.cls 5686
-            ld (asm_1_4085_n_sv_sa), hl		; Hyp.cls 5687
-            ld (asm_1_4085_n_sv_da), de		; Hyp.cls 5688
-            ld (asm_1_4085_n_sv_n), bc		; Hyp.cls 5689
-            ld a, 2		; Hyp.cls 5690
-            ld (asm_1_4085_n_sv_sk), a		; Hyp.cls 5691
-            ld hl, (var_hyp_svc_setting)		; Hyp.cls 5692
-            ld (asm_1_4085_n_sv_ss), hl		; Hyp.cls 5693
-            ld a, 1		; Hyp.cls 5694
-            ld (asm_1_4085_n_sv_dk), a		; Hyp.cls 5695
-            ld hl, (var_hyp_svp)		; Hyp.cls 5696
-            ld (asm_1_4085_n_sv_ds), hl		; Hyp.cls 5697
-            xor a		; Hyp.cls 5698
-            ld (asm_1_4085_n_sv_stop), a		; Hyp.cls 5699
-            call asm_1_4085_n_sv_copy		; Hyp.cls 5700
-            ld a, 2                 ; (the copies to the slot again) [5701]
-            ld (asm_1_4085_n_sv_dk), a		; Hyp.cls 5702
-            ld hl, (var_hyp_svc_setting)		; Hyp.cls 5703
-            ld (asm_1_4085_n_sv_ds), hl		; Hyp.cls 5704
-            ret		; Hyp.cls 5705
+asm_1_4086_n_sv_in:		; Hyp.cls 5687
+            ld (asm_1_4086_n_sv_sa), hl		; Hyp.cls 5688
+            ld (asm_1_4086_n_sv_da), de		; Hyp.cls 5689
+            ld (asm_1_4086_n_sv_n), bc		; Hyp.cls 5690
+            ld a, 2		; Hyp.cls 5691
+            ld (asm_1_4086_n_sv_sk), a		; Hyp.cls 5692
+            ld hl, (var_hyp_svc_setting)		; Hyp.cls 5693
+            ld (asm_1_4086_n_sv_ss), hl		; Hyp.cls 5694
+            ld a, 1		; Hyp.cls 5695
+            ld (asm_1_4086_n_sv_dk), a		; Hyp.cls 5696
+            ld hl, (var_hyp_svp)		; Hyp.cls 5697
+            ld (asm_1_4086_n_sv_ds), hl		; Hyp.cls 5698
+            xor a		; Hyp.cls 5699
+            ld (asm_1_4086_n_sv_stop), a		; Hyp.cls 5700
+            call asm_1_4086_n_sv_copy		; Hyp.cls 5701
+            ld a, 2                 ; (the copies to the slot again) [5702]
+            ld (asm_1_4086_n_sv_dk), a		; Hyp.cls 5703
+            ld hl, (var_hyp_svc_setting)		; Hyp.cls 5704
+            ld (asm_1_4086_n_sv_ds), hl		; Hyp.cls 5705
+            ret		; Hyp.cls 5706
 ; ---- 28-33: the ports - a program serving others: a service (RAT: decisions, a model: its
 ; weights ...) opens a port by name (8 characters); any slot calls it: its message (128 bytes at
 ; most) into the port's box, the server receives it, replies, the caller gets the answer. One call
@@ -3373,333 +3373,333 @@ asm_1_4085_n_sv_in:		; Hyp.cls 5686
 ;   33  the server's reply to it: from Word(10), Byte(12) long (a caller that has gone: dropped)
 ; A port: +0 its slot (0: free), +1 its name, +9 its state (0 free, 1 a message in, 2 received,
 ; 3 answered), +10 the caller, +11 the length, +12 the box (128 bytes). Freed with its slot
-asm_1_4085_n_PT_N:       equ 8		; Hyp.cls 5721
-asm_1_4085_n_PT_SZ:      equ 140		; Hyp.cls 5722
-asm_1_4085_n_sv_port:		; Hyp.cls 5723
-            ld (asm_1_4085_n_pt_op), a		; Hyp.cls 5724
-            call asm_1_4085_n_pt_find            ; Z: HL = the port named Byte(2-9); pt_fr: a free record (0: none) [5725]
-            ld (asm_1_4085_n_pt_rec), hl		; Hyp.cls 5726
-            ld a, 0		; Hyp.cls 5727
-            jr z, asm_1_4085_n_sp_f		; Hyp.cls 5728
-            inc a		; Hyp.cls 5729
-asm_1_4085_n_sp_f:		; Hyp.cls 5730
-            ld (asm_1_4085_n_pt_has), a          ; 0 there, 1 not [5731]
-            ld a, (var_hyp_svc_t)		; Hyp.cls 5732
-            ld (asm_1_4085_n_pt_me), a		; Hyp.cls 5733
-            ld a, (asm_1_4085_n_sv_blk + 12)     ; the length: 128 at most [5734]
-            cp 129		; Hyp.cls 5735
-            jr c, asm_1_4085_n_sp_l		; Hyp.cls 5736
-            ld a, 128		; Hyp.cls 5737
-            ld (asm_1_4085_n_sv_blk + 12), a		; Hyp.cls 5738
-asm_1_4085_n_sp_l:		; Hyp.cls 5739
-            ld a, (asm_1_4085_n_pt_op)		; Hyp.cls 5740
-            cp 28		; Hyp.cls 5741
-            jr z, asm_1_4085_n_pt_open		; Hyp.cls 5742
-            ld a, (asm_1_4085_n_pt_has)		; Hyp.cls 5743
-            or a		; Hyp.cls 5744
-            jr nz, asm_1_4085_n_pt_two           ; (no such port) [5745]
-            ld hl, (asm_1_4085_n_pt_rec)		; Hyp.cls 5746
-            ld a, (asm_1_4085_n_pt_op)		; Hyp.cls 5747
-            cp 29		; Hyp.cls 5748
-            jr z, asm_1_4085_n_pt_close		; Hyp.cls 5749
-            cp 30		; Hyp.cls 5750
-            jp z, asm_1_4085_n_pt_call		; Hyp.cls 5751
-            cp 31		; Hyp.cls 5752
-            jp z, asm_1_4085_n_pt_poll		; Hyp.cls 5753
-            cp 32		; Hyp.cls 5754
-            jp z, asm_1_4085_n_pt_recv		; Hyp.cls 5755
-            jp asm_1_4085_n_pt_reply		; Hyp.cls 5756
-asm_1_4085_n_pt_two:		; Hyp.cls 5757
-            ld a, 2		; Hyp.cls 5758
-            jr asm_1_4085_n_pt_ret		; Hyp.cls 5759
-asm_1_4085_n_pt_one:		; Hyp.cls 5760
-            ld a, 1		; Hyp.cls 5761
-asm_1_4085_n_pt_ret:		; Hyp.cls 5762
-            ld sp, (asm_1_4085_n_sv_sp)		; Hyp.cls 5763
-            ret		; Hyp.cls 5764
+asm_1_4086_n_PT_N:       equ 8		; Hyp.cls 5722
+asm_1_4086_n_PT_SZ:      equ 140		; Hyp.cls 5723
+asm_1_4086_n_sv_port:		; Hyp.cls 5724
+            ld (asm_1_4086_n_pt_op), a		; Hyp.cls 5725
+            call asm_1_4086_n_pt_find            ; Z: HL = the port named Byte(2-9); pt_fr: a free record (0: none) [5726]
+            ld (asm_1_4086_n_pt_rec), hl		; Hyp.cls 5727
+            ld a, 0		; Hyp.cls 5728
+            jr z, asm_1_4086_n_sp_f		; Hyp.cls 5729
+            inc a		; Hyp.cls 5730
+asm_1_4086_n_sp_f:		; Hyp.cls 5731
+            ld (asm_1_4086_n_pt_has), a          ; 0 there, 1 not [5732]
+            ld a, (var_hyp_svc_t)		; Hyp.cls 5733
+            ld (asm_1_4086_n_pt_me), a		; Hyp.cls 5734
+            ld a, (asm_1_4086_n_sv_blk + 12)     ; the length: 128 at most [5735]
+            cp 129		; Hyp.cls 5736
+            jr c, asm_1_4086_n_sp_l		; Hyp.cls 5737
+            ld a, 128		; Hyp.cls 5738
+            ld (asm_1_4086_n_sv_blk + 12), a		; Hyp.cls 5739
+asm_1_4086_n_sp_l:		; Hyp.cls 5740
+            ld a, (asm_1_4086_n_pt_op)		; Hyp.cls 5741
+            cp 28		; Hyp.cls 5742
+            jr z, asm_1_4086_n_pt_open		; Hyp.cls 5743
+            ld a, (asm_1_4086_n_pt_has)		; Hyp.cls 5744
+            or a		; Hyp.cls 5745
+            jr nz, asm_1_4086_n_pt_two           ; (no such port) [5746]
+            ld hl, (asm_1_4086_n_pt_rec)		; Hyp.cls 5747
+            ld a, (asm_1_4086_n_pt_op)		; Hyp.cls 5748
+            cp 29		; Hyp.cls 5749
+            jr z, asm_1_4086_n_pt_close		; Hyp.cls 5750
+            cp 30		; Hyp.cls 5751
+            jp z, asm_1_4086_n_pt_call		; Hyp.cls 5752
+            cp 31		; Hyp.cls 5753
+            jp z, asm_1_4086_n_pt_poll		; Hyp.cls 5754
+            cp 32		; Hyp.cls 5755
+            jp z, asm_1_4086_n_pt_recv		; Hyp.cls 5756
+            jp asm_1_4086_n_pt_reply		; Hyp.cls 5757
+asm_1_4086_n_pt_two:		; Hyp.cls 5758
+            ld a, 2		; Hyp.cls 5759
+            jr asm_1_4086_n_pt_ret		; Hyp.cls 5760
+asm_1_4086_n_pt_one:		; Hyp.cls 5761
+            ld a, 1		; Hyp.cls 5762
+asm_1_4086_n_pt_ret:		; Hyp.cls 5763
+            ld sp, (asm_1_4086_n_sv_sp)		; Hyp.cls 5764
+            ret		; Hyp.cls 5765
 ; 28: open
-asm_1_4085_n_pt_open:		; Hyp.cls 5766
-            ld a, (asm_1_4085_n_pt_has)		; Hyp.cls 5767
-            or a		; Hyp.cls 5768
-            jr nz, asm_1_4085_n_po_new		; Hyp.cls 5769
-            ld hl, (asm_1_4085_n_pt_rec)		; Hyp.cls 5770
-            ld a, (asm_1_4085_n_pt_me)		; Hyp.cls 5771
-            cp (hl)		; Hyp.cls 5772
-            jp z, asm_1_4085_n_sv_ok		; Hyp.cls 5773
-            jr asm_1_4085_n_pt_two		; Hyp.cls 5774
-asm_1_4085_n_po_new:		; Hyp.cls 5775
-            ld hl, (asm_1_4085_n_pt_fr)		; Hyp.cls 5776
-            ld a, h		; Hyp.cls 5777
-            or l		; Hyp.cls 5778
-            jp z, asm_1_4085_n_sv_err		; Hyp.cls 5779
-            ld a, (asm_1_4085_n_pt_me)		; Hyp.cls 5780
-            ld (hl), a		; Hyp.cls 5781
-            inc hl		; Hyp.cls 5782
-            ex de, hl		; Hyp.cls 5783
-            ld hl, asm_1_4085_n_sv_blk + 2		; Hyp.cls 5784
-            ld bc, 8		; Hyp.cls 5785
-            ldir		; Hyp.cls 5786
-            ex de, hl		; Hyp.cls 5787
-            xor a		; Hyp.cls 5788
-            ld (hl), a              ; free [5789]
-            inc hl		; Hyp.cls 5790
-            ld (hl), a              ; no caller [5791]
-            jp asm_1_4085_n_sv_ok		; Hyp.cls 5792
+asm_1_4086_n_pt_open:		; Hyp.cls 5767
+            ld a, (asm_1_4086_n_pt_has)		; Hyp.cls 5768
+            or a		; Hyp.cls 5769
+            jr nz, asm_1_4086_n_po_new		; Hyp.cls 5770
+            ld hl, (asm_1_4086_n_pt_rec)		; Hyp.cls 5771
+            ld a, (asm_1_4086_n_pt_me)		; Hyp.cls 5772
+            cp (hl)		; Hyp.cls 5773
+            jp z, asm_1_4086_n_sv_ok		; Hyp.cls 5774
+            jr asm_1_4086_n_pt_two		; Hyp.cls 5775
+asm_1_4086_n_po_new:		; Hyp.cls 5776
+            ld hl, (asm_1_4086_n_pt_fr)		; Hyp.cls 5777
+            ld a, h		; Hyp.cls 5778
+            or l		; Hyp.cls 5779
+            jp z, asm_1_4086_n_sv_err		; Hyp.cls 5780
+            ld a, (asm_1_4086_n_pt_me)		; Hyp.cls 5781
+            ld (hl), a		; Hyp.cls 5782
+            inc hl		; Hyp.cls 5783
+            ex de, hl		; Hyp.cls 5784
+            ld hl, asm_1_4086_n_sv_blk + 2		; Hyp.cls 5785
+            ld bc, 8		; Hyp.cls 5786
+            ldir		; Hyp.cls 5787
+            ex de, hl		; Hyp.cls 5788
+            xor a		; Hyp.cls 5789
+            ld (hl), a              ; free [5790]
+            inc hl		; Hyp.cls 5791
+            ld (hl), a              ; no caller [5792]
+            jp asm_1_4086_n_sv_ok		; Hyp.cls 5793
 ; 29: close
-asm_1_4085_n_pt_close:		; Hyp.cls 5794
-            ld a, (asm_1_4085_n_pt_me)		; Hyp.cls 5795
-            cp (hl)		; Hyp.cls 5796
-            jr nz, asm_1_4085_n_pt_two		; Hyp.cls 5797
-            ld (hl), 0		; Hyp.cls 5798
-            jp asm_1_4085_n_sv_ok		; Hyp.cls 5799
+asm_1_4086_n_pt_close:		; Hyp.cls 5795
+            ld a, (asm_1_4086_n_pt_me)		; Hyp.cls 5796
+            cp (hl)		; Hyp.cls 5797
+            jr nz, asm_1_4086_n_pt_two		; Hyp.cls 5798
+            ld (hl), 0		; Hyp.cls 5799
+            jp asm_1_4086_n_sv_ok		; Hyp.cls 5800
 ; 30: call - the message into the box (the box busy: 1)
-asm_1_4085_n_pt_call:		; Hyp.cls 5801
-            ld de, 9		; Hyp.cls 5802
-            add hl, de		; Hyp.cls 5803
-            ld a, (hl)		; Hyp.cls 5804
-            or a		; Hyp.cls 5805
-            jr nz, asm_1_4085_n_pt_one		; Hyp.cls 5806
-            inc hl		; Hyp.cls 5807
-            ld a, (asm_1_4085_n_pt_me)		; Hyp.cls 5808
-            ld (hl), a              ; the caller [5809]
-            inc hl		; Hyp.cls 5810
-            ld a, (asm_1_4085_n_sv_blk + 12)		; Hyp.cls 5811
-            ld (hl), a              ; the length [5812]
-            inc hl		; Hyp.cls 5813
-            ex de, hl               ; DE = the box [5814]
-            ld c, a		; Hyp.cls 5815
-            ld b, 0		; Hyp.cls 5816
-            ld a, b		; Hyp.cls 5817
-            or c		; Hyp.cls 5818
-            jr z, asm_1_4085_n_pc_0		; Hyp.cls 5819
-            ld hl, (asm_1_4085_n_sv_blk + 10)		; Hyp.cls 5820
-            call asm_1_4085_n_sv_in		; Hyp.cls 5821
-asm_1_4085_n_pc_0:		; Hyp.cls 5822
-            ld hl, (asm_1_4085_n_pt_rec)		; Hyp.cls 5823
-            ld de, 9		; Hyp.cls 5824
-            add hl, de		; Hyp.cls 5825
-            ld (hl), 1              ; a message in [5826]
-            jp asm_1_4085_n_sv_ok		; Hyp.cls 5827
+asm_1_4086_n_pt_call:		; Hyp.cls 5802
+            ld de, 9		; Hyp.cls 5803
+            add hl, de		; Hyp.cls 5804
+            ld a, (hl)		; Hyp.cls 5805
+            or a		; Hyp.cls 5806
+            jr nz, asm_1_4086_n_pt_one		; Hyp.cls 5807
+            inc hl		; Hyp.cls 5808
+            ld a, (asm_1_4086_n_pt_me)		; Hyp.cls 5809
+            ld (hl), a              ; the caller [5810]
+            inc hl		; Hyp.cls 5811
+            ld a, (asm_1_4086_n_sv_blk + 12)		; Hyp.cls 5812
+            ld (hl), a              ; the length [5813]
+            inc hl		; Hyp.cls 5814
+            ex de, hl               ; DE = the box [5815]
+            ld c, a		; Hyp.cls 5816
+            ld b, 0		; Hyp.cls 5817
+            ld a, b		; Hyp.cls 5818
+            or c		; Hyp.cls 5819
+            jr z, asm_1_4086_n_pc_0		; Hyp.cls 5820
+            ld hl, (asm_1_4086_n_sv_blk + 10)		; Hyp.cls 5821
+            call asm_1_4086_n_sv_in		; Hyp.cls 5822
+asm_1_4086_n_pc_0:		; Hyp.cls 5823
+            ld hl, (asm_1_4086_n_pt_rec)		; Hyp.cls 5824
+            ld de, 9		; Hyp.cls 5825
+            add hl, de		; Hyp.cls 5826
+            ld (hl), 1              ; a message in [5827]
+            jp asm_1_4086_n_sv_ok		; Hyp.cls 5828
 ; 31: the answer to this slot's call
-asm_1_4085_n_pt_poll:		; Hyp.cls 5829
-            ld de, 9		; Hyp.cls 5830
-            add hl, de		; Hyp.cls 5831
-            ld a, (hl)		; Hyp.cls 5832
-            or a		; Hyp.cls 5833
-            jp z, asm_1_4085_n_pt_two            ; (no call) [5834]
-            inc hl		; Hyp.cls 5835
-            ld a, (asm_1_4085_n_pt_me)		; Hyp.cls 5836
-            cp (hl)		; Hyp.cls 5837
-            jp nz, asm_1_4085_n_pt_two           ; (not this slot's call) [5838]
-            dec hl		; Hyp.cls 5839
-            ld a, (hl)		; Hyp.cls 5840
-            cp 3		; Hyp.cls 5841
-            jp nz, asm_1_4085_n_pt_one           ; not answered yet [5842]
-            ld (hl), 0              ; the box free again [5843]
-            inc hl		; Hyp.cls 5844
-            ld (hl), 0		; Hyp.cls 5845
-            call asm_1_4085_n_pt_give            ; the answer to the slot, its length to Byte(12) [5846]
-            jp asm_1_4085_n_sv_ok		; Hyp.cls 5847
+asm_1_4086_n_pt_poll:		; Hyp.cls 5830
+            ld de, 9		; Hyp.cls 5831
+            add hl, de		; Hyp.cls 5832
+            ld a, (hl)		; Hyp.cls 5833
+            or a		; Hyp.cls 5834
+            jp z, asm_1_4086_n_pt_two            ; (no call) [5835]
+            inc hl		; Hyp.cls 5836
+            ld a, (asm_1_4086_n_pt_me)		; Hyp.cls 5837
+            cp (hl)		; Hyp.cls 5838
+            jp nz, asm_1_4086_n_pt_two           ; (not this slot's call) [5839]
+            dec hl		; Hyp.cls 5840
+            ld a, (hl)		; Hyp.cls 5841
+            cp 3		; Hyp.cls 5842
+            jp nz, asm_1_4086_n_pt_one           ; not answered yet [5843]
+            ld (hl), 0              ; the box free again [5844]
+            inc hl		; Hyp.cls 5845
+            ld (hl), 0		; Hyp.cls 5846
+            call asm_1_4086_n_pt_give            ; the answer to the slot, its length to Byte(12) [5847]
+            jp asm_1_4086_n_sv_ok		; Hyp.cls 5848
 ; 32: the server's next message
-asm_1_4085_n_pt_recv:		; Hyp.cls 5849
-            ld a, (asm_1_4085_n_pt_me)		; Hyp.cls 5850
-            cp (hl)		; Hyp.cls 5851
-            jp nz, asm_1_4085_n_pt_two		; Hyp.cls 5852
-            ld de, 9		; Hyp.cls 5853
-            add hl, de		; Hyp.cls 5854
-            ld a, (hl)		; Hyp.cls 5855
-            cp 1		; Hyp.cls 5856
-            jp nz, asm_1_4085_n_pt_one           ; nothing in [5857]
-            ld (hl), 2              ; received [5858]
-            call asm_1_4085_n_pt_give		; Hyp.cls 5859
-            jp asm_1_4085_n_sv_ok		; Hyp.cls 5860
+asm_1_4086_n_pt_recv:		; Hyp.cls 5850
+            ld a, (asm_1_4086_n_pt_me)		; Hyp.cls 5851
+            cp (hl)		; Hyp.cls 5852
+            jp nz, asm_1_4086_n_pt_two		; Hyp.cls 5853
+            ld de, 9		; Hyp.cls 5854
+            add hl, de		; Hyp.cls 5855
+            ld a, (hl)		; Hyp.cls 5856
+            cp 1		; Hyp.cls 5857
+            jp nz, asm_1_4086_n_pt_one           ; nothing in [5858]
+            ld (hl), 2              ; received [5859]
+            call asm_1_4086_n_pt_give		; Hyp.cls 5860
+            jp asm_1_4086_n_sv_ok		; Hyp.cls 5861
 ; 33: the server's reply
-asm_1_4085_n_pt_reply:		; Hyp.cls 5862
-            ld a, (asm_1_4085_n_pt_me)		; Hyp.cls 5863
-            cp (hl)		; Hyp.cls 5864
-            jp nz, asm_1_4085_n_pt_two		; Hyp.cls 5865
-            ld de, 9		; Hyp.cls 5866
-            add hl, de		; Hyp.cls 5867
-            ld a, (hl)		; Hyp.cls 5868
-            cp 2		; Hyp.cls 5869
-            jp nz, asm_1_4085_n_pt_two           ; (nothing received to reply to) [5870]
-            inc hl		; Hyp.cls 5871
-            ld a, (hl)		; Hyp.cls 5872
-            dec hl		; Hyp.cls 5873
-            or a		; Hyp.cls 5874
-            jr nz, asm_1_4085_n_pr_1		; Hyp.cls 5875
-            ld (hl), a              ; its caller gone: dropped, the box free [5876]
-            jp asm_1_4085_n_sv_ok		; Hyp.cls 5877
-asm_1_4085_n_pr_1:		; Hyp.cls 5878
-            ld (hl), 3              ; answered [5879]
-            inc hl		; Hyp.cls 5880
+asm_1_4086_n_pt_reply:		; Hyp.cls 5863
+            ld a, (asm_1_4086_n_pt_me)		; Hyp.cls 5864
+            cp (hl)		; Hyp.cls 5865
+            jp nz, asm_1_4086_n_pt_two		; Hyp.cls 5866
+            ld de, 9		; Hyp.cls 5867
+            add hl, de		; Hyp.cls 5868
+            ld a, (hl)		; Hyp.cls 5869
+            cp 2		; Hyp.cls 5870
+            jp nz, asm_1_4086_n_pt_two           ; (nothing received to reply to) [5871]
+            inc hl		; Hyp.cls 5872
+            ld a, (hl)		; Hyp.cls 5873
+            dec hl		; Hyp.cls 5874
+            or a		; Hyp.cls 5875
+            jr nz, asm_1_4086_n_pr_1		; Hyp.cls 5876
+            ld (hl), a              ; its caller gone: dropped, the box free [5877]
+            jp asm_1_4086_n_sv_ok		; Hyp.cls 5878
+asm_1_4086_n_pr_1:		; Hyp.cls 5879
+            ld (hl), 3              ; answered [5880]
             inc hl		; Hyp.cls 5881
-            ld a, (asm_1_4085_n_sv_blk + 12)		; Hyp.cls 5882
-            ld (hl), a		; Hyp.cls 5883
-            inc hl		; Hyp.cls 5884
-            ex de, hl		; Hyp.cls 5885
-            ld c, a		; Hyp.cls 5886
-            ld b, 0		; Hyp.cls 5887
-            ld a, b		; Hyp.cls 5888
-            or c		; Hyp.cls 5889
-            jp z, asm_1_4085_n_sv_ok		; Hyp.cls 5890
-            ld hl, (asm_1_4085_n_sv_blk + 10)		; Hyp.cls 5891
-            call asm_1_4085_n_sv_in		; Hyp.cls 5892
-            jp asm_1_4085_n_sv_ok		; Hyp.cls 5893
+            inc hl		; Hyp.cls 5882
+            ld a, (asm_1_4086_n_sv_blk + 12)		; Hyp.cls 5883
+            ld (hl), a		; Hyp.cls 5884
+            inc hl		; Hyp.cls 5885
+            ex de, hl		; Hyp.cls 5886
+            ld c, a		; Hyp.cls 5887
+            ld b, 0		; Hyp.cls 5888
+            ld a, b		; Hyp.cls 5889
+            or c		; Hyp.cls 5890
+            jp z, asm_1_4086_n_sv_ok		; Hyp.cls 5891
+            ld hl, (asm_1_4086_n_sv_blk + 10)		; Hyp.cls 5892
+            call asm_1_4086_n_sv_in		; Hyp.cls 5893
+            jp asm_1_4086_n_sv_ok		; Hyp.cls 5894
 ; 34: port Byte(1) (0-7) - its name to the request's Byte(2-9), its slot to Byte(10) (0: free);
 ; 255 no such port number (PROBE lists the services with it)
-asm_1_4085_n_pt_list:		; Hyp.cls 5896
-            ld a, (asm_1_4085_n_sv_blk + 1)		; Hyp.cls 5897
-            cp asm_1_4085_n_PT_N		; Hyp.cls 5898
-            jp nc, asm_1_4085_n_sv_err		; Hyp.cls 5899
-            ld hl, asm_1_4085_n_pt_tab		; Hyp.cls 5900
-            ld de, asm_1_4085_n_PT_SZ		; Hyp.cls 5901
-            or a		; Hyp.cls 5902
-            jr z, asm_1_4085_n_pl_2		; Hyp.cls 5903
-            ld b, a		; Hyp.cls 5904
-asm_1_4085_n_pl_1:		; Hyp.cls 5905
-            add hl, de		; Hyp.cls 5906
-            djnz asm_1_4085_n_pl_1		; Hyp.cls 5907
-asm_1_4085_n_pl_2:		; Hyp.cls 5908
-            ld a, (hl)              ; the slot (0 free) [5909]
-            inc hl		; Hyp.cls 5910
-            ld de, asm_1_4085_n_sv_rec		; Hyp.cls 5911
-            ld bc, 8		; Hyp.cls 5912
-            ldir		; Hyp.cls 5913
-            ld (de), a		; Hyp.cls 5914
-            ld hl, (var_hyp_svc_p)		; Hyp.cls 5915
-            ld de, 2		; Hyp.cls 5916
-            add hl, de		; Hyp.cls 5917
-            ex de, hl		; Hyp.cls 5918
-            ld hl, asm_1_4085_n_sv_rec		; Hyp.cls 5919
-            ld bc, 9		; Hyp.cls 5920
-            call asm_1_4085_n_sv_out		; Hyp.cls 5921
-            jp asm_1_4085_n_sv_ok		; Hyp.cls 5922
+asm_1_4086_n_pt_list:		; Hyp.cls 5897
+            ld a, (asm_1_4086_n_sv_blk + 1)		; Hyp.cls 5898
+            cp asm_1_4086_n_PT_N		; Hyp.cls 5899
+            jp nc, asm_1_4086_n_sv_err		; Hyp.cls 5900
+            ld hl, asm_1_4086_n_pt_tab		; Hyp.cls 5901
+            ld de, asm_1_4086_n_PT_SZ		; Hyp.cls 5902
+            or a		; Hyp.cls 5903
+            jr z, asm_1_4086_n_pl_2		; Hyp.cls 5904
+            ld b, a		; Hyp.cls 5905
+asm_1_4086_n_pl_1:		; Hyp.cls 5906
+            add hl, de		; Hyp.cls 5907
+            djnz asm_1_4086_n_pl_1		; Hyp.cls 5908
+asm_1_4086_n_pl_2:		; Hyp.cls 5909
+            ld a, (hl)              ; the slot (0 free) [5910]
+            inc hl		; Hyp.cls 5911
+            ld de, asm_1_4086_n_sv_rec		; Hyp.cls 5912
+            ld bc, 8		; Hyp.cls 5913
+            ldir		; Hyp.cls 5914
+            ld (de), a		; Hyp.cls 5915
+            ld hl, (var_hyp_svc_p)		; Hyp.cls 5916
+            ld de, 2		; Hyp.cls 5917
+            add hl, de		; Hyp.cls 5918
+            ex de, hl		; Hyp.cls 5919
+            ld hl, asm_1_4086_n_sv_rec		; Hyp.cls 5920
+            ld bc, 9		; Hyp.cls 5921
+            call asm_1_4086_n_sv_out		; Hyp.cls 5922
+            jp asm_1_4086_n_sv_ok		; Hyp.cls 5923
 ; pt_give - the port's box (pt_rec) to the slot's Word(10); its length and the caller to the
 ; request's Byte(12), Byte(13)
-asm_1_4085_n_pt_give:		; Hyp.cls 5925
-            ld hl, (asm_1_4085_n_pt_rec)		; Hyp.cls 5926
-            ld de, 10		; Hyp.cls 5927
-            add hl, de		; Hyp.cls 5928
-            ld a, (hl)		; Hyp.cls 5929
-            ld (asm_1_4085_n_pt_tmp + 1), a      ; the caller [5930]
-            inc hl		; Hyp.cls 5931
-            ld a, (hl)		; Hyp.cls 5932
-            ld (asm_1_4085_n_pt_tmp), a          ; the length [5933]
-            inc hl		; Hyp.cls 5934
-            ld c, a		; Hyp.cls 5935
-            ld b, 0		; Hyp.cls 5936
-            or a		; Hyp.cls 5937
-            jr z, asm_1_4085_n_pg_0		; Hyp.cls 5938
-            ld de, (asm_1_4085_n_sv_blk + 10)		; Hyp.cls 5939
-            call asm_1_4085_n_sv_out		; Hyp.cls 5940
-asm_1_4085_n_pg_0:		; Hyp.cls 5941
-            ld hl, (var_hyp_svc_p)		; Hyp.cls 5942
-            ld de, 12		; Hyp.cls 5943
-            add hl, de		; Hyp.cls 5944
-            ex de, hl		; Hyp.cls 5945
-            ld hl, asm_1_4085_n_pt_tmp		; Hyp.cls 5946
-            ld bc, 2		; Hyp.cls 5947
-            jp asm_1_4085_n_sv_out		; Hyp.cls 5948
+asm_1_4086_n_pt_give:		; Hyp.cls 5926
+            ld hl, (asm_1_4086_n_pt_rec)		; Hyp.cls 5927
+            ld de, 10		; Hyp.cls 5928
+            add hl, de		; Hyp.cls 5929
+            ld a, (hl)		; Hyp.cls 5930
+            ld (asm_1_4086_n_pt_tmp + 1), a      ; the caller [5931]
+            inc hl		; Hyp.cls 5932
+            ld a, (hl)		; Hyp.cls 5933
+            ld (asm_1_4086_n_pt_tmp), a          ; the length [5934]
+            inc hl		; Hyp.cls 5935
+            ld c, a		; Hyp.cls 5936
+            ld b, 0		; Hyp.cls 5937
+            or a		; Hyp.cls 5938
+            jr z, asm_1_4086_n_pg_0		; Hyp.cls 5939
+            ld de, (asm_1_4086_n_sv_blk + 10)		; Hyp.cls 5940
+            call asm_1_4086_n_sv_out		; Hyp.cls 5941
+asm_1_4086_n_pg_0:		; Hyp.cls 5942
+            ld hl, (var_hyp_svc_p)		; Hyp.cls 5943
+            ld de, 12		; Hyp.cls 5944
+            add hl, de		; Hyp.cls 5945
+            ex de, hl		; Hyp.cls 5946
+            ld hl, asm_1_4086_n_pt_tmp		; Hyp.cls 5947
+            ld bc, 2		; Hyp.cls 5948
+            jp asm_1_4086_n_sv_out		; Hyp.cls 5949
 ; pt_find - Z: HL = the port named sv_blk's Byte(2-9), else NZ; pt_fr: a free record (0 none)
-asm_1_4085_n_pt_find:		; Hyp.cls 5950
-            ld hl, 0		; Hyp.cls 5951
-            ld (asm_1_4085_n_pt_fr), hl		; Hyp.cls 5952
-            ld hl, asm_1_4085_n_pt_tab		; Hyp.cls 5953
-            ld b, asm_1_4085_n_PT_N		; Hyp.cls 5954
-asm_1_4085_n_pf_1:		; Hyp.cls 5955
-            ld a, (hl)		; Hyp.cls 5956
-            or a		; Hyp.cls 5957
-            jr nz, asm_1_4085_n_pf_2		; Hyp.cls 5958
-            ld a, (asm_1_4085_n_pt_fr + 1)		; Hyp.cls 5959
-            or a		; Hyp.cls 5960
-            jr nz, asm_1_4085_n_pf_n		; Hyp.cls 5961
-            ld (asm_1_4085_n_pt_fr), hl		; Hyp.cls 5962
-            jr asm_1_4085_n_pf_n		; Hyp.cls 5963
-asm_1_4085_n_pf_2:		; Hyp.cls 5964
-            push hl		; Hyp.cls 5965
-            push bc		; Hyp.cls 5966
-            inc hl		; Hyp.cls 5967
-            ld de, asm_1_4085_n_sv_blk + 2		; Hyp.cls 5968
-            ld b, 8		; Hyp.cls 5969
-asm_1_4085_n_pf_3:		; Hyp.cls 5970
-            ld a, (de)		; Hyp.cls 5971
-            cp (hl)		; Hyp.cls 5972
-            jr nz, asm_1_4085_n_pf_4		; Hyp.cls 5973
-            inc hl		; Hyp.cls 5974
-            inc de		; Hyp.cls 5975
-            djnz asm_1_4085_n_pf_3		; Hyp.cls 5976
-asm_1_4085_n_pf_4:		; Hyp.cls 5977
-            pop bc		; Hyp.cls 5978
-            pop hl		; Hyp.cls 5979
-            ret z		; Hyp.cls 5980
-asm_1_4085_n_pf_n:		; Hyp.cls 5981
-            ld de, asm_1_4085_n_PT_SZ		; Hyp.cls 5982
-            add hl, de		; Hyp.cls 5983
-            djnz asm_1_4085_n_pf_1		; Hyp.cls 5984
-            or 1		; Hyp.cls 5985
-            ret		; Hyp.cls 5986
+asm_1_4086_n_pt_find:		; Hyp.cls 5951
+            ld hl, 0		; Hyp.cls 5952
+            ld (asm_1_4086_n_pt_fr), hl		; Hyp.cls 5953
+            ld hl, asm_1_4086_n_pt_tab		; Hyp.cls 5954
+            ld b, asm_1_4086_n_PT_N		; Hyp.cls 5955
+asm_1_4086_n_pf_1:		; Hyp.cls 5956
+            ld a, (hl)		; Hyp.cls 5957
+            or a		; Hyp.cls 5958
+            jr nz, asm_1_4086_n_pf_2		; Hyp.cls 5959
+            ld a, (asm_1_4086_n_pt_fr + 1)		; Hyp.cls 5960
+            or a		; Hyp.cls 5961
+            jr nz, asm_1_4086_n_pf_n		; Hyp.cls 5962
+            ld (asm_1_4086_n_pt_fr), hl		; Hyp.cls 5963
+            jr asm_1_4086_n_pf_n		; Hyp.cls 5964
+asm_1_4086_n_pf_2:		; Hyp.cls 5965
+            push hl		; Hyp.cls 5966
+            push bc		; Hyp.cls 5967
+            inc hl		; Hyp.cls 5968
+            ld de, asm_1_4086_n_sv_blk + 2		; Hyp.cls 5969
+            ld b, 8		; Hyp.cls 5970
+asm_1_4086_n_pf_3:		; Hyp.cls 5971
+            ld a, (de)		; Hyp.cls 5972
+            cp (hl)		; Hyp.cls 5973
+            jr nz, asm_1_4086_n_pf_4		; Hyp.cls 5974
+            inc hl		; Hyp.cls 5975
+            inc de		; Hyp.cls 5976
+            djnz asm_1_4086_n_pf_3		; Hyp.cls 5977
+asm_1_4086_n_pf_4:		; Hyp.cls 5978
+            pop bc		; Hyp.cls 5979
+            pop hl		; Hyp.cls 5980
+            ret z		; Hyp.cls 5981
+asm_1_4086_n_pf_n:		; Hyp.cls 5982
+            ld de, asm_1_4086_n_PT_SZ		; Hyp.cls 5983
+            add hl, de		; Hyp.cls 5984
+            djnz asm_1_4086_n_pf_1		; Hyp.cls 5985
+            or 1		; Hyp.cls 5986
+            ret		; Hyp.cls 5987
 ; pt_free - slot C's ports closed; its calls forgotten (a message not received yet, an answer not
 ; taken: the box free; one being worked on: its reply dropped). Keeps C
-asm_1_4085_n_pt_free:		; Hyp.cls 5989
-            ld hl, asm_1_4085_n_pt_tab		; Hyp.cls 5990
-            ld b, asm_1_4085_n_PT_N		; Hyp.cls 5991
-asm_1_4085_n_pt_fr1:		; Hyp.cls 5992
-            ld a, (hl)		; Hyp.cls 5993
-            cp c		; Hyp.cls 5994
-            jr nz, asm_1_4085_n_pt_fr2		; Hyp.cls 5995
-            ld (hl), 0		; Hyp.cls 5996
-asm_1_4085_n_pt_fr2:		; Hyp.cls 5997
-            push hl		; Hyp.cls 5998
-            ld de, 10		; Hyp.cls 5999
-            add hl, de		; Hyp.cls 6000
-            ld a, (hl)		; Hyp.cls 6001
-            cp c		; Hyp.cls 6002
-            jr nz, asm_1_4085_n_pt_fr4		; Hyp.cls 6003
-            ld (hl), 0              ; no caller [6004]
-            dec hl		; Hyp.cls 6005
-            ld a, (hl)		; Hyp.cls 6006
-            cp 2		; Hyp.cls 6007
-            jr z, asm_1_4085_n_pt_fr4            ; (being worked on: its reply dropped then) [6008]
-            ld (hl), 0		; Hyp.cls 6009
-asm_1_4085_n_pt_fr4:		; Hyp.cls 6010
-            pop hl		; Hyp.cls 6011
-            ld de, asm_1_4085_n_PT_SZ		; Hyp.cls 6012
-            add hl, de		; Hyp.cls 6013
-            djnz asm_1_4085_n_pt_fr1		; Hyp.cls 6014
-            ret		; Hyp.cls 6015
-asm_1_4085_n_pt_op:      db 0		; Hyp.cls 6016
-asm_1_4085_n_pt_has:     db 0		; Hyp.cls 6017
-asm_1_4085_n_pt_me:      db 0		; Hyp.cls 6018
-asm_1_4085_n_pt_rec:     dw 0		; Hyp.cls 6019
-asm_1_4085_n_pt_fr:      dw 0		; Hyp.cls 6020
-asm_1_4085_n_pt_tmp:     dw 0		; Hyp.cls 6021
-asm_1_4085_n_nt_rom:     db 255		; Hyp.cls 6022
-asm_1_4085_n_nt_old:     dw 0		; Hyp.cls 6023
-asm_1_4085_n_nt_rsp:     dw 0		; Hyp.cls 6024
-asm_1_4085_n_nt_skt:     dw 0		; Hyp.cls 6025
-asm_1_4085_n_nt_own:     ds asm_1_4085_n_NT_N		; Hyp.cls 6026
-asm_1_4085_n_sv_sp:      dw 0		; Hyp.cls 6027
-asm_1_4085_n_sv_n:       dw 0		; Hyp.cls 6028
-asm_1_4085_n_sv_c:       dw 0		; Hyp.cls 6029
-asm_1_4085_n_sv_sk:      db 0		; Hyp.cls 6030
-asm_1_4085_n_sv_ss:      dw 0		; Hyp.cls 6031
-asm_1_4085_n_sv_sa:      dw 0		; Hyp.cls 6032
-asm_1_4085_n_sv_dk:      db 0		; Hyp.cls 6033
-asm_1_4085_n_sv_ds:      dw 0		; Hyp.cls 6034
-asm_1_4085_n_sv_da:      dw 0		; Hyp.cls 6035
-asm_1_4085_n_sv_stop:    db 0		; Hyp.cls 6036
-asm_1_4085_n_sv_tj:      db 0		; Hyp.cls 6037
-asm_1_4085_n_sv_tn:      db 0		; Hyp.cls 6038
-asm_1_4085_n_sv_tsg:     dw 0		; Hyp.cls 6039
-asm_1_4085_n_sv_blk:     ds 16		; Hyp.cls 6040
-asm_1_4085_n_sv_tmp:     ds 16		; Hyp.cls 6041
-asm_1_4085_n_sv_rec:     ds 128		; Hyp.cls 6042
-asm_1_4085_n_sv_cl:      ds asm_1_4085_n_CL_N * 10            ; the claims (16-19; table 4) [6043]
-asm_1_4085_n_nt_pk:      ds 256                  ; a packet to the M4 (21-27) [6044]
-asm_1_4085_n_pt_tab:     ds asm_1_4085_n_PT_N * asm_1_4085_n_PT_SZ         ; the ports (28-33) [6045]
-asm_1_4085_n_sv_end:		; Hyp.cls 6046
-            ASSERT asm_1_4085_n_sv_end <= #8000, "the service page's code"		; Hyp.cls 6047
+asm_1_4086_n_pt_free:		; Hyp.cls 5990
+            ld hl, asm_1_4086_n_pt_tab		; Hyp.cls 5991
+            ld b, asm_1_4086_n_PT_N		; Hyp.cls 5992
+asm_1_4086_n_pt_fr1:		; Hyp.cls 5993
+            ld a, (hl)		; Hyp.cls 5994
+            cp c		; Hyp.cls 5995
+            jr nz, asm_1_4086_n_pt_fr2		; Hyp.cls 5996
+            ld (hl), 0		; Hyp.cls 5997
+asm_1_4086_n_pt_fr2:		; Hyp.cls 5998
+            push hl		; Hyp.cls 5999
+            ld de, 10		; Hyp.cls 6000
+            add hl, de		; Hyp.cls 6001
+            ld a, (hl)		; Hyp.cls 6002
+            cp c		; Hyp.cls 6003
+            jr nz, asm_1_4086_n_pt_fr4		; Hyp.cls 6004
+            ld (hl), 0              ; no caller [6005]
+            dec hl		; Hyp.cls 6006
+            ld a, (hl)		; Hyp.cls 6007
+            cp 2		; Hyp.cls 6008
+            jr z, asm_1_4086_n_pt_fr4            ; (being worked on: its reply dropped then) [6009]
+            ld (hl), 0		; Hyp.cls 6010
+asm_1_4086_n_pt_fr4:		; Hyp.cls 6011
+            pop hl		; Hyp.cls 6012
+            ld de, asm_1_4086_n_PT_SZ		; Hyp.cls 6013
+            add hl, de		; Hyp.cls 6014
+            djnz asm_1_4086_n_pt_fr1		; Hyp.cls 6015
+            ret		; Hyp.cls 6016
+asm_1_4086_n_pt_op:      db 0		; Hyp.cls 6017
+asm_1_4086_n_pt_has:     db 0		; Hyp.cls 6018
+asm_1_4086_n_pt_me:      db 0		; Hyp.cls 6019
+asm_1_4086_n_pt_rec:     dw 0		; Hyp.cls 6020
+asm_1_4086_n_pt_fr:      dw 0		; Hyp.cls 6021
+asm_1_4086_n_pt_tmp:     dw 0		; Hyp.cls 6022
+asm_1_4086_n_nt_rom:     db 255		; Hyp.cls 6023
+asm_1_4086_n_nt_old:     dw 0		; Hyp.cls 6024
+asm_1_4086_n_nt_rsp:     dw 0		; Hyp.cls 6025
+asm_1_4086_n_nt_skt:     dw 0		; Hyp.cls 6026
+asm_1_4086_n_nt_own:     ds asm_1_4086_n_NT_N		; Hyp.cls 6027
+asm_1_4086_n_sv_sp:      dw 0		; Hyp.cls 6028
+asm_1_4086_n_sv_n:       dw 0		; Hyp.cls 6029
+asm_1_4086_n_sv_c:       dw 0		; Hyp.cls 6030
+asm_1_4086_n_sv_sk:      db 0		; Hyp.cls 6031
+asm_1_4086_n_sv_ss:      dw 0		; Hyp.cls 6032
+asm_1_4086_n_sv_sa:      dw 0		; Hyp.cls 6033
+asm_1_4086_n_sv_dk:      db 0		; Hyp.cls 6034
+asm_1_4086_n_sv_ds:      dw 0		; Hyp.cls 6035
+asm_1_4086_n_sv_da:      dw 0		; Hyp.cls 6036
+asm_1_4086_n_sv_stop:    db 0		; Hyp.cls 6037
+asm_1_4086_n_sv_tj:      db 0		; Hyp.cls 6038
+asm_1_4086_n_sv_tn:      db 0		; Hyp.cls 6039
+asm_1_4086_n_sv_tsg:     dw 0		; Hyp.cls 6040
+asm_1_4086_n_sv_blk:     ds 16		; Hyp.cls 6041
+asm_1_4086_n_sv_tmp:     ds 16		; Hyp.cls 6042
+asm_1_4086_n_sv_rec:     ds 128		; Hyp.cls 6043
+asm_1_4086_n_sv_cl:      ds asm_1_4086_n_CL_N * 10            ; the claims (16-19; table 4) [6044]
+asm_1_4086_n_nt_pk:      ds 256                  ; a packet to the M4 (21-27) [6045]
+asm_1_4086_n_pt_tab:     ds asm_1_4086_n_PT_N * asm_1_4086_n_PT_SZ         ; the ports (28-33) [6046]
+asm_1_4086_n_sv_end:		; Hyp.cls 6047
+            ASSERT asm_1_4086_n_sv_end <= #8000, "the service page's code"		; Hyp.cls 6048
 			ENDM
 ; ============================================================
 ; NTC program - generated by NTC BASIC (VB style BASIC to NTC)
@@ -3709,7 +3709,8 @@ asm_1_4085_n_sv_end:		; Hyp.cls 6046
 			DEVICE AMSTRADCPC6128		; for SAVEAMSDOS at the end
 			org #0040
 
-NTC_TERM	equ 0		; Option Terminal: 0 none, 1 VT52, 2 ANSI (CP/M)
+NTC_TERM	equ 0		; Option Terminal: 0 none, 1 VT52, 2 ANSI, 3 ADM-3A, 4 Televideo (CP/M)
+NTC_TERM_RT	equ 0		; 1: the program calls StdIO.SetTerminal (the terminal is chosen while it runs)
 NTC_STRMAX	equ 82		; the longest string (library buffers, temps)
 NTC_MEMBANKS	equ 64		; Option Memory: the most 64K banks the Memory class looks for
 NTC_ROMENABLE	equ 1		; Option RomEnable (cpcfw, cpcmin): the start code starts the ROMs
@@ -5611,8 +5612,8 @@ kw_l_add:
 ; and unwinds to mem_go.
 ; Far pointer = a Long: address, page (page 0 = plain memory).
 ; Heap: blocks from mem_hlo to mem_hhi (a D page, or Small's main RAM),
-; each with a 2 byte header: length including the header (bits 0-14),
-; bit 15 = in use. Free blocks are at most #4000 (joins stop there).
+; each with a 2 byte header: length including the header (always even: any
+; size up to the region's), bit 0 = in use. Free neighbours are joined.
 ; The scheme supplies: mem_start (the first call), mem_sel (HL = page
 ; into the window), mem_chk (HL = a page number, else BadPage).
 ; ------------------------------------------------------------
@@ -5786,18 +5787,6 @@ mem_atend:
 			ld a, (mem_hhi + 1)
 			cp h
 			ret
-; mem_cap - HL = two joined blocks' length: NC = too long (over #4000), C = fine
-mem_cap:
-			ld a, h
-			cp #40
-			ret c
-			scf
-			ccf
-			ret nz
-			ld a, l
-			cp 1					; #4000 exactly: C
-			ret
-
 ; mem_fit - in the heap region (mem_hlo .. mem_hhi: a D page, or Small's main RAM): the first free block of mem_need
 ; bytes or more (free neighbours joined on the way), split when 4 or more
 ; bytes are left over, marked in use. Z: HL = its data. NZ: none.
@@ -5810,9 +5799,9 @@ mem_f_lp:
 			inc hl
 			ld d, (hl)
 			dec hl
-			bit 7, d
+			bit 0, e
 			jr z, mem_f_free
-			res 7, d
+			res 0, e
 mem_f_next:
 			add hl, de
 			jr mem_f_lp
@@ -5824,13 +5813,11 @@ mem_f_free:
 			ld c, (hl)
 			inc hl
 			ld b, (hl)
-			bit 7, b
+			bit 0, c
 			jr nz, mem_f_last
-			ld h, d					; free too: join them, up to #4000
+			ld h, d					; free too: join them
 			ld l, e
 			add hl, bc
-			call mem_cap
-			jr nc, mem_f_last
 			ex de, hl
 			pop hl
 			ld (hl), e
@@ -5867,11 +5854,11 @@ mem_f_cut:
 			ld (hl), d
 			pop hl
 mem_f_take:
-			ld (hl), c
-			inc hl
-			ld a, b
-			or #80
+			ld a, c
+			or 1					; in use
 			ld (hl), a
+			inc hl
+			ld (hl), b
 			inc hl
 			xor a
 			ret
@@ -5895,9 +5882,9 @@ mem_b_lp:
 			inc hl
 			ld d, (hl)
 			dec hl
-			bit 7, d
+			bit 0, e
 			jr z, mem_b_free
-			res 7, d
+			res 0, e
 mem_b_next:
 			add hl, de
 			jr mem_b_lp
@@ -5909,13 +5896,11 @@ mem_b_free:
 			ld c, (hl)
 			inc hl
 			ld b, (hl)
-			bit 7, b
+			bit 0, c
 			jr nz, mem_b_end
 			ld h, d
 			ld l, e
 			add hl, bc
-			call mem_cap
-			jr nc, mem_b_end
 			ex de, hl
 			pop hl
 			ld (hl), e
@@ -6260,6 +6245,25 @@ mem_tb_pl:
 mem_tb_pl2:
 			pop hl
 			djnz mem_tb_pl
+	ENDIF
+	IFDEF NTC_ZXN
+			ld a, (zxn_usable)		; the Next: pages 2 .. usable + 1 are there; the table is in fours,
+			ld e, a					; so the ones past that (the last four's leftovers) are marked taken
+			ld d, 0
+			inc de
+mem_tb_zx:
+			ld hl, (mem_count)
+			or a
+			sbc hl, de
+			jr z, mem_tb_zxe
+			jr c, mem_tb_zxe
+			inc de
+			ld hl, (mem_ttype)
+			add hl, de
+			dec hl
+			ld (hl), 'C'
+			jr mem_tb_zx
+mem_tb_zxe:
 	ENDIF
 mem_tb_ports:						; the port table: page 1 main RAM, then 4 a bank found
 	IF NTC_WINPAGED					; page 0 code under the window (Option Memory Paged): page 1, main
@@ -6977,6 +6981,8 @@ mem_al_size:
 			jr nc, mem_al_fail
 			inc hl
 			inc hl
+			inc hl
+			res 0, l				; (with its header, made even)
 			ld (mem_need), hl
 			ld bc, (mem_keep)
 			call mem_tpb
@@ -7050,9 +7056,10 @@ mem_free:
 			call mem_sel
 			ex de, hl
 			dec hl
-			bit 7, (hl)
+			dec hl
+			bit 0, (hl)
 			jr z, mem_err_page
-			res 7, (hl)
+			res 0, (hl)
 			ld hl, #4000			; is the whole page free now?
 			ld (mem_need), hl
 			push bc
@@ -7604,17 +7611,31 @@ ntc_bstxt:		db "GURU 001", 0
 
 ;## ntc_nxt_bank ntc_mem @far
 	IFDEF NTC_ZXN
-; nxt_mem_probe - 16K banks from ZXN_FIRSTBANK up are free RAM. Map each into the
+; nxt_mem_probe - the 16K banks from ZXN_FIRSTBANK (2: page n is the Next's bank n, 20261116-6) up:
+; which are there. Map each into the
 ; window, mark it, re-read; the contiguous run that still holds its marker is
 ; usable. Sets mem_banks (64K banks = usable 16K banks / 4). Called from mem_probe;
 ; leaves interrupts off (the boot re-enables, as the CPC path does).
+; 20261111: the byte each marker goes over is kept (zxn_pr_sv) and put back afterwards,
+; highest bank first - the banks hold things: Option Page ... Loaded pages (their code
+; starts at #4000), a game's data put in banks by its own build, and on a 1MB Next the
+; banks past 47 are aliases of real ones, so a marker there landed on a real bank's
+; first byte (the program's own: RANAMAGE's main thread lost a word at #4000). Highest
+; first, so an alias's real bank is put back last, with its own byte.
 nxt_mem_probe:
 			di
 			ld c, ZXN_FIRSTBANK
+			ld hl, zxn_pr_sv
 zxn_pr_w:
+			call zxn_pr_own			; (the program's own banks: there, and never marked - the
+			jr z, zxn_pr_w2			; program's code is in them, this routine's included)
 			call zxn_pr_map			; 16K bank C into #4000-#7FFF
+			ld a, (MEM_WIN)
+			ld (hl), a				; the byte there, kept
 			ld a, c
 			ld (MEM_WIN), a			; marker = the bank number
+zxn_pr_w2:
+			inc hl
 			inc c
 			ld a, c
 			cp ZXN_FIRSTBANK + ZXN_MAXBANK
@@ -7622,20 +7643,43 @@ zxn_pr_w:
 			ld b, 0					; usable 16K banks
 			ld c, ZXN_FIRSTBANK
 zxn_pr_r:
+			call zxn_pr_own
+			jr z, zxn_pr_r2
 			call zxn_pr_map
 			ld a, (MEM_WIN)
 			cp c					; still its own marker (real, not absent / aliased)?
 			jr nz, zxn_pr_done
+zxn_pr_r2:
 			inc b
 			inc c
 			ld a, c
 			cp ZXN_FIRSTBANK + ZXN_MAXBANK
 			jr nz, zxn_pr_r
 zxn_pr_done:
-			ld c, 9					; the program's own window bank back
+			push bc					; B = usable banks
+			ld c, ZXN_FIRSTBANK + ZXN_MAXBANK - 1
+			ld hl, zxn_pr_sv + ZXN_MAXBANK - 1
+zxn_pr_rs:
+			call zxn_pr_own
+			jr z, zxn_pr_rs2
+			call zxn_pr_map			; every bank's byte back, highest first
+			ld a, (hl)
+			ld (MEM_WIN), a
+zxn_pr_rs2:
+			dec hl
+			ld a, c
+			cp ZXN_FIRSTBANK
+			jr z, zxn_pr_rsd
+			dec c
+			jr zxn_pr_rs
+zxn_pr_rsd:
+			pop bc
+			ld c, 1					; the program's own window bank back
 			call zxn_pr_map
-			ld a, b					; 64K banks = usable 16K banks / 4
-			srl a
+			ld a, b
+			ld (zxn_usable), a		; pages 2 .. usable + 1 are there
+			add a, 3				; 64K banks = usable 16K banks / 4, rounded up: the pages of the last
+			srl a					; one that are not there are marked taken (mem_tb_zx)
 			srl a
 			ld (mem_banks), a
 			or a
@@ -7649,6 +7693,21 @@ zxn_pr_fl:
 			inc e
 			djnz zxn_pr_fl
 zxn_pr_nf:
+			ret
+zxn_pr_sv:	ds ZXN_MAXBANK			; the probe's kept bytes (one a bank)
+zxn_usable:	db 0					; the 16K banks found from ZXN_FIRSTBANK up
+; zxn_pr_own - C = a 16K bank: Z when it is one of the program's own (0, 1, 2: #0000-#BFFF; 5:
+; #C000-#FFFF). Keeps BC, DE, HL
+zxn_pr_own:
+			ld a, c
+			cp 5
+			ret z
+			cp 3
+			jr nc, zxn_pr_no		; 0, 1, 2: its own
+			xor a
+			ret
+zxn_pr_no:
+			or 1					; NZ
 			ret
 ; zxn_pr_map - C = a 16K bank into #4000-#7FFF (MMU slots 2, 3 = NextReg #52, #53). Keeps C.
 zxn_pr_map:
@@ -7686,14 +7745,14 @@ nxt_mem_jbc:
 			ret
 
 ; nxt_mem_bank - BC = a RAM setting -> A = its 16K Next bank: B = #7F (main RAM's own,
-; #7FC0) = bank 9 (the program's own pages 18, 19); else C = ordinal * 8 + 4 + page
+; #7FC0) = bank 1 (the program's own window); else C = ordinal * 8 + 4 + page
 ; -> ZXN_FIRSTBANK + ordinal * 4 + page (the whole bank's "2" and the pages 0-3
 ; (#C0-#C3 on the CPC: main RAM's blocks) all give its page 0). Keeps BC, DE, HL.
 nxt_mem_bank:
 			ld a, b
 			cp #7F
 			jr nz, nxt_mb_pg
-			ld a, 9
+			ld a, 1
 			ret
 nxt_mb_pg:
 			ld a, c
@@ -7745,12 +7804,12 @@ nxt_win:
 
 ; nxt_mem_se_out - BC = the RAM setting (B = ZXN_SETB, C = the bank's ordinal * 8 + 4 +
 ; page: nxt_mem_bank): the Next 16K bank into the window (slots 2, 3). B = #7F (page 1 /
-; plain RAM) = the program's own window bank 9. Reached by jp from mem_se_out; exits
+; plain RAM) = the program's own window bank 1. Reached by jp from mem_se_out; exits
 ; through mem_se_end. Called on the real stack (mem_sel pushed there).
 ; ntc_zxsel is kept so an interrupt handler can re-assert the window.
 nxt_mem_se_out:
 			ld (ntc_rampt), bc
-			call nxt_mem_bank			; A = the 16K Next bank (B = #7F: main RAM's own, bank 9)
+			call nxt_mem_bank			; A = the 16K Next bank (B = #7F: main RAM's own, bank 1)
 			add a, a					; first 8K page = Next 16K bank * 2
 			ld d, a
 			ld bc, #243B
@@ -8401,11 +8460,11 @@ ntc_plat_rmr:
 
 p_hyp_usedriver:
 
-			; Hyp.cls 63: dxb = b
+			; Hyp.cls 64: dxb = b
 			dw kw_vtov, var_hyp_usedriver_b, var_hyp_dxb
 
-			; Hyp.cls 64: #asm
-			dw asm_1_64_n
+			; Hyp.cls 65: #asm
+			dw asm_1_65_n
 			dw p_hyp_usedriver_r
 
 			; @endsafe
@@ -8418,8 +8477,8 @@ p_hyp_usedriver:
 
 p_hyp_claimpage:
 
-			; Hyp.cls 74: #asm
-			dw asm_1_74_n
+			; Hyp.cls 75: #asm
+			dw asm_1_75_n
 			dw p_hyp_claimpage_r
 
 			; @endsafe
@@ -8444,8 +8503,8 @@ p_hyp_claimpage:
 
 p_hyp_con:
 
-			; Hyp.cls 291: #asm
-			dw asm_1_291_n
+			; Hyp.cls 292: #asm
+			dw asm_1_292_n
 			dw p_hyp_con_r
 
 			; @endsafe
@@ -8458,8 +8517,8 @@ p_hyp_con:
 
 p_hyp_say:
 
-			; Hyp.cls 1421: #asm
-			dw asm_1_1421_n
+			; Hyp.cls 1422: #asm
+			dw asm_1_1422_n
 			dw p_hyp_say_r
 
 			; @endsafe
@@ -8472,8 +8531,8 @@ p_hyp_say:
 
 p_hyp_scr:
 
-			; Hyp.cls 1513: #asm
-			dw asm_1_1513_n
+			; Hyp.cls 1514: #asm
+			dw asm_1_1514_n
 			dw p_hyp_scr_r
 
 			; @endsafe
@@ -8486,8 +8545,8 @@ p_hyp_scr:
 
 p_hyp_inks:
 
-			; Hyp.cls 1617: #asm
-			dw asm_1_1617_n
+			; Hyp.cls 1618: #asm
+			dw asm_1_1618_n
 			dw p_hyp_inks_r
 
 			; @endsafe
@@ -8500,8 +8559,8 @@ p_hyp_inks:
 
 p_hyp_keyrep:
 
-			; Hyp.cls 1658: #asm
-			dw asm_1_1658_n
+			; Hyp.cls 1659: #asm
+			dw asm_1_1659_n
 			dw p_hyp_keyrep_r
 
 			; @endsafe
@@ -8514,7 +8573,7 @@ p_hyp_keyrep:
 
 p_hyp_show:
 
-			; Hyp.cls 1698: Con pg, 0, -1, 1
+			; Hyp.cls 1699: Con pg, 0, -1, 1
 			dw p_hyp_con_c, var_hyp_show_pg, lit_0, lit_m1, lit_1
 			dw p_hyp_show_r
 
@@ -8528,7 +8587,7 @@ p_hyp_show:
 
 p_hyp_reply:
 
-			; Hyp.cls 1704: ra = a : rhl = hl
+			; Hyp.cls 1705: ra = a : rhl = hl
 			dw kw_vtov, var_hyp_reply_a, var_hyp_ra
 			dw kw_vtov, var_hyp_reply_hl, var_hyp_rhl
 			dw p_hyp_reply_r
@@ -8543,7 +8602,7 @@ p_hyp_reply:
 
 p_hyp_fn:
 
-			; Hyp.cls 1708: Fn = rfn And 255
+			; Hyp.cls 1709: Fn = rfn And 255
 			dw kw_andvl, var_hyp_rfn, 255, var_hyp_fn_fn
 			dw p_hyp_fn_r
 
@@ -8557,7 +8616,7 @@ p_hyp_fn:
 
 p_hyp_arg:
 
-			; Hyp.cls 1712: Arg = rde
+			; Hyp.cls 1713: Arg = rde
 			dw kw_vtov, var_hyp_rde, var_hyp_arg_arg
 			dw p_hyp_arg_r
 
@@ -8571,7 +8630,7 @@ p_hyp_arg:
 
 p_hyp_count:
 
-			; Hyp.cls 1717: Count = rcnt
+			; Hyp.cls 1718: Count = rcnt
 			dw kw_vtov, var_hyp_rcnt, var_hyp_count_count
 			dw p_hyp_count_r
 
@@ -8585,8 +8644,8 @@ p_hyp_count:
 
 p_hyp_run:
 
-			; Hyp.cls 1722: #asm
-			dw asm_1_1722_n
+			; Hyp.cls 1723: #asm
+			dw asm_1_1723_n
 			dw p_hyp_run_r
 
 			; @endsafe
@@ -8603,8 +8662,8 @@ p_hyp_run:
 
 p_hyp_vdu:
 
-			; Hyp.cls 2404: #asm
-			dw asm_1_2404_n
+			; Hyp.cls 2405: #asm
+			dw asm_1_2405_n
 			dw p_hyp_vdu_r
 
 			; @endsafe
@@ -8617,8 +8676,8 @@ p_hyp_vdu:
 
 p_hyp_filecall:
 
-			; Hyp.cls 2436: #asm
-			dw asm_1_2436_n
+			; Hyp.cls 2437: #asm
+			dw asm_1_2437_n
 			dw p_hyp_filecall_r
 
 			; @endsafe
@@ -8631,10 +8690,12 @@ p_hyp_filecall:
 
 p_hyp_fileowns:
 
-			; Hyp.cls 4008: FileOwns = (fin = slot) Or (fout = slot)
-			dw kw_cpeqvv, var_hyp_fin, var_hyp_fileowns_slot
+			; Hyp.cls 4009: FileOwns = (fin = slot) Or (fout = slot)
+ntc_rf31:
+			dw kw_cpeqvv, var_hyp_fin, 0
 			dw kw_ftov, tmp1
-			dw kw_cpeqvv, var_hyp_fout, var_hyp_fileowns_slot
+ntc_rf32:
+			dw kw_cpeqvv, var_hyp_fout, 0
 			dw kw_ftov, tmp2
 			dw kw_orvv, tmp1, tmp2, var_hyp_fileowns_fileowns
 			dw p_hyp_fileowns_r
@@ -8649,8 +8710,8 @@ p_hyp_fileowns:
 
 p_hyp_fileshut:
 
-			; Hyp.cls 4013: #asm
-			dw asm_1_4013_n
+			; Hyp.cls 4014: #asm
+			dw asm_1_4014_n
 			dw p_hyp_fileshut_r
 
 			; @endsafe
@@ -8667,7 +8728,7 @@ p_hyp_fileshut:
 
 p_hyp_svcvars:
 
-			; Hyp.cls 4073: svst = vst : svsg = vsg : svns = vns : svfr = vfr : svdp = vdp
+			; Hyp.cls 4074: svst = vst : svsg = vsg : svns = vns : svfr = vfr : svdp = vdp
 			dw kw_vtov, var_hyp_svcvars_vst, var_hyp_svst
 			dw kw_vtov, var_hyp_svcvars_vsg, var_hyp_svsg
 			dw kw_vtov, var_hyp_svcvars_vns, var_hyp_svns
@@ -8685,8 +8746,9 @@ p_hyp_svcvars:
 
 p_hyp_bootdrive:
 
-			; Hyp.cls 4078: svbd = d : svdv = vdv                         ' (and the slots' drives, dv(): 20/7)
-			dw kw_vtov, var_hyp_bootdrive_d, var_hyp_svbd
+			; Hyp.cls 4079: svbd = d : svdv = vdv                         ' (and the slots' drives, dv(): 20/7)
+ntc_rf33:
+			dw kw_vtov, 0, var_hyp_svbd
 			dw kw_vtov, var_hyp_bootdrive_vdv, var_hyp_svdv
 			dw p_hyp_bootdrive_r
 
@@ -8700,8 +8762,8 @@ p_hyp_bootdrive:
 
 p_hyp_svc:
 
-			; Hyp.cls 4085: #asm
-			dw asm_1_4085_n
+			; Hyp.cls 4086: #asm
+			dw asm_1_4086_n
 			dw p_hyp_svc_r
 
 			; @endsafe
@@ -8714,2080 +8776,2080 @@ p_hyp_svc:
 
 p_hyp_drive:
 
-			; Hyp.cls 6061: #asm
-			dw asm_1_6061_n
+			; Hyp.cls 6062: #asm
+			dw asm_1_6062_n
 			dw p_hyp_drive_r
 
 			; @endsafe
 
 			; @safe
 
-fn_hyp_usepage:		; sub usepage (asm keyword), Hyp.cls line 54
-            ld hl, (ntc_rampt)		; Hyp.cls 55
-            ld (var_hyp_hps), hl		; Hyp.cls 56
+fn_hyp_usepage:		; sub usepage (asm keyword), Hyp.cls line 55
+            ld hl, (ntc_rampt)		; Hyp.cls 56
+            ld (var_hyp_hps), hl		; Hyp.cls 57
 			ret			; end of #asm
 
-asm_1_64_n:		; #asm, Hyp.cls line 64 (normal)
-            ld hl, (ntc_rampt)		; Hyp.cls 65
-            ld (var_hyp_drs), hl		; Hyp.cls 66
+asm_1_65_n:		; #asm, Hyp.cls line 65 (normal)
+            ld hl, (ntc_rampt)		; Hyp.cls 66
+            ld (var_hyp_drs), hl		; Hyp.cls 67
 			ret			; end of #asm
 
-asm_1_74_n:		; #asm, Hyp.cls line 74 (normal)
-            ld hl, (var_hyp_claimpage_page)		; Hyp.cls 75
-            ld a, h		; Hyp.cls 76
-            or l		; Hyp.cls 77
-            jr z, asm_1_74_n_cp_no		; Hyp.cls 78
-            ld de, (mem_count)		; Hyp.cls 79
-            ex de, hl		; Hyp.cls 80
-            or a		; Hyp.cls 81
-            sbc hl, de              ; page - count: carry means page > count [82]
-            jr c, asm_1_74_n_cp_no		; Hyp.cls 83
-            ld hl, (var_hyp_claimpage_page)         ; the RAT byte: (mem_ttype) + page - 1 [84]
-            ld de, (mem_ttype)		; Hyp.cls 85
-            add hl, de		; Hyp.cls 86
-            dec hl		; Hyp.cls 87
-            ld a, (hl)		; Hyp.cls 88
-            cp "-"                  ; free? [89]
-            jr nz, asm_1_74_n_cp_no		; Hyp.cls 90
-            ld (hl), "U"            ; TypeUser [91]
-            ld hl, (var_hyp_claimpage_page)		; Hyp.cls 92
-            jr asm_1_74_n_cp_done		; Hyp.cls 93
-asm_1_74_n_cp_no:		; Hyp.cls 94
-            ld hl, 0		; Hyp.cls 95
-asm_1_74_n_cp_done:		; Hyp.cls 96
-            ld (var_hyp_claimpage_claimpage), hl		; Hyp.cls 97
+asm_1_75_n:		; #asm, Hyp.cls line 75 (normal)
+            ld hl, (var_hyp_claimpage_page)		; Hyp.cls 76
+            ld a, h		; Hyp.cls 77
+            or l		; Hyp.cls 78
+            jr z, asm_1_75_n_cp_no		; Hyp.cls 79
+            ld de, (mem_count)		; Hyp.cls 80
+            ex de, hl		; Hyp.cls 81
+            or a		; Hyp.cls 82
+            sbc hl, de              ; page - count: carry means page > count [83]
+            jr c, asm_1_75_n_cp_no		; Hyp.cls 84
+            ld hl, (var_hyp_claimpage_page)         ; the RAT byte: (mem_ttype) + page - 1 [85]
+            ld de, (mem_ttype)		; Hyp.cls 86
+            add hl, de		; Hyp.cls 87
+            dec hl		; Hyp.cls 88
+            ld a, (hl)		; Hyp.cls 89
+            cp "-"                  ; free? [90]
+            jr nz, asm_1_75_n_cp_no		; Hyp.cls 91
+            ld (hl), "U"            ; TypeUser [92]
+            ld hl, (var_hyp_claimpage_page)		; Hyp.cls 93
+            jr asm_1_75_n_cp_done		; Hyp.cls 94
+asm_1_75_n_cp_no:		; Hyp.cls 95
+            ld hl, 0		; Hyp.cls 96
+asm_1_75_n_cp_done:		; Hyp.cls 97
+            ld (var_hyp_claimpage_claimpage), hl		; Hyp.cls 98
 			ret			; end of #asm
 
-fn_hyp_setting:		; function setting (asm keyword), Hyp.cls line 102
-            ld de, (ntc_rampt)		; Hyp.cls 103
-            ld a, e		; Hyp.cls 104
-            and #F8		; Hyp.cls 105
-            or 2		; Hyp.cls 106
-            ld e, a		; Hyp.cls 107
-            pop hl		; Hyp.cls 108
-            ld (hl), e		; Hyp.cls 109
-            inc hl		; Hyp.cls 110
-            ld (hl), d		; Hyp.cls 111
+fn_hyp_setting:		; function setting (asm keyword), Hyp.cls line 103
+            ld de, (ntc_rampt)		; Hyp.cls 104
+            ld a, e		; Hyp.cls 105
+            and #F8		; Hyp.cls 106
+            or 2		; Hyp.cls 107
+            ld e, a		; Hyp.cls 108
+            pop hl		; Hyp.cls 109
+            ld (hl), e		; Hyp.cls 110
+            inc hl		; Hyp.cls 111
+            ld (hl), d		; Hyp.cls 112
 			ret			; end of #asm
 
-fn_hyp_farptr:		; function farptr (asm keyword), Hyp.cls line 118
-            pop hl		; Hyp.cls 119
-            ld c, (hl)		; Hyp.cls 120
-            inc hl		; Hyp.cls 121
-            ld b, (hl)              ; BC = page [122]
-            pop hl		; Hyp.cls 123
-            ld e, (hl)		; Hyp.cls 124
-            inc hl		; Hyp.cls 125
-            ld a, (hl)		; Hyp.cls 126
-            and #3F		; Hyp.cls 127
-            or #40		; Hyp.cls 128
-            ld d, a                 ; DE = #4000 + the address's low 14 bits [129]
-            pop hl		; Hyp.cls 130
-            ld (hl), e		; Hyp.cls 131
-            inc hl		; Hyp.cls 132
-            ld (hl), d		; Hyp.cls 133
-            inc hl		; Hyp.cls 134
-            ld (hl), c		; Hyp.cls 135
-            inc hl		; Hyp.cls 136
-            ld (hl), b		; Hyp.cls 137
+fn_hyp_farptr:		; function farptr (asm keyword), Hyp.cls line 119
+            pop hl		; Hyp.cls 120
+            ld c, (hl)		; Hyp.cls 121
+            inc hl		; Hyp.cls 122
+            ld b, (hl)              ; BC = page [123]
+            pop hl		; Hyp.cls 124
+            ld e, (hl)		; Hyp.cls 125
+            inc hl		; Hyp.cls 126
+            ld a, (hl)		; Hyp.cls 127
+            and #3F		; Hyp.cls 128
+            or #40		; Hyp.cls 129
+            ld d, a                 ; DE = #4000 + the address's low 14 bits [130]
+            pop hl		; Hyp.cls 131
+            ld (hl), e		; Hyp.cls 132
+            inc hl		; Hyp.cls 133
+            ld (hl), d		; Hyp.cls 134
+            inc hl		; Hyp.cls 135
+            ld (hl), c		; Hyp.cls 136
+            inc hl		; Hyp.cls 137
+            ld (hl), b		; Hyp.cls 138
 			ret			; end of #asm
 
-fn_hyp_fontinit:		; sub fontinit (asm keyword), Hyp.cls line 171
-            ld (var_hyp_hsp), sp		; Hyp.cls 172
-            ld sp, (ntc_csp)		; Hyp.cls 173
-            ld bc, (var_hyp_hps)		; Hyp.cls 174
-            out (c), c		; Hyp.cls 175
-            ld de, 32               ; D = 0: a table, E = its first character [176]
-            ld hl, #4000 + 4096		; Hyp.cls 177
-            call #BBAB              ; TXT SET M TABLE (the matrices from 32 on, copied there) [178]
-            di		; Hyp.cls 179
-            ld de, #FF00            ; D <> 0: no table of its own any more [180]
-            call #BBAB		; Hyp.cls 181
-            di		; Hyp.cls 182
-            ld hl, #4000 + 4096  ; and main RAM's copy (hft): Say draws TOP from it - the [183]
-            ld de, arr_hyp_hft            ; screen is at #4000, so no page can be in the window then [184]
-            ld bc, 768              ; (32-127 only: the table the firmware filled goes on to 255) [185]
-            ldir		; Hyp.cls 186
-            ld bc, (ntc_rampt)		; Hyp.cls 187
-            out (c), c		; Hyp.cls 188
-            ld sp, (var_hyp_hsp)		; Hyp.cls 189
+fn_hyp_fontinit:		; sub fontinit (asm keyword), Hyp.cls line 172
+            ld (var_hyp_hsp), sp		; Hyp.cls 173
+            ld sp, (ntc_csp)		; Hyp.cls 174
+            ld bc, (var_hyp_hps)		; Hyp.cls 175
+            out (c), c		; Hyp.cls 176
+            ld de, 32               ; D = 0: a table, E = its first character [177]
+            ld hl, #4000 + 4096		; Hyp.cls 178
+            call #BBAB              ; TXT SET M TABLE (the matrices from 32 on, copied there) [179]
+            di		; Hyp.cls 180
+            ld de, #FF00            ; D <> 0: no table of its own any more [181]
+            call #BBAB		; Hyp.cls 182
+            di		; Hyp.cls 183
+            ld hl, #4000 + 4096  ; and main RAM's copy (hft): Say draws TOP from it - the [184]
+            ld de, arr_hyp_hft            ; screen is at #4000, so no page can be in the window then [185]
+            ld bc, 768              ; (32-127 only: the table the firmware filled goes on to 255) [186]
+            ldir		; Hyp.cls 187
+            ld bc, (ntc_rampt)		; Hyp.cls 188
+            out (c), c		; Hyp.cls 189
+            ld sp, (var_hyp_hsp)		; Hyp.cls 190
 			ret			; end of #asm
 
-asm_1_291_n:		; #asm, Hyp.cls line 291 (normal)
+asm_1_292_n:		; #asm, Hyp.cls line 292 (normal)
 ; CN_SB 1: the scrollback (Shift + Up / Down: 48 rows a slot, kept in a 16K page Main gives - #If
 ; SCROLLBACK in Main.bas, set the two together). Off for now: 526 bytes of main RAM (2026-10-16)
-asm_1_291_n_CN_SB:      equ 0		; Hyp.cls 294
-            ld (var_hyp_hsp), sp		; Hyp.cls 295
-            ld sp, (ntc_csp)		; Hyp.cls 296
-            ld bc, (var_hyp_con_pg)		; Hyp.cls 297
-            out (c), c              ; the slot's page 3 at #4000: OBUF #7600, state #7682, page #7700 [298]
-            IF asm_1_291_n_CN_SB		; Hyp.cls 299
-            ld (asm_1_291_n_cn_pg), bc		; Hyp.cls 300
-            ENDIF		; Hyp.cls 301
-            xor a		; Hyp.cls 302
-            ld (asm_1_291_n_cn_pv), a		; Hyp.cls 303
-            ld a, (var_hyp_con_front)		; Hyp.cls 304
-            ld (asm_1_291_n_cn_front), a		; Hyp.cls 305
-            ld a, (#F687)           ; its columns and rows (MODE) [306]
-            ld (asm_1_291_n_cn_c), a		; Hyp.cls 307
-            ld a, (#F688)		; Hyp.cls 308
-            ld (asm_1_291_n_cn_r), a		; Hyp.cls 309
-            ld a, (var_hyp_ccu)           ; the cursor off first, whatever comes (it was on: cn_was) [310]
-            ld (asm_1_291_n_cn_was), a		; Hyp.cls 311
-            or a		; Hyp.cls 312
-            call nz, asm_1_291_n_cn_cuxor		; Hyp.cls 313
-            ld hl, (var_hyp_con_n)		; Hyp.cls 314
-            bit 7, h		; Hyp.cls 315
-            jp nz, asm_1_291_n_cn_neg		; Hyp.cls 316
-            ld (asm_1_291_n_cn_left), hl		; Hyp.cls 317
-            IF asm_1_291_n_CN_SB		; Hyp.cls 318
-            ld a, (asm_1_291_n_cn_front)        ; in front and looking back (scrollback): the page again first [319]
-            or a		; Hyp.cls 320
-            jr z, asm_1_291_n_cn_live		; Hyp.cls 321
-            ld a, (#FF26)		; Hyp.cls 322
-            or a		; Hyp.cls 323
-            jr z, asm_1_291_n_cn_live		; Hyp.cls 324
-            xor a		; Hyp.cls 325
-            ld (#FF26), a		; Hyp.cls 326
-            call asm_1_291_n_cn_cls		; Hyp.cls 327
-            call asm_1_291_n_cn_strip		; Hyp.cls 328
-            call asm_1_291_n_cn_draw		; Hyp.cls 329
-            ld hl, (asm_1_291_n_cn_left)		; Hyp.cls 330
-asm_1_291_n_cn_live:		; Hyp.cls 331
-            ENDIF		; Hyp.cls 332
-            ld hl, (var_hyp_con_src)		; Hyp.cls 333
-            ld a, h		; Hyp.cls 334
-            or l		; Hyp.cls 335
-            jr nz, asm_1_291_n_cn_src		; Hyp.cls 336
-            ld hl, #F600            ; src 0: the characters the program collected (OBUF) [337]
-asm_1_291_n_cn_src:		; Hyp.cls 338
-            ld (asm_1_291_n_cn_ptr), hl		; Hyp.cls 339
-asm_1_291_n_cn_lp:		; Hyp.cls 340
-            ld hl, (asm_1_291_n_cn_left)		; Hyp.cls 341
-            ld a, h		; Hyp.cls 342
-            or l		; Hyp.cls 343
-            jr z, asm_1_291_n_cn_done		; Hyp.cls 344
-            dec hl		; Hyp.cls 345
-            ld (asm_1_291_n_cn_left), hl		; Hyp.cls 346
-            ld hl, (asm_1_291_n_cn_ptr)		; Hyp.cls 347
-            ld a, (hl)		; Hyp.cls 348
-            inc hl		; Hyp.cls 349
-            ld (asm_1_291_n_cn_ptr), hl		; Hyp.cls 350
-            call asm_1_291_n_cn_char		; Hyp.cls 351
-            jr asm_1_291_n_cn_lp		; Hyp.cls 352
-asm_1_291_n_cn_done:		; Hyp.cls 353
-            ld bc, (ntc_rampt)      ; the window's page back [354]
-            out (c), c		; Hyp.cls 355
-            ld sp, (var_hyp_hsp)		; Hyp.cls 356
-            jp asm_1_291_n_cn_end		; Hyp.cls 357
+asm_1_292_n_CN_SB:      equ 0		; Hyp.cls 295
+            ld (var_hyp_hsp), sp		; Hyp.cls 296
+            ld sp, (ntc_csp)		; Hyp.cls 297
+            ld bc, (var_hyp_con_pg)		; Hyp.cls 298
+            out (c), c              ; the slot's page 3 at #4000: OBUF #7600, state #7682, page #7700 [299]
+            IF asm_1_292_n_CN_SB		; Hyp.cls 300
+            ld (asm_1_292_n_cn_pg), bc		; Hyp.cls 301
+            ENDIF		; Hyp.cls 302
+            xor a		; Hyp.cls 303
+            ld (asm_1_292_n_cn_pv), a		; Hyp.cls 304
+            ld a, (var_hyp_con_front)		; Hyp.cls 305
+            ld (asm_1_292_n_cn_front), a		; Hyp.cls 306
+            ld a, (#F687)           ; its columns and rows (MODE) [307]
+            ld (asm_1_292_n_cn_c), a		; Hyp.cls 308
+            ld a, (#F688)		; Hyp.cls 309
+            ld (asm_1_292_n_cn_r), a		; Hyp.cls 310
+            ld a, (var_hyp_ccu)           ; the cursor off first, whatever comes (it was on: cn_was) [311]
+            ld (asm_1_292_n_cn_was), a		; Hyp.cls 312
+            or a		; Hyp.cls 313
+            call nz, asm_1_292_n_cn_cuxor		; Hyp.cls 314
+            ld hl, (var_hyp_con_n)		; Hyp.cls 315
+            bit 7, h		; Hyp.cls 316
+            jp nz, asm_1_292_n_cn_neg		; Hyp.cls 317
+            ld (asm_1_292_n_cn_left), hl		; Hyp.cls 318
+            IF asm_1_292_n_CN_SB		; Hyp.cls 319
+            ld a, (asm_1_292_n_cn_front)        ; in front and looking back (scrollback): the page again first [320]
+            or a		; Hyp.cls 321
+            jr z, asm_1_292_n_cn_live		; Hyp.cls 322
+            ld a, (#FF26)		; Hyp.cls 323
+            or a		; Hyp.cls 324
+            jr z, asm_1_292_n_cn_live		; Hyp.cls 325
+            xor a		; Hyp.cls 326
+            ld (#FF26), a		; Hyp.cls 327
+            call asm_1_292_n_cn_cls		; Hyp.cls 328
+            call asm_1_292_n_cn_strip		; Hyp.cls 329
+            call asm_1_292_n_cn_draw		; Hyp.cls 330
+            ld hl, (asm_1_292_n_cn_left)		; Hyp.cls 331
+asm_1_292_n_cn_live:		; Hyp.cls 332
+            ENDIF		; Hyp.cls 333
+            ld hl, (var_hyp_con_src)		; Hyp.cls 334
+            ld a, h		; Hyp.cls 335
+            or l		; Hyp.cls 336
+            jr nz, asm_1_292_n_cn_src		; Hyp.cls 337
+            ld hl, #F600            ; src 0: the characters the program collected (OBUF) [338]
+asm_1_292_n_cn_src:		; Hyp.cls 339
+            ld (asm_1_292_n_cn_ptr), hl		; Hyp.cls 340
+asm_1_292_n_cn_lp:		; Hyp.cls 341
+            ld hl, (asm_1_292_n_cn_left)		; Hyp.cls 342
+            ld a, h		; Hyp.cls 343
+            or l		; Hyp.cls 344
+            jr z, asm_1_292_n_cn_done		; Hyp.cls 345
+            dec hl		; Hyp.cls 346
+            ld (asm_1_292_n_cn_left), hl		; Hyp.cls 347
+            ld hl, (asm_1_292_n_cn_ptr)		; Hyp.cls 348
+            ld a, (hl)		; Hyp.cls 349
+            inc hl		; Hyp.cls 350
+            ld (asm_1_292_n_cn_ptr), hl		; Hyp.cls 351
+            call asm_1_292_n_cn_char		; Hyp.cls 352
+            jr asm_1_292_n_cn_lp		; Hyp.cls 353
+asm_1_292_n_cn_done:		; Hyp.cls 354
+            ld bc, (ntc_rampt)      ; the window's page back [355]
+            out (c), c		; Hyp.cls 356
+            ld sp, (var_hyp_hsp)		; Hyp.cls 357
+            jp asm_1_292_n_cn_end		; Hyp.cls 358
 
 ; n < 0: -1 the whole page to the screen (it was cleared: Show), not looking back any more; -2
 ; the scrollback (src: the key - #F4 Shift + Up a screen back, #F5 Shift + Down one on), drawn
-asm_1_291_n_cn_neg:		; Hyp.cls 361
-            ld a, l		; Hyp.cls 362
-            cp #FD                  ; -3: the cursor flashes - on (it was off), an underline XORed [363]
-            jr nz, asm_1_291_n_cn_neg1          ; where the next character goes; off (it was on: done above) [364]
-            ld a, (asm_1_291_n_cn_front)		; Hyp.cls 365
-            or a		; Hyp.cls 366
-            jr z, asm_1_291_n_cn_done		; Hyp.cls 367
-            ld a, (var_hyp_nta)           ; the network blink: advance it (0.5s) while there's traffic [368]
-            or a		; Hyp.cls 369
-            jr z, asm_1_291_n_cn_nt1		; Hyp.cls 370
-            dec a		; Hyp.cls 371
-            ld (var_hyp_nta), a		; Hyp.cls 372
-            ld a, (var_hyp_ntb)		; Hyp.cls 373
-            xor 1		; Hyp.cls 374
-            ld (var_hyp_ntb), a		; Hyp.cls 375
-asm_1_291_n_cn_nt1:		; Hyp.cls 376
-            call asm_1_291_n_cn_net		; Hyp.cls 377
-            ld a, (asm_1_291_n_cn_was)		; Hyp.cls 378
-            or a		; Hyp.cls 379
-            jr nz, asm_1_291_n_cn_done		; Hyp.cls 380
-            ld a, (#F682)		; Hyp.cls 381
-            ld d, a		; Hyp.cls 382
-            ld a, (#F683)		; Hyp.cls 383
-            ld e, a		; Hyp.cls 384
-            call asm_1_291_n_cn_scr		; Hyp.cls 385
-            ld a, h		; Hyp.cls 386
-            add a, #38              ; (its cell's last pixel line) [387]
-            ld h, a		; Hyp.cls 388
-            ld (asm_1_291_n_cn_ca), hl		; Hyp.cls 389
-            call asm_1_291_n_cn_cuxor		; Hyp.cls 390
-            jr asm_1_291_n_cn_done		; Hyp.cls 391
-asm_1_291_n_cn_neg1:		; Hyp.cls 392
-            IF asm_1_291_n_CN_SB		; Hyp.cls 393
-            inc hl		; Hyp.cls 394
-            ld a, h		; Hyp.cls 395
-            or l		; Hyp.cls 396
-            jr nz, asm_1_291_n_cn_view		; Hyp.cls 397
-            ld (#FF26), a		; Hyp.cls 398
-            ENDIF		; Hyp.cls 399
-asm_1_291_n_cn_show:		; Hyp.cls 400
-            call asm_1_291_n_cn_strip		; Hyp.cls 401
-            call asm_1_291_n_cn_draw		; Hyp.cls 402
-            jr asm_1_291_n_cn_done		; Hyp.cls 403
-            IF asm_1_291_n_CN_SB		; Hyp.cls 404
-asm_1_291_n_cn_view:		; Hyp.cls 405
-            ld a, (#FF21)           ; (no history page: nothing) [406]
-            or a		; Hyp.cls 407
-            jr z, asm_1_291_n_cn_done		; Hyp.cls 408
-            ld a, (asm_1_291_n_cn_r)		; Hyp.cls 409
-            dec a		; Hyp.cls 410
-            ld b, a                 ; a screen: its rows - 1 [411]
-            ld a, (var_hyp_con_src)		; Hyp.cls 412
-            cp #F4		; Hyp.cls 413
-            ld a, (#FF26)		; Hyp.cls 414
-            jr nz, asm_1_291_n_cn_vw_dn		; Hyp.cls 415
-            add a, b		; Hyp.cls 416
-            ld hl, #FF25		; Hyp.cls 417
-            cp (hl)		; Hyp.cls 418
-            jr c, asm_1_291_n_cn_vw_set		; Hyp.cls 419
-            ld a, (hl)              ; (not past the oldest row kept) [420]
-            jr asm_1_291_n_cn_vw_set		; Hyp.cls 421
-asm_1_291_n_cn_vw_dn:		; Hyp.cls 422
-            sub b		; Hyp.cls 423
-            jr nc, asm_1_291_n_cn_vw_set		; Hyp.cls 424
-            xor a		; Hyp.cls 425
-asm_1_291_n_cn_vw_set:		; Hyp.cls 426
-            ld hl, #FF26		; Hyp.cls 427
-            cp (hl)		; Hyp.cls 428
-            jr z, asm_1_291_n_cn_done		; Hyp.cls 429
-            ld (hl), a		; Hyp.cls 430
-            call asm_1_291_n_cn_cls		; Hyp.cls 431
-            jr asm_1_291_n_cn_show		; Hyp.cls 432
+asm_1_292_n_cn_neg:		; Hyp.cls 362
+            ld a, l		; Hyp.cls 363
+            cp #FD                  ; -3: the cursor flashes - on (it was off), an underline XORed [364]
+            jr nz, asm_1_292_n_cn_neg1          ; where the next character goes; off (it was on: done above) [365]
+            ld a, (asm_1_292_n_cn_front)		; Hyp.cls 366
+            or a		; Hyp.cls 367
+            jr z, asm_1_292_n_cn_done		; Hyp.cls 368
+            ld a, (var_hyp_nta)           ; the network blink: advance it (0.5s) while there's traffic [369]
+            or a		; Hyp.cls 370
+            jr z, asm_1_292_n_cn_nt1		; Hyp.cls 371
+            dec a		; Hyp.cls 372
+            ld (var_hyp_nta), a		; Hyp.cls 373
+            ld a, (var_hyp_ntb)		; Hyp.cls 374
+            xor 1		; Hyp.cls 375
+            ld (var_hyp_ntb), a		; Hyp.cls 376
+asm_1_292_n_cn_nt1:		; Hyp.cls 377
+            call asm_1_292_n_cn_net		; Hyp.cls 378
+            ld a, (asm_1_292_n_cn_was)		; Hyp.cls 379
+            or a		; Hyp.cls 380
+            jr nz, asm_1_292_n_cn_done		; Hyp.cls 381
+            ld a, (#F682)		; Hyp.cls 382
+            ld d, a		; Hyp.cls 383
+            ld a, (#F683)		; Hyp.cls 384
+            ld e, a		; Hyp.cls 385
+            call asm_1_292_n_cn_scr		; Hyp.cls 386
+            ld a, h		; Hyp.cls 387
+            add a, #38              ; (its cell's last pixel line) [388]
+            ld h, a		; Hyp.cls 389
+            ld (asm_1_292_n_cn_ca), hl		; Hyp.cls 390
+            call asm_1_292_n_cn_cuxor		; Hyp.cls 391
+            jr asm_1_292_n_cn_done		; Hyp.cls 392
+asm_1_292_n_cn_neg1:		; Hyp.cls 393
+            IF asm_1_292_n_CN_SB		; Hyp.cls 394
+            inc hl		; Hyp.cls 395
+            ld a, h		; Hyp.cls 396
+            or l		; Hyp.cls 397
+            jr nz, asm_1_292_n_cn_view		; Hyp.cls 398
+            ld (#FF26), a		; Hyp.cls 399
+            ENDIF		; Hyp.cls 400
+asm_1_292_n_cn_show:		; Hyp.cls 401
+            call asm_1_292_n_cn_strip		; Hyp.cls 402
+            call asm_1_292_n_cn_draw		; Hyp.cls 403
+            jr asm_1_292_n_cn_done		; Hyp.cls 404
+            IF asm_1_292_n_CN_SB		; Hyp.cls 405
+asm_1_292_n_cn_view:		; Hyp.cls 406
+            ld a, (#FF21)           ; (no history page: nothing) [407]
+            or a		; Hyp.cls 408
+            jr z, asm_1_292_n_cn_done		; Hyp.cls 409
+            ld a, (asm_1_292_n_cn_r)		; Hyp.cls 410
+            dec a		; Hyp.cls 411
+            ld b, a                 ; a screen: its rows - 1 [412]
+            ld a, (var_hyp_con_src)		; Hyp.cls 413
+            cp #F4		; Hyp.cls 414
+            ld a, (#FF26)		; Hyp.cls 415
+            jr nz, asm_1_292_n_cn_vw_dn		; Hyp.cls 416
+            add a, b		; Hyp.cls 417
+            ld hl, #FF25		; Hyp.cls 418
+            cp (hl)		; Hyp.cls 419
+            jr c, asm_1_292_n_cn_vw_set		; Hyp.cls 420
+            ld a, (hl)              ; (not past the oldest row kept) [421]
+            jr asm_1_292_n_cn_vw_set		; Hyp.cls 422
+asm_1_292_n_cn_vw_dn:		; Hyp.cls 423
+            sub b		; Hyp.cls 424
+            jr nc, asm_1_292_n_cn_vw_set		; Hyp.cls 425
+            xor a		; Hyp.cls 426
+asm_1_292_n_cn_vw_set:		; Hyp.cls 427
+            ld hl, #FF26		; Hyp.cls 428
+            cp (hl)		; Hyp.cls 429
+            jr z, asm_1_292_n_cn_done		; Hyp.cls 430
+            ld (hl), a		; Hyp.cls 431
+            call asm_1_292_n_cn_cls		; Hyp.cls 432
+            jr asm_1_292_n_cn_show		; Hyp.cls 433
 
-            ENDIF		; Hyp.cls 434
+            ENDIF		; Hyp.cls 435
 
 ; the screen's rows: the page's - or, looking back (#FF26 rows), the history's first, then the
 ; page's. Row e shows line count + e - back of history + page (count the rows kept, #FF25)
-asm_1_291_n_cn_draw:		; Hyp.cls 438
-            ld e, 0		; Hyp.cls 439
-            IF asm_1_291_n_CN_SB		; Hyp.cls 440
-asm_1_291_n_cn_dr_row:		; Hyp.cls 441
-            push de		; Hyp.cls 442
-            ld a, (#FF25)		; Hyp.cls 443
-            add a, e		; Hyp.cls 444
-            ld hl, #FF26		; Hyp.cls 445
-            sub (hl)                ; the line: count + e - back [446]
-            ld hl, #FF25		; Hyp.cls 447
-            sub (hl)		; Hyp.cls 448
-            jr c, asm_1_291_n_cn_dr_h		; Hyp.cls 449
-            call asm_1_291_n_cn_rowa            ; HL = row (line - count) of the page [450]
-            ld a, (asm_1_291_n_cn_c)		; Hyp.cls 451
-            jr asm_1_291_n_cn_dr_go		; Hyp.cls 452
-asm_1_291_n_cn_dr_h:		; Hyp.cls 453
-            add a, (hl)		; Hyp.cls 454
-            call asm_1_291_n_cn_hget            ; HL = the history's row (copied in), 80 characters at most [455]
-            ld a, (asm_1_291_n_cn_c)		; Hyp.cls 456
-            cp asm_1_291_n_HW		; Hyp.cls 457
-            jr c, asm_1_291_n_cn_dr_go		; Hyp.cls 458
-            ld a, asm_1_291_n_HW		; Hyp.cls 459
-asm_1_291_n_cn_dr_go:		; Hyp.cls 460
-            ld b, a		; Hyp.cls 461
-            pop de		; Hyp.cls 462
-            push de		; Hyp.cls 463
-            ld d, 0		; Hyp.cls 464
-asm_1_291_n_cn_dr_col:		; Hyp.cls 465
-            ld a, (hl)		; Hyp.cls 466
-            inc hl		; Hyp.cls 467
-            cp 33		; Hyp.cls 468
-            jr c, asm_1_291_n_cn_dr_sk		; Hyp.cls 469
-            push hl		; Hyp.cls 470
-            push de		; Hyp.cls 471
-            push bc		; Hyp.cls 472
-            call asm_1_291_n_cn_glyph		; Hyp.cls 473
-            pop bc		; Hyp.cls 474
-            pop de		; Hyp.cls 475
-            pop hl		; Hyp.cls 476
-asm_1_291_n_cn_dr_sk:		; Hyp.cls 477
-            inc d		; Hyp.cls 478
-            djnz asm_1_291_n_cn_dr_col		; Hyp.cls 479
-            pop de		; Hyp.cls 480
-            inc e		; Hyp.cls 481
-            ld a, (asm_1_291_n_cn_r)		; Hyp.cls 482
-            dec a		; Hyp.cls 483
-            cp e		; Hyp.cls 484
-            jr nc, asm_1_291_n_cn_dr_row		; Hyp.cls 485
-            ret		; Hyp.cls 486
-            ELSE		; Hyp.cls 487
-asm_1_291_n_cn_sh_row:                          ; (no scrollback: the page's rows as they are) [488]
-            push de		; Hyp.cls 489
-            ld a, e		; Hyp.cls 490
-            call asm_1_291_n_cn_rowa            ; HL = row e of the page [491]
-            pop de		; Hyp.cls 492
-            ld d, 0		; Hyp.cls 493
-asm_1_291_n_cn_sh_col:		; Hyp.cls 494
-            ld a, (hl)		; Hyp.cls 495
-            inc hl		; Hyp.cls 496
-            cp 33		; Hyp.cls 497
-            jr c, asm_1_291_n_cn_sh_skip		; Hyp.cls 498
-            push hl		; Hyp.cls 499
-            push de		; Hyp.cls 500
-            call asm_1_291_n_cn_glyph		; Hyp.cls 501
-            pop de		; Hyp.cls 502
-            pop hl		; Hyp.cls 503
-asm_1_291_n_cn_sh_skip:		; Hyp.cls 504
-            inc d		; Hyp.cls 505
-            ld a, (asm_1_291_n_cn_c)		; Hyp.cls 506
-            dec a		; Hyp.cls 507
-            cp d		; Hyp.cls 508
-            jr nc, asm_1_291_n_cn_sh_col		; Hyp.cls 509
-            inc e		; Hyp.cls 510
-            ld a, (asm_1_291_n_cn_r)		; Hyp.cls 511
-            dec a		; Hyp.cls 512
-            cp e		; Hyp.cls 513
-            jr nc, asm_1_291_n_cn_sh_row		; Hyp.cls 514
-            ret		; Hyp.cls 515
-            ENDIF		; Hyp.cls 516
+asm_1_292_n_cn_draw:		; Hyp.cls 439
+            ld e, 0		; Hyp.cls 440
+            IF asm_1_292_n_CN_SB		; Hyp.cls 441
+asm_1_292_n_cn_dr_row:		; Hyp.cls 442
+            push de		; Hyp.cls 443
+            ld a, (#FF25)		; Hyp.cls 444
+            add a, e		; Hyp.cls 445
+            ld hl, #FF26		; Hyp.cls 446
+            sub (hl)                ; the line: count + e - back [447]
+            ld hl, #FF25		; Hyp.cls 448
+            sub (hl)		; Hyp.cls 449
+            jr c, asm_1_292_n_cn_dr_h		; Hyp.cls 450
+            call asm_1_292_n_cn_rowa            ; HL = row (line - count) of the page [451]
+            ld a, (asm_1_292_n_cn_c)		; Hyp.cls 452
+            jr asm_1_292_n_cn_dr_go		; Hyp.cls 453
+asm_1_292_n_cn_dr_h:		; Hyp.cls 454
+            add a, (hl)		; Hyp.cls 455
+            call asm_1_292_n_cn_hget            ; HL = the history's row (copied in), 80 characters at most [456]
+            ld a, (asm_1_292_n_cn_c)		; Hyp.cls 457
+            cp asm_1_292_n_HW		; Hyp.cls 458
+            jr c, asm_1_292_n_cn_dr_go		; Hyp.cls 459
+            ld a, asm_1_292_n_HW		; Hyp.cls 460
+asm_1_292_n_cn_dr_go:		; Hyp.cls 461
+            ld b, a		; Hyp.cls 462
+            pop de		; Hyp.cls 463
+            push de		; Hyp.cls 464
+            ld d, 0		; Hyp.cls 465
+asm_1_292_n_cn_dr_col:		; Hyp.cls 466
+            ld a, (hl)		; Hyp.cls 467
+            inc hl		; Hyp.cls 468
+            cp 33		; Hyp.cls 469
+            jr c, asm_1_292_n_cn_dr_sk		; Hyp.cls 470
+            push hl		; Hyp.cls 471
+            push de		; Hyp.cls 472
+            push bc		; Hyp.cls 473
+            call asm_1_292_n_cn_glyph		; Hyp.cls 474
+            pop bc		; Hyp.cls 475
+            pop de		; Hyp.cls 476
+            pop hl		; Hyp.cls 477
+asm_1_292_n_cn_dr_sk:		; Hyp.cls 478
+            inc d		; Hyp.cls 479
+            djnz asm_1_292_n_cn_dr_col		; Hyp.cls 480
+            pop de		; Hyp.cls 481
+            inc e		; Hyp.cls 482
+            ld a, (asm_1_292_n_cn_r)		; Hyp.cls 483
+            dec a		; Hyp.cls 484
+            cp e		; Hyp.cls 485
+            jr nc, asm_1_292_n_cn_dr_row		; Hyp.cls 486
+            ret		; Hyp.cls 487
+            ELSE		; Hyp.cls 488
+asm_1_292_n_cn_sh_row:                          ; (no scrollback: the page's rows as they are) [489]
+            push de		; Hyp.cls 490
+            ld a, e		; Hyp.cls 491
+            call asm_1_292_n_cn_rowa            ; HL = row e of the page [492]
+            pop de		; Hyp.cls 493
+            ld d, 0		; Hyp.cls 494
+asm_1_292_n_cn_sh_col:		; Hyp.cls 495
+            ld a, (hl)		; Hyp.cls 496
+            inc hl		; Hyp.cls 497
+            cp 33		; Hyp.cls 498
+            jr c, asm_1_292_n_cn_sh_skip		; Hyp.cls 499
+            push hl		; Hyp.cls 500
+            push de		; Hyp.cls 501
+            call asm_1_292_n_cn_glyph		; Hyp.cls 502
+            pop de		; Hyp.cls 503
+            pop hl		; Hyp.cls 504
+asm_1_292_n_cn_sh_skip:		; Hyp.cls 505
+            inc d		; Hyp.cls 506
+            ld a, (asm_1_292_n_cn_c)		; Hyp.cls 507
+            dec a		; Hyp.cls 508
+            cp d		; Hyp.cls 509
+            jr nc, asm_1_292_n_cn_sh_col		; Hyp.cls 510
+            inc e		; Hyp.cls 511
+            ld a, (asm_1_292_n_cn_r)		; Hyp.cls 512
+            dec a		; Hyp.cls 513
+            cp e		; Hyp.cls 514
+            jr nc, asm_1_292_n_cn_sh_row		; Hyp.cls 515
+            ret		; Hyp.cls 516
+            ENDIF		; Hyp.cls 517
 
-            IF asm_1_291_n_CN_SB		; Hyp.cls 518
+            IF asm_1_292_n_CN_SB		; Hyp.cls 519
 ; the scrollback: each row that scrolls off the top of the page - its first HW characters - goes
 ; to the slot's history: HROWS rows (a ring) in a 16K page of its own that Main gave it (#FF20:
 ; its RAM setting, 0 none; #FF22 where in it; #FF24 the next row written, #FF25 how many, #FF26
 ; how far back the screen looks). Copied 8 bytes at a time through the stack - only the window
 ; changes, so no main RAM for a buffer
-asm_1_291_n_HW:         equ 80		; Hyp.cls 524
-asm_1_291_n_HROWS:      equ 48		; Hyp.cls 525
-asm_1_291_n_cn_hput:                            ; HL = the row going (the page) [526]
-            ld a, (#FF21)		; Hyp.cls 527
-            or a		; Hyp.cls 528
-            ret z		; Hyp.cls 529
-            ld (asm_1_291_n_cn_hs), hl		; Hyp.cls 530
-            ld hl, (asm_1_291_n_cn_pg)		; Hyp.cls 531
-            ld (asm_1_291_n_cn_h1), hl		; Hyp.cls 532
-            ld hl, (#FF20)		; Hyp.cls 533
-            ld (asm_1_291_n_cn_h2), hl		; Hyp.cls 534
-            ld a, (#FF24)		; Hyp.cls 535
-            call asm_1_291_n_cn_haddr		; Hyp.cls 536
-            ld (asm_1_291_n_cn_hd), hl		; Hyp.cls 537
-            ld hl, #FF24            ; the next row on, one more kept [538]
-            ld a, (hl)		; Hyp.cls 539
-            inc a		; Hyp.cls 540
-            cp asm_1_291_n_HROWS		; Hyp.cls 541
-            jr c, asm_1_291_n_cn_hp_h		; Hyp.cls 542
-            xor a		; Hyp.cls 543
-asm_1_291_n_cn_hp_h:		; Hyp.cls 544
-            ld (hl), a		; Hyp.cls 545
-            inc hl		; Hyp.cls 546
-            ld a, (hl)		; Hyp.cls 547
-            cp asm_1_291_n_HROWS		; Hyp.cls 548
-            jr nc, asm_1_291_n_cn_hcp		; Hyp.cls 549
-            inc (hl)		; Hyp.cls 550
+asm_1_292_n_HW:         equ 80		; Hyp.cls 525
+asm_1_292_n_HROWS:      equ 48		; Hyp.cls 526
+asm_1_292_n_cn_hput:                            ; HL = the row going (the page) [527]
+            ld a, (#FF21)		; Hyp.cls 528
+            or a		; Hyp.cls 529
+            ret z		; Hyp.cls 530
+            ld (asm_1_292_n_cn_hs), hl		; Hyp.cls 531
+            ld hl, (asm_1_292_n_cn_pg)		; Hyp.cls 532
+            ld (asm_1_292_n_cn_h1), hl		; Hyp.cls 533
+            ld hl, (#FF20)		; Hyp.cls 534
+            ld (asm_1_292_n_cn_h2), hl		; Hyp.cls 535
+            ld a, (#FF24)		; Hyp.cls 536
+            call asm_1_292_n_cn_haddr		; Hyp.cls 537
+            ld (asm_1_292_n_cn_hd), hl		; Hyp.cls 538
+            ld hl, #FF24            ; the next row on, one more kept [539]
+            ld a, (hl)		; Hyp.cls 540
+            inc a		; Hyp.cls 541
+            cp asm_1_292_n_HROWS		; Hyp.cls 542
+            jr c, asm_1_292_n_cn_hp_h		; Hyp.cls 543
+            xor a		; Hyp.cls 544
+asm_1_292_n_cn_hp_h:		; Hyp.cls 545
+            ld (hl), a		; Hyp.cls 546
+            inc hl		; Hyp.cls 547
+            ld a, (hl)		; Hyp.cls 548
+            cp asm_1_292_n_HROWS		; Hyp.cls 549
+            jr nc, asm_1_292_n_cn_hcp		; Hyp.cls 550
+            inc (hl)		; Hyp.cls 551
 ; cn_hcp: HW bytes from cn_hs in RAM setting cn_h1 to cn_hd in cn_h2, then the slot's page back
-asm_1_291_n_cn_hcp:		; Hyp.cls 552
-            ld a, asm_1_291_n_HW / 8		; Hyp.cls 553
-asm_1_291_n_cn_hc_lp:		; Hyp.cls 554
-            ld (asm_1_291_n_cn_hn), a		; Hyp.cls 555
-            ld bc, (asm_1_291_n_cn_h1)		; Hyp.cls 556
-            out (c), c		; Hyp.cls 557
-            ld hl, (asm_1_291_n_cn_hs)		; Hyp.cls 558
-            ld b, 4		; Hyp.cls 559
-asm_1_291_n_cn_hc_in:		; Hyp.cls 560
-            ld e, (hl)		; Hyp.cls 561
-            inc hl		; Hyp.cls 562
-            ld d, (hl)		; Hyp.cls 563
-            inc hl		; Hyp.cls 564
-            push de		; Hyp.cls 565
-            djnz asm_1_291_n_cn_hc_in		; Hyp.cls 566
-            ld (asm_1_291_n_cn_hs), hl		; Hyp.cls 567
-            ld bc, (asm_1_291_n_cn_h2)		; Hyp.cls 568
-            out (c), c		; Hyp.cls 569
-            ld hl, (asm_1_291_n_cn_hd)		; Hyp.cls 570
-            ld de, 8		; Hyp.cls 571
-            add hl, de		; Hyp.cls 572
-            ld (asm_1_291_n_cn_hd), hl		; Hyp.cls 573
-            ld b, 4		; Hyp.cls 574
-asm_1_291_n_cn_hc_out:		; Hyp.cls 575
-            pop de		; Hyp.cls 576
-            dec hl		; Hyp.cls 577
-            ld (hl), d		; Hyp.cls 578
-            dec hl		; Hyp.cls 579
-            ld (hl), e		; Hyp.cls 580
-            djnz asm_1_291_n_cn_hc_out		; Hyp.cls 581
-            ld a, (asm_1_291_n_cn_hn)		; Hyp.cls 582
-            dec a		; Hyp.cls 583
-            jr nz, asm_1_291_n_cn_hc_lp		; Hyp.cls 584
-            ld bc, (asm_1_291_n_cn_pg)		; Hyp.cls 585
-            out (c), c		; Hyp.cls 586
-            ret		; Hyp.cls 587
-asm_1_291_n_cn_hget:                            ; A = a line of the history (0 the oldest kept): copied to [588]
-            ld hl, #FF24            ; #FF30 in the slot's page (HL) [589]
-            add a, (hl)		; Hyp.cls 590
-            inc hl		; Hyp.cls 591
-            sub (hl)		; Hyp.cls 592
-            jr nc, asm_1_291_n_cn_hg_r		; Hyp.cls 593
-            add a, asm_1_291_n_HROWS		; Hyp.cls 594
-asm_1_291_n_cn_hg_r:		; Hyp.cls 595
-            call asm_1_291_n_cn_haddr		; Hyp.cls 596
-            ld (asm_1_291_n_cn_hs), hl		; Hyp.cls 597
-            ld hl, (#FF20)		; Hyp.cls 598
-            ld (asm_1_291_n_cn_h1), hl		; Hyp.cls 599
-            ld hl, (asm_1_291_n_cn_pg)		; Hyp.cls 600
-            ld (asm_1_291_n_cn_h2), hl		; Hyp.cls 601
-            ld hl, #FF30		; Hyp.cls 602
-            ld (asm_1_291_n_cn_hd), hl		; Hyp.cls 603
-            call asm_1_291_n_cn_hcp		; Hyp.cls 604
-            ld hl, #FF30		; Hyp.cls 605
-            ret		; Hyp.cls 606
-asm_1_291_n_cn_haddr:                           ; A = a history row: HL = its address in the history page [607]
-            ld e, a		; Hyp.cls 608
-            ld a, asm_1_291_n_HW		; Hyp.cls 609
-            call asm_1_291_n_cn_mul		; Hyp.cls 610
-            ld de, (#FF22)		; Hyp.cls 611
-            add hl, de		; Hyp.cls 612
-            ret		; Hyp.cls 613
+asm_1_292_n_cn_hcp:		; Hyp.cls 553
+            ld a, asm_1_292_n_HW / 8		; Hyp.cls 554
+asm_1_292_n_cn_hc_lp:		; Hyp.cls 555
+            ld (asm_1_292_n_cn_hn), a		; Hyp.cls 556
+            ld bc, (asm_1_292_n_cn_h1)		; Hyp.cls 557
+            out (c), c		; Hyp.cls 558
+            ld hl, (asm_1_292_n_cn_hs)		; Hyp.cls 559
+            ld b, 4		; Hyp.cls 560
+asm_1_292_n_cn_hc_in:		; Hyp.cls 561
+            ld e, (hl)		; Hyp.cls 562
+            inc hl		; Hyp.cls 563
+            ld d, (hl)		; Hyp.cls 564
+            inc hl		; Hyp.cls 565
+            push de		; Hyp.cls 566
+            djnz asm_1_292_n_cn_hc_in		; Hyp.cls 567
+            ld (asm_1_292_n_cn_hs), hl		; Hyp.cls 568
+            ld bc, (asm_1_292_n_cn_h2)		; Hyp.cls 569
+            out (c), c		; Hyp.cls 570
+            ld hl, (asm_1_292_n_cn_hd)		; Hyp.cls 571
+            ld de, 8		; Hyp.cls 572
+            add hl, de		; Hyp.cls 573
+            ld (asm_1_292_n_cn_hd), hl		; Hyp.cls 574
+            ld b, 4		; Hyp.cls 575
+asm_1_292_n_cn_hc_out:		; Hyp.cls 576
+            pop de		; Hyp.cls 577
+            dec hl		; Hyp.cls 578
+            ld (hl), d		; Hyp.cls 579
+            dec hl		; Hyp.cls 580
+            ld (hl), e		; Hyp.cls 581
+            djnz asm_1_292_n_cn_hc_out		; Hyp.cls 582
+            ld a, (asm_1_292_n_cn_hn)		; Hyp.cls 583
+            dec a		; Hyp.cls 584
+            jr nz, asm_1_292_n_cn_hc_lp		; Hyp.cls 585
+            ld bc, (asm_1_292_n_cn_pg)		; Hyp.cls 586
+            out (c), c		; Hyp.cls 587
+            ret		; Hyp.cls 588
+asm_1_292_n_cn_hget:                            ; A = a line of the history (0 the oldest kept): copied to [589]
+            ld hl, #FF24            ; #FF30 in the slot's page (HL) [590]
+            add a, (hl)		; Hyp.cls 591
+            inc hl		; Hyp.cls 592
+            sub (hl)		; Hyp.cls 593
+            jr nc, asm_1_292_n_cn_hg_r		; Hyp.cls 594
+            add a, asm_1_292_n_HROWS		; Hyp.cls 595
+asm_1_292_n_cn_hg_r:		; Hyp.cls 596
+            call asm_1_292_n_cn_haddr		; Hyp.cls 597
+            ld (asm_1_292_n_cn_hs), hl		; Hyp.cls 598
+            ld hl, (#FF20)		; Hyp.cls 599
+            ld (asm_1_292_n_cn_h1), hl		; Hyp.cls 600
+            ld hl, (asm_1_292_n_cn_pg)		; Hyp.cls 601
+            ld (asm_1_292_n_cn_h2), hl		; Hyp.cls 602
+            ld hl, #FF30		; Hyp.cls 603
+            ld (asm_1_292_n_cn_hd), hl		; Hyp.cls 604
+            call asm_1_292_n_cn_hcp		; Hyp.cls 605
+            ld hl, #FF30		; Hyp.cls 606
+            ret		; Hyp.cls 607
+asm_1_292_n_cn_haddr:                           ; A = a history row: HL = its address in the history page [608]
+            ld e, a		; Hyp.cls 609
+            ld a, asm_1_292_n_HW		; Hyp.cls 610
+            call asm_1_292_n_cn_mul		; Hyp.cls 611
+            ld de, (#FF22)		; Hyp.cls 612
+            add hl, de		; Hyp.cls 613
+            ret		; Hyp.cls 614
 ; cn_cls: the screen cleared (written only: the Library: ROM build's keyword ROM may be over it)
-asm_1_291_n_cn_cls:		; Hyp.cls 615
-            ld hl, #4000		; Hyp.cls 616
-            ld bc, #4000		; Hyp.cls 617
-asm_1_291_n_cn_cl_lp:		; Hyp.cls 618
-            ld (hl), 0		; Hyp.cls 619
-            inc hl		; Hyp.cls 620
-            dec bc		; Hyp.cls 621
-            ld a, b		; Hyp.cls 622
-            or c		; Hyp.cls 623
-            jr nz, asm_1_291_n_cn_cl_lp		; Hyp.cls 624
-            ret		; Hyp.cls 625
-            ENDIF		; Hyp.cls 626
+asm_1_292_n_cn_cls:		; Hyp.cls 616
+            ld hl, #4000		; Hyp.cls 617
+            ld bc, #4000		; Hyp.cls 618
+asm_1_292_n_cn_cl_lp:		; Hyp.cls 619
+            ld (hl), 0		; Hyp.cls 620
+            inc hl		; Hyp.cls 621
+            dec bc		; Hyp.cls 622
+            ld a, b		; Hyp.cls 623
+            or c		; Hyp.cls 624
+            jr nz, asm_1_292_n_cn_cl_lp		; Hyp.cls 625
+            ret		; Hyp.cls 626
+            ENDIF		; Hyp.cls 627
 
 ; cn_char: A = one character
-asm_1_291_n_cn_char:		; Hyp.cls 629
-            ld b, a		; Hyp.cls 630
-            ld a, (#F685)           ; in an escape sequence? [631]
-            or a		; Hyp.cls 632
-            jr nz, asm_1_291_n_cn_esc0		; Hyp.cls 633
-            ld a, b		; Hyp.cls 634
-            cp 32		; Hyp.cls 635
-            jp nc, asm_1_291_n_cn_print		; Hyp.cls 636
-            ld hl, asm_1_291_n_cn_pv            ; a control code: the cursor may move (the pointers redone) [637]
-            ld (hl), 0		; Hyp.cls 638
-            cp 27		; Hyp.cls 639
-            jr z, asm_1_291_n_cn_setesc		; Hyp.cls 640
-            cp 13		; Hyp.cls 641
-            jr z, asm_1_291_n_cn_cr		; Hyp.cls 642
-            cp 10		; Hyp.cls 643
-            jp z, asm_1_291_n_cn_nl		; Hyp.cls 644
-            cp 9		; Hyp.cls 645
-            jr z, asm_1_291_n_cn_tab		; Hyp.cls 646
-            cp 8		; Hyp.cls 647
-            ret nz                  ; other control codes: nothing [648]
-            ld a, (#F682)           ; BS: back one (not past the start of the row) [649]
-            or a		; Hyp.cls 650
-            ret z		; Hyp.cls 651
-            dec a		; Hyp.cls 652
-            ld (#F682), a		; Hyp.cls 653
-            ret		; Hyp.cls 654
-asm_1_291_n_cn_tab:                             ; TAB: spaces to the next column of 8 [655]
-            ld b, ' '		; Hyp.cls 656
-            call asm_1_291_n_cn_print		; Hyp.cls 657
-            ld a, (#F682)		; Hyp.cls 658
-            and 7		; Hyp.cls 659
-            jr nz, asm_1_291_n_cn_tab		; Hyp.cls 660
-            ret		; Hyp.cls 661
-asm_1_291_n_cn_setesc:		; Hyp.cls 662
-            ld a, 1		; Hyp.cls 663
-            ld (#F685), a		; Hyp.cls 664
-            ret		; Hyp.cls 665
-asm_1_291_n_cn_cr:		; Hyp.cls 666
-            xor a		; Hyp.cls 667
-            ld (#F682), a		; Hyp.cls 668
-            ret		; Hyp.cls 669
-asm_1_291_n_cn_esc0:		; Hyp.cls 670
-            ld hl, asm_1_291_n_cn_pv		; Hyp.cls 671
-            ld (hl), 0		; Hyp.cls 672
-asm_1_291_n_cn_esc:		; Hyp.cls 673
-            cp 1		; Hyp.cls 674
-            jr nz, asm_1_291_n_cn_esc2		; Hyp.cls 675
-            xor a                   ; ESC x [676]
-            ld (#F685), a		; Hyp.cls 677
-            ld a, b		; Hyp.cls 678
-            cp 'E'		; Hyp.cls 679
-            jp z, asm_1_291_n_cn_clear		; Hyp.cls 680
-            cp 'H'		; Hyp.cls 681
-            jr z, asm_1_291_n_cn_home		; Hyp.cls 682
-            cp 'I'		; Hyp.cls 683
-            jp z, asm_1_291_n_cn_rev		; Hyp.cls 684
-            cp 'Y'		; Hyp.cls 685
-            jr z, asm_1_291_n_cn_sety		; Hyp.cls 686
-            cp 'A'		; Hyp.cls 687
-            jr z, asm_1_291_n_cn_up		; Hyp.cls 688
-            cp 'B'		; Hyp.cls 689
-            jr z, asm_1_291_n_cn_down		; Hyp.cls 690
-            cp 'C'		; Hyp.cls 691
-            jr z, asm_1_291_n_cn_right		; Hyp.cls 692
-            cp 'D'		; Hyp.cls 693
-            jr z, asm_1_291_n_cn_lft		; Hyp.cls 694
-            cp 'K'		; Hyp.cls 695
-            jp z, asm_1_291_n_cn_eol		; Hyp.cls 696
-            cp 'J'		; Hyp.cls 697
-            jp z, asm_1_291_n_cn_eos		; Hyp.cls 698
-            cp 'l'		; Hyp.cls 699
-            jp z, asm_1_291_n_cn_eln		; Hyp.cls 700
-            cp 'o'		; Hyp.cls 701
-            jp z, asm_1_291_n_cn_sol		; Hyp.cls 702
-            cp 'd'		; Hyp.cls 703
-            jp z, asm_1_291_n_cn_sos		; Hyp.cls 704
-            cp 'M'		; Hyp.cls 705
-            jp z, asm_1_291_n_cn_dell		; Hyp.cls 706
-            cp 'L'		; Hyp.cls 707
-            jp z, asm_1_291_n_cn_insl		; Hyp.cls 708
-            ret                     ; (the rest - e f j k p q ...: nothing) [709]
-asm_1_291_n_cn_sety:		; Hyp.cls 710
-            ld a, 2		; Hyp.cls 711
-            ld (#F685), a		; Hyp.cls 712
-            ret		; Hyp.cls 713
-asm_1_291_n_cn_up:                              ; ESC A, B, C, D: up, down, right, left (not past the edge) [714]
-            ld hl, #F683		; Hyp.cls 715
-            jr asm_1_291_n_cn_dec		; Hyp.cls 716
-asm_1_291_n_cn_lft:		; Hyp.cls 717
-            ld hl, #F682		; Hyp.cls 718
-asm_1_291_n_cn_dec:		; Hyp.cls 719
-            ld a, (hl)		; Hyp.cls 720
-            or a		; Hyp.cls 721
-            ret z		; Hyp.cls 722
-            dec (hl)		; Hyp.cls 723
-            ret		; Hyp.cls 724
-asm_1_291_n_cn_down:		; Hyp.cls 725
-            ld de, #F683		; Hyp.cls 726
-            ld hl, asm_1_291_n_cn_r		; Hyp.cls 727
-            jr asm_1_291_n_cn_inc		; Hyp.cls 728
-asm_1_291_n_cn_right:		; Hyp.cls 729
-            ld de, #F682		; Hyp.cls 730
-            ld hl, asm_1_291_n_cn_c		; Hyp.cls 731
-asm_1_291_n_cn_inc:		; Hyp.cls 732
-            ld a, (de)		; Hyp.cls 733
-            inc a		; Hyp.cls 734
-            cp (hl)		; Hyp.cls 735
-            ret nc		; Hyp.cls 736
-            ld (de), a		; Hyp.cls 737
-            ret		; Hyp.cls 738
-asm_1_291_n_cn_home:		; Hyp.cls 739
-            xor a		; Hyp.cls 740
-            ld (#F682), a		; Hyp.cls 741
-            ld (#F683), a		; Hyp.cls 742
-            ret		; Hyp.cls 743
-asm_1_291_n_cn_esc2:		; Hyp.cls 744
-            cp 2		; Hyp.cls 745
-            jr nz, asm_1_291_n_cn_esc3		; Hyp.cls 746
-            ld a, b                 ; ESC Y row [747]
-            sub 32		; Hyp.cls 748
-            ld (#F686), a		; Hyp.cls 749
-            ld a, 3		; Hyp.cls 750
-            ld (#F685), a		; Hyp.cls 751
-            ret		; Hyp.cls 752
-asm_1_291_n_cn_esc3:		; Hyp.cls 753
-            xor a                   ; ESC Y row col [754]
-            ld (#F685), a		; Hyp.cls 755
-            ld a, b		; Hyp.cls 756
-            sub 32		; Hyp.cls 757
-            ld hl, asm_1_291_n_cn_c		; Hyp.cls 758
-            cp (hl)		; Hyp.cls 759
-            jr c, asm_1_291_n_cn_e3_col		; Hyp.cls 760
-            xor a		; Hyp.cls 761
-asm_1_291_n_cn_e3_col:		; Hyp.cls 762
-            ld (#F682), a		; Hyp.cls 763
-            ld a, (#F686)		; Hyp.cls 764
-            ld hl, asm_1_291_n_cn_r		; Hyp.cls 765
-            cp (hl)		; Hyp.cls 766
-            jr c, asm_1_291_n_cn_e3_row		; Hyp.cls 767
-            xor a		; Hyp.cls 768
-asm_1_291_n_cn_e3_row:		; Hyp.cls 769
-            ld (#F683), a		; Hyp.cls 770
-            ret		; Hyp.cls 771
+asm_1_292_n_cn_char:		; Hyp.cls 630
+            ld b, a		; Hyp.cls 631
+            ld a, (#F685)           ; in an escape sequence? [632]
+            or a		; Hyp.cls 633
+            jr nz, asm_1_292_n_cn_esc0		; Hyp.cls 634
+            ld a, b		; Hyp.cls 635
+            cp 32		; Hyp.cls 636
+            jp nc, asm_1_292_n_cn_print		; Hyp.cls 637
+            ld hl, asm_1_292_n_cn_pv            ; a control code: the cursor may move (the pointers redone) [638]
+            ld (hl), 0		; Hyp.cls 639
+            cp 27		; Hyp.cls 640
+            jr z, asm_1_292_n_cn_setesc		; Hyp.cls 641
+            cp 13		; Hyp.cls 642
+            jr z, asm_1_292_n_cn_cr		; Hyp.cls 643
+            cp 10		; Hyp.cls 644
+            jp z, asm_1_292_n_cn_nl		; Hyp.cls 645
+            cp 9		; Hyp.cls 646
+            jr z, asm_1_292_n_cn_tab		; Hyp.cls 647
+            cp 8		; Hyp.cls 648
+            ret nz                  ; other control codes: nothing [649]
+            ld a, (#F682)           ; BS: back one (not past the start of the row) [650]
+            or a		; Hyp.cls 651
+            ret z		; Hyp.cls 652
+            dec a		; Hyp.cls 653
+            ld (#F682), a		; Hyp.cls 654
+            ret		; Hyp.cls 655
+asm_1_292_n_cn_tab:                             ; TAB: spaces to the next column of 8 [656]
+            ld b, ' '		; Hyp.cls 657
+            call asm_1_292_n_cn_print		; Hyp.cls 658
+            ld a, (#F682)		; Hyp.cls 659
+            and 7		; Hyp.cls 660
+            jr nz, asm_1_292_n_cn_tab		; Hyp.cls 661
+            ret		; Hyp.cls 662
+asm_1_292_n_cn_setesc:		; Hyp.cls 663
+            ld a, 1		; Hyp.cls 664
+            ld (#F685), a		; Hyp.cls 665
+            ret		; Hyp.cls 666
+asm_1_292_n_cn_cr:		; Hyp.cls 667
+            xor a		; Hyp.cls 668
+            ld (#F682), a		; Hyp.cls 669
+            ret		; Hyp.cls 670
+asm_1_292_n_cn_esc0:		; Hyp.cls 671
+            ld hl, asm_1_292_n_cn_pv		; Hyp.cls 672
+            ld (hl), 0		; Hyp.cls 673
+asm_1_292_n_cn_esc:		; Hyp.cls 674
+            cp 1		; Hyp.cls 675
+            jr nz, asm_1_292_n_cn_esc2		; Hyp.cls 676
+            xor a                   ; ESC x [677]
+            ld (#F685), a		; Hyp.cls 678
+            ld a, b		; Hyp.cls 679
+            cp 'E'		; Hyp.cls 680
+            jp z, asm_1_292_n_cn_clear		; Hyp.cls 681
+            cp 'H'		; Hyp.cls 682
+            jr z, asm_1_292_n_cn_home		; Hyp.cls 683
+            cp 'I'		; Hyp.cls 684
+            jp z, asm_1_292_n_cn_rev		; Hyp.cls 685
+            cp 'Y'		; Hyp.cls 686
+            jr z, asm_1_292_n_cn_sety		; Hyp.cls 687
+            cp 'A'		; Hyp.cls 688
+            jr z, asm_1_292_n_cn_up		; Hyp.cls 689
+            cp 'B'		; Hyp.cls 690
+            jr z, asm_1_292_n_cn_down		; Hyp.cls 691
+            cp 'C'		; Hyp.cls 692
+            jr z, asm_1_292_n_cn_right		; Hyp.cls 693
+            cp 'D'		; Hyp.cls 694
+            jr z, asm_1_292_n_cn_lft		; Hyp.cls 695
+            cp 'K'		; Hyp.cls 696
+            jp z, asm_1_292_n_cn_eol		; Hyp.cls 697
+            cp 'J'		; Hyp.cls 698
+            jp z, asm_1_292_n_cn_eos		; Hyp.cls 699
+            cp 'l'		; Hyp.cls 700
+            jp z, asm_1_292_n_cn_eln		; Hyp.cls 701
+            cp 'o'		; Hyp.cls 702
+            jp z, asm_1_292_n_cn_sol		; Hyp.cls 703
+            cp 'd'		; Hyp.cls 704
+            jp z, asm_1_292_n_cn_sos		; Hyp.cls 705
+            cp 'M'		; Hyp.cls 706
+            jp z, asm_1_292_n_cn_dell		; Hyp.cls 707
+            cp 'L'		; Hyp.cls 708
+            jp z, asm_1_292_n_cn_insl		; Hyp.cls 709
+            ret                     ; (the rest - e f j k p q ...: nothing) [710]
+asm_1_292_n_cn_sety:		; Hyp.cls 711
+            ld a, 2		; Hyp.cls 712
+            ld (#F685), a		; Hyp.cls 713
+            ret		; Hyp.cls 714
+asm_1_292_n_cn_up:                              ; ESC A, B, C, D: up, down, right, left (not past the edge) [715]
+            ld hl, #F683		; Hyp.cls 716
+            jr asm_1_292_n_cn_dec		; Hyp.cls 717
+asm_1_292_n_cn_lft:		; Hyp.cls 718
+            ld hl, #F682		; Hyp.cls 719
+asm_1_292_n_cn_dec:		; Hyp.cls 720
+            ld a, (hl)		; Hyp.cls 721
+            or a		; Hyp.cls 722
+            ret z		; Hyp.cls 723
+            dec (hl)		; Hyp.cls 724
+            ret		; Hyp.cls 725
+asm_1_292_n_cn_down:		; Hyp.cls 726
+            ld de, #F683		; Hyp.cls 727
+            ld hl, asm_1_292_n_cn_r		; Hyp.cls 728
+            jr asm_1_292_n_cn_inc		; Hyp.cls 729
+asm_1_292_n_cn_right:		; Hyp.cls 730
+            ld de, #F682		; Hyp.cls 731
+            ld hl, asm_1_292_n_cn_c		; Hyp.cls 732
+asm_1_292_n_cn_inc:		; Hyp.cls 733
+            ld a, (de)		; Hyp.cls 734
+            inc a		; Hyp.cls 735
+            cp (hl)		; Hyp.cls 736
+            ret nc		; Hyp.cls 737
+            ld (de), a		; Hyp.cls 738
+            ret		; Hyp.cls 739
+asm_1_292_n_cn_home:		; Hyp.cls 740
+            xor a		; Hyp.cls 741
+            ld (#F682), a		; Hyp.cls 742
+            ld (#F683), a		; Hyp.cls 743
+            ret		; Hyp.cls 744
+asm_1_292_n_cn_esc2:		; Hyp.cls 745
+            cp 2		; Hyp.cls 746
+            jr nz, asm_1_292_n_cn_esc3		; Hyp.cls 747
+            ld a, b                 ; ESC Y row [748]
+            sub 32		; Hyp.cls 749
+            ld (#F686), a		; Hyp.cls 750
+            ld a, 3		; Hyp.cls 751
+            ld (#F685), a		; Hyp.cls 752
+            ret		; Hyp.cls 753
+asm_1_292_n_cn_esc3:		; Hyp.cls 754
+            xor a                   ; ESC Y row col [755]
+            ld (#F685), a		; Hyp.cls 756
+            ld a, b		; Hyp.cls 757
+            sub 32		; Hyp.cls 758
+            ld hl, asm_1_292_n_cn_c		; Hyp.cls 759
+            cp (hl)		; Hyp.cls 760
+            jr c, asm_1_292_n_cn_e3_col		; Hyp.cls 761
+            xor a		; Hyp.cls 762
+asm_1_292_n_cn_e3_col:		; Hyp.cls 763
+            ld (#F682), a		; Hyp.cls 764
+            ld a, (#F686)		; Hyp.cls 765
+            ld hl, asm_1_292_n_cn_r		; Hyp.cls 766
+            cp (hl)		; Hyp.cls 767
+            jr c, asm_1_292_n_cn_e3_row		; Hyp.cls 768
+            xor a		; Hyp.cls 769
+asm_1_292_n_cn_e3_row:		; Hyp.cls 770
+            ld (#F683), a		; Hyp.cls 771
+            ret		; Hyp.cls 772
 
 ; a printable character (B): into the page, on the screen if in front, the column on. The page
 ; and screen pointers are worked out at the first character after the cursor moved (cn_pv 0),
 ; then just stepped on - a run of characters costs the 8 screen bytes each, not a sum each
-asm_1_291_n_cn_print:		; Hyp.cls 776
-            ld a, (asm_1_291_n_cn_pv)		; Hyp.cls 777
-            or a		; Hyp.cls 778
-            jr nz, asm_1_291_n_cn_pr_have		; Hyp.cls 779
-            ld a, (#F683)		; Hyp.cls 780
-            call asm_1_291_n_cn_rowa		; Hyp.cls 781
-            ld a, (#F682)		; Hyp.cls 782
-            ld e, a		; Hyp.cls 783
-            ld d, 0		; Hyp.cls 784
-            add hl, de		; Hyp.cls 785
-            ld (asm_1_291_n_cn_pp), hl		; Hyp.cls 786
-            ld a, (asm_1_291_n_cn_front)		; Hyp.cls 787
-            or a		; Hyp.cls 788
-            jr z, asm_1_291_n_cn_pr_set		; Hyp.cls 789
-            ld a, (#F682)		; Hyp.cls 790
-            ld d, a		; Hyp.cls 791
-            ld a, (#F683)		; Hyp.cls 792
-            ld e, a		; Hyp.cls 793
-            push bc                 ; (B: the character) [794]
-            call asm_1_291_n_cn_scr		; Hyp.cls 795
-            pop bc		; Hyp.cls 796
-            ld (asm_1_291_n_cn_sp), hl		; Hyp.cls 797
-asm_1_291_n_cn_pr_set:		; Hyp.cls 798
-            ld a, 1		; Hyp.cls 799
-            ld (asm_1_291_n_cn_pv), a		; Hyp.cls 800
-asm_1_291_n_cn_pr_have:		; Hyp.cls 801
-            ld hl, (asm_1_291_n_cn_pp)          ; the page [802]
-            ld (hl), b		; Hyp.cls 803
-            inc hl		; Hyp.cls 804
-            ld (asm_1_291_n_cn_pp), hl		; Hyp.cls 805
-            ld a, (asm_1_291_n_cn_front)		; Hyp.cls 806
-            or a		; Hyp.cls 807
-            jr z, asm_1_291_n_cn_pr_adv		; Hyp.cls 808
-            ld hl, (asm_1_291_n_cn_sp)          ; the screen [809]
-            push hl		; Hyp.cls 810
-            ld a, b		; Hyp.cls 811
-            call asm_1_291_n_cn_glyph8		; Hyp.cls 812
-            pop hl		; Hyp.cls 813
-            call asm_1_291_n_cn_next		; Hyp.cls 814
-            ld (asm_1_291_n_cn_sp), hl		; Hyp.cls 815
-asm_1_291_n_cn_pr_adv:		; Hyp.cls 816
-            ld hl, #F682		; Hyp.cls 817
-            inc (hl)		; Hyp.cls 818
-            ld a, (hl)		; Hyp.cls 819
-            ld hl, asm_1_291_n_cn_c		; Hyp.cls 820
-            cp (hl)		; Hyp.cls 821
-            ret c		; Hyp.cls 822
-            xor a                   ; past the last column: the next row [823]
-            ld (#F682), a		; Hyp.cls 824
-            ld (asm_1_291_n_cn_pv), a		; Hyp.cls 825
+asm_1_292_n_cn_print:		; Hyp.cls 777
+            ld a, (asm_1_292_n_cn_pv)		; Hyp.cls 778
+            or a		; Hyp.cls 779
+            jr nz, asm_1_292_n_cn_pr_have		; Hyp.cls 780
+            ld a, (#F683)		; Hyp.cls 781
+            call asm_1_292_n_cn_rowa		; Hyp.cls 782
+            ld a, (#F682)		; Hyp.cls 783
+            ld e, a		; Hyp.cls 784
+            ld d, 0		; Hyp.cls 785
+            add hl, de		; Hyp.cls 786
+            ld (asm_1_292_n_cn_pp), hl		; Hyp.cls 787
+            ld a, (asm_1_292_n_cn_front)		; Hyp.cls 788
+            or a		; Hyp.cls 789
+            jr z, asm_1_292_n_cn_pr_set		; Hyp.cls 790
+            ld a, (#F682)		; Hyp.cls 791
+            ld d, a		; Hyp.cls 792
+            ld a, (#F683)		; Hyp.cls 793
+            ld e, a		; Hyp.cls 794
+            push bc                 ; (B: the character) [795]
+            call asm_1_292_n_cn_scr		; Hyp.cls 796
+            pop bc		; Hyp.cls 797
+            ld (asm_1_292_n_cn_sp), hl		; Hyp.cls 798
+asm_1_292_n_cn_pr_set:		; Hyp.cls 799
+            ld a, 1		; Hyp.cls 800
+            ld (asm_1_292_n_cn_pv), a		; Hyp.cls 801
+asm_1_292_n_cn_pr_have:		; Hyp.cls 802
+            ld hl, (asm_1_292_n_cn_pp)          ; the page [803]
+            ld (hl), b		; Hyp.cls 804
+            inc hl		; Hyp.cls 805
+            ld (asm_1_292_n_cn_pp), hl		; Hyp.cls 806
+            ld a, (asm_1_292_n_cn_front)		; Hyp.cls 807
+            or a		; Hyp.cls 808
+            jr z, asm_1_292_n_cn_pr_adv		; Hyp.cls 809
+            ld hl, (asm_1_292_n_cn_sp)          ; the screen [810]
+            push hl		; Hyp.cls 811
+            ld a, b		; Hyp.cls 812
+            call asm_1_292_n_cn_glyph8		; Hyp.cls 813
+            pop hl		; Hyp.cls 814
+            call asm_1_292_n_cn_next		; Hyp.cls 815
+            ld (asm_1_292_n_cn_sp), hl		; Hyp.cls 816
+asm_1_292_n_cn_pr_adv:		; Hyp.cls 817
+            ld hl, #F682		; Hyp.cls 818
+            inc (hl)		; Hyp.cls 819
+            ld a, (hl)		; Hyp.cls 820
+            ld hl, asm_1_292_n_cn_c		; Hyp.cls 821
+            cp (hl)		; Hyp.cls 822
+            ret c		; Hyp.cls 823
+            xor a                   ; past the last column: the next row [824]
+            ld (#F682), a		; Hyp.cls 825
+            ld (asm_1_292_n_cn_pv), a		; Hyp.cls 826
 ; a line feed: the next row, or the page (and the screen) scroll
-asm_1_291_n_cn_nl:		; Hyp.cls 827
-            ld a, (#F683)		; Hyp.cls 828
-            inc a		; Hyp.cls 829
-            ld hl, asm_1_291_n_cn_r		; Hyp.cls 830
-            cp (hl)		; Hyp.cls 831
-            jr nc, asm_1_291_n_cn_scroll		; Hyp.cls 832
-            ld (#F683), a		; Hyp.cls 833
-            ret		; Hyp.cls 834
-asm_1_291_n_cn_scroll:		; Hyp.cls 835
-            ld a, (#F684)           ; the ring's top row moves on (no copy) [836]
-            inc a		; Hyp.cls 837
-            cp (hl)		; Hyp.cls 838
-            jr c, asm_1_291_n_cn_sc_top		; Hyp.cls 839
-            xor a		; Hyp.cls 840
-asm_1_291_n_cn_sc_top:		; Hyp.cls 841
-            ld (#F684), a		; Hyp.cls 842
-            ld a, (asm_1_291_n_cn_r)		; Hyp.cls 843
-            dec a		; Hyp.cls 844
-            call asm_1_291_n_cn_rowa            ; the new last row cleared (the old top row: kept first) [845]
-            IF asm_1_291_n_CN_SB		; Hyp.cls 846
-            push hl		; Hyp.cls 847
-            call asm_1_291_n_cn_hput		; Hyp.cls 848
-            pop hl		; Hyp.cls 849
-            ENDIF		; Hyp.cls 850
-            ld a, (asm_1_291_n_cn_c)		; Hyp.cls 851
-            ld b, a		; Hyp.cls 852
-asm_1_291_n_cn_sc_cl:		; Hyp.cls 853
-            ld (hl), ' '		; Hyp.cls 854
-            inc hl		; Hyp.cls 855
-            djnz asm_1_291_n_cn_sc_cl		; Hyp.cls 856
-            ld a, (asm_1_291_n_cn_front)		; Hyp.cls 857
-            or a		; Hyp.cls 858
-            ret z		; Hyp.cls 859
-            ld hl, (var_hyp_sco)          ; the screen: its start a row on (R12, R13), the new last row [860]
-            ld de, (var_hyp_scc)          ; cleared, the status strip again (it went off the top) [861]
-            add hl, de		; Hyp.cls 862
-            ld a, h		; Hyp.cls 863
-            and #07		; Hyp.cls 864
-            ld h, a		; Hyp.cls 865
-            ld (var_hyp_sco), hl		; Hyp.cls 866
-            call asm_1_291_n_cn_crtc		; Hyp.cls 867
-            ld a, (asm_1_291_n_cn_r)		; Hyp.cls 868
-            dec a		; Hyp.cls 869
-            ld e, a		; Hyp.cls 870
-asm_1_291_n_cn_sc_clr:                          ; E = a screen row: cleared, then the status strip again [871]
-            ld d, 0		; Hyp.cls 872
-            call asm_1_291_n_cn_scr		; Hyp.cls 873
-            ld b, 8		; Hyp.cls 874
-asm_1_291_n_cn_sc_ln:		; Hyp.cls 875
-            push bc		; Hyp.cls 876
-            push hl		; Hyp.cls 877
-            ld a, (var_hyp_scc)		; Hyp.cls 878
-            ld b, a		; Hyp.cls 879
-asm_1_291_n_cn_sc_b:		; Hyp.cls 880
-            ld (hl), 0		; Hyp.cls 881
-            call asm_1_291_n_cn_next		; Hyp.cls 882
-            djnz asm_1_291_n_cn_sc_b		; Hyp.cls 883
-            pop hl		; Hyp.cls 884
-            ld a, h		; Hyp.cls 885
-            add a, 8		; Hyp.cls 886
-            ld h, a		; Hyp.cls 887
-            pop bc		; Hyp.cls 888
-            djnz asm_1_291_n_cn_sc_ln		; Hyp.cls 889
-            jp asm_1_291_n_cn_strip		; Hyp.cls 890
+asm_1_292_n_cn_nl:		; Hyp.cls 828
+            ld a, (#F683)		; Hyp.cls 829
+            inc a		; Hyp.cls 830
+            ld hl, asm_1_292_n_cn_r		; Hyp.cls 831
+            cp (hl)		; Hyp.cls 832
+            jr nc, asm_1_292_n_cn_scroll		; Hyp.cls 833
+            ld (#F683), a		; Hyp.cls 834
+            ret		; Hyp.cls 835
+asm_1_292_n_cn_scroll:		; Hyp.cls 836
+            ld a, (#F684)           ; the ring's top row moves on (no copy) [837]
+            inc a		; Hyp.cls 838
+            cp (hl)		; Hyp.cls 839
+            jr c, asm_1_292_n_cn_sc_top		; Hyp.cls 840
+            xor a		; Hyp.cls 841
+asm_1_292_n_cn_sc_top:		; Hyp.cls 842
+            ld (#F684), a		; Hyp.cls 843
+            ld a, (asm_1_292_n_cn_r)		; Hyp.cls 844
+            dec a		; Hyp.cls 845
+            call asm_1_292_n_cn_rowa            ; the new last row cleared (the old top row: kept first) [846]
+            IF asm_1_292_n_CN_SB		; Hyp.cls 847
+            push hl		; Hyp.cls 848
+            call asm_1_292_n_cn_hput		; Hyp.cls 849
+            pop hl		; Hyp.cls 850
+            ENDIF		; Hyp.cls 851
+            ld a, (asm_1_292_n_cn_c)		; Hyp.cls 852
+            ld b, a		; Hyp.cls 853
+asm_1_292_n_cn_sc_cl:		; Hyp.cls 854
+            ld (hl), ' '		; Hyp.cls 855
+            inc hl		; Hyp.cls 856
+            djnz asm_1_292_n_cn_sc_cl		; Hyp.cls 857
+            ld a, (asm_1_292_n_cn_front)		; Hyp.cls 858
+            or a		; Hyp.cls 859
+            ret z		; Hyp.cls 860
+            ld hl, (var_hyp_sco)          ; the screen: its start a row on (R12, R13), the new last row [861]
+            ld de, (var_hyp_scc)          ; cleared, the status strip again (it went off the top) [862]
+            add hl, de		; Hyp.cls 863
+            ld a, h		; Hyp.cls 864
+            and #07		; Hyp.cls 865
+            ld h, a		; Hyp.cls 866
+            ld (var_hyp_sco), hl		; Hyp.cls 867
+            call asm_1_292_n_cn_crtc		; Hyp.cls 868
+            ld a, (asm_1_292_n_cn_r)		; Hyp.cls 869
+            dec a		; Hyp.cls 870
+            ld e, a		; Hyp.cls 871
+asm_1_292_n_cn_sc_clr:                          ; E = a screen row: cleared, then the status strip again [872]
+            ld d, 0		; Hyp.cls 873
+            call asm_1_292_n_cn_scr		; Hyp.cls 874
+            ld b, 8		; Hyp.cls 875
+asm_1_292_n_cn_sc_ln:		; Hyp.cls 876
+            push bc		; Hyp.cls 877
+            push hl		; Hyp.cls 878
+            ld a, (var_hyp_scc)		; Hyp.cls 879
+            ld b, a		; Hyp.cls 880
+asm_1_292_n_cn_sc_b:		; Hyp.cls 881
+            ld (hl), 0		; Hyp.cls 882
+            call asm_1_292_n_cn_next		; Hyp.cls 883
+            djnz asm_1_292_n_cn_sc_b		; Hyp.cls 884
+            pop hl		; Hyp.cls 885
+            ld a, h		; Hyp.cls 886
+            add a, 8		; Hyp.cls 887
+            ld h, a		; Hyp.cls 888
+            pop bc		; Hyp.cls 889
+            djnz asm_1_292_n_cn_sc_ln		; Hyp.cls 890
+            jp asm_1_292_n_cn_strip		; Hyp.cls 891
 
 ; ESC I (reverse line feed): the row before, or on the top row the page (and the screen) scroll
 ; back: the ring's top row a row back, the new top row cleared; on the screen its start a row
 ; back (R12, R13) and the new top row cleared - the line feed's scroll the other way
-asm_1_291_n_cn_rev:		; Hyp.cls 895
-            ld a, (#F683)		; Hyp.cls 896
-            or a		; Hyp.cls 897
-            jr z, asm_1_291_n_cn_rv_sc		; Hyp.cls 898
-            dec a		; Hyp.cls 899
-            ld (#F683), a		; Hyp.cls 900
-            ret		; Hyp.cls 901
-asm_1_291_n_cn_rv_sc:		; Hyp.cls 902
-            ld a, (#F684)		; Hyp.cls 903
-            or a		; Hyp.cls 904
-            jr nz, asm_1_291_n_cn_rv_top		; Hyp.cls 905
-            ld a, (asm_1_291_n_cn_r)		; Hyp.cls 906
-asm_1_291_n_cn_rv_top:		; Hyp.cls 907
-            dec a		; Hyp.cls 908
-            ld (#F684), a		; Hyp.cls 909
-            xor a		; Hyp.cls 910
-            call asm_1_291_n_cn_rowa            ; (row 0 of the page now) [911]
-            ld a, (asm_1_291_n_cn_c)		; Hyp.cls 912
-            ld b, a		; Hyp.cls 913
-asm_1_291_n_cn_rv_cl:		; Hyp.cls 914
-            ld (hl), ' '		; Hyp.cls 915
-            inc hl		; Hyp.cls 916
-            djnz asm_1_291_n_cn_rv_cl		; Hyp.cls 917
-            ld a, (asm_1_291_n_cn_front)		; Hyp.cls 918
-            or a		; Hyp.cls 919
-            ret z		; Hyp.cls 920
-            ld hl, (var_hyp_sco)		; Hyp.cls 921
-            ld de, (var_hyp_scc)		; Hyp.cls 922
-            or a		; Hyp.cls 923
-            sbc hl, de		; Hyp.cls 924
-            ld a, h		; Hyp.cls 925
-            and #07		; Hyp.cls 926
-            ld h, a		; Hyp.cls 927
-            ld (var_hyp_sco), hl		; Hyp.cls 928
-            call asm_1_291_n_cn_crtc		; Hyp.cls 929
-            ld e, 0		; Hyp.cls 930
-            jp asm_1_291_n_cn_sc_clr		; Hyp.cls 931
+asm_1_292_n_cn_rev:		; Hyp.cls 896
+            ld a, (#F683)		; Hyp.cls 897
+            or a		; Hyp.cls 898
+            jr z, asm_1_292_n_cn_rv_sc		; Hyp.cls 899
+            dec a		; Hyp.cls 900
+            ld (#F683), a		; Hyp.cls 901
+            ret		; Hyp.cls 902
+asm_1_292_n_cn_rv_sc:		; Hyp.cls 903
+            ld a, (#F684)		; Hyp.cls 904
+            or a		; Hyp.cls 905
+            jr nz, asm_1_292_n_cn_rv_top		; Hyp.cls 906
+            ld a, (asm_1_292_n_cn_r)		; Hyp.cls 907
+asm_1_292_n_cn_rv_top:		; Hyp.cls 908
+            dec a		; Hyp.cls 909
+            ld (#F684), a		; Hyp.cls 910
+            xor a		; Hyp.cls 911
+            call asm_1_292_n_cn_rowa            ; (row 0 of the page now) [912]
+            ld a, (asm_1_292_n_cn_c)		; Hyp.cls 913
+            ld b, a		; Hyp.cls 914
+asm_1_292_n_cn_rv_cl:		; Hyp.cls 915
+            ld (hl), ' '		; Hyp.cls 916
+            inc hl		; Hyp.cls 917
+            djnz asm_1_292_n_cn_rv_cl		; Hyp.cls 918
+            ld a, (asm_1_292_n_cn_front)		; Hyp.cls 919
+            or a		; Hyp.cls 920
+            ret z		; Hyp.cls 921
+            ld hl, (var_hyp_sco)		; Hyp.cls 922
+            ld de, (var_hyp_scc)		; Hyp.cls 923
+            or a		; Hyp.cls 924
+            sbc hl, de		; Hyp.cls 925
+            ld a, h		; Hyp.cls 926
+            and #07		; Hyp.cls 927
+            ld h, a		; Hyp.cls 928
+            ld (var_hyp_sco), hl		; Hyp.cls 929
+            call asm_1_292_n_cn_crtc		; Hyp.cls 930
+            ld e, 0		; Hyp.cls 931
+            jp asm_1_292_n_cn_sc_clr		; Hyp.cls 932
 
 ; ESC K the row from the cursor on cleared, J the rest of the page too, l the whole row, o the
 ; row up to the cursor, d the page up to it; M the cursor's row deleted (those below up a row, a
 ; blank one at the end), L a blank one put in (those below down, the last gone) - the column 0.
 ; The page changed first, then its rows drawn again on the screen when in front
-asm_1_291_n_cn_eol:		; Hyp.cls 937
-            ld a, (asm_1_291_n_cn_c)		; Hyp.cls 938
-            ld hl, #F682		; Hyp.cls 939
-            sub (hl)		; Hyp.cls 940
-            ld b, a		; Hyp.cls 941
-            ld d, (hl)		; Hyp.cls 942
-            ld a, (#F683)		; Hyp.cls 943
-            ld e, a		; Hyp.cls 944
-            jp asm_1_291_n_cn_wipen		; Hyp.cls 945
-asm_1_291_n_cn_eos:		; Hyp.cls 946
-            call asm_1_291_n_cn_eol		; Hyp.cls 947
-            ld a, (#F683)		; Hyp.cls 948
-asm_1_291_n_cn_eos_lp:		; Hyp.cls 949
-            inc a		; Hyp.cls 950
-            ld hl, asm_1_291_n_cn_r		; Hyp.cls 951
-            cp (hl)		; Hyp.cls 952
-            ret nc		; Hyp.cls 953
-            push af		; Hyp.cls 954
-            ld e, a		; Hyp.cls 955
-            call asm_1_291_n_cn_wrow		; Hyp.cls 956
-            pop af		; Hyp.cls 957
-            jr asm_1_291_n_cn_eos_lp		; Hyp.cls 958
-asm_1_291_n_cn_eln:		; Hyp.cls 959
-            ld a, (#F683)		; Hyp.cls 960
-            ld e, a		; Hyp.cls 961
-            jp asm_1_291_n_cn_wrow		; Hyp.cls 962
-asm_1_291_n_cn_sol:		; Hyp.cls 963
-            ld a, (#F682)		; Hyp.cls 964
-            inc a		; Hyp.cls 965
-            ld b, a		; Hyp.cls 966
-            ld d, 0		; Hyp.cls 967
-            ld a, (#F683)		; Hyp.cls 968
-            ld e, a		; Hyp.cls 969
-            jp asm_1_291_n_cn_wipen		; Hyp.cls 970
-asm_1_291_n_cn_sos:		; Hyp.cls 971
-            call asm_1_291_n_cn_sol		; Hyp.cls 972
-            ld a, (#F683)		; Hyp.cls 973
-asm_1_291_n_cn_sos_lp:		; Hyp.cls 974
-            or a		; Hyp.cls 975
-            ret z		; Hyp.cls 976
-            dec a		; Hyp.cls 977
-            push af		; Hyp.cls 978
-            ld e, a		; Hyp.cls 979
-            call asm_1_291_n_cn_wrow		; Hyp.cls 980
-            pop af		; Hyp.cls 981
-            jr asm_1_291_n_cn_sos_lp		; Hyp.cls 982
-asm_1_291_n_cn_dell:		; Hyp.cls 983
-            xor a		; Hyp.cls 984
-            ld (#F682), a		; Hyp.cls 985
-            ld a, (#F683)		; Hyp.cls 986
-            ld b, a                 ; B: the row filled from the one below [987]
-asm_1_291_n_cn_dl_lp:		; Hyp.cls 988
-            ld a, (asm_1_291_n_cn_r)		; Hyp.cls 989
-            dec a		; Hyp.cls 990
-            cp b		; Hyp.cls 991
-            jr z, asm_1_291_n_cn_dl_end		; Hyp.cls 992
-            ld c, b		; Hyp.cls 993
-            inc c		; Hyp.cls 994
-            ld a, b		; Hyp.cls 995
-            push bc		; Hyp.cls 996
-            call asm_1_291_n_cn_cpr		; Hyp.cls 997
-            pop bc		; Hyp.cls 998
-            inc b		; Hyp.cls 999
-            jr asm_1_291_n_cn_dl_lp		; Hyp.cls 1000
-asm_1_291_n_cn_dl_end:		; Hyp.cls 1001
-            ld e, b		; Hyp.cls 1002
-            call asm_1_291_n_cn_wrow            ; the last row blank [1003]
-            ld a, (asm_1_291_n_cn_r)		; Hyp.cls 1004
-            dec a		; Hyp.cls 1005
-            ld c, a		; Hyp.cls 1006
-            ld a, (#F683)		; Hyp.cls 1007
-            jr asm_1_291_n_cn_redr		; Hyp.cls 1008
-asm_1_291_n_cn_insl:		; Hyp.cls 1009
-            xor a		; Hyp.cls 1010
-            ld (#F682), a		; Hyp.cls 1011
-            ld a, (asm_1_291_n_cn_r)		; Hyp.cls 1012
-            dec a		; Hyp.cls 1013
-            ld b, a                 ; B: the row filled from the one above [1014]
-asm_1_291_n_cn_il_lp:		; Hyp.cls 1015
-            ld a, (#F683)		; Hyp.cls 1016
-            cp b		; Hyp.cls 1017
-            jr z, asm_1_291_n_cn_il_end		; Hyp.cls 1018
-            ld c, b		; Hyp.cls 1019
-            dec c		; Hyp.cls 1020
-            ld a, b		; Hyp.cls 1021
-            push bc		; Hyp.cls 1022
-            call asm_1_291_n_cn_cpr		; Hyp.cls 1023
-            pop bc		; Hyp.cls 1024
-            dec b		; Hyp.cls 1025
-            jr asm_1_291_n_cn_il_lp		; Hyp.cls 1026
-asm_1_291_n_cn_il_end:		; Hyp.cls 1027
-            ld e, b		; Hyp.cls 1028
-            call asm_1_291_n_cn_wrow            ; the cursor's row blank [1029]
-            ld a, (asm_1_291_n_cn_r)		; Hyp.cls 1030
-            ld c, a		; Hyp.cls 1031
-            ld a, (#F683)		; Hyp.cls 1032
-            inc a		; Hyp.cls 1033
+asm_1_292_n_cn_eol:		; Hyp.cls 938
+            ld a, (asm_1_292_n_cn_c)		; Hyp.cls 939
+            ld hl, #F682		; Hyp.cls 940
+            sub (hl)		; Hyp.cls 941
+            ld b, a		; Hyp.cls 942
+            ld d, (hl)		; Hyp.cls 943
+            ld a, (#F683)		; Hyp.cls 944
+            ld e, a		; Hyp.cls 945
+            jp asm_1_292_n_cn_wipen		; Hyp.cls 946
+asm_1_292_n_cn_eos:		; Hyp.cls 947
+            call asm_1_292_n_cn_eol		; Hyp.cls 948
+            ld a, (#F683)		; Hyp.cls 949
+asm_1_292_n_cn_eos_lp:		; Hyp.cls 950
+            inc a		; Hyp.cls 951
+            ld hl, asm_1_292_n_cn_r		; Hyp.cls 952
+            cp (hl)		; Hyp.cls 953
+            ret nc		; Hyp.cls 954
+            push af		; Hyp.cls 955
+            ld e, a		; Hyp.cls 956
+            call asm_1_292_n_cn_wrow		; Hyp.cls 957
+            pop af		; Hyp.cls 958
+            jr asm_1_292_n_cn_eos_lp		; Hyp.cls 959
+asm_1_292_n_cn_eln:		; Hyp.cls 960
+            ld a, (#F683)		; Hyp.cls 961
+            ld e, a		; Hyp.cls 962
+            jp asm_1_292_n_cn_wrow		; Hyp.cls 963
+asm_1_292_n_cn_sol:		; Hyp.cls 964
+            ld a, (#F682)		; Hyp.cls 965
+            inc a		; Hyp.cls 966
+            ld b, a		; Hyp.cls 967
+            ld d, 0		; Hyp.cls 968
+            ld a, (#F683)		; Hyp.cls 969
+            ld e, a		; Hyp.cls 970
+            jp asm_1_292_n_cn_wipen		; Hyp.cls 971
+asm_1_292_n_cn_sos:		; Hyp.cls 972
+            call asm_1_292_n_cn_sol		; Hyp.cls 973
+            ld a, (#F683)		; Hyp.cls 974
+asm_1_292_n_cn_sos_lp:		; Hyp.cls 975
+            or a		; Hyp.cls 976
+            ret z		; Hyp.cls 977
+            dec a		; Hyp.cls 978
+            push af		; Hyp.cls 979
+            ld e, a		; Hyp.cls 980
+            call asm_1_292_n_cn_wrow		; Hyp.cls 981
+            pop af		; Hyp.cls 982
+            jr asm_1_292_n_cn_sos_lp		; Hyp.cls 983
+asm_1_292_n_cn_dell:		; Hyp.cls 984
+            xor a		; Hyp.cls 985
+            ld (#F682), a		; Hyp.cls 986
+            ld a, (#F683)		; Hyp.cls 987
+            ld b, a                 ; B: the row filled from the one below [988]
+asm_1_292_n_cn_dl_lp:		; Hyp.cls 989
+            ld a, (asm_1_292_n_cn_r)		; Hyp.cls 990
+            dec a		; Hyp.cls 991
+            cp b		; Hyp.cls 992
+            jr z, asm_1_292_n_cn_dl_end		; Hyp.cls 993
+            ld c, b		; Hyp.cls 994
+            inc c		; Hyp.cls 995
+            ld a, b		; Hyp.cls 996
+            push bc		; Hyp.cls 997
+            call asm_1_292_n_cn_cpr		; Hyp.cls 998
+            pop bc		; Hyp.cls 999
+            inc b		; Hyp.cls 1000
+            jr asm_1_292_n_cn_dl_lp		; Hyp.cls 1001
+asm_1_292_n_cn_dl_end:		; Hyp.cls 1002
+            ld e, b		; Hyp.cls 1003
+            call asm_1_292_n_cn_wrow            ; the last row blank [1004]
+            ld a, (asm_1_292_n_cn_r)		; Hyp.cls 1005
+            dec a		; Hyp.cls 1006
+            ld c, a		; Hyp.cls 1007
+            ld a, (#F683)		; Hyp.cls 1008
+            jr asm_1_292_n_cn_redr		; Hyp.cls 1009
+asm_1_292_n_cn_insl:		; Hyp.cls 1010
+            xor a		; Hyp.cls 1011
+            ld (#F682), a		; Hyp.cls 1012
+            ld a, (asm_1_292_n_cn_r)		; Hyp.cls 1013
+            dec a		; Hyp.cls 1014
+            ld b, a                 ; B: the row filled from the one above [1015]
+asm_1_292_n_cn_il_lp:		; Hyp.cls 1016
+            ld a, (#F683)		; Hyp.cls 1017
+            cp b		; Hyp.cls 1018
+            jr z, asm_1_292_n_cn_il_end		; Hyp.cls 1019
+            ld c, b		; Hyp.cls 1020
+            dec c		; Hyp.cls 1021
+            ld a, b		; Hyp.cls 1022
+            push bc		; Hyp.cls 1023
+            call asm_1_292_n_cn_cpr		; Hyp.cls 1024
+            pop bc		; Hyp.cls 1025
+            dec b		; Hyp.cls 1026
+            jr asm_1_292_n_cn_il_lp		; Hyp.cls 1027
+asm_1_292_n_cn_il_end:		; Hyp.cls 1028
+            ld e, b		; Hyp.cls 1029
+            call asm_1_292_n_cn_wrow            ; the cursor's row blank [1030]
+            ld a, (asm_1_292_n_cn_r)		; Hyp.cls 1031
+            ld c, a		; Hyp.cls 1032
+            ld a, (#F683)		; Hyp.cls 1033
+            inc a		; Hyp.cls 1034
 ; cn_redr: rows A to C - 1 drawn again from the page
-asm_1_291_n_cn_redr:		; Hyp.cls 1035
-            cp c		; Hyp.cls 1036
-            ret nc		; Hyp.cls 1037
-            push af		; Hyp.cls 1038
-            push bc		; Hyp.cls 1039
-            ld e, a		; Hyp.cls 1040
-            ld d, 0		; Hyp.cls 1041
-            ld a, (asm_1_291_n_cn_c)		; Hyp.cls 1042
-            ld b, a		; Hyp.cls 1043
-            call asm_1_291_n_cn_drwn		; Hyp.cls 1044
-            pop bc		; Hyp.cls 1045
-            pop af		; Hyp.cls 1046
-            inc a		; Hyp.cls 1047
-            jr asm_1_291_n_cn_redr		; Hyp.cls 1048
+asm_1_292_n_cn_redr:		; Hyp.cls 1036
+            cp c		; Hyp.cls 1037
+            ret nc		; Hyp.cls 1038
+            push af		; Hyp.cls 1039
+            push bc		; Hyp.cls 1040
+            ld e, a		; Hyp.cls 1041
+            ld d, 0		; Hyp.cls 1042
+            ld a, (asm_1_292_n_cn_c)		; Hyp.cls 1043
+            ld b, a		; Hyp.cls 1044
+            call asm_1_292_n_cn_drwn		; Hyp.cls 1045
+            pop bc		; Hyp.cls 1046
+            pop af		; Hyp.cls 1047
+            inc a		; Hyp.cls 1048
+            jr asm_1_292_n_cn_redr		; Hyp.cls 1049
 ; cn_cpr: the page's row C copied to its row A
-asm_1_291_n_cn_cpr:		; Hyp.cls 1050
-            push af		; Hyp.cls 1051
-            ld a, c		; Hyp.cls 1052
-            call asm_1_291_n_cn_rowa		; Hyp.cls 1053
-            pop af		; Hyp.cls 1054
-            push hl		; Hyp.cls 1055
-            call asm_1_291_n_cn_rowa		; Hyp.cls 1056
-            ex de, hl		; Hyp.cls 1057
-            pop hl		; Hyp.cls 1058
-            ld a, (asm_1_291_n_cn_c)		; Hyp.cls 1059
-            ld c, a		; Hyp.cls 1060
-            ld b, 0		; Hyp.cls 1061
-            ldir		; Hyp.cls 1062
-            ret		; Hyp.cls 1063
+asm_1_292_n_cn_cpr:		; Hyp.cls 1051
+            push af		; Hyp.cls 1052
+            ld a, c		; Hyp.cls 1053
+            call asm_1_292_n_cn_rowa		; Hyp.cls 1054
+            pop af		; Hyp.cls 1055
+            push hl		; Hyp.cls 1056
+            call asm_1_292_n_cn_rowa		; Hyp.cls 1057
+            ex de, hl		; Hyp.cls 1058
+            pop hl		; Hyp.cls 1059
+            ld a, (asm_1_292_n_cn_c)		; Hyp.cls 1060
+            ld c, a		; Hyp.cls 1061
+            ld b, 0		; Hyp.cls 1062
+            ldir		; Hyp.cls 1063
+            ret		; Hyp.cls 1064
 ; cn_wrow: row E blank; cn_wipen: B characters of row E from column D blank (B > 0) - in the page,
 ; then drawn (cn_drwn: B characters of row E from column D, from the page, when in front)
-asm_1_291_n_cn_wrow:		; Hyp.cls 1066
-            ld d, 0		; Hyp.cls 1067
-            ld a, (asm_1_291_n_cn_c)		; Hyp.cls 1068
-            ld b, a		; Hyp.cls 1069
-asm_1_291_n_cn_wipen:		; Hyp.cls 1070
-            push de		; Hyp.cls 1071
-            push bc		; Hyp.cls 1072
-            ld a, e		; Hyp.cls 1073
-            call asm_1_291_n_cn_rowa		; Hyp.cls 1074
-            pop bc		; Hyp.cls 1075
-            pop de		; Hyp.cls 1076
-            push bc		; Hyp.cls 1077
-            ld a, l		; Hyp.cls 1078
-            add a, d		; Hyp.cls 1079
-            ld l, a		; Hyp.cls 1080
-            jr nc, asm_1_291_n_cn_wn_lp		; Hyp.cls 1081
-            inc h		; Hyp.cls 1082
-asm_1_291_n_cn_wn_lp:		; Hyp.cls 1083
-            ld (hl), ' '		; Hyp.cls 1084
-            inc hl		; Hyp.cls 1085
-            djnz asm_1_291_n_cn_wn_lp		; Hyp.cls 1086
-            pop bc		; Hyp.cls 1087
-asm_1_291_n_cn_drwn:		; Hyp.cls 1088
-            ld a, (asm_1_291_n_cn_front)		; Hyp.cls 1089
-            or a		; Hyp.cls 1090
-            ret z		; Hyp.cls 1091
-            push de		; Hyp.cls 1092
-            push bc		; Hyp.cls 1093
-            ld a, e		; Hyp.cls 1094
-            call asm_1_291_n_cn_rowa		; Hyp.cls 1095
-            pop bc		; Hyp.cls 1096
-            pop de		; Hyp.cls 1097
-            ld a, l		; Hyp.cls 1098
-            add a, d		; Hyp.cls 1099
-            ld l, a		; Hyp.cls 1100
-            jr nc, asm_1_291_n_cn_dw_p		; Hyp.cls 1101
-            inc h		; Hyp.cls 1102
-asm_1_291_n_cn_dw_p:                            ; the screen address worked out once, then stepped on (as [1103]
-            push hl                 ; cn_print: a sum each character was a fifth of the time [1104]
-            push bc                 ; a screen of text took - ESC K's) [1105]
-            call asm_1_291_n_cn_scr		; Hyp.cls 1106
-            pop bc		; Hyp.cls 1107
-            pop de                  ; DE: the page's characters, HL the screen [1108]
-asm_1_291_n_cn_dw_lp:		; Hyp.cls 1109
-            ld a, (de)		; Hyp.cls 1110
-            inc de		; Hyp.cls 1111
-            push hl		; Hyp.cls 1112
-            push de		; Hyp.cls 1113
-            push bc		; Hyp.cls 1114
-            call asm_1_291_n_cn_glyph8		; Hyp.cls 1115
-            pop bc		; Hyp.cls 1116
-            pop de		; Hyp.cls 1117
-            pop hl		; Hyp.cls 1118
-            call asm_1_291_n_cn_next		; Hyp.cls 1119
-            djnz asm_1_291_n_cn_dw_lp		; Hyp.cls 1120
-            ret		; Hyp.cls 1121
+asm_1_292_n_cn_wrow:		; Hyp.cls 1067
+            ld d, 0		; Hyp.cls 1068
+            ld a, (asm_1_292_n_cn_c)		; Hyp.cls 1069
+            ld b, a		; Hyp.cls 1070
+asm_1_292_n_cn_wipen:		; Hyp.cls 1071
+            push de		; Hyp.cls 1072
+            push bc		; Hyp.cls 1073
+            ld a, e		; Hyp.cls 1074
+            call asm_1_292_n_cn_rowa		; Hyp.cls 1075
+            pop bc		; Hyp.cls 1076
+            pop de		; Hyp.cls 1077
+            push bc		; Hyp.cls 1078
+            ld a, l		; Hyp.cls 1079
+            add a, d		; Hyp.cls 1080
+            ld l, a		; Hyp.cls 1081
+            jr nc, asm_1_292_n_cn_wn_lp		; Hyp.cls 1082
+            inc h		; Hyp.cls 1083
+asm_1_292_n_cn_wn_lp:		; Hyp.cls 1084
+            ld (hl), ' '		; Hyp.cls 1085
+            inc hl		; Hyp.cls 1086
+            djnz asm_1_292_n_cn_wn_lp		; Hyp.cls 1087
+            pop bc		; Hyp.cls 1088
+asm_1_292_n_cn_drwn:		; Hyp.cls 1089
+            ld a, (asm_1_292_n_cn_front)		; Hyp.cls 1090
+            or a		; Hyp.cls 1091
+            ret z		; Hyp.cls 1092
+            push de		; Hyp.cls 1093
+            push bc		; Hyp.cls 1094
+            ld a, e		; Hyp.cls 1095
+            call asm_1_292_n_cn_rowa		; Hyp.cls 1096
+            pop bc		; Hyp.cls 1097
+            pop de		; Hyp.cls 1098
+            ld a, l		; Hyp.cls 1099
+            add a, d		; Hyp.cls 1100
+            ld l, a		; Hyp.cls 1101
+            jr nc, asm_1_292_n_cn_dw_p		; Hyp.cls 1102
+            inc h		; Hyp.cls 1103
+asm_1_292_n_cn_dw_p:                            ; the screen address worked out once, then stepped on (as [1104]
+            push hl                 ; cn_print: a sum each character was a fifth of the time [1105]
+            push bc                 ; a screen of text took - ESC K's) [1106]
+            call asm_1_292_n_cn_scr		; Hyp.cls 1107
+            pop bc		; Hyp.cls 1108
+            pop de                  ; DE: the page's characters, HL the screen [1109]
+asm_1_292_n_cn_dw_lp:		; Hyp.cls 1110
+            ld a, (de)		; Hyp.cls 1111
+            inc de		; Hyp.cls 1112
+            push hl		; Hyp.cls 1113
+            push de		; Hyp.cls 1114
+            push bc		; Hyp.cls 1115
+            call asm_1_292_n_cn_glyph8		; Hyp.cls 1116
+            pop bc		; Hyp.cls 1117
+            pop de		; Hyp.cls 1118
+            pop hl		; Hyp.cls 1119
+            call asm_1_292_n_cn_next		; Hyp.cls 1120
+            djnz asm_1_292_n_cn_dw_lp		; Hyp.cls 1121
+            ret		; Hyp.cls 1122
 
 ; ESC E: the page cleared, column, row and ring back to 0; the screen too if in front (written,
 ; not copied: the Library: ROM build may have the keyword ROM over it for reads)
-asm_1_291_n_cn_clear:		; Hyp.cls 1125
-            ld hl, #F700		; Hyp.cls 1126
-            ld de, #F701		; Hyp.cls 1127
-            ld (hl), ' '		; Hyp.cls 1128
-            ld bc, 2047		; Hyp.cls 1129
-            ldir		; Hyp.cls 1130
-            xor a		; Hyp.cls 1131
-            ld (#F682), a		; Hyp.cls 1132
-            ld (#F683), a		; Hyp.cls 1133
-            ld (#F684), a		; Hyp.cls 1134
-            ld a, (asm_1_291_n_cn_front)		; Hyp.cls 1135
-            or a		; Hyp.cls 1136
-            ret z		; Hyp.cls 1137
-            ld hl, 0		; Hyp.cls 1138
-            ld (var_hyp_sco), hl		; Hyp.cls 1139
-            ld (var_hyp_pon), hl          ; (no pointer on the cleared screen) [1140]
-            call asm_1_291_n_cn_crtc		; Hyp.cls 1141
-            xor a		; Hyp.cls 1142
-            ld hl, #4000		; Hyp.cls 1143
-            ld c, #40		; Hyp.cls 1144
-asm_1_291_n_cn_cl_l:		; Hyp.cls 1145
-            ld b, 0		; Hyp.cls 1146
-asm_1_291_n_cn_cl_b:		; Hyp.cls 1147
-            ld (hl), a		; Hyp.cls 1148
-            inc hl		; Hyp.cls 1149
-            djnz asm_1_291_n_cn_cl_b		; Hyp.cls 1150
-            dec c		; Hyp.cls 1151
-            jr nz, asm_1_291_n_cn_cl_l		; Hyp.cls 1152
+asm_1_292_n_cn_clear:		; Hyp.cls 1126
+            ld hl, #F700		; Hyp.cls 1127
+            ld de, #F701		; Hyp.cls 1128
+            ld (hl), ' '		; Hyp.cls 1129
+            ld bc, 2047		; Hyp.cls 1130
+            ldir		; Hyp.cls 1131
+            xor a		; Hyp.cls 1132
+            ld (#F682), a		; Hyp.cls 1133
+            ld (#F683), a		; Hyp.cls 1134
+            ld (#F684), a		; Hyp.cls 1135
+            ld a, (asm_1_292_n_cn_front)		; Hyp.cls 1136
+            or a		; Hyp.cls 1137
+            ret z		; Hyp.cls 1138
+            ld hl, 0		; Hyp.cls 1139
+            ld (var_hyp_sco), hl		; Hyp.cls 1140
+            ld (var_hyp_pon), hl          ; (no pointer on the cleared screen) [1141]
+            call asm_1_292_n_cn_crtc		; Hyp.cls 1142
+            xor a		; Hyp.cls 1143
+            ld hl, #4000		; Hyp.cls 1144
+            ld c, #40		; Hyp.cls 1145
+asm_1_292_n_cn_cl_l:		; Hyp.cls 1146
+            ld b, 0		; Hyp.cls 1147
+asm_1_292_n_cn_cl_b:		; Hyp.cls 1148
+            ld (hl), a		; Hyp.cls 1149
+            inc hl		; Hyp.cls 1150
+            djnz asm_1_292_n_cn_cl_b		; Hyp.cls 1151
+            dec c		; Hyp.cls 1152
+            jr nz, asm_1_292_n_cn_cl_l		; Hyp.cls 1153
 ; cn_strip: MODE S (the screen wider than the console): the status strip's 4 characters (#F68A)
 ; at the top of the columns right of the console
-asm_1_291_n_cn_strip:		; Hyp.cls 1155
-            ld a, (asm_1_291_n_cn_front)		; Hyp.cls 1156
-            or a		; Hyp.cls 1157
-            ret z		; Hyp.cls 1158
-            ld a, (asm_1_291_n_cn_c)		; Hyp.cls 1159
-            ld d, a		; Hyp.cls 1160
-            ld a, (var_hyp_scc)		; Hyp.cls 1161
-            cp d		; Hyp.cls 1162
-            ret z		; Hyp.cls 1163
-            ret c		; Hyp.cls 1164
-            ld e, 0		; Hyp.cls 1165
-            ld hl, #F68A		; Hyp.cls 1166
-            ld b, 4		; Hyp.cls 1167
-asm_1_291_n_cn_st_lp:		; Hyp.cls 1168
-            ld a, (hl)		; Hyp.cls 1169
-            push hl		; Hyp.cls 1170
-            push de		; Hyp.cls 1171
-            push bc		; Hyp.cls 1172
-            call asm_1_291_n_cn_glyph		; Hyp.cls 1173
-            pop bc		; Hyp.cls 1174
-            pop de		; Hyp.cls 1175
-            pop hl		; Hyp.cls 1176
-            inc hl		; Hyp.cls 1177
-            inc d		; Hyp.cls 1178
-            djnz asm_1_291_n_cn_st_lp		; Hyp.cls 1179
-            jp asm_1_291_n_cn_net                       ; then the network indicator, two rows down [1180]
+asm_1_292_n_cn_strip:		; Hyp.cls 1156
+            ld a, (asm_1_292_n_cn_front)		; Hyp.cls 1157
+            or a		; Hyp.cls 1158
+            ret z		; Hyp.cls 1159
+            ld a, (asm_1_292_n_cn_c)		; Hyp.cls 1160
+            ld d, a		; Hyp.cls 1161
+            ld a, (var_hyp_scc)		; Hyp.cls 1162
+            cp d		; Hyp.cls 1163
+            ret z		; Hyp.cls 1164
+            ret c		; Hyp.cls 1165
+            ld e, 0		; Hyp.cls 1166
+            ld hl, #F68A		; Hyp.cls 1167
+            ld b, 4		; Hyp.cls 1168
+asm_1_292_n_cn_st_lp:		; Hyp.cls 1169
+            ld a, (hl)		; Hyp.cls 1170
+            push hl		; Hyp.cls 1171
+            push de		; Hyp.cls 1172
+            push bc		; Hyp.cls 1173
+            call asm_1_292_n_cn_glyph		; Hyp.cls 1174
+            pop bc		; Hyp.cls 1175
+            pop de		; Hyp.cls 1176
+            pop hl		; Hyp.cls 1177
+            inc hl		; Hyp.cls 1178
+            inc d		; Hyp.cls 1179
+            djnz asm_1_292_n_cn_st_lp		; Hyp.cls 1180
+            jp asm_1_292_n_cn_net                       ; then the network indicator, two rows down [1181]
 
 ; cn_net: the network indicator - the status strip's row 2 (row 1 left blank under [1]). 'N' when
 ; the network's up and idle; it blinks N / blank while there's traffic (nta, counted down by the
 ; 0.5s cursor-flash tick); '-' when the network's off. The cell is system-wide (not a slot's), so
 ; its state is in class vars (ntu / nta / ntb), reachable from the NET service's block too
-asm_1_291_n_cn_net:		; Hyp.cls 1186
-            ld a, (asm_1_291_n_cn_front)		; Hyp.cls 1187
-            or a		; Hyp.cls 1188
-            ret z		; Hyp.cls 1189
-            ld a, (asm_1_291_n_cn_c)		; Hyp.cls 1190
-            ld d, a		; Hyp.cls 1191
-            ld a, (var_hyp_scc)		; Hyp.cls 1192
-            cp d		; Hyp.cls 1193
-            ret z		; Hyp.cls 1194
-            ret c		; Hyp.cls 1195
-            ld a, (var_hyp_ntu)		; Hyp.cls 1196
-            or a		; Hyp.cls 1197
-            jr z, asm_1_291_n_cn_net_off                ; the network's off: '-' [1198]
-            ld a, (var_hyp_nta)                   ; up: steady 'N', or blank on the odd blink while busy [1199]
-            or a		; Hyp.cls 1200
-            ld a, 78		; Hyp.cls 1201
-            jr z, asm_1_291_n_cn_net_put		; Hyp.cls 1202
-            ld a, (var_hyp_ntb)		; Hyp.cls 1203
-            and 1		; Hyp.cls 1204
-            ld a, 78		; Hyp.cls 1205
-            jr z, asm_1_291_n_cn_net_put		; Hyp.cls 1206
-            ld a, 32		; Hyp.cls 1207
-            jr asm_1_291_n_cn_net_put		; Hyp.cls 1208
-asm_1_291_n_cn_net_off:		; Hyp.cls 1209
-            ld a, 45		; Hyp.cls 1210
-asm_1_291_n_cn_net_put:		; Hyp.cls 1211
-            ld (asm_1_291_n_cn_nbuf + 1), a		; Hyp.cls 1212
-            ld hl, asm_1_291_n_cn_nbuf		; Hyp.cls 1213
-            ld a, (asm_1_291_n_cn_c)		; Hyp.cls 1214
-            ld d, a                         ; the first strip column [1215]
-            ld e, 2                         ; row 2 (row 1 blank, under [1] at row 0) [1216]
-            ld b, 4		; Hyp.cls 1217
-asm_1_291_n_cn_net_lp:		; Hyp.cls 1218
-            ld a, (hl)		; Hyp.cls 1219
-            push hl		; Hyp.cls 1220
-            push de		; Hyp.cls 1221
-            push bc		; Hyp.cls 1222
-            call asm_1_291_n_cn_glyph		; Hyp.cls 1223
-            pop bc		; Hyp.cls 1224
-            pop de		; Hyp.cls 1225
-            pop hl		; Hyp.cls 1226
-            inc hl		; Hyp.cls 1227
-            inc d		; Hyp.cls 1228
-            djnz asm_1_291_n_cn_net_lp		; Hyp.cls 1229
-            ret		; Hyp.cls 1230
-asm_1_291_n_cn_nbuf:    db 91, 78, 93, 32               ; "[N] "; +1 is overwritten with N / - / blank [1231]
+asm_1_292_n_cn_net:		; Hyp.cls 1187
+            ld a, (asm_1_292_n_cn_front)		; Hyp.cls 1188
+            or a		; Hyp.cls 1189
+            ret z		; Hyp.cls 1190
+            ld a, (asm_1_292_n_cn_c)		; Hyp.cls 1191
+            ld d, a		; Hyp.cls 1192
+            ld a, (var_hyp_scc)		; Hyp.cls 1193
+            cp d		; Hyp.cls 1194
+            ret z		; Hyp.cls 1195
+            ret c		; Hyp.cls 1196
+            ld a, (var_hyp_ntu)		; Hyp.cls 1197
+            or a		; Hyp.cls 1198
+            jr z, asm_1_292_n_cn_net_off                ; the network's off: '-' [1199]
+            ld a, (var_hyp_nta)                   ; up: steady 'N', or blank on the odd blink while busy [1200]
+            or a		; Hyp.cls 1201
+            ld a, 78		; Hyp.cls 1202
+            jr z, asm_1_292_n_cn_net_put		; Hyp.cls 1203
+            ld a, (var_hyp_ntb)		; Hyp.cls 1204
+            and 1		; Hyp.cls 1205
+            ld a, 78		; Hyp.cls 1206
+            jr z, asm_1_292_n_cn_net_put		; Hyp.cls 1207
+            ld a, 32		; Hyp.cls 1208
+            jr asm_1_292_n_cn_net_put		; Hyp.cls 1209
+asm_1_292_n_cn_net_off:		; Hyp.cls 1210
+            ld a, 45		; Hyp.cls 1211
+asm_1_292_n_cn_net_put:		; Hyp.cls 1212
+            ld (asm_1_292_n_cn_nbuf + 1), a		; Hyp.cls 1213
+            ld hl, asm_1_292_n_cn_nbuf		; Hyp.cls 1214
+            ld a, (asm_1_292_n_cn_c)		; Hyp.cls 1215
+            ld d, a                         ; the first strip column [1216]
+            ld e, 2                         ; row 2 (row 1 blank, under [1] at row 0) [1217]
+            ld b, 4		; Hyp.cls 1218
+asm_1_292_n_cn_net_lp:		; Hyp.cls 1219
+            ld a, (hl)		; Hyp.cls 1220
+            push hl		; Hyp.cls 1221
+            push de		; Hyp.cls 1222
+            push bc		; Hyp.cls 1223
+            call asm_1_292_n_cn_glyph		; Hyp.cls 1224
+            pop bc		; Hyp.cls 1225
+            pop de		; Hyp.cls 1226
+            pop hl		; Hyp.cls 1227
+            inc hl		; Hyp.cls 1228
+            inc d		; Hyp.cls 1229
+            djnz asm_1_292_n_cn_net_lp		; Hyp.cls 1230
+            ret		; Hyp.cls 1231
+asm_1_292_n_cn_nbuf:    db 91, 78, 93, 32               ; "[N] "; +1 is overwritten with N / - / blank [1232]
 
 ; cn_crtc: the screen's start (sco, bytes) to the CRTC: R12 = #30 + its words' high 2 bits, R13
 ; the low 8 (#C000, MA10 / MA11 clear: kept within 2K, never the carry into the next 16K)
-asm_1_291_n_cn_crtc:		; Hyp.cls 1235
-            ld hl, (var_hyp_sco)		; Hyp.cls 1236
-            srl h		; Hyp.cls 1237
-            rr l		; Hyp.cls 1238
-            ld a, h		; Hyp.cls 1239
-            and 3		; Hyp.cls 1240
-            or #10		; Hyp.cls 1241
-            ld bc, #BC0C		; Hyp.cls 1242
-            out (c), c		; Hyp.cls 1243
-            inc b		; Hyp.cls 1244
-            out (c), a		; Hyp.cls 1245
-            ld bc, #BC0D		; Hyp.cls 1246
-            out (c), c		; Hyp.cls 1247
-            inc b		; Hyp.cls 1248
-            out (c), l		; Hyp.cls 1249
-            ret		; Hyp.cls 1250
+asm_1_292_n_cn_crtc:		; Hyp.cls 1236
+            ld hl, (var_hyp_sco)		; Hyp.cls 1237
+            srl h		; Hyp.cls 1238
+            rr l		; Hyp.cls 1239
+            ld a, h		; Hyp.cls 1240
+            and 3		; Hyp.cls 1241
+            or #10		; Hyp.cls 1242
+            ld bc, #BC0C		; Hyp.cls 1243
+            out (c), c		; Hyp.cls 1244
+            inc b		; Hyp.cls 1245
+            out (c), a		; Hyp.cls 1246
+            ld bc, #BC0D		; Hyp.cls 1247
+            out (c), c		; Hyp.cls 1248
+            inc b		; Hyp.cls 1249
+            out (c), l		; Hyp.cls 1250
+            ret		; Hyp.cls 1251
 
 ; cn_rowa: A = row of the screen -> HL = its row in the page ring (#7700 + ((top + A) mod rows)
 ; * columns)
-asm_1_291_n_cn_rowa:		; Hyp.cls 1254
-            ld hl, #F684		; Hyp.cls 1255
-            add a, (hl)		; Hyp.cls 1256
-            ld hl, asm_1_291_n_cn_r		; Hyp.cls 1257
-            cp (hl)		; Hyp.cls 1258
-            jr c, asm_1_291_n_cn_ra_in		; Hyp.cls 1259
-            sub (hl)		; Hyp.cls 1260
-asm_1_291_n_cn_ra_in:		; Hyp.cls 1261
-            ld e, a		; Hyp.cls 1262
-            ld a, (asm_1_291_n_cn_c)		; Hyp.cls 1263
-            call asm_1_291_n_cn_mul		; Hyp.cls 1264
-            ld de, #F700		; Hyp.cls 1265
-            add hl, de		; Hyp.cls 1266
-            ret		; Hyp.cls 1267
+asm_1_292_n_cn_rowa:		; Hyp.cls 1255
+            ld hl, #F684		; Hyp.cls 1256
+            add a, (hl)		; Hyp.cls 1257
+            ld hl, asm_1_292_n_cn_r		; Hyp.cls 1258
+            cp (hl)		; Hyp.cls 1259
+            jr c, asm_1_292_n_cn_ra_in		; Hyp.cls 1260
+            sub (hl)		; Hyp.cls 1261
+asm_1_292_n_cn_ra_in:		; Hyp.cls 1262
+            ld e, a		; Hyp.cls 1263
+            ld a, (asm_1_292_n_cn_c)		; Hyp.cls 1264
+            call asm_1_292_n_cn_mul		; Hyp.cls 1265
+            ld de, #F700		; Hyp.cls 1266
+            add hl, de		; Hyp.cls 1267
+            ret		; Hyp.cls 1268
 
 ; cn_mul: HL = A * E (BC kept; D = 0 after)
-asm_1_291_n_cn_mul:		; Hyp.cls 1270
-            push bc		; Hyp.cls 1271
-            ld hl, 0		; Hyp.cls 1272
-            ld d, 0		; Hyp.cls 1273
-            ld b, 8		; Hyp.cls 1274
-asm_1_291_n_cn_mu_lp:		; Hyp.cls 1275
-            add hl, hl		; Hyp.cls 1276
-            rlca		; Hyp.cls 1277
-            jr nc, asm_1_291_n_cn_mu_n		; Hyp.cls 1278
-            add hl, de		; Hyp.cls 1279
-asm_1_291_n_cn_mu_n:		; Hyp.cls 1280
-            djnz asm_1_291_n_cn_mu_lp		; Hyp.cls 1281
-            pop bc		; Hyp.cls 1282
-            ret		; Hyp.cls 1283
+asm_1_292_n_cn_mul:		; Hyp.cls 1271
+            push bc		; Hyp.cls 1272
+            ld hl, 0		; Hyp.cls 1273
+            ld d, 0		; Hyp.cls 1274
+            ld b, 8		; Hyp.cls 1275
+asm_1_292_n_cn_mu_lp:		; Hyp.cls 1276
+            add hl, hl		; Hyp.cls 1277
+            rlca		; Hyp.cls 1278
+            jr nc, asm_1_292_n_cn_mu_n		; Hyp.cls 1279
+            add hl, de		; Hyp.cls 1280
+asm_1_292_n_cn_mu_n:		; Hyp.cls 1281
+            djnz asm_1_292_n_cn_mu_lp		; Hyp.cls 1282
+            pop bc		; Hyp.cls 1283
+            ret		; Hyp.cls 1284
 
 ; cn_next: HL = the next screen byte: + 1 within its 2K line block (BC kept)
-asm_1_291_n_cn_next:		; Hyp.cls 1286
-            inc l		; Hyp.cls 1287
-            ret nz		; Hyp.cls 1288
-            ld a, h		; Hyp.cls 1289
-            inc a		; Hyp.cls 1290
-            and #07		; Hyp.cls 1291
-            push bc		; Hyp.cls 1292
-            ld c, a		; Hyp.cls 1293
-            ld a, h		; Hyp.cls 1294
-            and #F8		; Hyp.cls 1295
-            or c		; Hyp.cls 1296
-            ld h, a		; Hyp.cls 1297
-            pop bc		; Hyp.cls 1298
-            ret		; Hyp.cls 1299
+asm_1_292_n_cn_next:		; Hyp.cls 1287
+            inc l		; Hyp.cls 1288
+            ret nz		; Hyp.cls 1289
+            ld a, h		; Hyp.cls 1290
+            inc a		; Hyp.cls 1291
+            and #07		; Hyp.cls 1292
+            push bc		; Hyp.cls 1293
+            ld c, a		; Hyp.cls 1294
+            ld a, h		; Hyp.cls 1295
+            and #F8		; Hyp.cls 1296
+            or c		; Hyp.cls 1297
+            ld h, a		; Hyp.cls 1298
+            pop bc		; Hyp.cls 1299
+            ret		; Hyp.cls 1300
 
 ; cn_glyph: A = character, D = column, E = row: drawn (cn_show)
-asm_1_291_n_cn_glyph:		; Hyp.cls 1302
-            push af		; Hyp.cls 1303
-            call asm_1_291_n_cn_scr		; Hyp.cls 1304
-            pop af		; Hyp.cls 1305
+asm_1_292_n_cn_glyph:		; Hyp.cls 1303
+            push af		; Hyp.cls 1304
+            call asm_1_292_n_cn_scr		; Hyp.cls 1305
+            pop af		; Hyp.cls 1306
 ; cn_glyph8: A = character, HL = its screen address: its 8 bytes into screen memory (mode 2, pen
 ; 1 on paper 0), one per pixel line (#800 apart; unrolled)
-asm_1_291_n_cn_glyph8:		; Hyp.cls 1308
-            sub 32		; Hyp.cls 1309
-            cp 96		; Hyp.cls 1310
-            jr c, asm_1_291_n_cn_gl_ok		; Hyp.cls 1311
-            ld a, '?' - 32		; Hyp.cls 1312
-asm_1_291_n_cn_gl_ok:		; Hyp.cls 1313
-            push hl		; Hyp.cls 1314
-            ld l, a		; Hyp.cls 1315
-            ld h, 0		; Hyp.cls 1316
-            add hl, hl		; Hyp.cls 1317
+asm_1_292_n_cn_glyph8:		; Hyp.cls 1309
+            sub 32		; Hyp.cls 1310
+            cp 96		; Hyp.cls 1311
+            jr c, asm_1_292_n_cn_gl_ok		; Hyp.cls 1312
+            ld a, '?' - 32		; Hyp.cls 1313
+asm_1_292_n_cn_gl_ok:		; Hyp.cls 1314
+            push hl		; Hyp.cls 1315
+            ld l, a		; Hyp.cls 1316
+            ld h, 0		; Hyp.cls 1317
             add hl, hl		; Hyp.cls 1318
             add hl, hl		; Hyp.cls 1319
-            ld de, 62208   ; (the bank's page 3 in the window: FONT - #C000 + #4000) [1320]
-            add hl, de		; Hyp.cls 1321
-            ex de, hl               ; DE = its matrix [1322]
-            pop hl		; Hyp.cls 1323
-            ld a, (de)		; Hyp.cls 1324
-            ld (hl), a		; Hyp.cls 1325
-            inc de		; Hyp.cls 1326
-            ld a, h		; Hyp.cls 1327
-            add a, 8		; Hyp.cls 1328
-            ld h, a		; Hyp.cls 1329
-            ld a, (de)		; Hyp.cls 1330
-            ld (hl), a		; Hyp.cls 1331
-            inc de		; Hyp.cls 1332
-            ld a, h		; Hyp.cls 1333
-            add a, 8		; Hyp.cls 1334
-            ld h, a		; Hyp.cls 1335
-            ld a, (de)		; Hyp.cls 1336
-            ld (hl), a		; Hyp.cls 1337
-            inc de		; Hyp.cls 1338
-            ld a, h		; Hyp.cls 1339
-            add a, 8		; Hyp.cls 1340
-            ld h, a		; Hyp.cls 1341
-            ld a, (de)		; Hyp.cls 1342
-            ld (hl), a		; Hyp.cls 1343
-            inc de		; Hyp.cls 1344
-            ld a, h		; Hyp.cls 1345
-            add a, 8		; Hyp.cls 1346
-            ld h, a		; Hyp.cls 1347
-            ld a, (de)		; Hyp.cls 1348
-            ld (hl), a		; Hyp.cls 1349
-            inc de		; Hyp.cls 1350
-            ld a, h		; Hyp.cls 1351
-            add a, 8		; Hyp.cls 1352
-            ld h, a		; Hyp.cls 1353
-            ld a, (de)		; Hyp.cls 1354
-            ld (hl), a		; Hyp.cls 1355
-            inc de		; Hyp.cls 1356
-            ld a, h		; Hyp.cls 1357
-            add a, 8		; Hyp.cls 1358
-            ld h, a		; Hyp.cls 1359
-            ld a, (de)		; Hyp.cls 1360
-            ld (hl), a		; Hyp.cls 1361
-            inc de		; Hyp.cls 1362
-            ld a, h		; Hyp.cls 1363
-            add a, 8		; Hyp.cls 1364
-            ld h, a		; Hyp.cls 1365
-            ld a, (de)		; Hyp.cls 1366
-            ld (hl), a		; Hyp.cls 1367
-            ret		; Hyp.cls 1368
+            add hl, hl		; Hyp.cls 1320
+            ld de, 62208   ; (the bank's page 3 in the window: FONT - #C000 + #4000) [1321]
+            add hl, de		; Hyp.cls 1322
+            ex de, hl               ; DE = its matrix [1323]
+            pop hl		; Hyp.cls 1324
+            ld a, (de)		; Hyp.cls 1325
+            ld (hl), a		; Hyp.cls 1326
+            inc de		; Hyp.cls 1327
+            ld a, h		; Hyp.cls 1328
+            add a, 8		; Hyp.cls 1329
+            ld h, a		; Hyp.cls 1330
+            ld a, (de)		; Hyp.cls 1331
+            ld (hl), a		; Hyp.cls 1332
+            inc de		; Hyp.cls 1333
+            ld a, h		; Hyp.cls 1334
+            add a, 8		; Hyp.cls 1335
+            ld h, a		; Hyp.cls 1336
+            ld a, (de)		; Hyp.cls 1337
+            ld (hl), a		; Hyp.cls 1338
+            inc de		; Hyp.cls 1339
+            ld a, h		; Hyp.cls 1340
+            add a, 8		; Hyp.cls 1341
+            ld h, a		; Hyp.cls 1342
+            ld a, (de)		; Hyp.cls 1343
+            ld (hl), a		; Hyp.cls 1344
+            inc de		; Hyp.cls 1345
+            ld a, h		; Hyp.cls 1346
+            add a, 8		; Hyp.cls 1347
+            ld h, a		; Hyp.cls 1348
+            ld a, (de)		; Hyp.cls 1349
+            ld (hl), a		; Hyp.cls 1350
+            inc de		; Hyp.cls 1351
+            ld a, h		; Hyp.cls 1352
+            add a, 8		; Hyp.cls 1353
+            ld h, a		; Hyp.cls 1354
+            ld a, (de)		; Hyp.cls 1355
+            ld (hl), a		; Hyp.cls 1356
+            inc de		; Hyp.cls 1357
+            ld a, h		; Hyp.cls 1358
+            add a, 8		; Hyp.cls 1359
+            ld h, a		; Hyp.cls 1360
+            ld a, (de)		; Hyp.cls 1361
+            ld (hl), a		; Hyp.cls 1362
+            inc de		; Hyp.cls 1363
+            ld a, h		; Hyp.cls 1364
+            add a, 8		; Hyp.cls 1365
+            ld h, a		; Hyp.cls 1366
+            ld a, (de)		; Hyp.cls 1367
+            ld (hl), a		; Hyp.cls 1368
+            ret		; Hyp.cls 1369
 ; cn_scr: D = column, E = row -> HL = the screen address: the screen's start (sco) + row *
 ; columns (scc) + column, within each 2K line block, at #C000
-asm_1_291_n_cn_scr:		; Hyp.cls 1371
-            push de		; Hyp.cls 1372
-            ld a, (var_hyp_scc)		; Hyp.cls 1373
-            call asm_1_291_n_cn_mul		; Hyp.cls 1374
-            pop de		; Hyp.cls 1375
-            ld c, d		; Hyp.cls 1376
-            ld b, 0		; Hyp.cls 1377
-            add hl, bc		; Hyp.cls 1378
-            ld bc, (var_hyp_sco)		; Hyp.cls 1379
-            add hl, bc		; Hyp.cls 1380
-            ld a, h		; Hyp.cls 1381
-            and #07		; Hyp.cls 1382
-            or #40		; Hyp.cls 1383
-            ld h, a		; Hyp.cls 1384
-            ret		; Hyp.cls 1385
-asm_1_291_n_cn_cuxor:                           ; the cursor's underline XORed at cn_ca, on <-> off [1386]
-            ld hl, (asm_1_291_n_cn_ca)		; Hyp.cls 1387
-            ld a, (hl)		; Hyp.cls 1388
-            cpl		; Hyp.cls 1389
-            ld (hl), a		; Hyp.cls 1390
-            ld a, (var_hyp_ccu)		; Hyp.cls 1391
-            xor 1		; Hyp.cls 1392
-            ld (var_hyp_ccu), a		; Hyp.cls 1393
-            ret		; Hyp.cls 1394
-asm_1_291_n_cn_was:     db 0		; Hyp.cls 1395
-asm_1_291_n_cn_ca:      dw 0		; Hyp.cls 1396
-asm_1_291_n_cn_front:   db 0		; Hyp.cls 1397
-asm_1_291_n_cn_c:       db 80                   ; the slot's columns, rows [1398]
-asm_1_291_n_cn_r:       db 25		; Hyp.cls 1399
-asm_1_291_n_cn_pv:      db 0                    ; cn_pp / cn_sp valid (0: the cursor moved) [1400]
-asm_1_291_n_cn_pp:      dw 0                    ; the page byte for the next character [1401]
-asm_1_291_n_cn_sp:      dw 0                    ; its screen address [1402]
-asm_1_291_n_cn_left:    dw 0		; Hyp.cls 1403
-asm_1_291_n_cn_ptr:     dw 0		; Hyp.cls 1404
-            IF asm_1_291_n_CN_SB		; Hyp.cls 1405
-asm_1_291_n_cn_pg:      dw 0                    ; the slot's page 3 setting (pg) [1406]
-asm_1_291_n_cn_h1:      dw 0                    ; cn_hcp: from (its setting, address), to, 8-byte runs left [1407]
-asm_1_291_n_cn_hs:      dw 0		; Hyp.cls 1408
-asm_1_291_n_cn_h2:      dw 0		; Hyp.cls 1409
-asm_1_291_n_cn_hd:      dw 0		; Hyp.cls 1410
-asm_1_291_n_cn_hn:      db 0		; Hyp.cls 1411
-            ENDIF		; Hyp.cls 1412
-asm_1_291_n_cn_end:		; Hyp.cls 1413
+asm_1_292_n_cn_scr:		; Hyp.cls 1372
+            push de		; Hyp.cls 1373
+            ld a, (var_hyp_scc)		; Hyp.cls 1374
+            call asm_1_292_n_cn_mul		; Hyp.cls 1375
+            pop de		; Hyp.cls 1376
+            ld c, d		; Hyp.cls 1377
+            ld b, 0		; Hyp.cls 1378
+            add hl, bc		; Hyp.cls 1379
+            ld bc, (var_hyp_sco)		; Hyp.cls 1380
+            add hl, bc		; Hyp.cls 1381
+            ld a, h		; Hyp.cls 1382
+            and #07		; Hyp.cls 1383
+            or #40		; Hyp.cls 1384
+            ld h, a		; Hyp.cls 1385
+            ret		; Hyp.cls 1386
+asm_1_292_n_cn_cuxor:                           ; the cursor's underline XORed at cn_ca, on <-> off [1387]
+            ld hl, (asm_1_292_n_cn_ca)		; Hyp.cls 1388
+            ld a, (hl)		; Hyp.cls 1389
+            cpl		; Hyp.cls 1390
+            ld (hl), a		; Hyp.cls 1391
+            ld a, (var_hyp_ccu)		; Hyp.cls 1392
+            xor 1		; Hyp.cls 1393
+            ld (var_hyp_ccu), a		; Hyp.cls 1394
+            ret		; Hyp.cls 1395
+asm_1_292_n_cn_was:     db 0		; Hyp.cls 1396
+asm_1_292_n_cn_ca:      dw 0		; Hyp.cls 1397
+asm_1_292_n_cn_front:   db 0		; Hyp.cls 1398
+asm_1_292_n_cn_c:       db 80                   ; the slot's columns, rows [1399]
+asm_1_292_n_cn_r:       db 25		; Hyp.cls 1400
+asm_1_292_n_cn_pv:      db 0                    ; cn_pp / cn_sp valid (0: the cursor moved) [1401]
+asm_1_292_n_cn_pp:      dw 0                    ; the page byte for the next character [1402]
+asm_1_292_n_cn_sp:      dw 0                    ; its screen address [1403]
+asm_1_292_n_cn_left:    dw 0		; Hyp.cls 1404
+asm_1_292_n_cn_ptr:     dw 0		; Hyp.cls 1405
+            IF asm_1_292_n_CN_SB		; Hyp.cls 1406
+asm_1_292_n_cn_pg:      dw 0                    ; the slot's page 3 setting (pg) [1407]
+asm_1_292_n_cn_h1:      dw 0                    ; cn_hcp: from (its setting, address), to, 8-byte runs left [1408]
+asm_1_292_n_cn_hs:      dw 0		; Hyp.cls 1409
+asm_1_292_n_cn_h2:      dw 0		; Hyp.cls 1410
+asm_1_292_n_cn_hd:      dw 0		; Hyp.cls 1411
+asm_1_292_n_cn_hn:      db 0		; Hyp.cls 1412
+            ENDIF		; Hyp.cls 1413
+asm_1_292_n_cn_end:		; Hyp.cls 1414
 			ret			; end of #asm
 
-asm_1_1421_n:		; #asm, Hyp.cls line 1421 (normal)
-            ld (var_hyp_hsp), sp		; Hyp.cls 1422
-            ld sp, (ntc_csp)		; Hyp.cls 1423
-            ld hl, (var_hyp_sco)          ; the screen's start (TOP is shown in MODE 2: 80 columns) [1424]
-            ld (asm_1_1421_n_sy_off), hl		; Hyp.cls 1425
-            ld hl, (var_hyp_say_p)		; Hyp.cls 1426
-            ld a, (var_hyp_say_n)		; Hyp.cls 1427
-            ld b, a		; Hyp.cls 1428
-            ld a, (var_hyp_say_col)		; Hyp.cls 1429
-            ld d, a		; Hyp.cls 1430
-            ld a, (var_hyp_say_row)		; Hyp.cls 1431
-            ld e, a		; Hyp.cls 1432
-            inc b		; Hyp.cls 1433
-asm_1_1421_n_sy_lp:		; Hyp.cls 1434
-            dec b		; Hyp.cls 1435
-            jr z, asm_1_1421_n_sy_done		; Hyp.cls 1436
-            ld a, d		; Hyp.cls 1437
-            cp 80		; Hyp.cls 1438
-            jr nc, asm_1_1421_n_sy_done		; Hyp.cls 1439
-            ld a, (hl)		; Hyp.cls 1440
-            inc hl		; Hyp.cls 1441
-            push hl		; Hyp.cls 1442
-            push bc		; Hyp.cls 1443
-            push de		; Hyp.cls 1444
-            sub 32                  ; the character's matrix [1445]
-            cp 96		; Hyp.cls 1446
-            jr c, asm_1_1421_n_sy_ok		; Hyp.cls 1447
-            ld a, '?' - 32		; Hyp.cls 1448
-asm_1_1421_n_sy_ok:		; Hyp.cls 1449
-            ld l, a		; Hyp.cls 1450
-            ld h, 0		; Hyp.cls 1451
-            add hl, hl		; Hyp.cls 1452
+asm_1_1422_n:		; #asm, Hyp.cls line 1422 (normal)
+            ld (var_hyp_hsp), sp		; Hyp.cls 1423
+            ld sp, (ntc_csp)		; Hyp.cls 1424
+            ld hl, (var_hyp_sco)          ; the screen's start (TOP is shown in MODE 2: 80 columns) [1425]
+            ld (asm_1_1422_n_sy_off), hl		; Hyp.cls 1426
+            ld hl, (var_hyp_say_p)		; Hyp.cls 1427
+            ld a, (var_hyp_say_n)		; Hyp.cls 1428
+            ld b, a		; Hyp.cls 1429
+            ld a, (var_hyp_say_col)		; Hyp.cls 1430
+            ld d, a		; Hyp.cls 1431
+            ld a, (var_hyp_say_row)		; Hyp.cls 1432
+            ld e, a		; Hyp.cls 1433
+            inc b		; Hyp.cls 1434
+asm_1_1422_n_sy_lp:		; Hyp.cls 1435
+            dec b		; Hyp.cls 1436
+            jr z, asm_1_1422_n_sy_done		; Hyp.cls 1437
+            ld a, d		; Hyp.cls 1438
+            cp 80		; Hyp.cls 1439
+            jr nc, asm_1_1422_n_sy_done		; Hyp.cls 1440
+            ld a, (hl)		; Hyp.cls 1441
+            inc hl		; Hyp.cls 1442
+            push hl		; Hyp.cls 1443
+            push bc		; Hyp.cls 1444
+            push de		; Hyp.cls 1445
+            sub 32                  ; the character's matrix [1446]
+            cp 96		; Hyp.cls 1447
+            jr c, asm_1_1422_n_sy_ok		; Hyp.cls 1448
+            ld a, '?' - 32		; Hyp.cls 1449
+asm_1_1422_n_sy_ok:		; Hyp.cls 1450
+            ld l, a		; Hyp.cls 1451
+            ld h, 0		; Hyp.cls 1452
             add hl, hl		; Hyp.cls 1453
             add hl, hl		; Hyp.cls 1454
-            ld bc, arr_hyp_hft            ; (main RAM's copy: the screen is at #4000, where the window is) [1455]
-            add hl, bc		; Hyp.cls 1456
-            push hl		; Hyp.cls 1457
-            ld l, e                 ; its screen address: start + row * 80 + column, in 2K [1458]
-            ld h, 0		; Hyp.cls 1459
-            add hl, hl		; Hyp.cls 1460
+            add hl, hl		; Hyp.cls 1455
+            ld bc, arr_hyp_hft            ; (main RAM's copy: the screen is at #4000, where the window is) [1456]
+            add hl, bc		; Hyp.cls 1457
+            push hl		; Hyp.cls 1458
+            ld l, e                 ; its screen address: start + row * 80 + column, in 2K [1459]
+            ld h, 0		; Hyp.cls 1460
             add hl, hl		; Hyp.cls 1461
             add hl, hl		; Hyp.cls 1462
             add hl, hl		; Hyp.cls 1463
-            push hl		; Hyp.cls 1464
-            add hl, hl		; Hyp.cls 1465
+            add hl, hl		; Hyp.cls 1464
+            push hl		; Hyp.cls 1465
             add hl, hl		; Hyp.cls 1466
-            pop bc		; Hyp.cls 1467
-            add hl, bc		; Hyp.cls 1468
-            ld c, d		; Hyp.cls 1469
-            ld b, 0		; Hyp.cls 1470
-            add hl, bc		; Hyp.cls 1471
-            ld bc, (asm_1_1421_n_sy_off)		; Hyp.cls 1472
-            add hl, bc		; Hyp.cls 1473
-            ld a, h		; Hyp.cls 1474
-            and #07		; Hyp.cls 1475
-            or #40		; Hyp.cls 1476
-            ld h, a		; Hyp.cls 1477
-            pop de		; Hyp.cls 1478
-            ld b, 8		; Hyp.cls 1479
-asm_1_1421_n_sy_ln:		; Hyp.cls 1480
-            ld a, (de)		; Hyp.cls 1481
-            ld (hl), a		; Hyp.cls 1482
-            inc de		; Hyp.cls 1483
-            ld a, h		; Hyp.cls 1484
-            add a, 8		; Hyp.cls 1485
-            ld h, a		; Hyp.cls 1486
-            djnz asm_1_1421_n_sy_ln		; Hyp.cls 1487
-            pop de		; Hyp.cls 1488
-            pop bc		; Hyp.cls 1489
-            pop hl		; Hyp.cls 1490
-            inc d		; Hyp.cls 1491
-            jr asm_1_1421_n_sy_lp		; Hyp.cls 1492
-asm_1_1421_n_sy_done:		; Hyp.cls 1493
-            ld bc, (ntc_rampt)		; Hyp.cls 1494
-            out (c), c		; Hyp.cls 1495
-            ld sp, (var_hyp_hsp)		; Hyp.cls 1496
-            jr asm_1_1421_n_sy_end		; Hyp.cls 1497
-asm_1_1421_n_sy_off:     dw 0		; Hyp.cls 1498
-asm_1_1421_n_sy_end:		; Hyp.cls 1499
+            add hl, hl		; Hyp.cls 1467
+            pop bc		; Hyp.cls 1468
+            add hl, bc		; Hyp.cls 1469
+            ld c, d		; Hyp.cls 1470
+            ld b, 0		; Hyp.cls 1471
+            add hl, bc		; Hyp.cls 1472
+            ld bc, (asm_1_1422_n_sy_off)		; Hyp.cls 1473
+            add hl, bc		; Hyp.cls 1474
+            ld a, h		; Hyp.cls 1475
+            and #07		; Hyp.cls 1476
+            or #40		; Hyp.cls 1477
+            ld h, a		; Hyp.cls 1478
+            pop de		; Hyp.cls 1479
+            ld b, 8		; Hyp.cls 1480
+asm_1_1422_n_sy_ln:		; Hyp.cls 1481
+            ld a, (de)		; Hyp.cls 1482
+            ld (hl), a		; Hyp.cls 1483
+            inc de		; Hyp.cls 1484
+            ld a, h		; Hyp.cls 1485
+            add a, 8		; Hyp.cls 1486
+            ld h, a		; Hyp.cls 1487
+            djnz asm_1_1422_n_sy_ln		; Hyp.cls 1488
+            pop de		; Hyp.cls 1489
+            pop bc		; Hyp.cls 1490
+            pop hl		; Hyp.cls 1491
+            inc d		; Hyp.cls 1492
+            jr asm_1_1422_n_sy_lp		; Hyp.cls 1493
+asm_1_1422_n_sy_done:		; Hyp.cls 1494
+            ld bc, (ntc_rampt)		; Hyp.cls 1495
+            out (c), c		; Hyp.cls 1496
+            ld sp, (var_hyp_hsp)		; Hyp.cls 1497
+            jr asm_1_1422_n_sy_end		; Hyp.cls 1498
+asm_1_1422_n_sy_off:     dw 0		; Hyp.cls 1499
+asm_1_1422_n_sy_end:		; Hyp.cls 1500
 			ret			; end of #asm
 
-asm_1_1513_n:		; #asm, Hyp.cls line 1513 (normal)
-            ld (var_hyp_hsp), sp          ; (the real stack: SP is the thread) [1514]
-            ld sp, (ntc_csp)		; Hyp.cls 1515
-            xor a		; Hyp.cls 1516
-            ld (var_hyp_ccu), a           ; (the screen cleared: no cursor on it) [1517]
-            ld a, (var_hyp_scr_m)		; Hyp.cls 1518
-            cp 6		; Hyp.cls 1519
-            jr c, asm_1_1513_n_sm_ok		; Hyp.cls 1520
-            xor a		; Hyp.cls 1521
-asm_1_1513_n_sm_ok:		; Hyp.cls 1522
-            ld l, a                 ; the mode's row of the table (6 bytes) [1523]
-            add a, a		; Hyp.cls 1524
-            add a, l		; Hyp.cls 1525
-            add a, a		; Hyp.cls 1526
-            ld e, a		; Hyp.cls 1527
-            ld d, 0		; Hyp.cls 1528
-            ld hl, asm_1_1513_n_sm_tab		; Hyp.cls 1529
-            add hl, de		; Hyp.cls 1530
-            ld a, (var_hyp_scr_k)		; Hyp.cls 1531
-            or a		; Hyp.cls 1532
-            jr z, asm_1_1513_n_sm_cols		; Hyp.cls 1533
-            dec a		; Hyp.cls 1534
-            jr z, asm_1_1513_n_sm_rows		; Hyp.cls 1535
-            push hl                 ; 2: the screen [1536]
-            ld e, (hl)              ; its columns [1537]
-            ld d, 0		; Hyp.cls 1538
-            ld (var_hyp_scc), de		; Hyp.cls 1539
-            srl e		; Hyp.cls 1540
-            ld (var_hyp_scw), de		; Hyp.cls 1541
-            ld hl, 0		; Hyp.cls 1542
-            ld (var_hyp_sco), hl		; Hyp.cls 1543
-            ld (var_hyp_pon), hl          ; (no pointer on the cleared screen) [1544]
-            pop hl		; Hyp.cls 1545
-            inc hl		; Hyp.cls 1546
-            inc hl                  ; R1, R2, R6, R7 [1547]
-            di		; Hyp.cls 1548
-            ld d, 1		; Hyp.cls 1549
-            call asm_1_1513_n_sm_crtc		; Hyp.cls 1550
-            ld d, 2		; Hyp.cls 1551
-            call asm_1_1513_n_sm_crtc		; Hyp.cls 1552
-            ld d, 6		; Hyp.cls 1553
-            call asm_1_1513_n_sm_crtc		; Hyp.cls 1554
-            ld d, 7		; Hyp.cls 1555
-            call asm_1_1513_n_sm_crtc		; Hyp.cls 1556
-            ld hl, asm_1_1513_n_sm_start         ; R12, R13: #4000 [1557]
-            ld d, 12		; Hyp.cls 1558
-            call asm_1_1513_n_sm_crtc		; Hyp.cls 1559
-            ld d, 13		; Hyp.cls 1560
-            call asm_1_1513_n_sm_crtc		; Hyp.cls 1561
-            xor a                   ; cleared (written, not copied: the Library: ROM build may [1562]
-            ld hl, #4000            ; have the keyword ROM over it for reads) [1563]
-            ld c, #40		; Hyp.cls 1564
-asm_1_1513_n_sm_cl:		; Hyp.cls 1565
-            ld b, 0		; Hyp.cls 1566
-asm_1_1513_n_sm_cl1:		; Hyp.cls 1567
-            ld (hl), a		; Hyp.cls 1568
-            inc hl		; Hyp.cls 1569
-            djnz asm_1_1513_n_sm_cl1		; Hyp.cls 1570
-            dec c		; Hyp.cls 1571
-            jr nz, asm_1_1513_n_sm_cl		; Hyp.cls 1572
-            ld hl, 0		; Hyp.cls 1573
-            jr asm_1_1513_n_sm_res		; Hyp.cls 1574
-asm_1_1513_n_sm_cols:		; Hyp.cls 1575
-            ld a, (hl)              ; the console's: the screen's, less the status strip's 4 (S) [1576]
-            inc hl		; Hyp.cls 1577
-            sub (hl)		; Hyp.cls 1578
-            jr asm_1_1513_n_sm_a		; Hyp.cls 1579
-asm_1_1513_n_sm_rows:		; Hyp.cls 1580
-            inc hl		; Hyp.cls 1581
+asm_1_1514_n:		; #asm, Hyp.cls line 1514 (normal)
+            ld (var_hyp_hsp), sp          ; (the real stack: SP is the thread) [1515]
+            ld sp, (ntc_csp)		; Hyp.cls 1516
+            xor a		; Hyp.cls 1517
+            ld (var_hyp_ccu), a           ; (the screen cleared: no cursor on it) [1518]
+            ld a, (var_hyp_scr_m)		; Hyp.cls 1519
+            cp 6		; Hyp.cls 1520
+            jr c, asm_1_1514_n_sm_ok		; Hyp.cls 1521
+            xor a		; Hyp.cls 1522
+asm_1_1514_n_sm_ok:		; Hyp.cls 1523
+            ld l, a                 ; the mode's row of the table (6 bytes) [1524]
+            add a, a		; Hyp.cls 1525
+            add a, l		; Hyp.cls 1526
+            add a, a		; Hyp.cls 1527
+            ld e, a		; Hyp.cls 1528
+            ld d, 0		; Hyp.cls 1529
+            ld hl, asm_1_1514_n_sm_tab		; Hyp.cls 1530
+            add hl, de		; Hyp.cls 1531
+            ld a, (var_hyp_scr_k)		; Hyp.cls 1532
+            or a		; Hyp.cls 1533
+            jr z, asm_1_1514_n_sm_cols		; Hyp.cls 1534
+            dec a		; Hyp.cls 1535
+            jr z, asm_1_1514_n_sm_rows		; Hyp.cls 1536
+            push hl                 ; 2: the screen [1537]
+            ld e, (hl)              ; its columns [1538]
+            ld d, 0		; Hyp.cls 1539
+            ld (var_hyp_scc), de		; Hyp.cls 1540
+            srl e		; Hyp.cls 1541
+            ld (var_hyp_scw), de		; Hyp.cls 1542
+            ld hl, 0		; Hyp.cls 1543
+            ld (var_hyp_sco), hl		; Hyp.cls 1544
+            ld (var_hyp_pon), hl          ; (no pointer on the cleared screen) [1545]
+            pop hl		; Hyp.cls 1546
+            inc hl		; Hyp.cls 1547
+            inc hl                  ; R1, R2, R6, R7 [1548]
+            di		; Hyp.cls 1549
+            ld d, 1		; Hyp.cls 1550
+            call asm_1_1514_n_sm_crtc		; Hyp.cls 1551
+            ld d, 2		; Hyp.cls 1552
+            call asm_1_1514_n_sm_crtc		; Hyp.cls 1553
+            ld d, 6		; Hyp.cls 1554
+            call asm_1_1514_n_sm_crtc		; Hyp.cls 1555
+            ld d, 7		; Hyp.cls 1556
+            call asm_1_1514_n_sm_crtc		; Hyp.cls 1557
+            ld hl, asm_1_1514_n_sm_start         ; R12, R13: #4000 [1558]
+            ld d, 12		; Hyp.cls 1559
+            call asm_1_1514_n_sm_crtc		; Hyp.cls 1560
+            ld d, 13		; Hyp.cls 1561
+            call asm_1_1514_n_sm_crtc		; Hyp.cls 1562
+            xor a                   ; cleared (written, not copied: the Library: ROM build may [1563]
+            ld hl, #4000            ; have the keyword ROM over it for reads) [1564]
+            ld c, #40		; Hyp.cls 1565
+asm_1_1514_n_sm_cl:		; Hyp.cls 1566
+            ld b, 0		; Hyp.cls 1567
+asm_1_1514_n_sm_cl1:		; Hyp.cls 1568
+            ld (hl), a		; Hyp.cls 1569
+            inc hl		; Hyp.cls 1570
+            djnz asm_1_1514_n_sm_cl1		; Hyp.cls 1571
+            dec c		; Hyp.cls 1572
+            jr nz, asm_1_1514_n_sm_cl		; Hyp.cls 1573
+            ld hl, 0		; Hyp.cls 1574
+            jr asm_1_1514_n_sm_res		; Hyp.cls 1575
+asm_1_1514_n_sm_cols:		; Hyp.cls 1576
+            ld a, (hl)              ; the console's: the screen's, less the status strip's 4 (S) [1577]
+            inc hl		; Hyp.cls 1578
+            sub (hl)		; Hyp.cls 1579
+            jr asm_1_1514_n_sm_a		; Hyp.cls 1580
+asm_1_1514_n_sm_rows:		; Hyp.cls 1581
             inc hl		; Hyp.cls 1582
             inc hl		; Hyp.cls 1583
             inc hl		; Hyp.cls 1584
-            ld a, (hl)		; Hyp.cls 1585
-asm_1_1513_n_sm_a:		; Hyp.cls 1586
-            ld l, a		; Hyp.cls 1587
-            ld h, 0		; Hyp.cls 1588
-asm_1_1513_n_sm_res:		; Hyp.cls 1589
-            ld (var_hyp_scr_scr), hl		; Hyp.cls 1590
-            ld sp, (var_hyp_hsp)		; Hyp.cls 1591
-            ret                     ; (on with the thread) [1592]
-asm_1_1513_n_sm_crtc:                            ; CRTC register D = (HL), HL on [1593]
-            ld bc, #BC00		; Hyp.cls 1594
-            out (c), d		; Hyp.cls 1595
-            ld b, #BD		; Hyp.cls 1596
-            ld a, (hl)		; Hyp.cls 1597
-            out (c), a		; Hyp.cls 1598
-            inc hl		; Hyp.cls 1599
-            ret		; Hyp.cls 1600
-asm_1_1513_n_sm_start:   db #10, 0		; Hyp.cls 1601
+            inc hl		; Hyp.cls 1585
+            ld a, (hl)		; Hyp.cls 1586
+asm_1_1514_n_sm_a:		; Hyp.cls 1587
+            ld l, a		; Hyp.cls 1588
+            ld h, 0		; Hyp.cls 1589
+asm_1_1514_n_sm_res:		; Hyp.cls 1590
+            ld (var_hyp_scr_scr), hl		; Hyp.cls 1591
+            ld sp, (var_hyp_hsp)		; Hyp.cls 1592
+            ret                     ; (on with the thread) [1593]
+asm_1_1514_n_sm_crtc:                            ; CRTC register D = (HL), HL on [1594]
+            ld bc, #BC00		; Hyp.cls 1595
+            out (c), d		; Hyp.cls 1596
+            ld b, #BD		; Hyp.cls 1597
+            ld a, (hl)		; Hyp.cls 1598
+            out (c), a		; Hyp.cls 1599
+            inc hl		; Hyp.cls 1600
+            ret		; Hyp.cls 1601
+asm_1_1514_n_sm_start:   db #10, 0		; Hyp.cls 1602
 ; columns, the status strip's, R1 (words a row), R2 (horizontal sync), R6 (rows), R7 (vertical sync)
-asm_1_1513_n_sm_tab:     db 80, 0, 40, 46, 25, 30		; Hyp.cls 1603
-            db 84, 4, 42, 47, 24, 30		; Hyp.cls 1604
-            db 88, 0, 44, 48, 23, 29		; Hyp.cls 1605
-            db 96, 0, 48, 50, 21, 28		; Hyp.cls 1606
-            db 64, 0, 32, 42, 32, 34		; Hyp.cls 1607
-            db 84, 0, 42, 47, 24, 30		; Hyp.cls 1608
+asm_1_1514_n_sm_tab:     db 80, 0, 40, 46, 25, 30		; Hyp.cls 1604
+            db 84, 4, 42, 47, 24, 30		; Hyp.cls 1605
+            db 88, 0, 44, 48, 23, 29		; Hyp.cls 1606
+            db 96, 0, 48, 50, 21, 28		; Hyp.cls 1607
+            db 64, 0, 32, 42, 32, 34		; Hyp.cls 1608
+            db 84, 0, 42, 47, 24, 30		; Hyp.cls 1609
 			ret			; end of #asm
 
-asm_1_1617_n:		; #asm, Hyp.cls line 1617 (normal)
-    IFNDEF NTC_ZXN		; Hyp.cls 1618
-            ld (var_hyp_hsp), sp		; Hyp.cls 1619
-            ld sp, (ntc_csp)		; Hyp.cls 1620
-            ld a, (var_hyp_inks_p)		; Hyp.cls 1621
-            or a		; Hyp.cls 1622
-            jr nz, asm_1_1617_n_ik_p		; Hyp.cls 1623
-            ld a, 2                 ; (blue + 1) [1624]
-asm_1_1617_n_ik_p:       dec a		; Hyp.cls 1625
-            ld b, a		; Hyp.cls 1626
-            ld c, a		; Hyp.cls 1627
-            xor a                   ; ink 0 [1628]
-            call #BC32              ; SCR SET INK [1629]
-            di		; Hyp.cls 1630
-            ld a, (var_hyp_inks_q)		; Hyp.cls 1631
-            or a		; Hyp.cls 1632
-            jr nz, asm_1_1617_n_ik_q		; Hyp.cls 1633
-            ld a, 25                ; (bright yellow + 1) [1634]
-asm_1_1617_n_ik_q:       dec a		; Hyp.cls 1635
-            ld b, a		; Hyp.cls 1636
-            ld c, a		; Hyp.cls 1637
-            ld a, 1                 ; ink 1 [1638]
-            call #BC32		; Hyp.cls 1639
-            di		; Hyp.cls 1640
-            ld a, (var_hyp_inks_b)		; Hyp.cls 1641
-            or a		; Hyp.cls 1642
-            jr nz, asm_1_1617_n_ik_b		; Hyp.cls 1643
-            ld a, 2		; Hyp.cls 1644
-asm_1_1617_n_ik_b:       dec a		; Hyp.cls 1645
-            ld b, a		; Hyp.cls 1646
-            ld c, a		; Hyp.cls 1647
-            call #BC38              ; SCR SET BORDER [1648]
-            di		; Hyp.cls 1649
-            ld sp, (var_hyp_hsp)		; Hyp.cls 1650
-    ENDIF		; Hyp.cls 1651
+asm_1_1618_n:		; #asm, Hyp.cls line 1618 (normal)
+    IFNDEF NTC_ZXN		; Hyp.cls 1619
+            ld (var_hyp_hsp), sp		; Hyp.cls 1620
+            ld sp, (ntc_csp)		; Hyp.cls 1621
+            ld a, (var_hyp_inks_p)		; Hyp.cls 1622
+            or a		; Hyp.cls 1623
+            jr nz, asm_1_1618_n_ik_p		; Hyp.cls 1624
+            ld a, 2                 ; (blue + 1) [1625]
+asm_1_1618_n_ik_p:       dec a		; Hyp.cls 1626
+            ld b, a		; Hyp.cls 1627
+            ld c, a		; Hyp.cls 1628
+            xor a                   ; ink 0 [1629]
+            call #BC32              ; SCR SET INK [1630]
+            di		; Hyp.cls 1631
+            ld a, (var_hyp_inks_q)		; Hyp.cls 1632
+            or a		; Hyp.cls 1633
+            jr nz, asm_1_1618_n_ik_q		; Hyp.cls 1634
+            ld a, 25                ; (bright yellow + 1) [1635]
+asm_1_1618_n_ik_q:       dec a		; Hyp.cls 1636
+            ld b, a		; Hyp.cls 1637
+            ld c, a		; Hyp.cls 1638
+            ld a, 1                 ; ink 1 [1639]
+            call #BC32		; Hyp.cls 1640
+            di		; Hyp.cls 1641
+            ld a, (var_hyp_inks_b)		; Hyp.cls 1642
+            or a		; Hyp.cls 1643
+            jr nz, asm_1_1618_n_ik_b		; Hyp.cls 1644
+            ld a, 2		; Hyp.cls 1645
+asm_1_1618_n_ik_b:       dec a		; Hyp.cls 1646
+            ld b, a		; Hyp.cls 1647
+            ld c, a		; Hyp.cls 1648
+            call #BC38              ; SCR SET BORDER [1649]
+            di		; Hyp.cls 1650
+            ld sp, (var_hyp_hsp)		; Hyp.cls 1651
+    ENDIF		; Hyp.cls 1652
 			ret			; end of #asm
 
-asm_1_1658_n:		; #asm, Hyp.cls line 1658 (normal)
-            ld (var_hyp_hsp), sp		; Hyp.cls 1659
-            ld sp, (ntc_csp)		; Hyp.cls 1660
-            call #BB42              ; KM GET DELAY: H the start delay, L the repeat [1661]
-            di		; Hyp.cls 1662
-            ld a, h		; Hyp.cls 1663
-            call asm_1_1658_n_kr_mul		; Hyp.cls 1664
-            ld h, a		; Hyp.cls 1665
-            ld a, l		; Hyp.cls 1666
-            call asm_1_1658_n_kr_mul		; Hyp.cls 1667
-            ld l, a		; Hyp.cls 1668
-            call #BB3F              ; KM SET DELAY [1669]
-            di		; Hyp.cls 1670
-            ld sp, (var_hyp_hsp)		; Hyp.cls 1671
-            jr asm_1_1658_n_kr_end		; Hyp.cls 1672
-asm_1_1658_n_kr_mul:                             ; A = A x f, 255 at most (0: 256 to the firmware - kept) [1673]
-            or a		; Hyp.cls 1674
-            ret z		; Hyp.cls 1675
-            push hl		; Hyp.cls 1676
-            ld e, a		; Hyp.cls 1677
-            ld d, 0		; Hyp.cls 1678
-            ld hl, 0		; Hyp.cls 1679
-            ld a, (var_hyp_keyrep_f)		; Hyp.cls 1680
-            ld b, a		; Hyp.cls 1681
-asm_1_1658_n_kr_lp:		; Hyp.cls 1682
-            add hl, de		; Hyp.cls 1683
-            djnz asm_1_1658_n_kr_lp		; Hyp.cls 1684
-            ld a, h		; Hyp.cls 1685
-            or a		; Hyp.cls 1686
-            ld a, l		; Hyp.cls 1687
-            pop hl		; Hyp.cls 1688
-            ret z		; Hyp.cls 1689
-            ld a, 255		; Hyp.cls 1690
-            ret		; Hyp.cls 1691
-asm_1_1658_n_kr_end:		; Hyp.cls 1692
+asm_1_1659_n:		; #asm, Hyp.cls line 1659 (normal)
+            ld (var_hyp_hsp), sp		; Hyp.cls 1660
+            ld sp, (ntc_csp)		; Hyp.cls 1661
+            call #BB42              ; KM GET DELAY: H the start delay, L the repeat [1662]
+            di		; Hyp.cls 1663
+            ld a, h		; Hyp.cls 1664
+            call asm_1_1659_n_kr_mul		; Hyp.cls 1665
+            ld h, a		; Hyp.cls 1666
+            ld a, l		; Hyp.cls 1667
+            call asm_1_1659_n_kr_mul		; Hyp.cls 1668
+            ld l, a		; Hyp.cls 1669
+            call #BB3F              ; KM SET DELAY [1670]
+            di		; Hyp.cls 1671
+            ld sp, (var_hyp_hsp)		; Hyp.cls 1672
+            jr asm_1_1659_n_kr_end		; Hyp.cls 1673
+asm_1_1659_n_kr_mul:                             ; A = A x f, 255 at most (0: 256 to the firmware - kept) [1674]
+            or a		; Hyp.cls 1675
+            ret z		; Hyp.cls 1676
+            push hl		; Hyp.cls 1677
+            ld e, a		; Hyp.cls 1678
+            ld d, 0		; Hyp.cls 1679
+            ld hl, 0		; Hyp.cls 1680
+            ld a, (var_hyp_keyrep_f)		; Hyp.cls 1681
+            ld b, a		; Hyp.cls 1682
+asm_1_1659_n_kr_lp:		; Hyp.cls 1683
+            add hl, de		; Hyp.cls 1684
+            djnz asm_1_1659_n_kr_lp		; Hyp.cls 1685
+            ld a, h		; Hyp.cls 1686
+            or a		; Hyp.cls 1687
+            ld a, l		; Hyp.cls 1688
+            pop hl		; Hyp.cls 1689
+            ret z		; Hyp.cls 1690
+            ld a, 255		; Hyp.cls 1691
+            ret		; Hyp.cls 1692
+asm_1_1659_n_kr_end:		; Hyp.cls 1693
 			ret			; end of #asm
 
-asm_1_1722_n:		; #asm, Hyp.cls line 1722 (normal)
-            ld (var_hyp_sps), sp		; Hyp.cls 1723
-            ld sp, (ntc_csp)		; Hyp.cls 1724
-            call #B903              ; KL U ROM DISABLE: the task's top 16K, not a ROM (Library: [1725]
-            di                      ; ROM has the keyword ROM on), while it runs [1726]
-            ld (var_hyp_rrom), a		; Hyp.cls 1727
-            ld a, 6		; Hyp.cls 1728
-            ld (var_hyp_slc), a		; Hyp.cls 1729
-            ld a, 1                 ; from BASIC: it has taken the characters (Collected) [1730]
-            ld (var_hyp_rclr), a		; Hyp.cls 1731
-asm_1_1722_n_rn_again:		; Hyp.cls 1732
-            push ix                 ; IX, IY and [1733]
-            push iy		; Hyp.cls 1734
-            db #08                  ; ex af, af': the alternate registers kept - the [1735]
-            exx                     ; firmware's (BC' = its ROM / mode setting); a task [1736]
-            push af                 ; may use them [1737]
-            push bc		; Hyp.cls 1738
-            push de		; Hyp.cls 1739
-            push hl		; Hyp.cls 1740
-            exx		; Hyp.cls 1741
-            db #08		; Hyp.cls 1742
-            ld hl, asm_1_1722_n_rn_back		; Hyp.cls 1743
-            push hl                 ; where main RAM carries on [1744]
-            ld (ntc_bk_sp), sp		; Hyp.cls 1745
-            ld a, (var_hyp_rclr)		; Hyp.cls 1746
-            ld e, a                 ; E = 1: the bank empties its characters out (BASIC has them) [1747]
-            ld a, (var_hyp_ra)		; Hyp.cls 1748
-            ld hl, (var_hyp_rhl)		; Hyp.cls 1749
-            ld bc, (var_hyp_run_setting)		; Hyp.cls 1750
-            jp ntc_bk_out           ; out (c), c: the task's bank; its #0046 lands it [1751]
-asm_1_1722_n_rn_back:		; Hyp.cls 1752
-            ld (var_hyp_rcnt), ix         ; the characters it collected (the stubs put them in IX) [1753]
-            db #08                  ; ex af, af' [1754]
-            exx		; Hyp.cls 1755
-            pop hl                  ; the alternate registers back [1756]
-            pop de		; Hyp.cls 1757
-            pop bc		; Hyp.cls 1758
-            pop af		; Hyp.cls 1759
-            exx		; Hyp.cls 1760
-            db #08		; Hyp.cls 1761
-            pop iy		; Hyp.cls 1762
-            pop ix		; Hyp.cls 1763
-            push af                 ; carry: a BDOS call (A = C, DE = DE) [1764]
-            push bc		; Hyp.cls 1765
-            ld bc, (ntc_rampt)      ; the window's page back [1766]
-            out (c), c		; Hyp.cls 1767
-            pop bc		; Hyp.cls 1768
-            pop af		; Hyp.cls 1769
-            jr c, asm_1_1722_n_rn_far		; Hyp.cls 1770
-            rst #38                 ; an interrupt stopped the task: the firmware's handler [1771]
-            di		; Hyp.cls 1772
-            ld hl, var_hyp_slc            ; a time slice is SLICE interrupts: until it is used up the [1773]
-            dec (hl)                ; task carries on straight away (no trip through BASIC) [1774]
-            jr z, asm_1_1722_n_rn_int		; Hyp.cls 1775
-            ld a, (ntc_isldue)      ; ... unless an interrupt class (the system keys) is due [1776]
-            or a		; Hyp.cls 1777
-            jr nz, asm_1_1722_n_rn_int		; Hyp.cls 1778
-            xor a                   ; its characters stay in its bank (and the count goes on) [1779]
-            ld (var_hyp_rclr), a		; Hyp.cls 1780
-            jp asm_1_1722_n_rn_again		; Hyp.cls 1781
-asm_1_1722_n_rn_int:		; Hyp.cls 1782
-            ld hl, 0		; Hyp.cls 1783
-            jr asm_1_1722_n_rn_end		; Hyp.cls 1784
-asm_1_1722_n_rn_far:		; Hyp.cls 1785
-            ld (var_hyp_rfn), a		; Hyp.cls 1786
-            ld (var_hyp_rde), de		; Hyp.cls 1787
-            ld hl, 1		; Hyp.cls 1788
-asm_1_1722_n_rn_end:		; Hyp.cls 1789
-            ld (var_hyp_run_run), hl		; Hyp.cls 1790
-            ld a, (var_hyp_rrom)		; Hyp.cls 1791
-            call #B90C              ; KL ROM RESTORE [1792]
-            di		; Hyp.cls 1793
-            ld sp, (var_hyp_sps)		; Hyp.cls 1794
-
-			ret			; end of #asm
-
-fn_hyp_info:		; function info (asm keyword), Hyp.cls line 1804
-            pop hl		; Hyp.cls 1805
-            ld a, (hl)		; Hyp.cls 1806
-            ld hl, fn_hyp_info_hi_p0		; Hyp.cls 1807
-            or a		; Hyp.cls 1808
-            jr z, fn_hyp_info_in_e		; Hyp.cls 1809
-            ld hl, fn_hyp_info_hi_p0e - fn_hyp_info_hi_p0		; Hyp.cls 1810
-            dec a		; Hyp.cls 1811
-            jr z, fn_hyp_info_in_e		; Hyp.cls 1812
-            ld hl, fn_hyp_info_sb_img		; Hyp.cls 1813
-            dec a		; Hyp.cls 1814
-            jr z, fn_hyp_info_in_e		; Hyp.cls 1815
-            ld hl, fn_hyp_info_sb_end - fn_hyp_info_sb_start		; Hyp.cls 1816
-            dec a		; Hyp.cls 1817
-            jr z, fn_hyp_info_in_e		; Hyp.cls 1818
-            ld hl, fn_hyp_info_sb_init		; Hyp.cls 1819
-            dec a		; Hyp.cls 1820
-            jr z, fn_hyp_info_in_e		; Hyp.cls 1821
-            ld hl, fn_hyp_info_sb_rest                      ; 5: an interrupt frame's resume point (SlotFrame) [1822]
-            dec a		; Hyp.cls 1823
-            jr z, fn_hyp_info_in_e		; Hyp.cls 1824
-            ld hl, fn_hyp_info_sb_far                       ; 6: a call frame's [1825]
-fn_hyp_info_in_e:		; Hyp.cls 1826
-            ex de, hl		; Hyp.cls 1827
-            pop hl		; Hyp.cls 1828
-            ld (hl), e		; Hyp.cls 1829
-            inc hl		; Hyp.cls 1830
-            ld (hl), d		; Hyp.cls 1831
-            ret		; Hyp.cls 1832
+asm_1_1723_n:		; #asm, Hyp.cls line 1723 (normal)
+            ld (var_hyp_sps), sp		; Hyp.cls 1724
+            ld sp, (ntc_csp)		; Hyp.cls 1725
+            call #B903              ; KL U ROM DISABLE: the task's top 16K, not a ROM (Library: [1726]
+            di                      ; ROM has the keyword ROM on), while it runs [1727]
+            ld (var_hyp_rrom), a		; Hyp.cls 1728
+            ld a, 6		; Hyp.cls 1729
+            ld (var_hyp_slc), a		; Hyp.cls 1730
+            ld a, 1                 ; from BASIC: it has taken the characters (Collected) [1731]
+            ld (var_hyp_rclr), a		; Hyp.cls 1732
+asm_1_1723_n_rn_again:		; Hyp.cls 1733
+            push ix                 ; IX, IY and [1734]
+            push iy		; Hyp.cls 1735
+            db #08                  ; ex af, af': the alternate registers kept - the [1736]
+            exx                     ; firmware's (BC' = its ROM / mode setting); a task [1737]
+            push af                 ; may use them [1738]
+            push bc		; Hyp.cls 1739
+            push de		; Hyp.cls 1740
+            push hl		; Hyp.cls 1741
+            exx		; Hyp.cls 1742
+            db #08		; Hyp.cls 1743
+            ld hl, asm_1_1723_n_rn_back		; Hyp.cls 1744
+            push hl                 ; where main RAM carries on [1745]
+            ld (ntc_bk_sp), sp		; Hyp.cls 1746
+            ld a, (var_hyp_rclr)		; Hyp.cls 1747
+            ld e, a                 ; E = 1: the bank empties its characters out (BASIC has them) [1748]
+            ld a, (var_hyp_ra)		; Hyp.cls 1749
+            ld hl, (var_hyp_rhl)		; Hyp.cls 1750
+            ld bc, (var_hyp_run_setting)		; Hyp.cls 1751
+            jp ntc_bk_out           ; out (c), c: the task's bank; its #0046 lands it [1752]
+asm_1_1723_n_rn_back:		; Hyp.cls 1753
+            ld (var_hyp_rcnt), ix         ; the characters it collected (the stubs put them in IX) [1754]
+            db #08                  ; ex af, af' [1755]
+            exx		; Hyp.cls 1756
+            pop hl                  ; the alternate registers back [1757]
+            pop de		; Hyp.cls 1758
+            pop bc		; Hyp.cls 1759
+            pop af		; Hyp.cls 1760
+            exx		; Hyp.cls 1761
+            db #08		; Hyp.cls 1762
+            pop iy		; Hyp.cls 1763
+            pop ix		; Hyp.cls 1764
+            push af                 ; carry: a BDOS call (A = C, DE = DE) [1765]
+            push bc		; Hyp.cls 1766
+            ld bc, (ntc_rampt)      ; the window's page back [1767]
+            out (c), c		; Hyp.cls 1768
+            pop bc		; Hyp.cls 1769
+            pop af		; Hyp.cls 1770
+            jr c, asm_1_1723_n_rn_far		; Hyp.cls 1771
+            rst #38                 ; an interrupt stopped the task: the firmware's handler [1772]
+            di		; Hyp.cls 1773
+            ld hl, var_hyp_slc            ; a time slice is SLICE interrupts: until it is used up the [1774]
+            dec (hl)                ; task carries on straight away (no trip through BASIC) [1775]
+            jr z, asm_1_1723_n_rn_int		; Hyp.cls 1776
+            ld a, (ntc_isldue)      ; ... unless an interrupt class (the system keys) is due [1777]
+            or a		; Hyp.cls 1778
+            jr nz, asm_1_1723_n_rn_int		; Hyp.cls 1779
+            xor a                   ; its characters stay in its bank (and the count goes on) [1780]
+            ld (var_hyp_rclr), a		; Hyp.cls 1781
+            jp asm_1_1723_n_rn_again		; Hyp.cls 1782
+asm_1_1723_n_rn_int:		; Hyp.cls 1783
+            ld hl, 0		; Hyp.cls 1784
+            jr asm_1_1723_n_rn_end		; Hyp.cls 1785
+asm_1_1723_n_rn_far:		; Hyp.cls 1786
+            ld (var_hyp_rfn), a		; Hyp.cls 1787
+            ld (var_hyp_rde), de		; Hyp.cls 1788
+            ld hl, 1		; Hyp.cls 1789
+asm_1_1723_n_rn_end:		; Hyp.cls 1790
+            ld (var_hyp_run_run), hl		; Hyp.cls 1791
+            ld a, (var_hyp_rrom)		; Hyp.cls 1792
+            call #B90C              ; KL ROM RESTORE [1793]
+            di		; Hyp.cls 1794
+            ld sp, (var_hyp_sps)		; Hyp.cls 1795
 
 			ret			; end of #asm
 
-asm_1_2404_n:		; #asm, Hyp.cls line 2404 (normal)
-            ld (var_hyp_hsp), sp		; Hyp.cls 2405
-            ld sp, (ntc_csp)		; Hyp.cls 2406
-            ld a, (var_hyp_vdu_on)		; Hyp.cls 2407
-            or a		; Hyp.cls 2408
-            jr z, asm_1_2404_n_vd_off		; Hyp.cls 2409
-            call #BB54              ; TXT VDU ENABLE [2410]
-            jr asm_1_2404_n_vd_done		; Hyp.cls 2411
-asm_1_2404_n_vd_off:		; Hyp.cls 2412
-            call #BB57              ; TXT VDU DISABLE [2413]
-asm_1_2404_n_vd_done:		; Hyp.cls 2414
-            di		; Hyp.cls 2415
-            ld sp, (var_hyp_hsp)		; Hyp.cls 2416
+fn_hyp_info:		; function info (asm keyword), Hyp.cls line 1805
+            pop hl		; Hyp.cls 1806
+            ld a, (hl)		; Hyp.cls 1807
+            ld hl, fn_hyp_info_hi_p0		; Hyp.cls 1808
+            or a		; Hyp.cls 1809
+            jr z, fn_hyp_info_in_e		; Hyp.cls 1810
+            ld hl, fn_hyp_info_hi_p0e - fn_hyp_info_hi_p0		; Hyp.cls 1811
+            dec a		; Hyp.cls 1812
+            jr z, fn_hyp_info_in_e		; Hyp.cls 1813
+            ld hl, fn_hyp_info_sb_img		; Hyp.cls 1814
+            dec a		; Hyp.cls 1815
+            jr z, fn_hyp_info_in_e		; Hyp.cls 1816
+            ld hl, fn_hyp_info_sb_end - fn_hyp_info_sb_start		; Hyp.cls 1817
+            dec a		; Hyp.cls 1818
+            jr z, fn_hyp_info_in_e		; Hyp.cls 1819
+            ld hl, fn_hyp_info_sb_init		; Hyp.cls 1820
+            dec a		; Hyp.cls 1821
+            jr z, fn_hyp_info_in_e		; Hyp.cls 1822
+            ld hl, fn_hyp_info_sb_rest                      ; 5: an interrupt frame's resume point (SlotFrame) [1823]
+            dec a		; Hyp.cls 1824
+            jr z, fn_hyp_info_in_e		; Hyp.cls 1825
+            ld hl, fn_hyp_info_sb_far                       ; 6: a call frame's [1826]
+fn_hyp_info_in_e:		; Hyp.cls 1827
+            ex de, hl		; Hyp.cls 1828
+            pop hl		; Hyp.cls 1829
+            ld (hl), e		; Hyp.cls 1830
+            inc hl		; Hyp.cls 1831
+            ld (hl), d		; Hyp.cls 1832
+            ret		; Hyp.cls 1833
+
 			ret			; end of #asm
 
-asm_1_2436_n:		; #asm, Hyp.cls line 2436 (normal)
-            ld (var_hyp_hsp), sp		; Hyp.cls 2437
-            ld sp, (ntc_csp)		; Hyp.cls 2438
-            ld (asm_1_2436_n_fl_ix), ix		; Hyp.cls 2439
-            ld (asm_1_2436_n_fl_iy), iy		; Hyp.cls 2440
-            ld a, 255		; Hyp.cls 2441
-            ld (asm_1_2436_n_fl_res), a		; Hyp.cls 2442
-            ld a, (var_hyp_filecall_slot)		; Hyp.cls 2443
-            ld (asm_1_2436_n_fl_slot), a		; Hyp.cls 2444
-            ld a, (var_hyp_filecall_f)		; Hyp.cls 2445
-            cp 99		; Hyp.cls 2446
-            jp z, asm_1_2436_n_fl_inst		; Hyp.cls 2447
-            IF NTC_ROMLIB = 0		; Hyp.cls 2448
+asm_1_2405_n:		; #asm, Hyp.cls line 2405 (normal)
+            ld (var_hyp_hsp), sp		; Hyp.cls 2406
+            ld sp, (ntc_csp)		; Hyp.cls 2407
+            ld a, (var_hyp_vdu_on)		; Hyp.cls 2408
+            or a		; Hyp.cls 2409
+            jr z, asm_1_2405_n_vd_off		; Hyp.cls 2410
+            call #BB54              ; TXT VDU ENABLE [2411]
+            jr asm_1_2405_n_vd_done		; Hyp.cls 2412
+asm_1_2405_n_vd_off:		; Hyp.cls 2413
+            call #BB57              ; TXT VDU DISABLE [2414]
+asm_1_2405_n_vd_done:		; Hyp.cls 2415
+            di		; Hyp.cls 2416
+            ld sp, (var_hyp_hsp)		; Hyp.cls 2417
+			ret			; end of #asm
+
+asm_1_2437_n:		; #asm, Hyp.cls line 2437 (normal)
+            ld (var_hyp_hsp), sp		; Hyp.cls 2438
+            ld sp, (ntc_csp)		; Hyp.cls 2439
+            ld (asm_1_2437_n_fl_ix), ix		; Hyp.cls 2440
+            ld (asm_1_2437_n_fl_iy), iy		; Hyp.cls 2441
+            ld a, 255		; Hyp.cls 2442
+            ld (asm_1_2437_n_fl_res), a		; Hyp.cls 2443
+            ld a, (var_hyp_filecall_slot)		; Hyp.cls 2444
+            ld (asm_1_2437_n_fl_slot), a		; Hyp.cls 2445
+            ld a, (var_hyp_filecall_f)		; Hyp.cls 2446
+            cp 99		; Hyp.cls 2447
+            jp z, asm_1_2437_n_fl_inst		; Hyp.cls 2448
+            IF NTC_ROMLIB = 0		; Hyp.cls 2449
 ; the RAM discs' driver (RAMDISC.CYB's, in a page of its own at #4000) sees the call first:
 ; carry - it was one of its drives' (HL the answer), else on to the disc ROM. It gets IX = the
 ; call (f, fcb, slot, setting, dma, drive, buf; 100-105: drive = the hypervisor's drive), at
 ; #4003 a jump to fl_dx (its copies: it runs in the window, so can't switch it itself), at
 ; #4006 its page's RAM setting
-            ASSERT var_hyp_filecall_buf - var_hyp_filecall_f = 12, "FileCall's parameters, one after another"		; Hyp.cls 2454
-            ld a, (var_hyp_drs + 1)		; Hyp.cls 2455
-            or a		; Hyp.cls 2456
-            jr z, asm_1_2436_n_fl_nodrv		; Hyp.cls 2457
-            di		; Hyp.cls 2458
-            ld a, (var_hyp_filecall_f)		; Hyp.cls 2459
-            cp 100		; Hyp.cls 2460
-            jr c, asm_1_2436_n_fl_dr_go		; Hyp.cls 2461
-            cp 106		; Hyp.cls 2462
-            jr nc, asm_1_2436_n_fl_dr_go		; Hyp.cls 2463
-            ld hl, (var_hyp_hdr)		; Hyp.cls 2464
-            ld (var_hyp_filecall_drive), hl		; Hyp.cls 2465
-asm_1_2436_n_fl_dr_go:		; Hyp.cls 2466
-            ld bc, (var_hyp_drs)		; Hyp.cls 2467
-            out (c), c		; Hyp.cls 2468
-            ld hl, asm_1_2436_n_fl_dx		; Hyp.cls 2469
-            ld (#4004), hl		; Hyp.cls 2470
-            ld hl, (var_hyp_drs)		; Hyp.cls 2471
-            ld (#4006), hl		; Hyp.cls 2472
-            ld ix, var_hyp_filecall_f		; Hyp.cls 2473
-            call #4000		; Hyp.cls 2474
-            jr nc, asm_1_2436_n_fl_nodrv		; Hyp.cls 2475
-            ld (asm_1_2436_n_fl_res16), hl		; Hyp.cls 2476
-            ld a, 1		; Hyp.cls 2477
-            ld (asm_1_2436_n_fl_r16), a		; Hyp.cls 2478
-            jp asm_1_2436_n_fl_done		; Hyp.cls 2479
+            ASSERT var_hyp_filecall_buf - var_hyp_filecall_f = 12, "FileCall's parameters, one after another"		; Hyp.cls 2455
+            ld a, (var_hyp_drs + 1)		; Hyp.cls 2456
+            or a		; Hyp.cls 2457
+            jr z, asm_1_2437_n_fl_nodrv		; Hyp.cls 2458
+            di		; Hyp.cls 2459
+            ld a, (var_hyp_filecall_f)		; Hyp.cls 2460
+            cp 100		; Hyp.cls 2461
+            jr c, asm_1_2437_n_fl_dr_go		; Hyp.cls 2462
+            cp 106		; Hyp.cls 2463
+            jr nc, asm_1_2437_n_fl_dr_go		; Hyp.cls 2464
+            ld hl, (var_hyp_hdr)		; Hyp.cls 2465
+            ld (var_hyp_filecall_drive), hl		; Hyp.cls 2466
+asm_1_2437_n_fl_dr_go:		; Hyp.cls 2467
+            ld bc, (var_hyp_drs)		; Hyp.cls 2468
+            out (c), c		; Hyp.cls 2469
+            ld hl, asm_1_2437_n_fl_dx		; Hyp.cls 2470
+            ld (#4004), hl		; Hyp.cls 2471
+            ld hl, (var_hyp_drs)		; Hyp.cls 2472
+            ld (#4006), hl		; Hyp.cls 2473
+            ld ix, var_hyp_filecall_f		; Hyp.cls 2474
+            call #4000		; Hyp.cls 2475
+            jr nc, asm_1_2437_n_fl_nodrv		; Hyp.cls 2476
+            ld (asm_1_2437_n_fl_res16), hl		; Hyp.cls 2477
+            ld a, 1		; Hyp.cls 2478
+            ld (asm_1_2437_n_fl_r16), a		; Hyp.cls 2479
+            jp asm_1_2437_n_fl_done		; Hyp.cls 2480
 ; fl_dx - A bytes (1-128) from HL to DE through dxb: IX = HL's RAM setting, IY = DE's (0:
 ; main RAM, no switch); the driver's page back in the window after. HL, DE on past them
-asm_1_2436_n_fl_dx:		; Hyp.cls 2482
-            ld (asm_1_2436_n_fl_dxn), a		; Hyp.cls 2483
-            push de		; Hyp.cls 2484
-            ld de, (var_hyp_dxb)		; Hyp.cls 2485
-            push ix		; Hyp.cls 2486
-            pop bc		; Hyp.cls 2487
-            inc b		; Hyp.cls 2488
-            dec b		; Hyp.cls 2489
-            jr z, asm_1_2436_n_fl_dx1		; Hyp.cls 2490
-            out (c), c		; Hyp.cls 2491
-asm_1_2436_n_fl_dx1:		; Hyp.cls 2492
-            ld c, a		; Hyp.cls 2493
-            ld b, 0		; Hyp.cls 2494
-            ldir		; Hyp.cls 2495
-            pop de		; Hyp.cls 2496
-            push hl		; Hyp.cls 2497
-            push iy		; Hyp.cls 2498
-            pop bc		; Hyp.cls 2499
-            inc b		; Hyp.cls 2500
-            dec b		; Hyp.cls 2501
-            jr z, asm_1_2436_n_fl_dx2		; Hyp.cls 2502
-            out (c), c		; Hyp.cls 2503
-asm_1_2436_n_fl_dx2:		; Hyp.cls 2504
-            ld hl, (var_hyp_dxb)		; Hyp.cls 2505
-            ld a, (asm_1_2436_n_fl_dxn)		; Hyp.cls 2506
-            ld c, a		; Hyp.cls 2507
-            ld b, 0		; Hyp.cls 2508
-            ldir		; Hyp.cls 2509
-            pop hl		; Hyp.cls 2510
-            ld bc, (var_hyp_drs)		; Hyp.cls 2511
-            out (c), c		; Hyp.cls 2512
-            ret		; Hyp.cls 2513
-asm_1_2436_n_fl_dxn:     db 0		; Hyp.cls 2514
-asm_1_2436_n_fl_nodrv:		; Hyp.cls 2515
-            ENDIF		; Hyp.cls 2516
-            di		; Hyp.cls 2517
-            ld bc, (var_hyp_hps)          ; the rest runs in the hypervisor's page (window data from [2518]
-            out (c), c              ; #5300: fp_go) [2519]
-            call asm_1_2436_n_fp_go		; Hyp.cls 2520
-            jp asm_1_2436_n_fl_done		; Hyp.cls 2521
+asm_1_2437_n_fl_dx:		; Hyp.cls 2483
+            ld (asm_1_2437_n_fl_dxn), a		; Hyp.cls 2484
+            push de		; Hyp.cls 2485
+            ld de, (var_hyp_dxb)		; Hyp.cls 2486
+            push ix		; Hyp.cls 2487
+            pop bc		; Hyp.cls 2488
+            inc b		; Hyp.cls 2489
+            dec b		; Hyp.cls 2490
+            jr z, asm_1_2437_n_fl_dx1		; Hyp.cls 2491
+            out (c), c		; Hyp.cls 2492
+asm_1_2437_n_fl_dx1:		; Hyp.cls 2493
+            ld c, a		; Hyp.cls 2494
+            ld b, 0		; Hyp.cls 2495
+            ldir		; Hyp.cls 2496
+            pop de		; Hyp.cls 2497
+            push hl		; Hyp.cls 2498
+            push iy		; Hyp.cls 2499
+            pop bc		; Hyp.cls 2500
+            inc b		; Hyp.cls 2501
+            dec b		; Hyp.cls 2502
+            jr z, asm_1_2437_n_fl_dx2		; Hyp.cls 2503
+            out (c), c		; Hyp.cls 2504
+asm_1_2437_n_fl_dx2:		; Hyp.cls 2505
+            ld hl, (var_hyp_dxb)		; Hyp.cls 2506
+            ld a, (asm_1_2437_n_fl_dxn)		; Hyp.cls 2507
+            ld c, a		; Hyp.cls 2508
+            ld b, 0		; Hyp.cls 2509
+            ldir		; Hyp.cls 2510
+            pop hl		; Hyp.cls 2511
+            ld bc, (var_hyp_drs)		; Hyp.cls 2512
+            out (c), c		; Hyp.cls 2513
+            ret		; Hyp.cls 2514
+asm_1_2437_n_fl_dxn:     db 0		; Hyp.cls 2515
+asm_1_2437_n_fl_nodrv:		; Hyp.cls 2516
+            ENDIF		; Hyp.cls 2517
+            di		; Hyp.cls 2518
+            ld bc, (var_hyp_hps)          ; the rest runs in the hypervisor's page (window data from [2519]
+            out (c), c              ; #5300: fp_go) [2520]
+            call asm_1_2437_n_fp_go		; Hyp.cls 2521
+            jp asm_1_2437_n_fl_done		; Hyp.cls 2522
 ; 99: the window data (#5300 to fp_end: the bank image, the page code) copied from main RAM's
 ; own #4000-#7FFF (where the file put it) into the hypervisor's page, through buf; once, at the
 ; start, before anything else uses main RAM's #4000-#7FFF
-asm_1_2436_n_fl_inst:		; Hyp.cls 2525
-            ld hl, #5300		; Hyp.cls 2526
-asm_1_2436_n_fl_in_lp:		; Hyp.cls 2527
-            push hl		; Hyp.cls 2528
-            ld bc, #7FC0            ; main RAM's own [2529]
-            out (c), c		; Hyp.cls 2530
-            ld de, (var_hyp_filecall_buf)		; Hyp.cls 2531
-            ld bc, 128		; Hyp.cls 2532
-            ldir		; Hyp.cls 2533
-            ld bc, (var_hyp_hps)		; Hyp.cls 2534
-            out (c), c		; Hyp.cls 2535
-            pop de		; Hyp.cls 2536
-            push de		; Hyp.cls 2537
-            ld hl, (var_hyp_filecall_buf)		; Hyp.cls 2538
-            ld bc, 128		; Hyp.cls 2539
-            ldir		; Hyp.cls 2540
-            pop hl		; Hyp.cls 2541
-            ld bc, 128		; Hyp.cls 2542
-            add hl, bc		; Hyp.cls 2543
-            ld de, asm_1_2436_n_fp_end		; Hyp.cls 2544
-            or a		; Hyp.cls 2545
-            sbc hl, de		; Hyp.cls 2546
-            add hl, de		; Hyp.cls 2547
-            jr c, asm_1_2436_n_fl_in_lp		; Hyp.cls 2548
-            xor a		; Hyp.cls 2549
-            ld (asm_1_2436_n_fl_res), a		; Hyp.cls 2550
-            jp asm_1_2436_n_fl_done		; Hyp.cls 2551
+asm_1_2437_n_fl_inst:		; Hyp.cls 2526
+            ld hl, #5300		; Hyp.cls 2527
+asm_1_2437_n_fl_in_lp:		; Hyp.cls 2528
+            push hl		; Hyp.cls 2529
+            ld bc, #7FC0            ; main RAM's own [2530]
+            out (c), c		; Hyp.cls 2531
+            ld de, (var_hyp_filecall_buf)		; Hyp.cls 2532
+            ld bc, 128		; Hyp.cls 2533
+            ldir		; Hyp.cls 2534
+            ld bc, (var_hyp_hps)		; Hyp.cls 2535
+            out (c), c		; Hyp.cls 2536
+            pop de		; Hyp.cls 2537
+            push de		; Hyp.cls 2538
+            ld hl, (var_hyp_filecall_buf)		; Hyp.cls 2539
+            ld bc, 128		; Hyp.cls 2540
+            ldir		; Hyp.cls 2541
+            pop hl		; Hyp.cls 2542
+            ld bc, 128		; Hyp.cls 2543
+            add hl, bc		; Hyp.cls 2544
+            ld de, asm_1_2437_n_fp_end		; Hyp.cls 2545
+            or a		; Hyp.cls 2546
+            sbc hl, de		; Hyp.cls 2547
+            add hl, de		; Hyp.cls 2548
+            jr c, asm_1_2437_n_fl_in_lp		; Hyp.cls 2549
+            xor a		; Hyp.cls 2550
+            ld (asm_1_2437_n_fl_res), a		; Hyp.cls 2551
+            jp asm_1_2437_n_fl_done		; Hyp.cls 2552
 ; ---- what the page code can't do itself (it runs in the window): switch the window to a slot's
 ; page and back. Each puts the hypervisor's page back in the window
-asm_1_2436_n_fl_sel:                             ; the slot's page holding HL in the window: HL = there [2554]
-            push de		; Hyp.cls 2555
-            ld a, h		; Hyp.cls 2556
-            rlca		; Hyp.cls 2557
+asm_1_2437_n_fl_sel:                             ; the slot's page holding HL in the window: HL = there [2555]
+            push de		; Hyp.cls 2556
+            ld a, h		; Hyp.cls 2557
             rlca		; Hyp.cls 2558
-            and 3		; Hyp.cls 2559
-            add a, 4		; Hyp.cls 2560
-            ld e, a		; Hyp.cls 2561
-            ld bc, (var_hyp_filecall_setting)		; Hyp.cls 2562
-            ld a, c		; Hyp.cls 2563
-            and #F8		; Hyp.cls 2564
-            or e		; Hyp.cls 2565
-            ld c, a		; Hyp.cls 2566
-            out (c), c		; Hyp.cls 2567
-            ld a, h		; Hyp.cls 2568
-            and #3F		; Hyp.cls 2569
-            or #40		; Hyp.cls 2570
-            ld h, a		; Hyp.cls 2571
-            pop de		; Hyp.cls 2572
-            ret		; Hyp.cls 2573
-asm_1_2436_n_fl_peek:                            ; A = the slot's byte at HL (BC, DE, HL kept) [2574]
-            push bc		; Hyp.cls 2575
-            push hl		; Hyp.cls 2576
-            call asm_1_2436_n_fl_sel		; Hyp.cls 2577
-            ld a, (hl)		; Hyp.cls 2578
-asm_1_2436_n_fl_pk_back:		; Hyp.cls 2579
-            ld bc, (var_hyp_hps)		; Hyp.cls 2580
-            out (c), c		; Hyp.cls 2581
-            pop hl		; Hyp.cls 2582
-            pop bc		; Hyp.cls 2583
-            ret		; Hyp.cls 2584
-asm_1_2436_n_fl_poke:                            ; the slot's byte at HL = A (BC, DE, HL kept) [2585]
-            push bc		; Hyp.cls 2586
-            push hl		; Hyp.cls 2587
-            push af		; Hyp.cls 2588
-            call asm_1_2436_n_fl_sel		; Hyp.cls 2589
-            pop af		; Hyp.cls 2590
-            ld (hl), a		; Hyp.cls 2591
-            jr asm_1_2436_n_fl_pk_back		; Hyp.cls 2592
-asm_1_2436_n_fl_toslot:                          ; BC bytes from DE (main RAM) to the slot's HL (all in one of [2593]
-            push bc                 ; its pages: fl_fits) [2594]
-            call asm_1_2436_n_fl_sel		; Hyp.cls 2595
-            pop bc		; Hyp.cls 2596
-            ex de, hl		; Hyp.cls 2597
-            ldir		; Hyp.cls 2598
-            jr asm_1_2436_n_fl_blk_back		; Hyp.cls 2599
-asm_1_2436_n_fl_fromslot:                        ; BC bytes from the slot's HL (in one page) to DE (main RAM) [2600]
-            push bc		; Hyp.cls 2601
-            call asm_1_2436_n_fl_sel		; Hyp.cls 2602
-            pop bc		; Hyp.cls 2603
-            ldir		; Hyp.cls 2604
-asm_1_2436_n_fl_blk_back:		; Hyp.cls 2605
-            ld bc, (var_hyp_hps)		; Hyp.cls 2606
-            out (c), c		; Hyp.cls 2607
-            ret		; Hyp.cls 2608
-asm_1_2436_n_fl_done:		; Hyp.cls 2609
-            di		; Hyp.cls 2610
-            ld bc, (ntc_rampt)      ; the page that was in the window back [2611]
-            out (c), c		; Hyp.cls 2612
-            ld a, (asm_1_2436_n_fl_res)		; Hyp.cls 2613
-            ld l, a		; Hyp.cls 2614
-            ld h, 0		; Hyp.cls 2615
-            ld a, (asm_1_2436_n_fl_r16)		; Hyp.cls 2616
-            or a		; Hyp.cls 2617
-            jr z, asm_1_2436_n_fl_d8		; Hyp.cls 2618
-            ld hl, (asm_1_2436_n_fl_res16)		; Hyp.cls 2619
-            xor a		; Hyp.cls 2620
-            ld (asm_1_2436_n_fl_r16), a		; Hyp.cls 2621
-asm_1_2436_n_fl_d8:		; Hyp.cls 2622
-            ld (var_hyp_filecall_filecall), hl		; Hyp.cls 2623
-            ld ix, (asm_1_2436_n_fl_ix)		; Hyp.cls 2624
-            ld iy, (asm_1_2436_n_fl_iy)		; Hyp.cls 2625
-            ld sp, (var_hyp_hsp)		; Hyp.cls 2626
-            jp asm_1_2436_n_fl_exit		; Hyp.cls 2627
-asm_1_2436_n_fl_ix:      dw 0		; Hyp.cls 2628
-asm_1_2436_n_fl_iy:      dw 0		; Hyp.cls 2629
-asm_1_2436_n_fl_res:     db 0		; Hyp.cls 2630
-asm_1_2436_n_fl_r16:     db 0                    ; 1: the result is fl_res16 [2631]
-asm_1_2436_n_fl_res16:   dw 0		; Hyp.cls 2632
-asm_1_2436_n_fl_slot:    db 0		; Hyp.cls 2633
+            rlca		; Hyp.cls 2559
+            and 3		; Hyp.cls 2560
+            add a, 4		; Hyp.cls 2561
+            ld e, a		; Hyp.cls 2562
+            ld bc, (var_hyp_filecall_setting)		; Hyp.cls 2563
+            ld a, c		; Hyp.cls 2564
+            and #F8		; Hyp.cls 2565
+            or e		; Hyp.cls 2566
+            ld c, a		; Hyp.cls 2567
+            out (c), c		; Hyp.cls 2568
+            ld a, h		; Hyp.cls 2569
+            and #3F		; Hyp.cls 2570
+            or #40		; Hyp.cls 2571
+            ld h, a		; Hyp.cls 2572
+            pop de		; Hyp.cls 2573
+            ret		; Hyp.cls 2574
+asm_1_2437_n_fl_peek:                            ; A = the slot's byte at HL (BC, DE, HL kept) [2575]
+            push bc		; Hyp.cls 2576
+            push hl		; Hyp.cls 2577
+            call asm_1_2437_n_fl_sel		; Hyp.cls 2578
+            ld a, (hl)		; Hyp.cls 2579
+asm_1_2437_n_fl_pk_back:		; Hyp.cls 2580
+            ld bc, (var_hyp_hps)		; Hyp.cls 2581
+            out (c), c		; Hyp.cls 2582
+            pop hl		; Hyp.cls 2583
+            pop bc		; Hyp.cls 2584
+            ret		; Hyp.cls 2585
+asm_1_2437_n_fl_poke:                            ; the slot's byte at HL = A (BC, DE, HL kept) [2586]
+            push bc		; Hyp.cls 2587
+            push hl		; Hyp.cls 2588
+            push af		; Hyp.cls 2589
+            call asm_1_2437_n_fl_sel		; Hyp.cls 2590
+            pop af		; Hyp.cls 2591
+            ld (hl), a		; Hyp.cls 2592
+            jr asm_1_2437_n_fl_pk_back		; Hyp.cls 2593
+asm_1_2437_n_fl_toslot:                          ; BC bytes from DE (main RAM) to the slot's HL (all in one of [2594]
+            push bc                 ; its pages: fl_fits) [2595]
+            call asm_1_2437_n_fl_sel		; Hyp.cls 2596
+            pop bc		; Hyp.cls 2597
+            ex de, hl		; Hyp.cls 2598
+            ldir		; Hyp.cls 2599
+            jr asm_1_2437_n_fl_blk_back		; Hyp.cls 2600
+asm_1_2437_n_fl_fromslot:                        ; BC bytes from the slot's HL (in one page) to DE (main RAM) [2601]
+            push bc		; Hyp.cls 2602
+            call asm_1_2437_n_fl_sel		; Hyp.cls 2603
+            pop bc		; Hyp.cls 2604
+            ldir		; Hyp.cls 2605
+asm_1_2437_n_fl_blk_back:		; Hyp.cls 2606
+            ld bc, (var_hyp_hps)		; Hyp.cls 2607
+            out (c), c		; Hyp.cls 2608
+            ret		; Hyp.cls 2609
+asm_1_2437_n_fl_done:		; Hyp.cls 2610
+            di		; Hyp.cls 2611
+            ld bc, (ntc_rampt)      ; the page that was in the window back [2612]
+            out (c), c		; Hyp.cls 2613
+            ld a, (asm_1_2437_n_fl_res)		; Hyp.cls 2614
+            ld l, a		; Hyp.cls 2615
+            ld h, 0		; Hyp.cls 2616
+            ld a, (asm_1_2437_n_fl_r16)		; Hyp.cls 2617
+            or a		; Hyp.cls 2618
+            jr z, asm_1_2437_n_fl_d8		; Hyp.cls 2619
+            ld hl, (asm_1_2437_n_fl_res16)		; Hyp.cls 2620
+            xor a		; Hyp.cls 2621
+            ld (asm_1_2437_n_fl_r16), a		; Hyp.cls 2622
+asm_1_2437_n_fl_d8:		; Hyp.cls 2623
+            ld (var_hyp_filecall_filecall), hl		; Hyp.cls 2624
+            ld ix, (asm_1_2437_n_fl_ix)		; Hyp.cls 2625
+            ld iy, (asm_1_2437_n_fl_iy)		; Hyp.cls 2626
+            ld sp, (var_hyp_hsp)		; Hyp.cls 2627
+            jp asm_1_2437_n_fl_exit		; Hyp.cls 2628
+asm_1_2437_n_fl_ix:      dw 0		; Hyp.cls 2629
+asm_1_2437_n_fl_iy:      dw 0		; Hyp.cls 2630
+asm_1_2437_n_fl_res:     db 0		; Hyp.cls 2631
+asm_1_2437_n_fl_r16:     db 0                    ; 1: the result is fl_res16 [2632]
+asm_1_2437_n_fl_res16:   dw 0		; Hyp.cls 2633
+asm_1_2437_n_fl_slot:    db 0		; Hyp.cls 2634
 ; (main RAM: the page code calls them - no room left in the page)
-asm_1_2436_n_fl_isin:                            ; Z: the file being read is this slot's, this FCB [2635]
-            ld a, (var_hyp_fin)		; Hyp.cls 2636
-            ld hl, asm_1_2436_n_fl_infcb		; Hyp.cls 2637
-            jr asm_1_2436_n_fl_is		; Hyp.cls 2638
-asm_1_2436_n_fl_isout:		; Hyp.cls 2639
-            ld a, (var_hyp_fout)		; Hyp.cls 2640
-            ld hl, asm_1_2436_n_fl_outfcb		; Hyp.cls 2641
-asm_1_2436_n_fl_is:                              ; (its FCB: the one it was opened with - or, the first [2642]
-            ld b, a                 ; call after with another, that one: a program's own copy [2643]
-            ld a, (asm_1_2436_n_fl_slot)         ; of it, BBC BASIC's channels) [2644]
-            cp b		; Hyp.cls 2645
-            ret nz		; Hyp.cls 2646
-            ld e, (hl)		; Hyp.cls 2647
-            inc hl		; Hyp.cls 2648
-            ld d, (hl)		; Hyp.cls 2649
-            inc hl		; Hyp.cls 2650
-            push hl		; Hyp.cls 2651
-            call asm_1_2436_n_fl_cmpf		; Hyp.cls 2652
-            pop de		; Hyp.cls 2653
-            ret z		; Hyp.cls 2654
-            ld a, (de)              ; (the open's FCB still: this one from now on - unless it [2655]
-            xor 1                   ; is the other file's: a program reading the record it [2656]
-            ret nz                  ; writes, through that file's FCB) [2657]
-            push de		; Hyp.cls 2658
-            ld a, (var_hyp_fin)		; Hyp.cls 2659
-            ld de, (asm_1_2436_n_fl_infcb)		; Hyp.cls 2660
-            call asm_1_2436_n_fl_oth		; Hyp.cls 2661
-            jr z, asm_1_2436_n_fl_is_no		; Hyp.cls 2662
-            ld a, (var_hyp_fout)		; Hyp.cls 2663
-            ld de, (asm_1_2436_n_fl_outfcb)		; Hyp.cls 2664
-            call asm_1_2436_n_fl_oth		; Hyp.cls 2665
-asm_1_2436_n_fl_is_no:		; Hyp.cls 2666
-            pop de		; Hyp.cls 2667
-            jr nz, asm_1_2436_n_fl_is_re		; Hyp.cls 2668
-            inc a                   ; (NZ: not this one) [2669]
-            ret		; Hyp.cls 2670
-asm_1_2436_n_fl_is_re:		; Hyp.cls 2671
-            xor a		; Hyp.cls 2672
-            ld (de), a		; Hyp.cls 2673
-            ld hl, (var_hyp_filecall_fcb)		; Hyp.cls 2674
-            ex de, hl		; Hyp.cls 2675
-            dec hl		; Hyp.cls 2676
-            ld (hl), d		; Hyp.cls 2677
-            dec hl		; Hyp.cls 2678
-            ld (hl), e		; Hyp.cls 2679
-            ret		; Hyp.cls 2680
-asm_1_2436_n_fl_oth:                             ; Z: the slot's file (A: fin / fout), its FCB DE the call's [2681]
-            ld b, a		; Hyp.cls 2682
-            ld a, (asm_1_2436_n_fl_slot)		; Hyp.cls 2683
-            cp b		; Hyp.cls 2684
-            ret nz		; Hyp.cls 2685
-asm_1_2436_n_fl_cmpf:                            ; Z: the call's FCB is DE [2686]
-            ld hl, (var_hyp_filecall_fcb)		; Hyp.cls 2687
-            or a		; Hyp.cls 2688
-            sbc hl, de		; Hyp.cls 2689
-            ret		; Hyp.cls 2690
-asm_1_2436_n_fl_exit:		; Hyp.cls 4001
+asm_1_2437_n_fl_isin:                            ; Z: the file being read is this slot's, this FCB [2636]
+            ld a, (var_hyp_fin)		; Hyp.cls 2637
+            ld hl, asm_1_2437_n_fl_infcb		; Hyp.cls 2638
+            jr asm_1_2437_n_fl_is		; Hyp.cls 2639
+asm_1_2437_n_fl_isout:		; Hyp.cls 2640
+            ld a, (var_hyp_fout)		; Hyp.cls 2641
+            ld hl, asm_1_2437_n_fl_outfcb		; Hyp.cls 2642
+asm_1_2437_n_fl_is:                              ; (its FCB: the one it was opened with - or, the first [2643]
+            ld b, a                 ; call after with another, that one: a program's own copy [2644]
+            ld a, (asm_1_2437_n_fl_slot)         ; of it, BBC BASIC's channels) [2645]
+            cp b		; Hyp.cls 2646
+            ret nz		; Hyp.cls 2647
+            ld e, (hl)		; Hyp.cls 2648
+            inc hl		; Hyp.cls 2649
+            ld d, (hl)		; Hyp.cls 2650
+            inc hl		; Hyp.cls 2651
+            push hl		; Hyp.cls 2652
+            call asm_1_2437_n_fl_cmpf		; Hyp.cls 2653
+            pop de		; Hyp.cls 2654
+            ret z		; Hyp.cls 2655
+            ld a, (de)              ; (the open's FCB still: this one from now on - unless it [2656]
+            xor 1                   ; is the other file's: a program reading the record it [2657]
+            ret nz                  ; writes, through that file's FCB) [2658]
+            push de		; Hyp.cls 2659
+            ld a, (var_hyp_fin)		; Hyp.cls 2660
+            ld de, (asm_1_2437_n_fl_infcb)		; Hyp.cls 2661
+            call asm_1_2437_n_fl_oth		; Hyp.cls 2662
+            jr z, asm_1_2437_n_fl_is_no		; Hyp.cls 2663
+            ld a, (var_hyp_fout)		; Hyp.cls 2664
+            ld de, (asm_1_2437_n_fl_outfcb)		; Hyp.cls 2665
+            call asm_1_2437_n_fl_oth		; Hyp.cls 2666
+asm_1_2437_n_fl_is_no:		; Hyp.cls 2667
+            pop de		; Hyp.cls 2668
+            jr nz, asm_1_2437_n_fl_is_re		; Hyp.cls 2669
+            inc a                   ; (NZ: not this one) [2670]
+            ret		; Hyp.cls 2671
+asm_1_2437_n_fl_is_re:		; Hyp.cls 2672
+            xor a		; Hyp.cls 2673
+            ld (de), a		; Hyp.cls 2674
+            ld hl, (var_hyp_filecall_fcb)		; Hyp.cls 2675
+            ex de, hl		; Hyp.cls 2676
+            dec hl		; Hyp.cls 2677
+            ld (hl), d		; Hyp.cls 2678
+            dec hl		; Hyp.cls 2679
+            ld (hl), e		; Hyp.cls 2680
+            ret		; Hyp.cls 2681
+asm_1_2437_n_fl_oth:                             ; Z: the slot's file (A: fin / fout), its FCB DE the call's [2682]
+            ld b, a		; Hyp.cls 2683
+            ld a, (asm_1_2437_n_fl_slot)		; Hyp.cls 2684
+            cp b		; Hyp.cls 2685
+            ret nz		; Hyp.cls 2686
+asm_1_2437_n_fl_cmpf:                            ; Z: the call's FCB is DE [2687]
+            ld hl, (var_hyp_filecall_fcb)		; Hyp.cls 2688
+            or a		; Hyp.cls 2689
+            sbc hl, de		; Hyp.cls 2690
+            ret		; Hyp.cls 2691
+asm_1_2437_n_fl_exit:		; Hyp.cls 4002
 			ret			; end of #asm
 
-asm_1_4013_n:		; #asm, Hyp.cls line 4013 (normal)
-            ld (var_hyp_hsp), sp		; Hyp.cls 4014
-            ld sp, (ntc_csp)		; Hyp.cls 4015
-            ld bc, (var_hyp_hps)          ; (the buffers: the hypervisor's page) [4016]
-            out (c), c		; Hyp.cls 4017
-            ld a, (var_hyp_fileshut_slot)		; Hyp.cls 4018
-            ld b, a		; Hyp.cls 4019
-            ld a, (var_hyp_fin)		; Hyp.cls 4020
-            cp b		; Hyp.cls 4021
-            jr nz, asm_1_4013_n_fs_out		; Hyp.cls 4022
-            xor a		; Hyp.cls 4023
-            ld (var_hyp_fin), a		; Hyp.cls 4024
-            push bc		; Hyp.cls 4025
-            call #BC7A              ; CAS IN CLOSE [4026]
-            di		; Hyp.cls 4027
-            pop bc		; Hyp.cls 4028
-asm_1_4013_n_fs_out:		; Hyp.cls 4029
-            ld a, (var_hyp_fout)		; Hyp.cls 4030
-            cp b		; Hyp.cls 4031
-            jr nz, asm_1_4013_n_fs_done		; Hyp.cls 4032
-            xor a		; Hyp.cls 4033
-            ld (var_hyp_fout), a		; Hyp.cls 4034
-            call #BC8F              ; CAS OUT CLOSE [4035]
-            di		; Hyp.cls 4036
-asm_1_4013_n_fs_done:		; Hyp.cls 4037
-            ld bc, (ntc_rampt)		; Hyp.cls 4038
-            out (c), c		; Hyp.cls 4039
-            ld sp, (var_hyp_hsp)		; Hyp.cls 4040
+asm_1_4014_n:		; #asm, Hyp.cls line 4014 (normal)
+            ld (var_hyp_hsp), sp		; Hyp.cls 4015
+            ld sp, (ntc_csp)		; Hyp.cls 4016
+            ld bc, (var_hyp_hps)          ; (the buffers: the hypervisor's page) [4017]
+            out (c), c		; Hyp.cls 4018
+            ld a, (var_hyp_fileshut_slot)		; Hyp.cls 4019
+            ld b, a		; Hyp.cls 4020
+            ld a, (var_hyp_fin)		; Hyp.cls 4021
+            cp b		; Hyp.cls 4022
+            jr nz, asm_1_4014_n_fs_out		; Hyp.cls 4023
+            xor a		; Hyp.cls 4024
+            ld (var_hyp_fin), a		; Hyp.cls 4025
+            push bc		; Hyp.cls 4026
+            call #BC7A              ; CAS IN CLOSE [4027]
+            di		; Hyp.cls 4028
+            pop bc		; Hyp.cls 4029
+asm_1_4014_n_fs_out:		; Hyp.cls 4030
+            ld a, (var_hyp_fout)		; Hyp.cls 4031
+            cp b		; Hyp.cls 4032
+            jr nz, asm_1_4014_n_fs_done		; Hyp.cls 4033
+            xor a		; Hyp.cls 4034
+            ld (var_hyp_fout), a		; Hyp.cls 4035
+            call #BC8F              ; CAS OUT CLOSE [4036]
+            di		; Hyp.cls 4037
+asm_1_4014_n_fs_done:		; Hyp.cls 4038
+            ld bc, (ntc_rampt)		; Hyp.cls 4039
+            out (c), c		; Hyp.cls 4040
+            ld sp, (var_hyp_hsp)		; Hyp.cls 4041
 			ret			; end of #asm
 
-fn_hyp_usesvc:		; sub usesvc (asm keyword), Hyp.cls line 4066
-            ld hl, (ntc_rampt)		; Hyp.cls 4067
-            ld (var_hyp_svp), hl		; Hyp.cls 4068
+fn_hyp_usesvc:		; sub usesvc (asm keyword), Hyp.cls line 4067
+            ld hl, (ntc_rampt)		; Hyp.cls 4068
+            ld (var_hyp_svp), hl		; Hyp.cls 4069
 			ret			; end of #asm
 
-asm_1_4085_n:		; #asm, Hyp.cls line 4085 (normal)
-            ld (var_hyp_hsp), sp		; Hyp.cls 4086
-            ld sp, (ntc_csp)		; Hyp.cls 4087
-            ld (asm_1_4085_n_sv_ix), ix		; Hyp.cls 4088
-            ld (asm_1_4085_n_sv_iy), iy		; Hyp.cls 4089
-            di		; Hyp.cls 4090
-            ld a, (var_hyp_svc_t)		; Hyp.cls 4091
-            or a		; Hyp.cls 4092
-            jr z, asm_1_4085_n_sv_inst		; Hyp.cls 4093
-            ld bc, (var_hyp_svp)		; Hyp.cls 4094
-            out (c), c		; Hyp.cls 4095
-            call asm_1_4085_n_sv_go              ; (in the service page) A = the answer [4096]
-asm_1_4085_n_sv_back:		; Hyp.cls 4097
-            di		; Hyp.cls 4098
-            ld l, a		; Hyp.cls 4099
-            ld h, 0		; Hyp.cls 4100
-            ld (var_hyp_svc_svc), hl		; Hyp.cls 4101
-            ld bc, (ntc_rampt)      ; the page that was in the window back [4102]
-            out (c), c		; Hyp.cls 4103
-            ld ix, (asm_1_4085_n_sv_ix)		; Hyp.cls 4104
-            ld iy, (asm_1_4085_n_sv_iy)		; Hyp.cls 4105
-            ld sp, (var_hyp_hsp)		; Hyp.cls 4106
-            jp asm_1_4085_n_sv_exit		; Hyp.cls 4107
-asm_1_4085_n_sv_inst:		; Hyp.cls 4108
-            ld hl, #6000		; Hyp.cls 4109
-asm_1_4085_n_sv_in_lp:		; Hyp.cls 4110
-            push hl		; Hyp.cls 4111
-            ld bc, #7FC0            ; main RAM's own [4112]
-            out (c), c		; Hyp.cls 4113
-            ld de, (var_hyp_svc_buf)		; Hyp.cls 4114
-            ld bc, 128		; Hyp.cls 4115
-            ldir		; Hyp.cls 4116
-            ld bc, (var_hyp_svp)		; Hyp.cls 4117
-            out (c), c		; Hyp.cls 4118
-            pop de		; Hyp.cls 4119
-            push de		; Hyp.cls 4120
-            ld hl, (var_hyp_svc_buf)		; Hyp.cls 4121
-            ld bc, 128		; Hyp.cls 4122
-            ldir		; Hyp.cls 4123
-            pop hl		; Hyp.cls 4124
-            ld bc, 128		; Hyp.cls 4125
-            add hl, bc		; Hyp.cls 4126
-            ld de, asm_1_4085_n_sv_end		; Hyp.cls 4127
-            or a		; Hyp.cls 4128
-            sbc hl, de		; Hyp.cls 4129
-            add hl, de		; Hyp.cls 4130
-            jr c, asm_1_4085_n_sv_in_lp		; Hyp.cls 4131
-            xor a		; Hyp.cls 4132
-            jr asm_1_4085_n_sv_back		; Hyp.cls 4133
-asm_1_4085_n_sv_ix:      dw 0		; Hyp.cls 4134
-asm_1_4085_n_sv_iy:      dw 0		; Hyp.cls 4135
+asm_1_4086_n:		; #asm, Hyp.cls line 4086 (normal)
+            ld (var_hyp_hsp), sp		; Hyp.cls 4087
+            ld sp, (ntc_csp)		; Hyp.cls 4088
+            ld (asm_1_4086_n_sv_ix), ix		; Hyp.cls 4089
+            ld (asm_1_4086_n_sv_iy), iy		; Hyp.cls 4090
+            di		; Hyp.cls 4091
+            ld a, (var_hyp_svc_t)		; Hyp.cls 4092
+            or a		; Hyp.cls 4093
+            jr z, asm_1_4086_n_sv_inst		; Hyp.cls 4094
+            ld bc, (var_hyp_svp)		; Hyp.cls 4095
+            out (c), c		; Hyp.cls 4096
+            call asm_1_4086_n_sv_go              ; (in the service page) A = the answer [4097]
+asm_1_4086_n_sv_back:		; Hyp.cls 4098
+            di		; Hyp.cls 4099
+            ld l, a		; Hyp.cls 4100
+            ld h, 0		; Hyp.cls 4101
+            ld (var_hyp_svc_svc), hl		; Hyp.cls 4102
+            ld bc, (ntc_rampt)      ; the page that was in the window back [4103]
+            out (c), c		; Hyp.cls 4104
+            ld ix, (asm_1_4086_n_sv_ix)		; Hyp.cls 4105
+            ld iy, (asm_1_4086_n_sv_iy)		; Hyp.cls 4106
+            ld sp, (var_hyp_hsp)		; Hyp.cls 4107
+            jp asm_1_4086_n_sv_exit		; Hyp.cls 4108
+asm_1_4086_n_sv_inst:		; Hyp.cls 4109
+            ld hl, #6000		; Hyp.cls 4110
+asm_1_4086_n_sv_in_lp:		; Hyp.cls 4111
+            push hl		; Hyp.cls 4112
+            ld bc, #7FC0            ; main RAM's own [4113]
+            out (c), c		; Hyp.cls 4114
+            ld de, (var_hyp_svc_buf)		; Hyp.cls 4115
+            ld bc, 128		; Hyp.cls 4116
+            ldir		; Hyp.cls 4117
+            ld bc, (var_hyp_svp)		; Hyp.cls 4118
+            out (c), c		; Hyp.cls 4119
+            pop de		; Hyp.cls 4120
+            push de		; Hyp.cls 4121
+            ld hl, (var_hyp_svc_buf)		; Hyp.cls 4122
+            ld bc, 128		; Hyp.cls 4123
+            ldir		; Hyp.cls 4124
+            pop hl		; Hyp.cls 4125
+            ld bc, 128		; Hyp.cls 4126
+            add hl, bc		; Hyp.cls 4127
+            ld de, asm_1_4086_n_sv_end		; Hyp.cls 4128
+            or a		; Hyp.cls 4129
+            sbc hl, de		; Hyp.cls 4130
+            add hl, de		; Hyp.cls 4131
+            jr c, asm_1_4086_n_sv_in_lp		; Hyp.cls 4132
+            xor a		; Hyp.cls 4133
+            jr asm_1_4086_n_sv_back		; Hyp.cls 4134
+asm_1_4086_n_sv_ix:      dw 0		; Hyp.cls 4135
+asm_1_4086_n_sv_iy:      dw 0		; Hyp.cls 4136
 ; sv_dx - A bytes (1-128) from HL to DE through buf: IX = HL's RAM setting, IY = DE's (0: none -
 ; main RAM outside the window); the service page back in the window after. HL, DE on past them
-asm_1_4085_n_sv_dx:		; Hyp.cls 4138
-            ld (asm_1_4085_n_sv_dxn), a		; Hyp.cls 4139
-            push de		; Hyp.cls 4140
-            ld de, (var_hyp_svc_buf)		; Hyp.cls 4141
-            push ix		; Hyp.cls 4142
-            pop bc		; Hyp.cls 4143
-            inc b		; Hyp.cls 4144
-            dec b		; Hyp.cls 4145
-            jr z, asm_1_4085_n_sv_dx1		; Hyp.cls 4146
-            out (c), c		; Hyp.cls 4147
-asm_1_4085_n_sv_dx1:		; Hyp.cls 4148
-            ld c, a		; Hyp.cls 4149
-            ld b, 0		; Hyp.cls 4150
-            ldir		; Hyp.cls 4151
-            pop de		; Hyp.cls 4152
-            push hl		; Hyp.cls 4153
-            push iy		; Hyp.cls 4154
-            pop bc		; Hyp.cls 4155
-            inc b		; Hyp.cls 4156
-            dec b		; Hyp.cls 4157
-            jr z, asm_1_4085_n_sv_dx2		; Hyp.cls 4158
-            out (c), c		; Hyp.cls 4159
-asm_1_4085_n_sv_dx2:		; Hyp.cls 4160
-            ld hl, (var_hyp_svc_buf)		; Hyp.cls 4161
-            ld a, (asm_1_4085_n_sv_dxn)		; Hyp.cls 4162
-            ld c, a		; Hyp.cls 4163
-            ld b, 0		; Hyp.cls 4164
-            ldir		; Hyp.cls 4165
-            pop hl		; Hyp.cls 4166
-            ld bc, (var_hyp_svp)		; Hyp.cls 4167
-            out (c), c		; Hyp.cls 4168
-            ret		; Hyp.cls 4169
-asm_1_4085_n_sv_dxn:     db 0		; Hyp.cls 4170
-asm_1_4085_n_pt_xor:                             ; the checkerboard XORed at pox, poy - in main RAM (the service [4171]
+asm_1_4086_n_sv_dx:		; Hyp.cls 4139
+            ld (asm_1_4086_n_sv_dxn), a		; Hyp.cls 4140
+            push de		; Hyp.cls 4141
+            ld de, (var_hyp_svc_buf)		; Hyp.cls 4142
+            push ix		; Hyp.cls 4143
+            pop bc		; Hyp.cls 4144
+            inc b		; Hyp.cls 4145
+            dec b		; Hyp.cls 4146
+            jr z, asm_1_4086_n_sv_dx1		; Hyp.cls 4147
+            out (c), c		; Hyp.cls 4148
+asm_1_4086_n_sv_dx1:		; Hyp.cls 4149
+            ld c, a		; Hyp.cls 4150
+            ld b, 0		; Hyp.cls 4151
+            ldir		; Hyp.cls 4152
+            pop de		; Hyp.cls 4153
+            push hl		; Hyp.cls 4154
+            push iy		; Hyp.cls 4155
+            pop bc		; Hyp.cls 4156
+            inc b		; Hyp.cls 4157
+            dec b		; Hyp.cls 4158
+            jr z, asm_1_4086_n_sv_dx2		; Hyp.cls 4159
+            out (c), c		; Hyp.cls 4160
+asm_1_4086_n_sv_dx2:		; Hyp.cls 4161
+            ld hl, (var_hyp_svc_buf)		; Hyp.cls 4162
+            ld a, (asm_1_4086_n_sv_dxn)		; Hyp.cls 4163
+            ld c, a		; Hyp.cls 4164
+            ld b, 0		; Hyp.cls 4165
+            ldir		; Hyp.cls 4166
+            pop hl		; Hyp.cls 4167
+            ld bc, (var_hyp_svp)		; Hyp.cls 4168
+            out (c), c		; Hyp.cls 4169
+            ret		; Hyp.cls 4170
+asm_1_4086_n_sv_dxn:     db 0		; Hyp.cls 4171
+asm_1_4086_n_pt_xor:                             ; the checkerboard XORed at pox, poy - in main RAM (the service [4172]
                                     ; page calls it: the screen is at #4000, where its page is)
-            ld bc, (ntc_rampt)      ; main RAM in the window: the screen [4173]
-            out (c), c		; Hyp.cls 4174
-            ld a, (var_hyp_poy)		; Hyp.cls 4175
-            ld e, a		; Hyp.cls 4176
-            ld d, 0		; Hyp.cls 4177
-            ld hl, 0		; Hyp.cls 4178
-            ld a, (var_hyp_scc)		; Hyp.cls 4179
-            ld b, 8		; Hyp.cls 4180
-asm_1_4085_n_pt_mul:		; Hyp.cls 4181
-            add hl, hl		; Hyp.cls 4182
-            rlca		; Hyp.cls 4183
-            jr nc, asm_1_4085_n_pt_mn		; Hyp.cls 4184
-            add hl, de		; Hyp.cls 4185
-asm_1_4085_n_pt_mn:		; Hyp.cls 4186
-            djnz asm_1_4085_n_pt_mul		; Hyp.cls 4187
-            ld a, (var_hyp_pox)		; Hyp.cls 4188
-            ld e, a		; Hyp.cls 4189
-            add hl, de		; Hyp.cls 4190
-            ld de, (var_hyp_sco)		; Hyp.cls 4191
-            add hl, de		; Hyp.cls 4192
-            ld a, h		; Hyp.cls 4193
-            and #07		; Hyp.cls 4194
-            or #40		; Hyp.cls 4195
-            ld h, a		; Hyp.cls 4196
-            ld b, 4		; Hyp.cls 4197
-asm_1_4085_n_pt_ln:		; Hyp.cls 4198
-            ld a, (hl)		; Hyp.cls 4199
-            xor #AA		; Hyp.cls 4200
-            ld (hl), a		; Hyp.cls 4201
-            ld a, h		; Hyp.cls 4202
-            add a, 8		; Hyp.cls 4203
-            ld h, a		; Hyp.cls 4204
-            ld a, (hl)		; Hyp.cls 4205
-            xor #55		; Hyp.cls 4206
-            ld (hl), a		; Hyp.cls 4207
-            ld a, h		; Hyp.cls 4208
-            add a, 8		; Hyp.cls 4209
-            ld h, a		; Hyp.cls 4210
-            djnz asm_1_4085_n_pt_ln		; Hyp.cls 4211
-            ld bc, (var_hyp_svp)          ; the service page back [4212]
-            out (c), c		; Hyp.cls 4213
-            ret		; Hyp.cls 4214
-asm_1_4085_n_sv_exit:		; Hyp.cls 6049
+            ld bc, (ntc_rampt)      ; main RAM in the window: the screen [4174]
+            out (c), c		; Hyp.cls 4175
+            ld a, (var_hyp_poy)		; Hyp.cls 4176
+            ld e, a		; Hyp.cls 4177
+            ld d, 0		; Hyp.cls 4178
+            ld hl, 0		; Hyp.cls 4179
+            ld a, (var_hyp_scc)		; Hyp.cls 4180
+            ld b, 8		; Hyp.cls 4181
+asm_1_4086_n_pt_mul:		; Hyp.cls 4182
+            add hl, hl		; Hyp.cls 4183
+            rlca		; Hyp.cls 4184
+            jr nc, asm_1_4086_n_pt_mn		; Hyp.cls 4185
+            add hl, de		; Hyp.cls 4186
+asm_1_4086_n_pt_mn:		; Hyp.cls 4187
+            djnz asm_1_4086_n_pt_mul		; Hyp.cls 4188
+            ld a, (var_hyp_pox)		; Hyp.cls 4189
+            ld e, a		; Hyp.cls 4190
+            add hl, de		; Hyp.cls 4191
+            ld de, (var_hyp_sco)		; Hyp.cls 4192
+            add hl, de		; Hyp.cls 4193
+            ld a, h		; Hyp.cls 4194
+            and #07		; Hyp.cls 4195
+            or #40		; Hyp.cls 4196
+            ld h, a		; Hyp.cls 4197
+            ld b, 4		; Hyp.cls 4198
+asm_1_4086_n_pt_ln:		; Hyp.cls 4199
+            ld a, (hl)		; Hyp.cls 4200
+            xor #AA		; Hyp.cls 4201
+            ld (hl), a		; Hyp.cls 4202
+            ld a, h		; Hyp.cls 4203
+            add a, 8		; Hyp.cls 4204
+            ld h, a		; Hyp.cls 4205
+            ld a, (hl)		; Hyp.cls 4206
+            xor #55		; Hyp.cls 4207
+            ld (hl), a		; Hyp.cls 4208
+            ld a, h		; Hyp.cls 4209
+            add a, 8		; Hyp.cls 4210
+            ld h, a		; Hyp.cls 4211
+            djnz asm_1_4086_n_pt_ln		; Hyp.cls 4212
+            ld bc, (var_hyp_svp)          ; the service page back [4213]
+            out (c), c		; Hyp.cls 4214
+            ret		; Hyp.cls 4215
+asm_1_4086_n_sv_exit:		; Hyp.cls 6050
 			ret			; end of #asm
 
-asm_1_6061_n:		; #asm, Hyp.cls line 6061 (normal)
-            ld (var_hyp_hsp), sp		; Hyp.cls 6062
-            ld sp, (ntc_csp)		; Hyp.cls 6063
-            ld (asm_1_6061_n_dv_ix), ix		; Hyp.cls 6064
-            ld (asm_1_6061_n_dv_iy), iy		; Hyp.cls 6065
-            ld hl, 0		; Hyp.cls 6066
-            ld (var_hyp_drive_drive), hl		; Hyp.cls 6067
-            ld hl, (var_hyp_drive_letter)		; Hyp.cls 6068
-            ld (var_hyp_hdr), hl		; Hyp.cls 6069
-            IF NTC_ROMLIB = 0		; Hyp.cls 6070
-            ld a, (var_hyp_drs + 1)		; Hyp.cls 6071
-            or a		; Hyp.cls 6072
-            jr z, asm_1_6061_n_dv_rsx		; Hyp.cls 6073
-            ld (asm_1_6061_n_dv_blk + 2), hl		; Hyp.cls 6074
-            di		; Hyp.cls 6075
-            ld bc, (var_hyp_drs)		; Hyp.cls 6076
-            out (c), c		; Hyp.cls 6077
-            ld ix, asm_1_6061_n_dv_blk		; Hyp.cls 6078
-            call #4000		; Hyp.cls 6079
-            ld bc, (ntc_rampt)		; Hyp.cls 6080
-            out (c), c		; Hyp.cls 6081
-            jr nc, asm_1_6061_n_dv_rsx		; Hyp.cls 6082
-            ld hl, -1		; Hyp.cls 6083
-            ld (var_hyp_drive_drive), hl		; Hyp.cls 6084
-            jr asm_1_6061_n_dv_done		; Hyp.cls 6085
-asm_1_6061_n_dv_blk:     dw 114, 0, 0, 0, 0, 0, 0		; Hyp.cls 6086
-            ENDIF		; Hyp.cls 6087
-asm_1_6061_n_dv_rsx:		; Hyp.cls 6088
-            ld a, (var_hyp_drive_letter)		; Hyp.cls 6089
-            or #80                  ; a one letter command name: its last letter + #80 [6090]
-            ld (asm_1_6061_n_dv_nm), a		; Hyp.cls 6091
-            ld hl, asm_1_6061_n_dv_nm		; Hyp.cls 6092
-            call #BCD4              ; KL FIND COMMAND: carry = found, C = its ROM, HL = its address [6093]
-            di		; Hyp.cls 6094
-            jr nc, asm_1_6061_n_dv_done		; Hyp.cls 6095
-            xor a                   ; no parameters [6096]
-            call #001B              ; KL FAR PCALL [6097]
-            di		; Hyp.cls 6098
-            ld hl, -1		; Hyp.cls 6099
-            ld (var_hyp_drive_drive), hl		; Hyp.cls 6100
-            jr asm_1_6061_n_dv_done		; Hyp.cls 6101
-asm_1_6061_n_dv_nm:      db 0		; Hyp.cls 6102
-asm_1_6061_n_dv_ix:      dw 0		; Hyp.cls 6103
-asm_1_6061_n_dv_iy:      dw 0		; Hyp.cls 6104
-asm_1_6061_n_dv_done:		; Hyp.cls 6105
-            ld ix, (asm_1_6061_n_dv_ix)		; Hyp.cls 6106
-            ld iy, (asm_1_6061_n_dv_iy)		; Hyp.cls 6107
-            ld sp, (var_hyp_hsp)		; Hyp.cls 6108
+asm_1_6062_n:		; #asm, Hyp.cls line 6062 (normal)
+            ld (var_hyp_hsp), sp		; Hyp.cls 6063
+            ld sp, (ntc_csp)		; Hyp.cls 6064
+            ld (asm_1_6062_n_dv_ix), ix		; Hyp.cls 6065
+            ld (asm_1_6062_n_dv_iy), iy		; Hyp.cls 6066
+            ld hl, 0		; Hyp.cls 6067
+            ld (var_hyp_drive_drive), hl		; Hyp.cls 6068
+            ld hl, (var_hyp_drive_letter)		; Hyp.cls 6069
+            ld (var_hyp_hdr), hl		; Hyp.cls 6070
+            IF NTC_ROMLIB = 0		; Hyp.cls 6071
+            ld a, (var_hyp_drs + 1)		; Hyp.cls 6072
+            or a		; Hyp.cls 6073
+            jr z, asm_1_6062_n_dv_rsx		; Hyp.cls 6074
+            ld (asm_1_6062_n_dv_blk + 2), hl		; Hyp.cls 6075
+            di		; Hyp.cls 6076
+            ld bc, (var_hyp_drs)		; Hyp.cls 6077
+            out (c), c		; Hyp.cls 6078
+            ld ix, asm_1_6062_n_dv_blk		; Hyp.cls 6079
+            call #4000		; Hyp.cls 6080
+            ld bc, (ntc_rampt)		; Hyp.cls 6081
+            out (c), c		; Hyp.cls 6082
+            jr nc, asm_1_6062_n_dv_rsx		; Hyp.cls 6083
+            ld hl, -1		; Hyp.cls 6084
+            ld (var_hyp_drive_drive), hl		; Hyp.cls 6085
+            jr asm_1_6062_n_dv_done		; Hyp.cls 6086
+asm_1_6062_n_dv_blk:     dw 114, 0, 0, 0, 0, 0, 0		; Hyp.cls 6087
+            ENDIF		; Hyp.cls 6088
+asm_1_6062_n_dv_rsx:		; Hyp.cls 6089
+            ld a, (var_hyp_drive_letter)		; Hyp.cls 6090
+            or #80                  ; a one letter command name: its last letter + #80 [6091]
+            ld (asm_1_6062_n_dv_nm), a		; Hyp.cls 6092
+            ld hl, asm_1_6062_n_dv_nm		; Hyp.cls 6093
+            call #BCD4              ; KL FIND COMMAND: carry = found, C = its ROM, HL = its address [6094]
+            di		; Hyp.cls 6095
+            jr nc, asm_1_6062_n_dv_done		; Hyp.cls 6096
+            xor a                   ; no parameters [6097]
+            call #001B              ; KL FAR PCALL [6098]
+            di		; Hyp.cls 6099
+            ld hl, -1		; Hyp.cls 6100
+            ld (var_hyp_drive_drive), hl		; Hyp.cls 6101
+            jr asm_1_6062_n_dv_done		; Hyp.cls 6102
+asm_1_6062_n_dv_nm:      db 0		; Hyp.cls 6103
+asm_1_6062_n_dv_ix:      dw 0		; Hyp.cls 6104
+asm_1_6062_n_dv_iy:      dw 0		; Hyp.cls 6105
+asm_1_6062_n_dv_done:		; Hyp.cls 6106
+            ld ix, (asm_1_6062_n_dv_ix)		; Hyp.cls 6107
+            ld iy, (asm_1_6062_n_dv_iy)		; Hyp.cls 6108
+            ld sp, (var_hyp_hsp)		; Hyp.cls 6109
 			ret			; end of #asm
 
 			ASSERT $ <= #4000, "Option HighCode: the start code, the library's code and the Option Place classes must fit below #4000"
@@ -10818,16 +10880,16 @@ ntc_hg0:
 main_thread:
 			dw kw_bssinit, ntc_bss, ntc_bss_size		; the arrays: do they fit, clear them
 
-			; Main.bas 98: Hyp.Vdu 0                         ' the firmware's text off (TXT VDU DISABLE): AMSDOS says "NAME.CYB not
+			; Main.bas 99: Hyp.Vdu 0                         ' the firmware's text off (TXT VDU DISABLE): AMSDOS says "NAME.CYB not
 			dw p_hyp_vdu_c, lit_0
 
-			; Main.bas 100: Poke &HBE78, &HFF                 ' AMSDOS's disc error messages off: with AMSDOS in (UniDOS's DFA:/DFB:)
+			; Main.bas 101: Poke &HBE78, &HFF                 ' AMSDOS's disc error messages off: with AMSDOS in (UniDOS's DFA:/DFB:)
 			dw kw_ltolptr8, 255, -16776
 
-			; Main.bas 103: k = Memory.Banks()
+			; Main.bas 104: k = Memory.Banks()
 			dw fn_memory_banks, var_k
 
-			; Main.bas 104: If k < 4 Then Mode 2 : Hyp.Vdu 1 : Print "CyborgOS needs 320K (a 256K expansion) or more" : End
+			; Main.bas 105: If k < 4 Then Mode 2 : Hyp.Vdu 1 : Print "CyborgOS needs 320K (a 256K expansion) or more" : End
 			dw kw_scpltvl, var_k, 4
 			dw kw_goto_iffalse_n, if1_1
 			dw kw_model, 2
@@ -10840,102 +10902,102 @@ main_thread:
 			dw kw_stop
 if1_1:
 
-			; Main.bas 105: ns = k \ 2                                      ' half the banks are slots (the first bank never:
+			; Main.bas 106: ns = k \ 2                                      ' half the banks are slots (the first bank never:
 			dw kw_divvl, var_k, 2, var_ns
 
-			; Main.bas 106: If ns > MAXS Then ns = MAXS                     ' its pages are the hypervisor's)
+			; Main.bas 107: If ns > MAXS Then ns = MAXS                     ' its pages are the hypervisor's)
 			dw kw_scpgtvl, var_ns, 20
 			dw kw_goto_iffalse_n, if2_1
 			dw kw_ltov, 20, var_ns
 if2_1:
 
-			; Main.bas 107: Hot.Slots ns                                    ' (more than 10: Control + a number twice is 11-20)
+			; Main.bas 108: Hot.Slots ns                                    ' (more than 10: Control + a number twice is 11-20)
 			dw p_hot_slots_c, var_ns
 
-			; Main.bas 111: i = Memory.AllocPage(Memory.TypeUser)           ' (page 1)
+			; Main.bas 112: i = Memory.AllocPage(Memory.TypeUser)           ' (page 1)
 			dw fn_memory_allocpage, lit_85, var_i
 
-			; Main.bas 112: hp = Memory.AllocPage(Memory.TypeUser)          ' bank 1's page 0 (C4): the disc buffers ...
+			; Main.bas 113: hp = Memory.AllocPage(Memory.TypeUser)          ' bank 1's page 0 (C4): the disc buffers ...
 			dw fn_memory_allocpage, lit_85, var_hp
 
-			; Main.bas 113: Memory.SelectPage hp
+			; Main.bas 114: Memory.SelectPage hp
 			dw fn_memory_selectpage, var_hp, var_memory_selectpage_selectpage
 
-			; Main.bas 114: Hyp.UsePage                                     ' (its RAM setting, for Hyp.FileCall)
+			; Main.bas 115: Hyp.UsePage                                     ' (its RAM setting, for Hyp.FileCall)
 			dw fn_hyp_usepage
 
-			; Main.bas 115: Hyp.FontInit                                    ' (the font into it, at #5000)
+			; Main.bas 116: Hyp.FontInit                                    ' (the font into it, at #5000)
 			dw fn_hyp_fontinit
 
-			; Main.bas 118: i = Memory.AllocPage(Memory.TypeUser)           ' bank 1's page 1 (C5): the services (Hyp.Svc: BDOS
+			; Main.bas 119: i = Memory.AllocPage(Memory.TypeUser)           ' bank 1's page 1 (C5): the services (Hyp.Svc: BDOS
 			dw fn_memory_allocpage, lit_85, var_i
 
-			; Main.bas 119: Memory.SelectPage i                             ' 131 ops 10-15), out of main RAM
+			; Main.bas 120: Memory.SelectPage i                             ' 131 ops 10-15), out of main RAM
 			dw fn_memory_selectpage, var_i, var_memory_selectpage_selectpage
 
-			; Main.bas 120: Hyp.UseSvc
+			; Main.bas 121: Hyp.UseSvc
 			dw fn_hyp_usesvc
 
-			; Main.bas 121: Hyp.SvcVars VarPtr(st), VarPtr(sg), VarPtr(ns), VarPtr(front), VarPtr(dp)
+			; Main.bas 122: Hyp.SvcVars VarPtr(st), VarPtr(sg), VarPtr(ns), VarPtr(front), VarPtr(dp)
 			dw p_hyp_svcvars_c, vp_arr_st, vp_arr_sg, vp_var_ns, vp_var_front, vp_var_dp
 
-			; Main.bas 123: i = Hyp.FileCall(99, 0, 0, 0, 0, 0, VarPtr(rb))  ' (the bank image and FileCall's page code into it,
+			; Main.bas 124: i = Hyp.FileCall(99, 0, 0, 0, 0, 0, VarPtr(rb))  ' (the bank image and FileCall's page code into it,
 			dw p_hyp_filecall_c, lit_99, lit_0, lit_0, lit_0, lit_0, lit_0, vp_arr_rb
 			dw kw_vtov, var_hyp_filecall_filecall, var_i
 
-			; Main.bas 128: i = Hyp.Svc(0, 0, 0, VarPtr(rb))                ' (the services' code into the service page: #6000 on)
+			; Main.bas 129: i = Hyp.Svc(0, 0, 0, VarPtr(rb))                ' (the services' code into the service page: #6000 on)
 			dw p_hyp_svc_c, lit_0, lit_0, lit_0, vp_arr_rb
 			dw kw_vtov, var_hyp_svc_svc, var_i
 
-			; Main.bas 130: Mode 2                                          ' (the screen is main RAM's #4000-#7FFF: cleared only now,
+			; Main.bas 131: Mode 2                                          ' (the screen is main RAM's #4000-#7FFF: cleared only now,
 			dw kw_model, 2
 
-			; Main.bas 132: For i = 1 To ns
+			; Main.bas 133: For i = 1 To ns
 			dw kw_ltov, 1, var_i
 			dw kw_vtov, var_ns, for3_l
 			dw kw_forupv_n, var_i, for3_l, for3_e
 for3_t:
 
-			; Main.bas 133: bk(i) = Memory.AllocBank()
+			; Main.bas 134: bk(i) = Memory.AllocBank()
 			dw fn_memory_allocbank, var_memory_allocbank_allocbank
 			dw kw_aset, arr_bk, var_i, var_memory_allocbank_allocbank
 
-			; Main.bas 134: Memory.SelectPage Memory.BankPage(bk(i), 0)
+			; Main.bas 135: Memory.SelectPage Memory.BankPage(bk(i), 0)
 			dw kw_aget, arr_bk, var_i, tmp0
 			dw p_memory_bankpage_c, tmp0, lit_0
 			dw kw_vtov, var_memory_bankpage_bankpage, tmp0
 			dw fn_memory_selectpage, tmp0, var_memory_selectpage_selectpage
 
-			; Main.bas 135: sg(i) = Hyp.Setting()
+			; Main.bas 136: sg(i) = Hyp.Setting()
 			dw fn_hyp_setting, var_hyp_setting_setting
 			dw kw_aset, arr_sg, var_i, var_hyp_setting_setting
 
-			; Main.bas 136: wp(i) = (sg(i) And &HFFF8) Or 1                ' its page 3 (#C000-#FFFF: OBUF, the console) at #C000 (layout 1: the screen at #4000 stays)
+			; Main.bas 137: wp(i) = (sg(i) And &HFFF8) Or 1                ' its page 3 (#C000-#FFFF: OBUF, the console) at #C000 (layout 1: the screen at #4000 stays)
 			dw kw_aget, arr_sg, var_i, tmp1
 			dw kw_andvl, tmp1, -8, tmp1
 			dw kw_orvl, tmp1, 1, tmp1
 			dw kw_aset, arr_wp, var_i, tmp1
 
-			; Main.bas 138: wk(i) = -1
+			; Main.bas 139: wk(i) = -1
 			dw kw_asetl, arr_wk, var_i, -1
 
-			; Main.bas 144: Next
+			; Main.bas 145: Next
 			dw kw_next1v_n, var_i, for3_l, for3_t
 for3_e:
 
-			; Main.bas 147: ob = Space$(82)
+			; Main.bas 148: ob = Space$(82)
 			dw kw_strspace, var_ob, lit_82
 
-			; Main.bas 148: front = 1
+			; Main.bas 149: front = 1
 			dw kw_ltov, 1, var_front
 
-			; Main.bas 149: OpenSlot 1
+			; Main.bas 150: OpenSlot 1
 			dw p_openslot_c, lit_1
 
-			; Main.bas 152: a = ""
+			; Main.bas 153: a = ""
 			dw kw_strcpy, var_a, str2
 
-			; Main.bas 153: If Peek(&HBE80) = 67 And Peek(&HBE81) = 89 And Peek(&HBE82) = 66 And Peek(&HBE83) = 32 Then
+			; Main.bas 154: If Peek(&HBE80) = 67 And Peek(&HBE81) = 89 And Peek(&HBE82) = 66 And Peek(&HBE83) = 32 Then
 			dw kw_lptrtov8, -16768, tmp0
 			dw kw_cpeqvl, tmp0, 67
 			dw kw_ftov, tmp0
@@ -10953,10 +11015,10 @@ for3_e:
 			dw kw_andvv, tmp0, tmp1, tmp0
 			dw kw_goto_ifzero_n, tmp0, if4_1
 
-			; Main.bas 154: i = &HBE84
+			; Main.bas 155: i = &HBE84
 			dw kw_ltov, -16764, var_i
 
-			; Main.bas 155: Do While Peek(i) <> 0 And i < &HBEC0
+			; Main.bas 156: Do While Peek(i) <> 0 And i < &HBEC0
 do5_t:
 			dw kw_vptrtov8, var_i, tmp0
 			dw kw_cpnevl, tmp0, 0
@@ -10966,60 +11028,60 @@ do5_t:
 			dw kw_andvv, tmp0, tmp1, tmp0
 			dw kw_goto_ifzero_n, tmp0, do5_e
 
-			; Main.bas 156: a = a + Chr$(Peek(i))
+			; Main.bas 157: a = a + Chr$(Peek(i))
 			dw kw_vptrtov8, var_i, tmp1
 			dw kw_strchr, stmp1, tmp1
 			dw kw_strcat, var_a, stmp1
 
-			; Main.bas 157: i = i + 1
+			; Main.bas 158: i = i + 1
 			dw kw_inc, var_i
 
-			; Main.bas 158: Loop
+			; Main.bas 159: Loop
 			dw do5_t_go
 do5_e:
 
-			; Main.bas 159: a = UCase$(a)
+			; Main.bas 160: a = UCase$(a)
 			dw kw_strucase, stmp0, var_a
 			dw kw_strcpy, var_a, stmp0
 
-			; Main.bas 160: End If
+			; Main.bas 161: End If
 if4_1:
 
-			; Main.bas 161: i = InStr(a, " KEYREP ")
+			; Main.bas 162: i = InStr(a, " KEYREP ")
 			dw kw_strinstr, lit_1, var_a, str3, var_i
 
-			; Main.bas 162: If i > 0 Then
+			; Main.bas 163: If i > 0 Then
 			dw kw_scpgtvl, var_i, 0
 			dw kw_goto_iffalse_n, if6_1
 
-			; Main.bas 163: k = Val(Mid$(a, i + 8))
+			; Main.bas 164: k = Val(Mid$(a, i + 8))
 			dw kw_addl, var_i, 8, tmp1
 			dw kw_strmid, stmp0, var_a, tmp1, lit_255
 			dw kw_strval, stmp0, var_k
 
-			; Main.bas 164: If k > 1 Then Hyp.KeyRep k : Hot.Speed k             ' (the double tap's time too: real time, not ticks)
+			; Main.bas 165: If k > 1 Then Hyp.KeyRep k : Hot.Speed k             ' (the double tap's time too: real time, not ticks)
 			dw kw_scpgtvl, var_k, 1
 			dw kw_goto_iffalse_n, if7_1
 			dw p_hyp_keyrep_c, var_k
 			dw p_hot_speed_c, var_k
 if7_1:
 
-			; Main.bas 165: End If
+			; Main.bas 166: End If
 if6_1:
 
-			; Main.bas 168: bd = 65                                         ' the boot drive: "CYB d" (A without it)
+			; Main.bas 169: bd = 65                                         ' the boot drive: "CYB d" (A without it)
 			dw kw_ltov, 65, var_bd
 
-			; Main.bas 169: If a <> "" Then bd = Asc(a)
+			; Main.bas 170: If a <> "" Then bd = Asc(a)
 			dw kw_strcmpne, var_a, str2
 			dw kw_goto_iffalse_n, if8_1
 			dw kw_strasc, var_a, var_bd
 if8_1:
 
-			; Main.bas 170: Hyp.BootDrive bd, VarPtr(dv)                    ' (the services' 20/6 and 20/7: CD's checks)
+			; Main.bas 171: Hyp.BootDrive bd, VarPtr(dv)                    ' (the services' 20/6 and 20/7: CD's checks)
 			dw p_hyp_bootdrive_c, var_bd, vp_arr_dv
 
-			; Main.bas 171: If ProbeDiscs() = 0 And Memory.Banks() >= 8 Then ' no RAM discs survived a reset: make Z from the disc - only
+			; Main.bas 172: If ProbeDiscs() = 0 And Memory.Banks() >= 8 Then ' no RAM discs survived a reset: make Z from the disc - only
 			dw p_probediscs_c
 			dw kw_vtov, var_probediscs_probediscs, tmp0
 			dw kw_cpeqvl, tmp0, 0
@@ -11031,36 +11093,36 @@ if8_1:
 			dw kw_andvv, tmp0, tmp1, tmp0
 			dw kw_goto_ifzero_n, tmp0, if9_1
 
-			; Main.bas 174: a = "RAMDISC" : b = "Z SYSTEM " + Chr$(bd)    ' the system drive Z: the files CYBORGOS.Z names copied
+			; Main.bas 175: a = "RAMDISC" : b = "Z SYSTEM " + Chr$(bd)    ' the system drive Z: the files CYBORGOS.Z names copied
 			dw kw_strcpy, var_a, str4
 			dw kw_strchr, stmp1, var_bd
 			dw kw_strcpy, var_b, str5
 			dw kw_strcat, var_b, stmp1
 
-			; Main.bas 175: StartTask 1, 1                                ' to a RAM disc; the command line waits for it (WAIT)
+			; Main.bas 176: StartTask 1, 1                                ' to a RAM disc; the command line waits for it (WAIT)
 			dw p_starttask_c, lit_1, lit_1
 
-			; Main.bas 176: If st(1) = 2 Then wt = 1
+			; Main.bas 177: If st(1) = 2 Then wt = 1
 			dw kw_cpeqvl, arr_st+2, 2
 			dw kw_goto_iffalse_n, if10_1
 			dw kw_ltov, 1, var_wt
 if10_1:
 
-			; Main.bas 177: End If
+			; Main.bas 178: End If
 if9_1:
 
-			; Main.bas 189: Do
+			; Main.bas 190: Do
 do11_t:
 
-			; Main.bas 190: hk = Hot.Take()
+			; Main.bas 191: hk = Hot.Take()
 			dw p_hot_take_c
 			dw kw_vtov, var_hot_take_take, var_hk
 
-			; Main.bas 191: If hk = Hot.TOPKEY Then
+			; Main.bas 192: If hk = Hot.TOPKEY Then
 			dw kw_cpeqvl, var_hk, 99
 			dw kw_goto_iffalse_n, if12_1
 
-			; Main.bas 192: If front = 0 Then ToFront back Else ShowTop      ' Control + ESC: TOP, and again: back
+			; Main.bas 193: If front = 0 Then ToFront back Else ShowTop      ' Control + ESC: TOP, and again: back
 			dw kw_cpeqvl, var_front, 0
 			dw kw_goto_iffalse_n, if13_1
 			dw p_tofront_c, var_back
@@ -11069,7 +11131,7 @@ if13_1:
 			dw p_showtop_c
 if13_e:
 
-			; Main.bas 193: ElseIf hk > 0 And hk <= ns Then
+			; Main.bas 194: ElseIf hk > 0 And hk <= ns Then
 			dw if12_e_go
 if12_1:
 			dw kw_scpgtvl, var_hk, 0
@@ -11079,14 +11141,14 @@ if12_1:
 			dw kw_andvv, tmp0, tmp1, tmp0
 			dw kw_goto_ifzero_n, tmp0, if12_2
 
-			; Main.bas 194: ToFront hk
+			; Main.bas 195: ToFront hk
 			dw p_tofront_c, var_hk
 
-			; Main.bas 195: End If
+			; Main.bas 196: End If
 if12_2:
 if12_e:
 
-			; Main.bas 196: If pk <> 0 And wt = 0 Then                    ' (a key left by a program: after WAIT's prompt)
+			; Main.bas 197: If pk <> 0 And wt = 0 Then                    ' (a key left by a program: after WAIT's prompt)
 			dw kw_cpnevl, var_pk, 0
 			dw kw_ftov, tmp0
 			dw kw_cpeqvl, var_wt, 0
@@ -11094,20 +11156,20 @@ if12_e:
 			dw kw_andvv, tmp0, tmp1, tmp0
 			dw kw_goto_ifzero_n, tmp0, if14_1
 
-			; Main.bas 197: k = pk : pk = 0
+			; Main.bas 198: k = pk : pk = 0
 			dw kw_vtov, var_pk, var_k
 			dw kw_ztov, var_pk
 
-			; Main.bas 198: KeyIn k
+			; Main.bas 199: KeyIn k
 			dw p_keyin_c, var_k
 
-			; Main.bas 199: ElseIf wt = 0 Then
+			; Main.bas 200: ElseIf wt = 0 Then
 			dw if14_e_go
 if14_1:
 			dw kw_cpeqvl, var_wt, 0
 			dw kw_goto_iffalse_n, if14_2
 
-			; Main.bas 201: If front = 0 Or st(front) <> 2 Or kq(front) = 0 Then
+			; Main.bas 202: If front = 0 Or st(front) <> 2 Or kq(front) = 0 Then
 			dw kw_cpeqvl, var_front, 0
 			dw kw_ftov, tmp0
 			dw kw_aget, arr_st, var_front, tmp1
@@ -11120,11 +11182,11 @@ if14_1:
 			dw kw_orvv, tmp0, tmp1, tmp0
 			dw kw_goto_ifzero_n, tmp0, if14_e
 
-			; Main.bas 202: k = Inkey
+			; Main.bas 203: k = Inkey
 			dw kw_inkey, tmp0
 			dw kw_vtov, tmp0, var_k
 
-			; Main.bas 203: If k <> 0 And (Hot.Control() = 0 Or (k < 32 And Hot.Held() = 0)) Then KeyIn k   ' (Control + a letter: the program's)
+			; Main.bas 204: If k <> 0 And (Hot.Control() = 0 Or (k < 32 And Hot.Held() = 0)) Then KeyIn k   ' (Control + a letter: the program's)
 			dw kw_cpnevl, var_k, 0
 			dw kw_ftov, tmp0
 			dw p_hot_control_c
@@ -11144,10 +11206,10 @@ if14_1:
 			dw p_keyin_c, var_k
 if16_1:
 
-			; Main.bas 204: End If
+			; Main.bas 205: End If
 if15_1:
 
-			; Main.bas 205: ElseIf Running() = 0 Then
+			; Main.bas 206: ElseIf Running() = 0 Then
 			dw if14_e_go
 if14_2:
 			dw p_running_c
@@ -11155,15 +11217,15 @@ if14_2:
 			dw kw_cpeqvl, tmp0, 0
 			dw kw_goto_iffalse_n, if14_3
 
-			; Main.bas 206: Prompt wt : wt = 0          ' WAIT: nothing runs any more
+			; Main.bas 207: Prompt wt : wt = 0          ' WAIT: nothing runs any more
 			dw p_prompt_c, var_wt
 			dw kw_ztov, var_wt
 
-			; Main.bas 207: End If
+			; Main.bas 208: End If
 if14_3:
 if14_e:
 
-			; Main.bas 208: If Ticks - td >= 300 Then Roll
+			; Main.bas 209: If Ticks - td >= 300 Then Roll
 			dw kw_ticks, tmp0
 			dw kw_subvv, tmp0, var_td, tmp0
 			dw kw_scpgevl, tmp0, 300
@@ -11171,21 +11233,21 @@ if14_e:
 			dw p_roll_c
 if17_1:
 
-			; Main.bas 209: If front <> 0 Then
+			; Main.bas 210: If front <> 0 Then
 			dw kw_cpnevl, var_front, 0
 			dw kw_goto_iffalse_n, if18_1
 
-			; Main.bas 210: If Ticks - tc >= 150 Then                    ' the cursor flashes (0.5 s) - not for a slot with its
+			; Main.bas 211: If Ticks - tc >= 150 Then                    ' the cursor flashes (0.5 s) - not for a slot with its
 			dw kw_ticks, tmp0
 			dw kw_subvv, tmp0, var_tc, tmp0
 			dw kw_scpgevl, tmp0, 150
 			dw kw_goto_iffalse_n, if19_1
 
-			; Main.bas 211: tc = Ticks                                 ' own colours (GUI: the screen is its picture)
+			; Main.bas 212: tc = Ticks                                 ' own colours (GUI: the screen is its picture)
 			dw kw_ticks, tmp0
 			dw kw_vtov, tmp0, var_tc
 
-			; Main.bas 212: If Memory.ReadByte(Far(front, Hyp.CINK)) = 0 Then Hyp.Con wp(front), 0, -3, 1
+			; Main.bas 213: If Memory.ReadByte(Far(front, Hyp.CINK)) = 0 Then Hyp.Con wp(front), 0, -3, 1
 			dw p_far_c, var_front, lit_m2331
 			dw kw_l_mov, var_far_far, ltmp0
 			dw fn_memory_readbyte, ltmp0, var_memory_readbyte_readbyte
@@ -11196,36 +11258,36 @@ if17_1:
 			dw p_hyp_con_c, tmp0, lit_0, lit_m3, lit_1
 if20_1:
 
-			; Main.bas 213: End If
+			; Main.bas 214: End If
 if19_1:
 
-			; Main.bas 214: End If
+			; Main.bas 215: End If
 if18_1:
 
-			; Main.bas 215: RunNext
+			; Main.bas 216: RunNext
 			dw p_runnext_c
 
-			; Main.bas 216: Loop Until quit
+			; Main.bas 217: Loop Until quit
 			dw kw_goto_ifzero_n, var_quit, do11_t
 do11_e:
 
-			; Main.bas 217: i = Hyp.Scr(0, 2)                 ' the CRTC as the firmware has it (80 x 25)
+			; Main.bas 218: i = Hyp.Scr(0, 2)                 ' the CRTC as the firmware has it (80 x 25)
 			dw p_hyp_scr_c, lit_0, lit_2
 			dw kw_vtov, var_hyp_scr_scr, var_i
 
-			; Main.bas 218: Hyp.Vdu 1
+			; Main.bas 219: Hyp.Vdu 1
 			dw p_hyp_vdu_c, lit_1
 
-			; Main.bas 219: Mode 1
+			; Main.bas 220: Mode 1
 			dw kw_model, 1
 
-			; Main.bas 220: Print "CyborgOS ended, "; runs; " programs ran"
+			; Main.bas 221: Print "CyborgOS ended, "; runs; " programs ran"
 			dw kw_printstrvar, str6
 			dw kw_printint, var_runs
 			dw kw_printstrvar, str7
 			dw kw_printnl
 
-			; Main.bas 221: End
+			; Main.bas 222: End
 			dw kw_printnl0
 			dw kw_printstrvar, str1
 			dw kw_waitkey
@@ -11255,15 +11317,15 @@ ntc_hg1:
 
 p_running:
 
-			; Main.bas 225: Dim j As Integer
+			; Main.bas 226: Dim j As Integer
 
-			; Main.bas 226: For j = 1 To ns
+			; Main.bas 227: For j = 1 To ns
 			dw kw_ltov, 1, var_running_j
 			dw kw_vtov, var_ns, for21_l
 			dw kw_forupv_n, var_running_j, for21_l, for21_e
 for21_t:
 
-			; Main.bas 227: If st(j) = 2 And pz(j) = 0 Then Running = Running + 1
+			; Main.bas 228: If st(j) = 2 And pz(j) = 0 Then Running = Running + 1
 			dw kw_aget, arr_st, var_running_j, tmp0
 			dw kw_cpeqvl, tmp0, 2
 			dw kw_ftov, tmp0
@@ -11275,7 +11337,7 @@ for21_t:
 			dw kw_inc, var_running_running
 if22_1:
 
-			; Main.bas 228: Next
+			; Main.bas 229: Next
 			dw kw_next1v_n, var_running_j, for21_l, for21_t
 for21_e:
 			dw p_running_r
@@ -11304,16 +11366,16 @@ ntc_hg2:
 
 p_ready:
 
-			; Main.bas 234: Ready = 0
+			; Main.bas 235: Ready = 0
 			dw kw_ztov, var_ready_ready
 
-			; Main.bas 235: If t < 1 Then Exit Function
+			; Main.bas 236: If t < 1 Then Exit Function
 			dw kw_scpltvl, var_ready_t, 1
 			dw kw_goto_iffalse_n, if23_1
 			dw p_ready_r
 if23_1:
 
-			; Main.bas 236: If st(t) <> 2 Or pz(t) Then Exit Function      ' (paused: passed over)
+			; Main.bas 237: If st(t) <> 2 Or pz(t) Then Exit Function      ' (paused: passed over)
 			dw kw_aget, arr_st, var_ready_t, tmp0
 			dw kw_cpnevl, tmp0, 2
 			dw kw_ftov, tmp0
@@ -11323,7 +11385,7 @@ if23_1:
 			dw p_ready_r
 if24_1:
 
-			; Main.bas 237: If wk(t) = Ticks And kq(t) = 0 Then Exit Function
+			; Main.bas 238: If wk(t) = Ticks And kq(t) = 0 Then Exit Function
 			dw kw_aget, arr_wk, var_ready_t, tmp0
 			dw kw_ticks, tmp1
 			dw kw_cpeqvv, tmp0, tmp1
@@ -11336,7 +11398,7 @@ if24_1:
 			dw p_ready_r
 if25_1:
 
-			; Main.bas 238: Ready = -1
+			; Main.bas 239: Ready = -1
 			dw kw_ltov, -1, var_ready_ready
 			dw p_ready_r
 
@@ -11364,81 +11426,81 @@ ntc_hg3:
 
 p_runnext:
 
-			; Main.bas 243: Dim n As Integer, t As Integer, r As Integer, c As Integer, q As Integer
+			; Main.bas 244: Dim n As Integer, t As Integer, r As Integer, c As Integer, q As Integer
 
-			; Main.bas 244: fr = Not fr
+			; Main.bas 245: fr = Not fr
 			dw kw_notv, var_fr, var_fr
 
-			; Main.bas 245: If fr Then
+			; Main.bas 246: If fr Then
 			dw kw_goto_ifzero_n, var_fr, if26_1
 
-			; Main.bas 246: If Ready(front) Then t = front
+			; Main.bas 247: If Ready(front) Then t = front
 			dw p_ready_c, var_front
 			dw kw_goto_ifzero_n, var_ready_ready, if27_1
 			dw kw_vtov, var_front, var_runnext_t
 if27_1:
 
-			; Main.bas 247: End If
+			; Main.bas 248: End If
 if26_1:
 
-			; Main.bas 248: If t = 0 Then
+			; Main.bas 249: If t = 0 Then
 			dw kw_cpeqvl, var_runnext_t, 0
 			dw kw_goto_iffalse_n, if28_1
 
-			; Main.bas 249: For n = 1 To ns
+			; Main.bas 250: For n = 1 To ns
 			dw kw_ltov, 1, var_runnext_n
 			dw kw_vtov, var_ns, for29_l
 			dw kw_forupv_n, var_runnext_n, for29_l, for29_e
 for29_t:
 
-			; Main.bas 250: cur = cur + 1
+			; Main.bas 251: cur = cur + 1
 			dw kw_inc, var_cur
 
-			; Main.bas 251: If cur > ns Then cur = 1
+			; Main.bas 252: If cur > ns Then cur = 1
 			dw kw_scpgtvv, var_cur, var_ns
 			dw kw_goto_iffalse_n, if30_1
 			dw kw_ltov, 1, var_cur
 if30_1:
 
-			; Main.bas 252: If cur <> front Then
+			; Main.bas 253: If cur <> front Then
 			dw kw_cpnevv, var_cur, var_front
 			dw kw_goto_iffalse_n, if31_1
 
-			; Main.bas 253: If Ready(cur) Then t = cur : Exit For
+			; Main.bas 254: If Ready(cur) Then t = cur : Exit For
 			dw p_ready_c, var_cur
 			dw kw_goto_ifzero_n, var_ready_ready, if32_1
 			dw kw_vtov, var_cur, var_runnext_t
 			dw for29_e_go
 if32_1:
 
-			; Main.bas 254: End If
+			; Main.bas 255: End If
 if31_1:
 
-			; Main.bas 255: Next
+			; Main.bas 256: Next
 			dw kw_next1v_n, var_runnext_n, for29_l, for29_t
 for29_e:
 
-			; Main.bas 256: End If
+			; Main.bas 257: End If
 if28_1:
 
-			; Main.bas 257: If t = 0 Then
+			; Main.bas 258: If t = 0 Then
 			dw kw_cpeqvl, var_runnext_t, 0
 			dw kw_goto_iffalse_n, if33_1
 
-			; Main.bas 258: If Ready(front) Then t = front
+			; Main.bas 259: If Ready(front) Then t = front
 			dw p_ready_c, var_front
 			dw kw_goto_ifzero_n, var_ready_ready, if34_1
 			dw kw_vtov, var_front, var_runnext_t
 if34_1:
 
-			; Main.bas 259: End If
+			; Main.bas 260: End If
 if33_1:
 
-			; Main.bas 260: If t = 0 Then
+			; Main.bas 261: If t = 0 Then
 			dw kw_cpeqvl, var_runnext_t, 0
 			dw kw_goto_iffalse_n, if35_1
 
-			; Main.bas 261: If Running() = 0 Then Frame     ' nothing to run: wait a frame (a program waiting for a
+			; Main.bas 262: If Running() = 0 Then Frame     ' nothing to run: wait a frame (a program waiting for a
 			dw p_running_c
 			dw kw_vtov, var_running_running, tmp0
 			dw kw_cpeqvl, tmp0, 0
@@ -11446,39 +11508,39 @@ if33_1:
 			dw kw_frame
 if36_1:
 
-			; Main.bas 262: Exit Sub                        ' key looks again when the clock moves on)
+			; Main.bas 263: Exit Sub                        ' key looks again when the clock moves on)
 			dw p_runnext_r
 
-			; Main.bas 263: End If
+			; Main.bas 264: End If
 if35_1:
 
-			; Main.bas 264: n = 0
+			; Main.bas 265: n = 0
 			dw kw_ztov, var_runnext_n
 
-			; Main.bas 265: Do
+			; Main.bas 266: Do
 do37_t:
 
-			; Main.bas 266: Hyp.Reply ra(t), ra(t)
+			; Main.bas 267: Hyp.Reply ra(t), ra(t)
 			dw kw_aget, arr_ra, var_runnext_t, tmp0
 			dw kw_aget, arr_ra, var_runnext_t, tmp1
 			dw p_hyp_reply_c, tmp0, tmp1
 
-			; Main.bas 267: r = Hyp.Run(sg(t))
+			; Main.bas 268: r = Hyp.Run(sg(t))
 			dw kw_aget, arr_sg, var_runnext_t, tmp0
 			dw p_hyp_run_c, tmp0
 			dw kw_vtov, var_hyp_run_run, var_runnext_r
 
-			; Main.bas 268: tn(t) = tn(t) + 1
+			; Main.bas 269: tn(t) = tn(t) + 1
 			dw kw_aget, arr_tn, var_runnext_t, tmp1
 			dw kw_inc, tmp1
 			dw kw_aset, arr_tn, var_runnext_t, tmp1
 
-			; Main.bas 269: If kq(t) <> 0 Then
+			; Main.bas 270: If kq(t) <> 0 Then
 			dw kw_aget, arr_kq, var_runnext_t, tmp0
 			dw kw_cpnevl, tmp0, 0
 			dw kw_goto_iffalse_n, if38_1
 
-			; Main.bas 270: If Memory.ReadByte(Far(t, Hyp.KEY)) = 0 Then kq(t) = 0     ' the program took its key
+			; Main.bas 271: If Memory.ReadByte(Far(t, Hyp.KEY)) = 0 Then kq(t) = 0     ' the program took its key
 			dw p_far_c, var_runnext_t, lit_m2431
 			dw kw_l_mov, var_far_far, ltmp0
 			dw fn_memory_readbyte, ltmp0, var_memory_readbyte_readbyte
@@ -11488,55 +11550,55 @@ do37_t:
 			dw kw_asetl, arr_kq, var_runnext_t, 0
 if39_1:
 
-			; Main.bas 271: End If
+			; Main.bas 272: End If
 if38_1:
 
-			; Main.bas 272: c = Hyp.Count()
+			; Main.bas 273: c = Hyp.Count()
 			dw p_hyp_count_c
 			dw kw_vtov, var_hyp_count_count, var_runnext_c
 
-			; Main.bas 273: If c > 0 Then Collected t, c
+			; Main.bas 274: If c > 0 Then Collected t, c
 			dw kw_scpgtvl, var_runnext_c, 0
 			dw kw_goto_iffalse_n, if40_1
 			dw p_collected_c, var_runnext_t, var_runnext_c
 if40_1:
 
-			; Main.bas 274: If r = 0 Then
+			; Main.bas 275: If r = 0 Then
 			dw kw_cpeqvl, var_runnext_r, 0
 			dw kw_goto_iffalse_n, if41_1
 
-			; Main.bas 278: q = q + 1
+			; Main.bas 279: q = q + 1
 			dw kw_inc, var_runnext_q
 
-			; Main.bas 279: If q >= TURNS Then Exit Do
+			; Main.bas 280: If q >= TURNS Then Exit Do
 			dw kw_scpgevl, var_runnext_q, 3
 			dw kw_goto_iffalse_n, do37_t
 			dw do37_e_go
 if42_1:
 
-			; Main.bas 280: ElseIf r <> 1 Then
+			; Main.bas 281: ElseIf r <> 1 Then
 			dw do37_t_go
 if41_1:
 			dw kw_cpnevl, var_runnext_r, 1
 			dw kw_goto_iffalse_n, if41_2
 
-			; Main.bas 281: Exit Do
+			; Main.bas 282: Exit Do
 			dw do37_e_go
 
-			; Main.bas 282: Else
+			; Main.bas 283: Else
 if41_2:
 
-			; Main.bas 283: c = Hyp.Fn()
+			; Main.bas 284: c = Hyp.Fn()
 			dw p_hyp_fn_c
 			dw kw_vtov, var_hyp_fn_fn, var_runnext_c
 
-			; Main.bas 284: Bdos t
+			; Main.bas 285: Bdos t
 			dw p_bdos_c, var_runnext_t
 
-			; Main.bas 289: n = n + 1
+			; Main.bas 290: n = n + 1
 			dw kw_inc, var_runnext_n
 
-			; Main.bas 290: If c = 131 Or c = 128 Then c = 13
+			; Main.bas 291: If c = 131 Or c = 128 Then c = 13
 			dw kw_cpeqvl, var_runnext_c, 131
 			dw kw_ftov, tmp0
 			dw kw_cpeqvl, var_runnext_c, 128
@@ -11546,7 +11608,7 @@ if41_2:
 			dw kw_ltov, 13, var_runnext_c
 if43_1:
 
-			; Main.bas 291: If c < 13 Or c > 36 Or n >= 32 Or st(t) <> 2 Or wk(t) <> -1 Then Exit Do   ' (asleep: a port's wait)
+			; Main.bas 292: If c < 13 Or c > 36 Or n >= 32 Or st(t) <> 2 Or wk(t) <> -1 Then Exit Do   ' (asleep: a port's wait)
 			dw kw_scpltvl, var_runnext_c, 13
 			dw kw_ftov, tmp0
 			dw kw_scpgtvl, var_runnext_c, 36
@@ -11567,10 +11629,10 @@ if43_1:
 			dw do37_e_go
 if44_1:
 
-			; Main.bas 292: End If
+			; Main.bas 293: End If
 if41_e:
 
-			; Main.bas 293: Loop
+			; Main.bas 294: Loop
 			dw do37_t_go
 do37_e:
 			dw p_runnext_r
@@ -11599,9 +11661,9 @@ ntc_hg4:
 
 p_bdos:
 
-			; Main.bas 298: Dim f As Integer, e As Integer, a As Integer
+			; Main.bas 299: Dim f As Integer, e As Integer, a As Integer
 
-			; Main.bas 299: f = Hyp.Fn() : e = Hyp.Arg() And 255 : a = 0
+			; Main.bas 300: f = Hyp.Fn() : e = Hyp.Arg() And 255 : a = 0
 			dw p_hyp_fn_c
 			dw kw_vtov, var_hyp_fn_fn, var_bdos_f
 			dw p_hyp_arg_c
@@ -11609,44 +11671,44 @@ p_bdos:
 			dw kw_andvl, tmp0, 255, var_bdos_e
 			dw kw_ztov, var_bdos_a
 
-			; Main.bas 300: nb(t) = nb(t) + 1
+			; Main.bas 301: nb(t) = nb(t) + 1
 			dw kw_aget, arr_nb, var_bdos_t, tmp1
 			dw kw_inc, tmp1
 			dw kw_aset, arr_nb, var_bdos_t, tmp1
 
-			; Main.bas 301: wk(t) = -1
+			; Main.bas 302: wk(t) = -1
 			dw kw_asetl, arr_wk, var_bdos_t, -1
 
-			; Main.bas 302: If f = 40 Then f = 34           ' write random with zero fill: as 34
+			; Main.bas 303: If f = 40 Then f = 34           ' write random with zero fill: as 34
 			dw kw_cpeqvl, var_bdos_f, 40
 			dw kw_goto_iffalse_n, if45_1
 			dw kw_ltov, 34, var_bdos_f
 if45_1:
 
-			; Main.bas 303: Select Case f
+			; Main.bas 304: Select Case f
 			dw kw_vtov, var_bdos_f, var_bdos___sel46
 
-			; Main.bas 304: Case 0
+			; Main.bas 305: Case 0
 			dw kw_cpeqvl, var_bdos___sel46, 0
 			dw kw_goto_iffalse_n, sel46_1
 sel46_b1:
 
-			; Main.bas 305: EndTask t
+			; Main.bas 306: EndTask t
 			dw p_endtask_c, var_bdos_t
 
-			; Main.bas 306: Exit Sub
+			; Main.bas 307: Exit Sub
 			dw p_bdos_r
 
-			; Main.bas 327: Case 12
+			; Main.bas 328: Case 12
 sel46_1:
 			dw kw_cpeqvl, var_bdos___sel46, 12
 			dw kw_goto_iffalse_n, sel46_2
 sel46_b2:
 
-			; Main.bas 328: a = &H22                    ' CP/M 2.2
+			; Main.bas 329: a = &H22                    ' CP/M 2.2
 			dw kw_ltov, 34, var_bdos_a
 
-			; Main.bas 329: Case 13, 32                   ' reset the discs; user number: nothing to do here
+			; Main.bas 330: Case 13, 32                   ' reset the discs; user number: nothing to do here
 			dw sel46_e_go
 sel46_2:
 			dw kw_cpeqvl, var_bdos___sel46, 13
@@ -11655,28 +11717,28 @@ sel46_2:
 			dw kw_goto_iffalse_n, sel46_3
 sel46_b3:
 
-			; Main.bas 330: a = 0
+			; Main.bas 331: a = 0
 			dw kw_ztov, var_bdos_a
 
-			; Main.bas 331: Case 14                       ' select a disc: the slot's drive (as CD)
+			; Main.bas 332: Case 14                       ' select a disc: the slot's drive (as CD)
 			dw sel46_e_go
 sel46_3:
 			dw kw_cpeqvl, var_bdos___sel46, 14
 			dw kw_goto_iffalse_n, sel46_4
 sel46_b4:
 
-			; Main.bas 334: dv(t) = 65 + e
+			; Main.bas 335: dv(t) = 65 + e
 			dw kw_addl, var_bdos_e, 65, tmp1
 			dw kw_aset, arr_dv, var_bdos_t, tmp1
 
-			; Main.bas 336: Case 25
+			; Main.bas 337: Case 25
 			dw sel46_e_go
 sel46_4:
 			dw kw_cpeqvl, var_bdos___sel46, 25
 			dw kw_goto_iffalse_n, sel46_5
 sel46_b5:
 
-			; Main.bas 340: If dv(t) = 0 Then a = 0 Else a = dv(t) - 65
+			; Main.bas 341: If dv(t) = 0 Then a = 0 Else a = dv(t) - 65
 			dw kw_aget, arr_dv, var_bdos_t, tmp0
 			dw kw_cpeqvl, tmp0, 0
 			dw kw_goto_iffalse_n, if47_1
@@ -11687,33 +11749,33 @@ if47_1:
 			dw kw_addl, tmp0, -65, var_bdos_a
 if47_e:
 
-			; Main.bas 342: Case 26                       ' the DMA address (CP/M's record buffer)
+			; Main.bas 343: Case 26                       ' the DMA address (CP/M's record buffer)
 			dw sel46_e_go
 sel46_5:
 			dw kw_cpeqvl, var_bdos___sel46, 26
 			dw kw_goto_iffalse_n, sel46_6
 sel46_b6:
 
-			; Main.bas 343: dm(t) = Hyp.Arg()
+			; Main.bas 344: dm(t) = Hyp.Arg()
 			dw p_hyp_arg_c
 			dw kw_aset, arr_dm, var_bdos_t, var_hyp_arg_arg
 
-			; Main.bas 344: Case 24                       ' the login vector: the slot's drive
+			; Main.bas 345: Case 24                       ' the login vector: the slot's drive
 			dw sel46_e_go
 sel46_6:
 			dw kw_cpeqvl, var_bdos___sel46, 24
 			dw kw_goto_iffalse_n, sel46_7
 sel46_b7:
 
-			; Main.bas 348: a = 1                       ' (a bit a drive: A 1, B 2, C 4 - A to H: the low byte)
+			; Main.bas 349: a = 1                       ' (a bit a drive: A 1, B 2, C 4 - A to H: the low byte)
 			dw kw_ltov, 1, var_bdos_a
 
-			; Main.bas 349: If dv(t) <> 0 Then
+			; Main.bas 350: If dv(t) <> 0 Then
 			dw kw_aget, arr_dv, var_bdos_t, tmp0
 			dw kw_cpnevl, tmp0, 0
 			dw kw_goto_iffalse_n, sel46_e
 
-			; Main.bas 350: For e = 1 To (dv(t) - 65) And 7
+			; Main.bas 351: For e = 1 To (dv(t) - 65) And 7
 			dw kw_ltov, 1, var_bdos_e
 			dw kw_aget, arr_dv, var_bdos_t, tmp0
 			dw kw_addl, tmp0, -65, tmp0
@@ -11721,17 +11783,17 @@ sel46_b7:
 			dw kw_forupv_n, var_bdos_e, for49_l, sel46_e
 for49_t:
 
-			; Main.bas 351: a = a * 2
+			; Main.bas 352: a = a * 2
 			dw kw_2x, var_bdos_a, var_bdos_a
 
-			; Main.bas 352: Next
+			; Main.bas 353: Next
 			dw kw_next1v_n, var_bdos_e, for49_l, for49_t
 for49_e:
 
-			; Main.bas 353: End If
+			; Main.bas 354: End If
 if48_1:
 
-			; Main.bas 355: Case 15 To 36                 ' files: Hyp.FileCall
+			; Main.bas 356: Case 15 To 36                 ' files: Hyp.FileCall
 			dw sel46_e_go
 sel46_7:
 			dw kw_scpltvl, var_bdos___sel46, 15
@@ -11740,7 +11802,7 @@ sel46_7:
 			dw kw_goto_iffalse_n, sel46_8
 sel46_b8:
 
-			; Main.bas 359: a = Hyp.FileCall(f, Hyp.Arg(), t, sg(t), dm(t), dv(t), VarPtr(rb))
+			; Main.bas 360: a = Hyp.FileCall(f, Hyp.Arg(), t, sg(t), dm(t), dv(t), VarPtr(rb))
 			dw p_hyp_arg_c
 			dw kw_vtov, var_hyp_arg_arg, tmp1
 			dw kw_aget, arr_sg, var_bdos_t, tmp3
@@ -11749,47 +11811,47 @@ sel46_b8:
 			dw p_hyp_filecall_c, var_bdos_f, tmp1, var_bdos_t, tmp3, tmp4, tmp5, vp_arr_rb
 			dw kw_vtov, var_hyp_filecall_filecall, var_bdos_a
 
-			; Main.bas 363: Case 130                      ' RAMDISC.CYB: the RAM discs' driver
+			; Main.bas 364: Case 130                      ' RAMDISC.CYB: the RAM discs' driver
 			dw sel46_e_go
 sel46_8:
 			dw kw_cpeqvl, var_bdos___sel46, 130
 			dw kw_goto_iffalse_n, sel46_9
 sel46_b9:
 
-			; Main.bas 364: a = RamDisc(t, Hyp.Arg())
+			; Main.bas 365: a = RamDisc(t, Hyp.Arg())
 			dw p_hyp_arg_c
 			dw kw_vtov, var_hyp_arg_arg, tmp1
 			dw p_ramdisc_c, var_bdos_t, tmp1
 			dw kw_vtov, var_ramdisc_ramdisc, var_bdos_a
 
-			; Main.bas 366: Case 131                      ' CyborgOS's own commands (PS, KILL, MEM ...)
+			; Main.bas 367: Case 131                      ' CyborgOS's own commands (PS, KILL, MEM ...)
 			dw sel46_e_go
 sel46_9:
 			dw kw_cpeqvl, var_bdos___sel46, 131
 			dw kw_goto_iffalse_n, sel46_10
 sel46_b10:
 
-			; Main.bas 367: a = Sys(t, Hyp.Arg())
+			; Main.bas 368: a = Sys(t, Hyp.Arg())
 			dw p_hyp_arg_c
 			dw kw_vtov, var_hyp_arg_arg, tmp1
 			dw p_sys_c, var_bdos_t, tmp1
 			dw kw_vtov, var_sys_sys, var_bdos_a
 
-			; Main.bas 368: Case 128
+			; Main.bas 369: Case 128
 			dw sel46_e_go
 sel46_10:
 			dw kw_cpeqvl, var_bdos___sel46, 128
 			dw kw_goto_iffalse_n, sel46_11
 sel46_b11:
 
-			; Main.bas 370: Case 129                      ' the stub's key wait (BDOS 1, 10, BIOS CONIN): sleep till a key
+			; Main.bas 371: Case 129                      ' the stub's key wait (BDOS 1, 10, BIOS CONIN): sleep till a key
 			dw sel46_e_go
 sel46_11:
 			dw kw_cpeqvl, var_bdos___sel46, 129
 			dw kw_goto_iffalse_n, sel46_12
 sel46_b12:
 
-			; Main.bas 371: If kq(t) = 0 Then wk(t) = Ticks
+			; Main.bas 372: If kq(t) = 0 Then wk(t) = Ticks
 			dw kw_aget, arr_kq, var_bdos_t, tmp0
 			dw kw_cpeqvl, tmp0, 0
 			dw kw_goto_iffalse_n, sel46_e
@@ -11797,17 +11859,17 @@ sel46_b12:
 			dw kw_aset, arr_wk, var_bdos_t, tmp1
 if50_1:
 
-			; Main.bas 372: Case Else
+			; Main.bas 373: Case Else
 			dw sel46_e_go
 sel46_12:
 
-			; Main.bas 373: a = 255
+			; Main.bas 374: a = 255
 			dw kw_ltov, 255, var_bdos_a
 
-			; Main.bas 374: End Select
+			; Main.bas 375: End Select
 sel46_e:
 
-			; Main.bas 375: ra(t) = a
+			; Main.bas 376: ra(t) = a
 			dw kw_aset, arr_ra, var_bdos_t, var_bdos_a
 			dw p_bdos_r
 
@@ -11835,37 +11897,37 @@ ntc_hg5:
 
 p_ramdisc:
 
-			; Main.bas 385: Dim g As Integer, o As Integer, f As Long
+			; Main.bas 386: Dim g As Integer, o As Integer, f As Long
 
-			; Main.bas 386: o = Memory.ReadByte(Far(t, p))
+			; Main.bas 387: o = Memory.ReadByte(Far(t, p))
 			dw p_far_c, var_ramdisc_t, var_ramdisc_p
 			dw kw_l_mov, var_far_far, ltmp0
 			dw fn_memory_readbyte, ltmp0, var_ramdisc_o
 
-			; Main.bas 387: If dp = 0 Then
+			; Main.bas 388: If dp = 0 Then
 			dw kw_cpeqvl, var_dp, 0
 			dw kw_goto_iffalse_n, if51_1
 
-			; Main.bas 388: RamDisc = 255
+			; Main.bas 389: RamDisc = 255
 			dw kw_ltov, 255, var_ramdisc_ramdisc
 
-			; Main.bas 389: If o = 3 Then Exit Function                              ' (the list: none)
+			; Main.bas 390: If o = 3 Then Exit Function                              ' (the list: none)
 			dw kw_cpeqvl, var_ramdisc_o, 3
 			dw kw_goto_iffalse_n, if52_1
 			dw p_ramdisc_r
 if52_1:
 
-			; Main.bas 390: dp = Memory.AllocPage(Memory.TypeUser)
+			; Main.bas 391: dp = Memory.AllocPage(Memory.TypeUser)
 			dw fn_memory_allocpage, lit_85, var_dp
 
-			; Main.bas 391: If dp = 0 Then RamDisc = 2 : Exit Function
+			; Main.bas 392: If dp = 0 Then RamDisc = 2 : Exit Function
 			dw kw_cpeqvl, var_dp, 0
 			dw kw_goto_iffalse_n, if53_1
 			dw kw_ltov, 2, var_ramdisc_ramdisc
 			dw p_ramdisc_r
 if53_1:
 
-			; Main.bas 392: f = Far(t, Memory.ReadWord(Far(t, p + 2)))                 ' (Far's FarPtr: one result for all calls)
+			; Main.bas 393: f = Far(t, Memory.ReadWord(Far(t, p + 2)))                 ' (Far's FarPtr: one result for all calls)
 			dw kw_addl, var_ramdisc_p, 2, tmp2
 			dw p_far_c, var_ramdisc_t, tmp2
 			dw kw_l_mov, var_far_far, ltmp1
@@ -11874,7 +11936,7 @@ if53_1:
 			dw p_far_c, var_ramdisc_t, tmp1
 			dw kw_l_mov, var_far_far, var_ramdisc_f
 
-			; Main.bas 393: Memory.Copy f, Hyp.FarPtr(dp, 0), Memory.ReadWord(Far(t, p + 4))
+			; Main.bas 394: Memory.Copy f, Hyp.FarPtr(dp, 0), Memory.ReadWord(Far(t, p + 4))
 			dw fn_hyp_farptr, var_dp, lit_0, var_hyp_farptr_farptr
 			dw kw_l_mov, var_hyp_farptr_farptr, ltmp1
 			dw kw_addl, var_ramdisc_p, 4, tmp3
@@ -11884,52 +11946,52 @@ if53_1:
 			dw kw_vtov, var_memory_readword_readword, tmp2
 			dw fn_memory_copy, var_ramdisc_f, ltmp1, tmp2, var_memory_copy_copy
 
-			; Main.bas 394: g = Memory.SelectPage(dp)
+			; Main.bas 395: g = Memory.SelectPage(dp)
 			dw fn_memory_selectpage, var_dp, var_ramdisc_g
 
-			; Main.bas 395: Hyp.UseDriver VarPtr(rb)
+			; Main.bas 396: Hyp.UseDriver VarPtr(rb)
 			dw p_hyp_usedriver_c, vp_arr_rb
 
-			; Main.bas 396: g = Hyp.FileCall(110, 0, 0, 0, 0, 0, 0)                    ' (its tables cleared)
+			; Main.bas 397: g = Hyp.FileCall(110, 0, 0, 0, 0, 0, 0)                    ' (its tables cleared)
 			dw p_hyp_filecall_c, lit_110, lit_0, lit_0, lit_0, lit_0, lit_0, lit_0
 			dw kw_vtov, var_hyp_filecall_filecall, var_ramdisc_g
 
-			; Main.bas 397: End If
+			; Main.bas 398: End If
 if51_1:
 
-			; Main.bas 398: g = 0
+			; Main.bas 399: g = 0
 			dw kw_ztov, var_ramdisc_g
 
-			; Main.bas 399: If o = 2 Then
+			; Main.bas 400: If o = 2 Then
 			dw kw_cpeqvl, var_ramdisc_o, 2
 			dw kw_goto_iffalse_n, if54_1
 
-			; Main.bas 400: g = Memory.AllocPage(Memory.TypeUser)
+			; Main.bas 401: g = Memory.AllocPage(Memory.TypeUser)
 			dw fn_memory_allocpage, lit_85, var_ramdisc_g
 
-			; Main.bas 401: RamDisc = 2
+			; Main.bas 402: RamDisc = 2
 			dw kw_ltov, 2, var_ramdisc_ramdisc
 
-			; Main.bas 402: If g = 0 Then Exit Function
+			; Main.bas 403: If g = 0 Then Exit Function
 			dw kw_cpeqvl, var_ramdisc_g, 0
 			dw kw_goto_iffalse_n, if55_1
 			dw p_ramdisc_r
 if55_1:
 
-			; Main.bas 403: RamDisc = Memory.SelectPage(g)
+			; Main.bas 404: RamDisc = Memory.SelectPage(g)
 			dw fn_memory_selectpage, var_ramdisc_g, var_ramdisc_ramdisc
 
-			; Main.bas 404: End If
+			; Main.bas 405: End If
 if54_1:
 
-			; Main.bas 405: RamDisc = Hyp.FileCall(116, p, t, sg(t), g, Hyp.Setting(), 0)
+			; Main.bas 406: RamDisc = Hyp.FileCall(116, p, t, sg(t), g, Hyp.Setting(), 0)
 			dw kw_aget, arr_sg, var_ramdisc_t, tmp3
 			dw fn_hyp_setting, var_hyp_setting_setting
 			dw kw_vtov, var_hyp_setting_setting, tmp5
 			dw p_hyp_filecall_c, lit_116, var_ramdisc_p, var_ramdisc_t, tmp3, var_ramdisc_g, tmp5, lit_0
 			dw kw_vtov, var_hyp_filecall_filecall, var_ramdisc_ramdisc
 
-			; Main.bas 406: If RamDisc < 0 Then RamDisc = Memory.FreePage(RamDisc And &H7FFF) : RamDisc = 0   ' (a page back: + #8000)
+			; Main.bas 407: If RamDisc < 0 Then RamDisc = Memory.FreePage(RamDisc And &H7FFF) : RamDisc = 0   ' (a page back: + #8000)
 			dw kw_scpltvl, var_ramdisc_ramdisc, 0
 			dw kw_goto_iffalse_n, if56_1
 			dw kw_andvl, var_ramdisc_ramdisc, 32767, tmp0
@@ -11937,7 +11999,7 @@ if54_1:
 			dw kw_ztov, var_ramdisc_ramdisc
 if56_1:
 
-			; Main.bas 407: If g <> 0 And RamDisc <> 0 Then RamDisc = Memory.FreePage(g) : RamDisc = 2
+			; Main.bas 408: If g <> 0 And RamDisc <> 0 Then RamDisc = Memory.FreePage(g) : RamDisc = 2
 			dw kw_cpnevl, var_ramdisc_g, 0
 			dw kw_ftov, tmp0
 			dw kw_cpnevl, var_ramdisc_ramdisc, 0
@@ -11973,13 +12035,13 @@ ntc_hg6:
 
 p_storesize:
 
-			; Main.bas 418: Dim n As Integer, j As Integer, g As Integer
+			; Main.bas 419: Dim n As Integer, j As Integer, g As Integer
 
-			; Main.bas 419: n = (kb + 15) \ 16
+			; Main.bas 420: n = (kb + 15) \ 16
 			dw kw_addl, var_storesize_kb, 15, tmp0
 			dw kw_divvl, tmp0, 16, var_storesize_n
 
-			; Main.bas 420: If kb < 0 Or n > 32 Then n = 32
+			; Main.bas 421: If kb < 0 Or n > 32 Then n = 32
 			dw kw_scpltvl, var_storesize_kb, 0
 			dw kw_ftov, tmp0
 			dw kw_scpgtvl, var_storesize_n, 32
@@ -11989,17 +12051,18 @@ p_storesize:
 			dw kw_ltov, 32, var_storesize_n
 if58_1:
 
-			; Main.bas 421: For j = 0 To 31
+			; Main.bas 422: For j = 0 To 31
 			dw kw_ztov, var_storesize_j
 for59_t:
 
-			; Main.bas 422: g = Memory.ReadByte(Far(t, STORE + j))
+			; Main.bas 423: g = Memory.ReadByte(Far(t, STORE + j))
 			dw kw_addl, var_storesize_j, -256, tmp1
-			dw p_far_c, var_storesize_t, tmp1
+ntc_rf1:
+			dw p_far_c, 0, tmp1
 			dw kw_l_mov, var_far_far, ltmp0
 			dw fn_memory_readbyte, ltmp0, var_storesize_g
 
-			; Main.bas 423: If j < n And g = 0 Then
+			; Main.bas 424: If j < n And g = 0 Then
 			dw kw_scpltvv, var_storesize_j, var_storesize_n
 			dw kw_ftov, tmp0
 			dw kw_cpeqvl, var_storesize_g, 0
@@ -12007,23 +12070,24 @@ for59_t:
 			dw kw_andvv, tmp0, tmp1, tmp0
 			dw kw_goto_ifzero_n, tmp0, if60_1
 
-			; Main.bas 424: g = Memory.AllocPage(Memory.TypeUser)
+			; Main.bas 425: g = Memory.AllocPage(Memory.TypeUser)
 			dw fn_memory_allocpage, lit_85, var_storesize_g
 
-			; Main.bas 425: If g = 0 Then StoreSize = 2 : Exit Function
+			; Main.bas 426: If g = 0 Then StoreSize = 2 : Exit Function
 			dw kw_cpeqvl, var_storesize_g, 0
 			dw kw_goto_iffalse_n, if61_1
 			dw kw_ltov, 2, var_storesize_storesize
 			dw p_storesize_r
 if61_1:
 
-			; Main.bas 426: Memory.WriteByte Far(t, STORE + j), g
+			; Main.bas 427: Memory.WriteByte Far(t, STORE + j), g
 			dw kw_addl, var_storesize_j, -256, tmp1
-			dw p_far_c, var_storesize_t, tmp1
+ntc_rf2:
+			dw p_far_c, 0, tmp1
 			dw kw_l_mov, var_far_far, ltmp0
 			dw fn_memory_writebyte, ltmp0, var_storesize_g
 
-			; Main.bas 427: ElseIf j >= n And g <> 0 Then
+			; Main.bas 428: ElseIf j >= n And g <> 0 Then
 			dw if60_e_go
 if60_1:
 			dw kw_scpgevv, var_storesize_j, var_storesize_n
@@ -12033,21 +12097,22 @@ if60_1:
 			dw kw_andvv, tmp0, tmp1, tmp0
 			dw kw_goto_ifzero_n, tmp0, if60_2
 
-			; Main.bas 428: g = Memory.FreePage(g)
+			; Main.bas 429: g = Memory.FreePage(g)
 			dw fn_memory_freepage, var_storesize_g, var_memory_freepage_freepage
 			dw kw_vtov, var_memory_freepage_freepage, var_storesize_g
 
-			; Main.bas 429: Memory.WriteByte Far(t, STORE + j), 0
+			; Main.bas 430: Memory.WriteByte Far(t, STORE + j), 0
 			dw kw_addl, var_storesize_j, -256, tmp1
-			dw p_far_c, var_storesize_t, tmp1
+ntc_rf3:
+			dw p_far_c, 0, tmp1
 			dw kw_l_mov, var_far_far, ltmp0
 			dw fn_memory_writebyte, ltmp0, lit_0
 
-			; Main.bas 430: End If
+			; Main.bas 431: End If
 if60_2:
 if60_e:
 
-			; Main.bas 431: Next
+			; Main.bas 432: Next
 			dw kw_next1l_n, var_storesize_j, 31, for59_t
 for59_e:
 			dw p_storesize_r
@@ -12076,27 +12141,27 @@ ntc_hg7:
 
 p_probediscs:
 
-			; Main.bas 440: Dim p As Integer, su As Integer, j As Integer, a As Integer, pg As Integer, r As Integer
+			; Main.bas 441: Dim p As Integer, su As Integer, j As Integer, a As Integer, pg As Integer, r As Integer
 
-			; Main.bas 441: ProbeDiscs = 0
+			; Main.bas 442: ProbeDiscs = 0
 			dw kw_ztov, var_probediscs_probediscs
 
-			; Main.bas 442: For p = 2 To Memory.Pages()
+			; Main.bas 443: For p = 2 To Memory.Pages()
 			dw kw_ltov, 2, var_probediscs_p
 			dw fn_memory_pages, for62_l
 			dw kw_forupv_n, var_probediscs_p, for62_l, for62_e
 for62_t:
 
-			; Main.bas 443: If Memory.PageType(p) = Memory.TypeFree Then
+			; Main.bas 444: If Memory.PageType(p) = Memory.TypeFree Then
 			dw fn_memory_pagetype, var_probediscs_p, var_memory_pagetype_pagetype
 			dw kw_vtov, var_memory_pagetype_pagetype, tmp0
 			dw kw_cpeqvl, tmp0, 45
 			dw kw_goto_iffalse_n, if63_1
 
-			; Main.bas 444: r = Memory.SelectPage(p)
+			; Main.bas 445: r = Memory.SelectPage(p)
 			dw fn_memory_selectpage, var_probediscs_p, var_probediscs_r
 
-			; Main.bas 445: If Peek(&H7F00) = 67 And Peek(&H7F01) = 89 And Peek(&H7F02) = 66 And Peek(&H7F03) = 68 And Peek(&H7F04) = &H5A And Peek(&H7F05) = &HCB Then
+			; Main.bas 446: If Peek(&H7F00) = 67 And Peek(&H7F01) = 89 And Peek(&H7F02) = 66 And Peek(&H7F03) = 68 And Peek(&H7F04) = &H5A And Peek(&H7F05) = &HCB Then
 			dw kw_lptrtov8, 32512, tmp0
 			dw kw_cpeqvl, tmp0, 67
 			dw kw_ftov, tmp0
@@ -12122,23 +12187,23 @@ for62_t:
 			dw kw_andvv, tmp0, tmp1, tmp0
 			dw kw_goto_ifzero_n, tmp0, if64_1
 
-			; Main.bas 446: su = 0
+			; Main.bas 447: su = 0
 			dw kw_ztov, var_probediscs_su
 
-			; Main.bas 447: For j = &H5400 To &H59FF
+			; Main.bas 448: For j = &H5400 To &H59FF
 			dw kw_ltov, 21504, var_probediscs_j
 for65_t:
 
-			; Main.bas 448: su = (su + Peek(j)) And &HFFFF
+			; Main.bas 449: su = (su + Peek(j)) And &HFFFF
 			dw kw_vptrtov8, var_probediscs_j, tmp1
 			dw kw_add, var_probediscs_su, tmp1, tmp0
 			dw kw_vtov, tmp0, var_probediscs_su
 
-			; Main.bas 449: Next
+			; Main.bas 450: Next
 			dw kw_next1l_n, var_probediscs_j, 23039, for65_t
 for65_e:
 
-			; Main.bas 450: If su = Peek(&H7F06) + Peek(&H7F07) * 256 Then
+			; Main.bas 451: If su = Peek(&H7F06) + Peek(&H7F07) * 256 Then
 			dw kw_lptrtov8, 32518, tmp1
 			dw kw_lptrtov8, 32519, tmp2
 			dw kw_mulvl, tmp2, 256, tmp2
@@ -12146,24 +12211,24 @@ for65_e:
 			dw kw_cpeqvv, var_probediscs_su, tmp1
 			dw kw_goto_iffalse_n, if66_1
 
-			; Main.bas 451: dp = Hyp.ClaimPage(p)
+			; Main.bas 452: dp = Hyp.ClaimPage(p)
 			dw p_hyp_claimpage_c, var_probediscs_p
 			dw kw_vtov, var_hyp_claimpage_claimpage, var_dp
 
-			; Main.bas 452: For j = 0 To 255                       ' the pages D_POOL lists (owner <> 0) back too
+			; Main.bas 453: For j = 0 To 255                       ' the pages D_POOL lists (owner <> 0) back too
 			dw kw_ztov, var_probediscs_j
 for67_t:
 
-			; Main.bas 453: a = &H5400 + j * 6
+			; Main.bas 454: a = &H5400 + j * 6
 			dw kw_mulvl, var_probediscs_j, 6, tmp1
 			dw kw_addl, tmp1, 21504, var_probediscs_a
 
-			; Main.bas 454: If Peek(a) <> 0 Then
+			; Main.bas 455: If Peek(a) <> 0 Then
 			dw kw_vptrtov8, var_probediscs_a, tmp0
 			dw kw_cpnevl, tmp0, 0
 			dw kw_goto_iffalse_n, if68_1
 
-			; Main.bas 455: pg = Peek(a + 2) + Peek(a + 3) * 256
+			; Main.bas 456: pg = Peek(a + 2) + Peek(a + 3) * 256
 			dw kw_addl, var_probediscs_a, 2, tmp0
 			dw kw_vptrtov8, tmp0, tmp0
 			dw kw_addl, var_probediscs_a, 3, tmp1
@@ -12171,39 +12236,39 @@ for67_t:
 			dw kw_mulvl, tmp1, 256, tmp1
 			dw kw_add, tmp0, tmp1, var_probediscs_pg
 
-			; Main.bas 456: r = Hyp.ClaimPage(pg)
+			; Main.bas 457: r = Hyp.ClaimPage(pg)
 			dw p_hyp_claimpage_c, var_probediscs_pg
 			dw kw_vtov, var_hyp_claimpage_claimpage, var_probediscs_r
 
-			; Main.bas 457: End If
+			; Main.bas 458: End If
 if68_1:
 
-			; Main.bas 458: Next
+			; Main.bas 459: Next
 			dw kw_next1l_n, var_probediscs_j, 255, for67_t
 for67_e:
 
-			; Main.bas 459: r = Memory.SelectPage(dp)
+			; Main.bas 460: r = Memory.SelectPage(dp)
 			dw fn_memory_selectpage, var_dp, var_probediscs_r
 
-			; Main.bas 460: Hyp.UseDriver VarPtr(rb)
+			; Main.bas 461: Hyp.UseDriver VarPtr(rb)
 			dw p_hyp_usedriver_c, vp_arr_rb
 
-			; Main.bas 461: ProbeDiscs = -1
+			; Main.bas 462: ProbeDiscs = -1
 			dw kw_ltov, -1, var_probediscs_probediscs
 
-			; Main.bas 462: Exit Function
+			; Main.bas 463: Exit Function
 			dw p_probediscs_r
 
-			; Main.bas 463: End If
+			; Main.bas 464: End If
 if66_1:
 
-			; Main.bas 464: End If
+			; Main.bas 465: End If
 if64_1:
 
-			; Main.bas 465: End If
+			; Main.bas 466: End If
 if63_1:
 
-			; Main.bas 466: Next
+			; Main.bas 467: Next
 			dw kw_next1v_n, var_probediscs_p, for62_l, for62_t
 for62_e:
 			dw p_probediscs_r
@@ -12232,10 +12297,11 @@ ntc_hg8:
 
 p_storefree:
 
-			; Main.bas 472: Dim r As Integer
+			; Main.bas 473: Dim r As Integer
 
-			; Main.bas 473: r = StoreSize(t, 0)
-			dw p_storesize_c, var_storefree_t, lit_0
+			; Main.bas 474: r = StoreSize(t, 0)
+ntc_rf4:
+			dw p_storesize_c, 0, lit_0
 			dw kw_vtov, var_storesize_storesize, var_storefree_r
 			dw p_storefree_r
 
@@ -12263,9 +12329,9 @@ ntc_hg9:
 
 p_sys:
 
-			; Main.bas 487: Dim o As Integer, s As Integer, d As Integer
+			; Main.bas 488: Dim o As Integer, s As Integer, d As Integer
 
-			; Main.bas 488: o = Memory.ReadByte(Far(t, p)) : s = Memory.ReadByte(Far(t, p + 1))
+			; Main.bas 489: o = Memory.ReadByte(Far(t, p)) : s = Memory.ReadByte(Far(t, p + 1))
 			dw p_far_c, var_sys_t, var_sys_p
 			dw kw_l_mov, var_far_far, ltmp0
 			dw fn_memory_readbyte, ltmp0, var_sys_o
@@ -12274,11 +12340,11 @@ p_sys:
 			dw kw_l_mov, var_far_far, ltmp0
 			dw fn_memory_readbyte, ltmp0, var_sys_s
 
-			; Main.bas 489: If o = 4 Then
+			; Main.bas 490: If o = 4 Then
 			dw kw_cpeqvl, var_sys_o, 4
 			dw kw_goto_iffalse_n, if69_1
 
-			; Main.bas 490: If Running() > 1 Then wt = t
+			; Main.bas 491: If Running() > 1 Then wt = t
 			dw p_running_c
 			dw kw_vtov, var_running_running, tmp0
 			dw kw_scpgtvl, tmp0, 1
@@ -12286,29 +12352,29 @@ p_sys:
 			dw kw_vtov, var_sys_t, var_wt
 if70_1:
 
-			; Main.bas 491: Exit Function
+			; Main.bas 492: Exit Function
 			dw p_sys_r
 
-			; Main.bas 492: ElseIf o = 6 Then
+			; Main.bas 493: ElseIf o = 6 Then
 if69_1:
 			dw kw_cpeqvl, var_sys_o, 6
 			dw kw_goto_iffalse_n, if69_2
 
-			; Main.bas 493: txs = t
+			; Main.bas 494: txs = t
 			dw kw_vtov, var_sys_t, var_txs
 
-			; Main.bas 494: TopLines front, 0
+			; Main.bas 495: TopLines front, 0
 			dw p_toplines_c, var_front, lit_0
 
-			; Main.bas 495: Exit Function
+			; Main.bas 496: Exit Function
 			dw p_sys_r
 
-			; Main.bas 496: ElseIf o = 9 Then                               ' MODE: s 0-4 this slot's mode (its console
+			; Main.bas 497: ElseIf o = 9 Then                               ' MODE: s 0-4 this slot's mode (its console
 if69_2:
 			dw kw_cpeqvl, var_sys_o, 9
 			dw kw_goto_iffalse_n, if69_3
 
-			; Main.bas 497: If s = 255 Then Sys = Memory.ReadByte(Far(t, Hyp.CMODE)) : Exit Function   ' cleared), 255: which
+			; Main.bas 498: If s = 255 Then Sys = Memory.ReadByte(Far(t, Hyp.CMODE)) : Exit Function   ' cleared), 255: which
 			dw kw_cpeqvl, var_sys_s, 255
 			dw kw_goto_iffalse_n, if71_1
 			dw p_far_c, var_sys_t, lit_m2423
@@ -12317,25 +12383,25 @@ if69_2:
 			dw p_sys_r
 if71_1:
 
-			; Main.bas 498: If s > 5 Then Sys = 255 : Exit Function                                     ' it is
+			; Main.bas 499: If s > 5 Then Sys = 255 : Exit Function                                     ' it is
 			dw kw_scpgtvl, var_sys_s, 5
 			dw kw_goto_iffalse_n, if72_1
 			dw kw_ltov, 255, var_sys_sys
 			dw p_sys_r
 if72_1:
 
-			; Main.bas 499: SetMode t, s
+			; Main.bas 500: SetMode t, s
 			dw p_setmode_c, var_sys_t, var_sys_s
 
-			; Main.bas 500: Exit Function
+			; Main.bas 501: Exit Function
 			dw p_sys_r
 
-			; Main.bas 503: ElseIf o = 42 Then                              ' the stubs' frame resume points (SlotFrame)
+			; Main.bas 504: ElseIf o = 42 Then                              ' the stubs' frame resume points (SlotFrame)
 if69_3:
 			dw kw_cpeqvl, var_sys_o, 42
 			dw kw_goto_iffalse_n, if69_4
 
-			; Main.bas 504: Memory.WriteWord Far(t, p + 2), Hyp.Info(5)
+			; Main.bas 505: Memory.WriteWord Far(t, p + 2), Hyp.Info(5)
 			dw kw_addl, var_sys_p, 2, tmp1
 			dw p_far_c, var_sys_t, tmp1
 			dw kw_l_mov, var_far_far, ltmp0
@@ -12343,7 +12409,7 @@ if69_3:
 			dw kw_vtov, var_hyp_info_info, tmp1
 			dw fn_memory_writeword, ltmp0, tmp1
 
-			; Main.bas 505: Memory.WriteWord Far(t, p + 4), Hyp.Info(6)
+			; Main.bas 506: Memory.WriteWord Far(t, p + 4), Hyp.Info(6)
 			dw kw_addl, var_sys_p, 4, tmp1
 			dw p_far_c, var_sys_t, tmp1
 			dw kw_l_mov, var_far_far, ltmp0
@@ -12351,13 +12417,13 @@ if69_3:
 			dw kw_vtov, var_hyp_info_info, tmp1
 			dw fn_memory_writeword, ltmp0, tmp1
 
-			; Main.bas 506: Sys = 0
+			; Main.bas 507: Sys = 0
 			dw kw_ztov, var_sys_sys
 
-			; Main.bas 507: Exit Function
+			; Main.bas 508: Exit Function
 			dw p_sys_r
 
-			; Main.bas 508: ElseIf o = 10 Or o = 11 Or o >= 13 Then         ' memory, the pointer, the store's blocks, tables,
+			; Main.bas 509: ElseIf o = 10 Or o = 11 Or o >= 13 Then         ' memory, the pointer, the store's blocks, tables,
 if69_4:
 			dw kw_cpeqvl, var_sys_o, 10
 			dw kw_ftov, tmp0
@@ -12369,12 +12435,12 @@ if69_4:
 			dw kw_orvv, tmp0, tmp1, tmp0
 			dw kw_goto_ifzero_n, tmp0, if69_5
 
-			; Main.bas 509: Sys = Hyp.Svc(t, p, sg(t), VarPtr(rb))       ' the claims (16-19), the network, the ports
+			; Main.bas 510: Sys = Hyp.Svc(t, p, sg(t), VarPtr(rb))       ' the claims (16-19), the network, the ports
 			dw kw_aget, arr_sg, var_sys_t, tmp2
 			dw p_hyp_svc_c, var_sys_t, var_sys_p, tmp2, vp_arr_rb
 			dw kw_vtov, var_hyp_svc_svc, var_sys_sys
 
-			; Main.bas 510: If Sys = 1 And o >= 30 Then wk(t) = Ticks    ' (28-33): in the service page. A port's "not yet":
+			; Main.bas 511: If Sys = 1 And o >= 30 Then wk(t) = Ticks    ' (28-33): in the service page. A port's "not yet":
 			dw kw_cpeqvl, var_sys_sys, 1
 			dw kw_ftov, tmp0
 			dw kw_scpgevl, var_sys_o, 30
@@ -12385,15 +12451,15 @@ if69_4:
 			dw kw_aset, arr_wk, var_sys_t, tmp1
 if73_1:
 
-			; Main.bas 511: Exit Function                                ' the slot sleeps a tick, as for a key
+			; Main.bas 512: Exit Function                                ' the slot sleeps a tick, as for a key
 			dw p_sys_r
 
-			; Main.bas 512: ElseIf o = 12 Then                              ' the slot's store: Word(2) K (16K pages, 512K at most)
+			; Main.bas 513: ElseIf o = 12 Then                              ' the slot's store: Word(2) K (16K pages, 512K at most)
 if69_5:
 			dw kw_cpeqvl, var_sys_o, 12
 			dw kw_goto_iffalse_n, if69_6
 
-			; Main.bas 513: Sys = StoreSize(t, Memory.ReadWord(Far(t, p + 2)))
+			; Main.bas 514: Sys = StoreSize(t, Memory.ReadWord(Far(t, p + 2)))
 			dw kw_addl, var_sys_p, 2, tmp2
 			dw p_far_c, var_sys_t, tmp2
 			dw kw_l_mov, var_far_far, ltmp1
@@ -12402,21 +12468,21 @@ if69_5:
 			dw p_storesize_c, var_sys_t, tmp1
 			dw kw_vtov, var_storesize_storesize, var_sys_sys
 
-			; Main.bas 514: Exit Function
+			; Main.bas 515: Exit Function
 			dw p_sys_r
 
-			; Main.bas 518: ElseIf o = 7 Then
+			; Main.bas 519: ElseIf o = 7 Then
 if69_6:
 			dw kw_cpeqvl, var_sys_o, 7
 			dw kw_goto_iffalse_n, if69_7
 
-			; Main.bas 519: Memory.WriteByte Far(t, p + 1), 2             ' (the host: 2 the CPC's C0 build - MEM's map)
+			; Main.bas 520: Memory.WriteByte Far(t, p + 1), 2             ' (the host: 2 the CPC's C0 build - MEM's map)
 			dw kw_addl, var_sys_p, 1, tmp1
 			dw p_far_c, var_sys_t, tmp1
 			dw kw_l_mov, var_far_far, ltmp0
 			dw fn_memory_writebyte, ltmp0, lit_2
 
-			; Main.bas 520: Memory.WriteWord Far(t, p + 2), Memory.TableEnd()
+			; Main.bas 521: Memory.WriteWord Far(t, p + 2), Memory.TableEnd()
 			dw kw_addl, var_sys_p, 2, tmp1
 			dw p_far_c, var_sys_t, tmp1
 			dw kw_l_mov, var_far_far, ltmp0
@@ -12424,7 +12490,7 @@ if69_6:
 			dw kw_vtov, var_memory_tableend_tableend, tmp1
 			dw fn_memory_writeword, ltmp0, tmp1
 
-			; Main.bas 521: Memory.WriteWord Far(t, p + 4), Memory.Top()
+			; Main.bas 522: Memory.WriteWord Far(t, p + 4), Memory.Top()
 			dw kw_addl, var_sys_p, 4, tmp1
 			dw p_far_c, var_sys_t, tmp1
 			dw kw_l_mov, var_far_far, ltmp0
@@ -12432,7 +12498,7 @@ if69_6:
 			dw kw_vtov, var_memory_top_top, tmp1
 			dw fn_memory_writeword, ltmp0, tmp1
 
-			; Main.bas 522: Memory.WriteWord Far(t, p + 6), Memory.Pages()
+			; Main.bas 523: Memory.WriteWord Far(t, p + 6), Memory.Pages()
 			dw kw_addl, var_sys_p, 6, tmp1
 			dw p_far_c, var_sys_t, tmp1
 			dw kw_l_mov, var_far_far, ltmp0
@@ -12440,14 +12506,14 @@ if69_6:
 			dw kw_vtov, var_memory_pages_pages, tmp1
 			dw fn_memory_writeword, ltmp0, tmp1
 
-			; Main.bas 523: Totals
+			; Main.bas 524: Totals
 			dw p_totals_c
 
-			; Main.bas 524: PutEn t, p + 8
+			; Main.bas 525: PutEn t, p + 8
 			dw kw_addl, var_sys_p, 8, tmp1
 			dw p_puten_c, var_sys_t, tmp1
 
-			; Main.bas 525: Memory.WriteWord Far(t, p + 60), Memory.PagesCut()   ' (pages left unmapped: no room for their tables - MEM)
+			; Main.bas 526: Memory.WriteWord Far(t, p + 60), Memory.PagesCut()   ' (pages left unmapped: no room for their tables - MEM)
 			dw kw_addl, var_sys_p, 60, tmp1
 			dw p_far_c, var_sys_t, tmp1
 			dw kw_l_mov, var_far_far, ltmp0
@@ -12455,15 +12521,15 @@ if69_6:
 			dw kw_vtov, var_memory_pagescut_pagescut, tmp1
 			dw fn_memory_writeword, ltmp0, tmp1
 
-			; Main.bas 526: Exit Function
+			; Main.bas 527: Exit Function
 			dw p_sys_r
 
-			; Main.bas 527: ElseIf o = 8 Then
+			; Main.bas 528: ElseIf o = 8 Then
 if69_7:
 			dw kw_cpeqvl, var_sys_o, 8
 			dw kw_goto_iffalse_n, if69_8
 
-			; Main.bas 528: en = Memory.Map(Memory.ReadWord(Far(t, p + 2)), 32)
+			; Main.bas 529: en = Memory.Map(Memory.ReadWord(Far(t, p + 2)), 32)
 			dw kw_addl, var_sys_p, 2, tmp1
 			dw p_far_c, var_sys_t, tmp1
 			dw kw_l_mov, var_far_far, ltmp0
@@ -12472,18 +12538,18 @@ if69_7:
 			dw fn_memory_map, tmp0, lit_32, var_memory_map_map
 			dw kw_strcpy, var_en, var_memory_map_map
 
-			; Main.bas 529: PutEn t, p + 4
+			; Main.bas 530: PutEn t, p + 4
 			dw kw_addl, var_sys_p, 4, tmp1
 			dw p_puten_c, var_sys_t, tmp1
 
-			; Main.bas 530: Exit Function
+			; Main.bas 531: Exit Function
 			dw p_sys_r
 
-			; Main.bas 532: End If
+			; Main.bas 533: End If
 if69_8:
 if69_e:
 
-			; Main.bas 533: If o = 2 And s = 0 Then s = t
+			; Main.bas 534: If o = 2 And s = 0 Then s = t
 			dw kw_cpeqvl, var_sys_o, 2
 			dw kw_ftov, tmp0
 			dw kw_cpeqvl, var_sys_s, 0
@@ -12493,10 +12559,10 @@ if69_e:
 			dw kw_vtov, var_sys_t, var_sys_s
 if74_1:
 
-			; Main.bas 534: Sys = 255
+			; Main.bas 535: Sys = 255
 			dw kw_ltov, 255, var_sys_sys
 
-			; Main.bas 535: If s < 1 Or s > ns Then Exit Function
+			; Main.bas 536: If s < 1 Or s > ns Then Exit Function
 			dw kw_scpltvl, var_sys_s, 1
 			dw kw_ftov, tmp0
 			dw kw_scpgtvv, var_sys_s, var_ns
@@ -12506,14 +12572,14 @@ if74_1:
 			dw p_sys_r
 if75_1:
 
-			; Main.bas 536: Sys = 0
+			; Main.bas 537: Sys = 0
 			dw kw_ztov, var_sys_sys
 
-			; Main.bas 537: If o = 0 Then
+			; Main.bas 538: If o = 0 Then
 			dw kw_cpeqvl, var_sys_o, 0
 			dw kw_goto_iffalse_n, if76_1
 
-			; Main.bas 538: Memory.WriteByte Far(t, p + 2), IIf(pz(s), 3, st(s))
+			; Main.bas 539: Memory.WriteByte Far(t, p + 2), IIf(pz(s), 3, st(s))
 			dw kw_addl, var_sys_p, 2, tmp1
 			dw p_far_c, var_sys_t, tmp1
 			dw kw_l_mov, var_far_far, ltmp0
@@ -12530,7 +12596,7 @@ ch77_1:
 ch77_e:
 			dw fn_memory_writebyte, ltmp0, tmp1
 
-			; Main.bas 539: Memory.WriteByte Far(t, p + 3), IIf(s = front, 1, 0)
+			; Main.bas 540: Memory.WriteByte Far(t, p + 3), IIf(s = front, 1, 0)
 			dw kw_addl, var_sys_p, 3, tmp1
 			dw p_far_c, var_sys_t, tmp1
 			dw kw_l_mov, var_far_far, ltmp0
@@ -12547,27 +12613,27 @@ ch78_1:
 ch78_e:
 			dw fn_memory_writebyte, ltmp0, tmp1
 
-			; Main.bas 540: en = ""
+			; Main.bas 541: en = ""
 			dw kw_strcpy, var_en, str2
 
-			; Main.bas 541: If st(s) = 2 Then GetNm s
+			; Main.bas 542: If st(s) = 2 Then GetNm s
 			dw kw_aget, arr_st, var_sys_s, tmp0
 			dw kw_cpeqvl, tmp0, 2
 			dw kw_goto_iffalse_n, if79_1
 			dw p_getnm_c, var_sys_s
 if79_1:
 
-			; Main.bas 542: PutEn t, p + 4
+			; Main.bas 543: PutEn t, p + 4
 			dw kw_addl, var_sys_p, 4, tmp1
 			dw p_puten_c, var_sys_t, tmp1
 
-			; Main.bas 543: ElseIf o = 1 Then
+			; Main.bas 544: ElseIf o = 1 Then
 			dw if76_e_go
 if76_1:
 			dw kw_cpeqvl, var_sys_o, 1
 			dw kw_goto_iffalse_n, if76_2
 
-			; Main.bas 544: If st(s) = 2 Then EndTask s Else Sys = 1
+			; Main.bas 545: If st(s) = 2 Then EndTask s Else Sys = 1
 			dw kw_aget, arr_st, var_sys_s, tmp0
 			dw kw_cpeqvl, tmp0, 2
 			dw kw_goto_iffalse_n, if80_1
@@ -12577,53 +12643,53 @@ if80_1:
 			dw kw_ltov, 1, var_sys_sys
 if80_e:
 
-			; Main.bas 545: ElseIf o = 2 Then
+			; Main.bas 546: ElseIf o = 2 Then
 			dw if76_e_go
 if76_2:
 			dw kw_cpeqvl, var_sys_o, 2
 			dw kw_goto_iffalse_n, if76_3
 
-			; Main.bas 546: ResetSlot s
+			; Main.bas 547: ResetSlot s
 			dw p_resetslot_c, var_sys_s
 
-			; Main.bas 547: If s = t Then Prompt t                       ' (RESET of its own slot: the program gone)
+			; Main.bas 548: If s = t Then Prompt t                       ' (RESET of its own slot: the program gone)
 			dw kw_cpeqvv, var_sys_s, var_sys_t
 			dw kw_goto_iffalse_n, if76_e
 			dw p_prompt_c, var_sys_t
 if81_1:
 
-			; Main.bas 548: ElseIf o = 3 Then
+			; Main.bas 549: ElseIf o = 3 Then
 			dw if76_e_go
 if76_3:
 			dw kw_cpeqvl, var_sys_o, 3
 			dw kw_goto_iffalse_n, if76_4
 
-			; Main.bas 549: ToFront s
+			; Main.bas 550: ToFront s
 			dw p_tofront_c, var_sys_s
 
-			; Main.bas 550: ElseIf o = 5 Then                               ' PAUSE / UNPAUSE / DUMP / REVIVE (Byte(2): 1 paused,
+			; Main.bas 551: ElseIf o = 5 Then                               ' PAUSE / UNPAUSE / DUMP / REVIVE (Byte(2): 1 paused,
 			dw if76_e_go
 if76_4:
 			dw kw_cpeqvl, var_sys_o, 5
 			dw kw_goto_iffalse_n, if76_5
 
-			; Main.bas 551: o = Memory.ReadByte(Far(t, p + 2))            ' 0 going on, 2 its state, 3 DUMP's 12 bytes at Word(4),
+			; Main.bas 552: o = Memory.ReadByte(Far(t, p + 2))            ' 0 going on, 2 its state, 3 DUMP's 12 bytes at Word(4),
 			dw kw_addl, var_sys_p, 2, tmp1
 			dw p_far_c, var_sys_t, tmp1
 			dw kw_l_mov, var_far_far, ltmp0
 			dw fn_memory_readbyte, ltmp0, var_sys_o
 
-			; Main.bas 552: d = Memory.ReadWord(Far(t, p + 4))            ' 4 REVIVE begins, 5 REVIVE done - as KERNEL.bas's)
+			; Main.bas 553: d = Memory.ReadWord(Far(t, p + 4))            ' 4 REVIVE begins, 5 REVIVE done - as KERNEL.bas's)
 			dw kw_addl, var_sys_p, 4, tmp1
 			dw p_far_c, var_sys_t, tmp1
 			dw kw_l_mov, var_far_far, ltmp0
 			dw fn_memory_readword, ltmp0, var_sys_d
 
-			; Main.bas 553: If o = 2 Then
+			; Main.bas 554: If o = 2 Then
 			dw kw_cpeqvl, var_sys_o, 2
 			dw kw_goto_iffalse_n, if82_1
 
-			; Main.bas 554: Sys = IIf(pz(s), 3, st(s))
+			; Main.bas 555: Sys = IIf(pz(s), 3, st(s))
 			dw kw_aget, arr_pz, var_sys_s, tmp0
 			dw kw_aget, arr_st, var_sys_s, tmp2
 			dw kw_goto_ifzero_n, tmp0, ch83_0
@@ -12636,7 +12702,7 @@ ch83_1:
 			dw kw_ztov, var_sys_sys
 ch83_e:
 
-			; Main.bas 555: ElseIf o = 1 And st(s) = 2 And pz(s) = 0 And s <> t Then
+			; Main.bas 556: ElseIf o = 1 And st(s) = 2 And pz(s) = 0 And s <> t Then
 			dw if82_e_go
 if82_1:
 			dw kw_cpeqvl, var_sys_o, 1
@@ -12654,10 +12720,10 @@ if82_1:
 			dw kw_andvv, tmp0, tmp1, tmp0
 			dw kw_goto_ifzero_n, tmp0, if82_2
 
-			; Main.bas 556: pz(s) = 1
+			; Main.bas 557: pz(s) = 1
 			dw kw_asetl, arr_pz, var_sys_s, 1
 
-			; Main.bas 557: ElseIf o = 0 And pz(s) Then
+			; Main.bas 558: ElseIf o = 0 And pz(s) Then
 			dw if82_e_go
 if82_2:
 			dw kw_cpeqvl, var_sys_o, 0
@@ -12666,17 +12732,17 @@ if82_2:
 			dw kw_andvv, tmp0, tmp1, tmp0
 			dw kw_goto_ifzero_n, tmp0, if82_3
 
-			; Main.bas 558: pz(s) = 0 : wk(s) = -1
+			; Main.bas 559: pz(s) = 0 : wk(s) = -1
 			dw kw_asetl, arr_pz, var_sys_s, 0
 			dw kw_asetl, arr_wk, var_sys_s, -1
 
-			; Main.bas 559: ElseIf o = 3 Then
+			; Main.bas 560: ElseIf o = 3 Then
 			dw if82_e_go
 if82_3:
 			dw kw_cpeqvl, var_sys_o, 3
 			dw kw_goto_iffalse_n, if82_4
 
-			; Main.bas 560: Memory.WriteByte Far(t, d), IIf(pz(s), 3, st(s)) : Memory.WriteByte Far(t, d + 1), kq(s)
+			; Main.bas 561: Memory.WriteByte Far(t, d), IIf(pz(s), 3, st(s)) : Memory.WriteByte Far(t, d + 1), kq(s)
 			dw p_far_c, var_sys_t, var_sys_d
 			dw kw_l_mov, var_far_far, ltmp0
 			dw kw_aget, arr_pz, var_sys_s, tmp1
@@ -12697,7 +12763,7 @@ ch84_e:
 			dw kw_aget, arr_kq, var_sys_s, tmp1
 			dw fn_memory_writebyte, ltmp0, tmp1
 
-			; Main.bas 561: Memory.WriteWord Far(t, d + 2), ra(s) : Memory.WriteByte Far(t, d + 4), IIf(dv(s), dv(s), bd)
+			; Main.bas 562: Memory.WriteWord Far(t, d + 2), ra(s) : Memory.WriteByte Far(t, d + 4), IIf(dv(s), dv(s), bd)
 			dw kw_addl, var_sys_d, 2, tmp1
 			dw p_far_c, var_sys_t, tmp1
 			dw kw_l_mov, var_far_far, ltmp0
@@ -12719,7 +12785,7 @@ ch85_1:
 ch85_e:
 			dw fn_memory_writebyte, ltmp0, tmp1
 
-			; Main.bas 562: Memory.WriteByte Far(t, d + 5), IIf(Hyp.FileOwns(s), 1, 0) : Memory.WriteWord Far(t, d + 6), dm(s)
+			; Main.bas 563: Memory.WriteByte Far(t, d + 5), IIf(Hyp.FileOwns(s), 1, 0) : Memory.WriteWord Far(t, d + 6), dm(s)
 			dw kw_addl, var_sys_d, 5, tmp1
 			dw p_far_c, var_sys_t, tmp1
 			dw kw_l_mov, var_far_far, ltmp0
@@ -12741,7 +12807,7 @@ ch86_e:
 			dw kw_aget, arr_dm, var_sys_s, tmp1
 			dw fn_memory_writeword, ltmp0, tmp1
 
-			; Main.bas 563: Memory.WriteWord Far(t, d + 8), BankStamp() : Memory.WriteWord Far(t, d + 10), 0
+			; Main.bas 564: Memory.WriteWord Far(t, d + 8), BankStamp() : Memory.WriteWord Far(t, d + 10), 0
 			dw kw_addl, var_sys_d, 8, tmp1
 			dw p_far_c, var_sys_t, tmp1
 			dw kw_l_mov, var_far_far, ltmp0
@@ -12753,7 +12819,7 @@ ch86_e:
 			dw kw_l_mov, var_far_far, ltmp0
 			dw fn_memory_writeword, ltmp0, lit_0
 
-			; Main.bas 564: ElseIf o = 4 And st(s) < 2 And s <> t Then
+			; Main.bas 565: ElseIf o = 4 And st(s) < 2 And s <> t Then
 			dw if82_e_go
 if82_4:
 			dw kw_cpeqvl, var_sys_o, 4
@@ -12767,14 +12833,14 @@ if82_4:
 			dw kw_andvv, tmp0, tmp1, tmp0
 			dw kw_goto_ifzero_n, tmp0, if82_5
 
-			; Main.bas 565: FilesShut s
+			; Main.bas 566: FilesShut s
 			dw p_filesshut_c, var_sys_s
 
-			; Main.bas 566: For o = 0 To 7
+			; Main.bas 567: For o = 0 To 7
 			dw kw_ztov, var_sys_o
 for87_t:
 
-			; Main.bas 567: rk(s * 8 + o) = Memory.ReadByte(Far(s, &HFF20 + o))
+			; Main.bas 568: rk(s * 8 + o) = Memory.ReadByte(Far(s, &HFF20 + o))
 			dw kw_mulvl, var_sys_s, 8, tmp0
 			dw kw_add, tmp0, var_sys_o, tmp0
 			dw kw_addl, var_sys_o, -224, tmp2
@@ -12783,18 +12849,18 @@ for87_t:
 			dw fn_memory_readbyte, ltmp1, var_memory_readbyte_readbyte
 			dw kw_aset8, arr_rk, tmp0, var_memory_readbyte_readbyte
 
-			; Main.bas 568: Next
+			; Main.bas 569: Next
 			dw kw_next1l_n, var_sys_o, 7, for87_t
 for87_e:
 
-			; Main.bas 569: st(s) = 2 : pz(s) = 1 : kq(s) = 0 : wk(s) = -1 : ra(s) = 0
+			; Main.bas 570: st(s) = 2 : pz(s) = 1 : kq(s) = 0 : wk(s) = -1 : ra(s) = 0
 			dw kw_asetl, arr_st, var_sys_s, 2
 			dw kw_asetl, arr_pz, var_sys_s, 1
 			dw kw_asetl, arr_kq, var_sys_s, 0
 			dw kw_asetl, arr_wk, var_sys_s, -1
 			dw kw_asetl, arr_ra, var_sys_s, 0
 
-			; Main.bas 570: ElseIf o = 5 And pz(s) Then
+			; Main.bas 571: ElseIf o = 5 And pz(s) Then
 			dw if82_e_go
 if82_5:
 			dw kw_cpeqvl, var_sys_o, 5
@@ -12803,11 +12869,11 @@ if82_5:
 			dw kw_andvv, tmp0, tmp1, tmp0
 			dw kw_goto_ifzero_n, tmp0, if82_6
 
-			; Main.bas 571: For o = 0 To 7
+			; Main.bas 572: For o = 0 To 7
 			dw kw_ztov, var_sys_o
 for88_t:
 
-			; Main.bas 572: Memory.WriteByte Far(s, &HFF20 + o), rk(s * 8 + o)
+			; Main.bas 573: Memory.WriteByte Far(s, &HFF20 + o), rk(s * 8 + o)
 			dw kw_addl, var_sys_o, -224, tmp1
 			dw p_far_c, var_sys_s, tmp1
 			dw kw_l_mov, var_far_far, ltmp0
@@ -12816,25 +12882,25 @@ for88_t:
 			dw kw_aget8, arr_rk, tmp1, tmp1
 			dw fn_memory_writebyte, ltmp0, tmp1
 
-			; Main.bas 573: Next
+			; Main.bas 574: Next
 			dw kw_next1l_n, var_sys_o, 7, for88_t
 for88_e:
 
-			; Main.bas 576: For o = 0 To 31                             ' (no store)
+			; Main.bas 577: For o = 0 To 31                             ' (no store)
 			dw kw_ztov, var_sys_o
 for89_t:
 
-			; Main.bas 577: Memory.WriteByte Far(s, STORE + o), 0
+			; Main.bas 578: Memory.WriteByte Far(s, STORE + o), 0
 			dw kw_addl, var_sys_o, -256, tmp1
 			dw p_far_c, var_sys_s, tmp1
 			dw kw_l_mov, var_far_far, ltmp0
 			dw fn_memory_writebyte, ltmp0, lit_0
 
-			; Main.bas 578: Next
+			; Main.bas 579: Next
 			dw kw_next1l_n, var_sys_o, 31, for89_t
 for89_e:
 
-			; Main.bas 580: kq(s) = Memory.ReadByte(Far(t, d + 1)) : ra(s) = Memory.ReadWord(Far(t, d + 2))
+			; Main.bas 581: kq(s) = Memory.ReadByte(Far(t, d + 1)) : ra(s) = Memory.ReadWord(Far(t, d + 2))
 			dw kw_addl, var_sys_d, 1, tmp2
 			dw p_far_c, var_sys_t, tmp2
 			dw kw_l_mov, var_far_far, ltmp1
@@ -12846,7 +12912,7 @@ for89_e:
 			dw fn_memory_readword, ltmp1, var_memory_readword_readword
 			dw kw_aset, arr_ra, var_sys_s, var_memory_readword_readword
 
-			; Main.bas 581: dv(s) = Memory.ReadByte(Far(t, d + 4)) : dm(s) = Memory.ReadWord(Far(t, d + 6)) : wk(s) = -1
+			; Main.bas 582: dv(s) = Memory.ReadByte(Far(t, d + 4)) : dm(s) = Memory.ReadWord(Far(t, d + 6)) : wk(s) = -1
 			dw kw_addl, var_sys_d, 4, tmp2
 			dw p_far_c, var_sys_t, tmp2
 			dw kw_l_mov, var_far_far, ltmp1
@@ -12859,23 +12925,23 @@ for89_e:
 			dw kw_aset, arr_dm, var_sys_s, var_memory_readword_readword
 			dw kw_asetl, arr_wk, var_sys_s, -1
 
-			; Main.bas 582: If s = front Then ToFront s
+			; Main.bas 583: If s = front Then ToFront s
 			dw kw_cpeqvv, var_sys_s, var_front
 			dw kw_goto_iffalse_n, if82_e
 			dw p_tofront_c, var_sys_s
 if90_1:
 
-			; Main.bas 583: Else
+			; Main.bas 584: Else
 			dw if82_e_go
 if82_6:
 
-			; Main.bas 584: Sys = 1
+			; Main.bas 585: Sys = 1
 			dw kw_ltov, 1, var_sys_sys
 
-			; Main.bas 585: End If
+			; Main.bas 586: End If
 if82_e:
 
-			; Main.bas 586: End If
+			; Main.bas 587: End If
 if76_5:
 if76_e:
 			dw p_sys_r
@@ -12904,27 +12970,27 @@ ntc_hg10:
 
 p_bankstamp:
 
-			; Main.bas 592: Dim p As Integer, n As Integer, i As Integer, k As Integer
+			; Main.bas 593: Dim p As Integer, n As Integer, i As Integer, k As Integer
 
-			; Main.bas 593: BankStamp = 5381
+			; Main.bas 594: BankStamp = 5381
 			dw kw_ltov, 5381, var_bankstamp_bankstamp
 
-			; Main.bas 594: For k = 0 To 2 Step 2
+			; Main.bas 595: For k = 0 To 2 Step 2
 			dw kw_ztov, var_bankstamp_k
 for91_t:
 
-			; Main.bas 595: p = Hyp.Info(k) : n = Hyp.Info(k + 1)
+			; Main.bas 596: p = Hyp.Info(k) : n = Hyp.Info(k + 1)
 			dw fn_hyp_info, var_bankstamp_k, var_bankstamp_p
 			dw kw_addl, var_bankstamp_k, 1, tmp1
 			dw fn_hyp_info, tmp1, var_bankstamp_n
 
-			; Main.bas 596: For i = 0 To n - 1
+			; Main.bas 597: For i = 0 To n - 1
 			dw kw_ztov, var_bankstamp_i
 			dw kw_addl, var_bankstamp_n, -1, for92_l
 			dw kw_forupv_n, var_bankstamp_i, for92_l, for92_e
 for92_t:
 
-			; Main.bas 597: BankStamp = (BankStamp * 33) Xor Memory.ReadByte(Hyp.FarPtr(hp, p + i))
+			; Main.bas 598: BankStamp = (BankStamp * 33) Xor Memory.ReadByte(Hyp.FarPtr(hp, p + i))
 			dw kw_mulvl, var_bankstamp_bankstamp, 33, tmp1
 			dw kw_add, var_bankstamp_p, var_bankstamp_i, tmp3
 			dw fn_hyp_farptr, var_hp, tmp3, var_hyp_farptr_farptr
@@ -12933,11 +12999,11 @@ for92_t:
 			dw kw_vtov, var_memory_readbyte_readbyte, tmp2
 			dw kw_xorvv, tmp1, tmp2, var_bankstamp_bankstamp
 
-			; Main.bas 598: Next
+			; Main.bas 599: Next
 			dw kw_next1v_n, var_bankstamp_i, for92_l, for92_t
 for92_e:
 
-			; Main.bas 599: Next
+			; Main.bas 600: Next
 			dw kw_nextupl_n, var_bankstamp_k, 2, 2, for91_t
 for91_e:
 			dw p_bankstamp_r
@@ -12966,7 +13032,7 @@ ntc_hg11:
 
 p_puten:
 
-			; Main.bas 604: If Len(en) > 51 Then en = Left$(en, 51)        ' (CybSys's block is 64 bytes, the text at 4 or 8 in it, op 7's
+			; Main.bas 605: If Len(en) > 51 Then en = Left$(en, 51)        ' (CybSys's block is 64 bytes, the text at 4 or 8 in it, op 7's
 			dw kw_strlen, var_en, tmp0
 			dw kw_scpgtvl, tmp0, 51
 			dw kw_goto_iffalse_n, if93_1
@@ -12974,17 +13040,19 @@ p_puten:
 			dw kw_strcpy, var_en, stmp0
 if93_1:
 
-			; Main.bas 606: Memory.WriteByte Far(t, a), Len(en)
-			dw p_far_c, var_puten_t, var_puten_a
+			; Main.bas 607: Memory.WriteByte Far(t, a), Len(en)
+ntc_rf5:
+			dw p_far_c, 0, var_puten_a
 			dw kw_l_mov, var_far_far, ltmp0
 			dw kw_strlen, var_en, tmp1
 			dw fn_memory_writebyte, ltmp0, tmp1
 
-			; Main.bas 607: Memory.Copy NearP(VarPtr(en)), Far(t, a + 1), Len(en)
+			; Main.bas 608: Memory.Copy NearP(VarPtr(en)), Far(t, a + 1), Len(en)
 			dw p_nearp_c, vp_var_en
 			dw kw_l_mov, var_nearp_nearp, ltmp0
 			dw kw_addl, var_puten_a, 1, tmp2
-			dw p_far_c, var_puten_t, tmp2
+ntc_rf6:
+			dw p_far_c, 0, tmp2
 			dw kw_l_mov, var_far_far, ltmp1
 			dw kw_strlen, var_en, tmp2
 			dw fn_memory_copy, ltmp0, ltmp1, tmp2, var_memory_copy_copy
@@ -13014,7 +13082,7 @@ ntc_hg12:
 
 p_hopen:
 
-			; Main.bas 613: HOpen = (Hyp.FileCall(100, VarPtr(dn), 0, 0, Len(dn), 0, 0) = 0)
+			; Main.bas 614: HOpen = (Hyp.FileCall(100, VarPtr(dn), 0, 0, Len(dn), 0, 0) = 0)
 			dw kw_strlen, var_dn, tmp4
 			dw p_hyp_filecall_c, lit_100, vp_var_dn, lit_0, lit_0, tmp4, lit_0, lit_0
 			dw kw_vtov, var_hyp_filecall_filecall, tmp0
@@ -13046,9 +13114,9 @@ ntc_hg13:
 
 p_hclose:
 
-			; Main.bas 619: Dim r As Integer
+			; Main.bas 620: Dim r As Integer
 
-			; Main.bas 620: r = Hyp.FileCall(102, 0, 0, 0, 0, 0, 0)
+			; Main.bas 621: r = Hyp.FileCall(102, 0, 0, 0, 0, 0, 0)
 			dw p_hyp_filecall_c, lit_102, lit_0, lit_0, lit_0, lit_0, lit_0, lit_0
 			dw kw_vtov, var_hyp_filecall_filecall, var_hclose_r
 			dw p_hclose_r
@@ -13077,13 +13145,15 @@ ntc_hg14:
 
 p_filesshut:
 
-			; Main.bas 625: Dim r As Integer
+			; Main.bas 626: Dim r As Integer
 
-			; Main.bas 626: Hyp.FileShut t
-			dw p_hyp_fileshut_c, var_filesshut_t
+			; Main.bas 627: Hyp.FileShut t
+ntc_rf7:
+			dw p_hyp_fileshut_c, 0
 
-			; Main.bas 629: r = Hyp.Svc(t, 0, 0, VarPtr(rb))               ' its claims freed (the service page)
-			dw p_hyp_svc_c, var_filesshut_t, lit_0, lit_0, vp_arr_rb
+			; Main.bas 630: r = Hyp.Svc(t, 0, 0, VarPtr(rb))               ' its claims freed (the service page)
+ntc_rf8:
+			dw p_hyp_svc_c, 0, lit_0, lit_0, vp_arr_rb
 			dw kw_vtov, var_hyp_svc_svc, var_filesshut_r
 			dw p_filesshut_r
 
@@ -13111,12 +13181,13 @@ ntc_hg15:
 
 p_collected:
 
-			; Main.bas 639: nc(t) = nc(t) + n
+			; Main.bas 640: nc(t) = nc(t) + n
 			dw kw_aget, arr_nc, var_collected_t, tmp1
-			dw kw_add, tmp1, var_collected_n, tmp1
+ntc_rf9:
+			dw kw_add, tmp1, 0, tmp1
 			dw kw_aset, arr_nc, var_collected_t, tmp1
 
-			; Main.bas 640: Hyp.Con wp(t), 0, n, IIf(t = front, 1, 0)       ' straight from the bank: no copy to main RAM
+			; Main.bas 641: Hyp.Con wp(t), 0, n, IIf(t = front, 1, 0)       ' straight from the bank: no copy to main RAM
 			dw kw_aget, arr_wp, var_collected_t, tmp0
 			dw kw_cpeqvv, var_collected_t, var_front
 			dw kw_ftov, tmp3
@@ -13129,7 +13200,8 @@ ch94_0:
 ch94_1:
 			dw kw_ztov, tmp3
 ch94_e:
-			dw p_hyp_con_c, tmp0, lit_0, var_collected_n, tmp3
+ntc_rf10:
+			dw p_hyp_con_c, tmp0, lit_0, 0, tmp3
 			dw p_collected_r
 
 ntc_hg15_e:
@@ -13156,10 +13228,12 @@ ntc_hg16:
 
 p_puts:
 
-			; Main.bas 645: Hyp.Con wp(t), VarPtr(s), Len(s), IIf(t = front, 1, 0)
-			dw kw_aget, arr_wp, var_puts_t, tmp0
+			; Main.bas 646: Hyp.Con wp(t), VarPtr(s), Len(s), IIf(t = front, 1, 0)
+ntc_rf11:
+			dw kw_aget, arr_wp, 0, tmp0
 			dw kw_strlen, var_puts_s, tmp2
-			dw kw_cpeqvv, var_puts_t, var_front
+ntc_rf12:
+			dw kw_cpeqvv, 0, var_front
 			dw kw_ftov, tmp3
 			dw kw_goto_ifzero_n, tmp3, ch95_0
 			dw kw_ltov, 1, tmp3
@@ -13197,11 +13271,12 @@ ntc_hg17:
 
 p_putln:
 
-			; Main.bas 649: PutS t, s + Chr$(13) + Chr$(10)
+			; Main.bas 650: PutS t, s + Chr$(13) + Chr$(10)
 			dw kw_strcpy, stmp1, var_putln_s
 			dw kw_strcat, stmp1, str8
 			dw kw_strcat, stmp1, str9
-			dw p_puts_c, var_putln_t, stmp1
+ntc_rf13:
+			dw p_puts_c, 0, stmp1
 			dw p_putln_r
 
 ntc_hg17_e:
@@ -13228,9 +13303,11 @@ ntc_hg18:
 
 p_putc:
 
-			; Main.bas 654: Hyp.Con wp(t), VarPtr(c), 1, IIf(t = front, 1, 0)   ' (the Integer's low byte is the character)
-			dw kw_aget, arr_wp, var_putc_t, tmp0
-			dw kw_cpeqvv, var_putc_t, var_front
+			; Main.bas 655: Hyp.Con wp(t), VarPtr(c), 1, IIf(t = front, 1, 0)   ' (the Integer's low byte is the character)
+ntc_rf14:
+			dw kw_aget, arr_wp, 0, tmp0
+ntc_rf15:
+			dw kw_cpeqvv, 0, var_front
 			dw kw_ftov, tmp3
 			dw kw_goto_ifzero_n, tmp3, ch96_0
 			dw kw_ltov, 1, tmp3
@@ -13268,10 +13345,10 @@ ntc_hg19:
 
 p_nearp:
 
-			; Main.bas 677: NearP = CLng(p)
+			; Main.bas 678: NearP = CLng(p)
 			dw kw_l_itol, var_nearp_p, var_nearp_nearp
 
-			; Main.bas 678: If p < 0 Then NearP = NearP + 65536
+			; Main.bas 679: If p < 0 Then NearP = NearP + 65536
 			dw kw_scpltvl, var_nearp_p, 0
 			dw kw_goto_iffalse_n, if97_1
 			dw kw_l_add, var_nearp_nearp, llit_65536, var_nearp_nearp
@@ -13302,7 +13379,7 @@ ntc_hg20:
 
 p_far:
 
-			; Main.bas 683: Far = Hyp.FarPtr(Memory.BankPage(bk(t), ((a And &HC000) \ 16384) And 3), a)
+			; Main.bas 684: Far = Hyp.FarPtr(Memory.BankPage(bk(t), ((a And &HC000) \ 16384) And 3), a)
 			dw kw_aget, arr_bk, var_far_t, tmp2
 			dw kw_andvl, var_far_a, -16384, tmp3
 			dw kw_divvl, tmp3, 16384, tmp3
@@ -13336,10 +13413,11 @@ ntc_hg21:
 
 p_clst:
 
-			; Main.bas 688: PutS t, Chr$(27) + "E"
+			; Main.bas 689: PutS t, Chr$(27) + "E"
 			dw kw_strcpy, stmp1, str10
 			dw kw_strcat, stmp1, str11
-			dw p_puts_c, var_clst_t, stmp1
+ntc_rf16:
+			dw p_puts_c, 0, stmp1
 			dw p_clst_r
 
 ntc_hg21_e:
@@ -13366,12 +13444,12 @@ ntc_hg22:
 
 p_tofront:
 
-			; Main.bas 693: Dim r As Integer
+			; Main.bas 694: Dim r As Integer
 
-			; Main.bas 694: front = t
+			; Main.bas 695: front = t
 			dw kw_vtov, var_tofront_t, var_front
 
-			; Main.bas 695: If st(t) = 0 Then OpenSlot t : Exit Sub
+			; Main.bas 696: If st(t) = 0 Then OpenSlot t : Exit Sub
 			dw kw_aget, arr_st, var_tofront_t, tmp0
 			dw kw_cpeqvl, tmp0, 0
 			dw kw_goto_iffalse_n, if98_1
@@ -13379,7 +13457,7 @@ p_tofront:
 			dw p_tofront_r
 if98_1:
 
-			; Main.bas 696: r = Hyp.Scr(Memory.ReadByte(Far(t, Hyp.CMODE)), 2)   ' the screen in its mode (cleared)
+			; Main.bas 697: r = Hyp.Scr(Memory.ReadByte(Far(t, Hyp.CMODE)), 2)   ' the screen in its mode (cleared)
 			dw p_far_c, var_tofront_t, lit_m2423
 			dw kw_l_mov, var_far_far, ltmp0
 			dw fn_memory_readbyte, ltmp0, var_memory_readbyte_readbyte
@@ -13387,11 +13465,11 @@ if98_1:
 			dw p_hyp_scr_c, tmp0, lit_2
 			dw kw_vtov, var_hyp_scr_scr, var_tofront_r
 
-			; Main.bas 697: Hyp.Show wp(t)
+			; Main.bas 698: Hyp.Show wp(t)
 			dw kw_aget, arr_wp, var_tofront_t, tmp0
 			dw p_hyp_show_c, tmp0
 
-			; Main.bas 698: Inks t                                         ' (its own colours, if it set any: GUI's greens)
+			; Main.bas 699: Inks t                                         ' (its own colours, if it set any: GUI's greens)
 			dw p_inks_c, var_tofront_t
 			dw p_tofront_r
 
@@ -13419,14 +13497,14 @@ ntc_hg23:
 
 p_inks:
 
-			; Main.bas 703: If t = 0 Then Hyp.Inks 0, 0, 0 : Exit Sub
+			; Main.bas 704: If t = 0 Then Hyp.Inks 0, 0, 0 : Exit Sub
 			dw kw_cpeqvl, var_inks_t, 0
 			dw kw_goto_iffalse_n, if99_1
 			dw p_hyp_inks_c, lit_0, lit_0, lit_0
 			dw p_inks_r
 if99_1:
 
-			; Main.bas 704: Hyp.Inks Memory.ReadByte(Far(t, Hyp.CINK)), Memory.ReadByte(Far(t, Hyp.CINK + 1)), Memory.ReadByte(Far(t, Hyp.CINK + 2))
+			; Main.bas 705: Hyp.Inks Memory.ReadByte(Far(t, Hyp.CINK)), Memory.ReadByte(Far(t, Hyp.CINK + 1)), Memory.ReadByte(Far(t, Hyp.CINK + 2))
 			dw p_far_c, var_inks_t, lit_m2331
 			dw kw_l_mov, var_far_far, ltmp0
 			dw fn_memory_readbyte, ltmp0, var_memory_readbyte_readbyte
@@ -13466,28 +13544,28 @@ ntc_hg24:
 
 p_setmode:
 
-			; Main.bas 711: Dim r As Integer
+			; Main.bas 712: Dim r As Integer
 
-			; Main.bas 712: Memory.WriteByte Far(t, Hyp.CCOLS), Hyp.Scr(m, 0)
+			; Main.bas 713: Memory.WriteByte Far(t, Hyp.CCOLS), Hyp.Scr(m, 0)
 			dw p_far_c, var_setmode_t, lit_m2425
 			dw kw_l_mov, var_far_far, ltmp0
 			dw p_hyp_scr_c, var_setmode_m, lit_0
 			dw kw_vtov, var_hyp_scr_scr, tmp1
 			dw fn_memory_writebyte, ltmp0, tmp1
 
-			; Main.bas 713: Memory.WriteByte Far(t, Hyp.CROWS), Hyp.Scr(m, 1)
+			; Main.bas 714: Memory.WriteByte Far(t, Hyp.CROWS), Hyp.Scr(m, 1)
 			dw p_far_c, var_setmode_t, lit_m2424
 			dw kw_l_mov, var_far_far, ltmp0
 			dw p_hyp_scr_c, var_setmode_m, lit_1
 			dw kw_vtov, var_hyp_scr_scr, tmp1
 			dw fn_memory_writebyte, ltmp0, tmp1
 
-			; Main.bas 714: Memory.WriteByte Far(t, Hyp.CMODE), m
+			; Main.bas 715: Memory.WriteByte Far(t, Hyp.CMODE), m
 			dw p_far_c, var_setmode_t, lit_m2423
 			dw kw_l_mov, var_far_far, ltmp0
 			dw fn_memory_writebyte, ltmp0, var_setmode_m
 
-			; Main.bas 715: en = Left$("[" + N(t) + "]   ", 4)
+			; Main.bas 716: en = Left$("[" + N(t) + "]   ", 4)
 			dw p_n_c, var_setmode_t
 			dw kw_strcpy, stmp1, var_n_n
 			dw kw_strcpy, stmp0, str12
@@ -13496,27 +13574,27 @@ p_setmode:
 			dw kw_strleft, stmp0, stmp0, lit_4
 			dw kw_strcpy, var_en, stmp0
 
-			; Main.bas 716: Memory.Copy NearP(VarPtr(en)), Far(t, Hyp.CSTRIP), 4
+			; Main.bas 717: Memory.Copy NearP(VarPtr(en)), Far(t, Hyp.CSTRIP), 4
 			dw p_nearp_c, vp_var_en
 			dw kw_l_mov, var_nearp_nearp, ltmp0
 			dw p_far_c, var_setmode_t, lit_m2422
 			dw kw_l_mov, var_far_far, ltmp1
 			dw fn_memory_copy, ltmp0, ltmp1, lit_4, var_memory_copy_copy
 
-			; Main.bas 717: If t = front Then r = Hyp.Scr(m, 2)
+			; Main.bas 718: If t = front Then r = Hyp.Scr(m, 2)
 			dw kw_cpeqvv, var_setmode_t, var_front
 			dw kw_goto_iffalse_n, if100_1
 			dw p_hyp_scr_c, var_setmode_m, lit_2
 			dw kw_vtov, var_hyp_scr_scr, var_setmode_r
 if100_1:
 
-			; Main.bas 718: If t = front Then Inks t
+			; Main.bas 719: If t = front Then Inks t
 			dw kw_cpeqvv, var_setmode_t, var_front
 			dw kw_goto_iffalse_n, if101_1
 			dw p_inks_c, var_setmode_t
 if101_1:
 
-			; Main.bas 719: ClsT t
+			; Main.bas 720: ClsT t
 			dw p_clst_c, var_setmode_t
 			dw p_setmode_r
 
@@ -13544,28 +13622,28 @@ ntc_hg25:
 
 p_showtop:
 
-			; Main.bas 882: Dim j As Integer
+			; Main.bas 883: Dim j As Integer
 
-			; Main.bas 883: If front <> 0 Then back = front
+			; Main.bas 884: If front <> 0 Then back = front
 			dw kw_cpnevl, var_front, 0
 			dw kw_goto_iffalse_n, if102_1
 			dw kw_vtov, var_front, var_back
 if102_1:
 
-			; Main.bas 884: front = 0
+			; Main.bas 885: front = 0
 			dw kw_ztov, var_front
 
-			; Main.bas 885: j = Hyp.Scr(0, 2)               ' TOP in MODE 2 (80 x 25), the screen cleared
+			; Main.bas 886: j = Hyp.Scr(0, 2)               ' TOP in MODE 2 (80 x 25), the screen cleared
 			dw p_hyp_scr_c, lit_0, lit_2
 			dw kw_vtov, var_hyp_scr_scr, var_showtop_j
 
-			; Main.bas 886: Inks 0                          ' (the console's colours)
+			; Main.bas 887: Inks 0                          ' (the console's colours)
 			dw p_inks_c, lit_0
 
-			; Main.bas 887: txs = 0
+			; Main.bas 888: txs = 0
 			dw kw_ztov, var_txs
 
-			; Main.bas 888: TopLines back, 1
+			; Main.bas 889: TopLines back, 1
 			dw p_toplines_c, var_back, lit_1
 			dw p_showtop_r
 
@@ -13593,16 +13671,17 @@ ntc_hg26:
 
 p_toplines:
 
-			; Main.bas 894: Dim j As Integer, s As String Max 14
+			; Main.bas 895: Dim j As Integer, s As String Max 14
 
-			; Main.bas 895: txn = 0
+			; Main.bas 896: txn = 0
 			dw kw_ztov, var_txn
 
-			; Main.bas 896: TopAdd "CyborgOS TOP"
+			; Main.bas 897: TopAdd "CyborgOS TOP"
 			dw p_topadd_c, str14
 
-			; Main.bas 897: If keys Then TopAdd "Control + ESC: back, " + SK() + ": that slot" Else TopAdd ""   ' (25 rows: 20 slots)
-			dw kw_goto_ifzero_n, var_toplines_keys, if103_1
+			; Main.bas 898: If keys Then TopAdd "Control + ESC: back, " + SK() + ": that slot" Else TopAdd ""   ' (25 rows: 20 slots)
+ntc_rf17:
+			dw kw_goto_ifzero_n, 0, if103_1
 			dw p_sk_c
 			dw kw_strcpy, stmp1, var_sk_sk
 			dw kw_strcpy, stmp0, str15
@@ -13614,73 +13693,73 @@ if103_1:
 			dw p_topadd_c, str2
 if103_e:
 
-			; Main.bas 898: TopAdd "SLOT  STATE          PROGRAM         TURNS/S   BDOS/S  CHARS/S   (last second)"
+			; Main.bas 899: TopAdd "SLOT  STATE          PROGRAM         TURNS/S   BDOS/S  CHARS/S   (last second)"
 			dw p_topadd_c, str17
 
-			; Main.bas 899: For j = 1 To ns
+			; Main.bas 900: For j = 1 To ns
 			dw kw_ltov, 1, var_toplines_j
 			dw kw_vtov, var_ns, for104_l
 			dw kw_forupv_n, var_toplines_j, for104_l, for104_e
 for104_t:
 
-			; Main.bas 900: If st(j) = 0 Then
+			; Main.bas 901: If st(j) = 0 Then
 			dw kw_aget, arr_st, var_toplines_j, tmp0
 			dw kw_cpeqvl, tmp0, 0
 			dw kw_goto_iffalse_n, if105_1
 
-			; Main.bas 901: s = "-"
+			; Main.bas 902: s = "-"
 			dw kw_strcpy, var_toplines_s, str18
 
-			; Main.bas 902: ElseIf st(j) = 1 Then
+			; Main.bas 903: ElseIf st(j) = 1 Then
 			dw if105_e_go
 if105_1:
 			dw kw_aget, arr_st, var_toplines_j, tmp0
 			dw kw_cpeqvl, tmp0, 1
 			dw kw_goto_iffalse_n, if105_2
 
-			; Main.bas 903: s = "command line"
+			; Main.bas 904: s = "command line"
 			dw kw_strcpy, var_toplines_s, str19
 
-			; Main.bas 904: ElseIf pz(j) Then
+			; Main.bas 905: ElseIf pz(j) Then
 			dw if105_e_go
 if105_2:
 			dw kw_aget, arr_pz, var_toplines_j, tmp0
 			dw kw_goto_ifzero_n, tmp0, if105_3
 
-			; Main.bas 905: s = "paused"
+			; Main.bas 906: s = "paused"
 			dw kw_strcpy, var_toplines_s, str20
 
-			; Main.bas 906: ElseIf wk(j) >= 0 Then
+			; Main.bas 907: ElseIf wk(j) >= 0 Then
 			dw if105_e_go
 if105_3:
 			dw kw_aget, arr_wk, var_toplines_j, tmp0
 			dw kw_scpgevl, tmp0, 0
 			dw kw_goto_iffalse_n, if105_4
 
-			; Main.bas 907: s = "waiting (key)"
+			; Main.bas 908: s = "waiting (key)"
 			dw kw_strcpy, var_toplines_s, str21
 
-			; Main.bas 908: Else
+			; Main.bas 909: Else
 			dw if105_e_go
 if105_4:
 
-			; Main.bas 909: s = "running"
+			; Main.bas 910: s = "running"
 			dw kw_strcpy, var_toplines_s, str22
 
-			; Main.bas 910: End If
+			; Main.bas 911: End If
 if105_e:
 
-			; Main.bas 911: en = ""
+			; Main.bas 912: en = ""
 			dw kw_strcpy, var_en, str2
 
-			; Main.bas 912: If st(j) = 2 Then GetNm j
+			; Main.bas 913: If st(j) = 2 Then GetNm j
 			dw kw_aget, arr_st, var_toplines_j, tmp0
 			dw kw_cpeqvl, tmp0, 2
 			dw kw_goto_iffalse_n, if106_1
 			dw p_getnm_c, var_toplines_j
 if106_1:
 
-			; Main.bas 913: TopAdd " " + Right$(" " + N(j), 2) + IIf(j = mark, "*", " ") + "  " + Left$(s + Space$(15), 15) + Left$(en + Space$(13), 13) + Pad(Rate(lt(j), ld)) + Pad(Rate(lb(j), ld)) + Pad(Rate(lc(j), ld))
+			; Main.bas 914: TopAdd " " + Right$(" " + N(j), 2) + IIf(j = mark, "*", " ") + "  " + Left$(s + Space$(15), 15) + Left$(en + Space$(13), 13) + Pad(Rate(lt(j), ld)) + Pad(Rate(lb(j), ld)) + Pad(Rate(lc(j), ld))
 			dw p_n_c, var_toplines_j
 			dw kw_strcpy, stmp2, var_n_n
 			dw kw_strcpy, stmp1, str23
@@ -13688,7 +13767,8 @@ if106_1:
 			dw kw_strright, stmp1, stmp1, lit_2
 			dw kw_strcpy, stmp0, str23
 			dw kw_strcat, stmp0, stmp1
-			dw kw_cpeqvv, var_toplines_j, var_toplines_mark
+ntc_rf18:
+			dw kw_cpeqvv, var_toplines_j, 0
 			dw kw_ftov, tmp1
 			dw kw_goto_ifzero_n, tmp1, ch107_0
 			dw kw_strcpy, stmp1, str24
@@ -13731,17 +13811,17 @@ ch107_e:
 			dw kw_strcat, stmp0, stmp1
 			dw p_topadd_c, stmp0
 
-			; Main.bas 914: Next
+			; Main.bas 915: Next
 			dw kw_next1v_n, var_toplines_j, for104_l, for104_t
 for104_e:
 
-			; Main.bas 915: TopAdd ""
+			; Main.bas 916: TopAdd ""
 			dw p_topadd_c, str2
 
-			; Main.bas 916: Totals
+			; Main.bas 917: Totals
 			dw p_totals_c
 
-			; Main.bas 917: TopAdd en
+			; Main.bas 918: TopAdd en
 			dw p_topadd_c, var_en
 			dw p_toplines_r
 
@@ -13769,7 +13849,7 @@ ntc_hg27:
 
 p_totals:
 
-			; Main.bas 922: en = "Total memory: " + N(Memory.RamSize()) + " KB   Free memory: " + N(Memory.FreePages() * 16) + " KB"
+			; Main.bas 923: en = "Total memory: " + N(Memory.RamSize()) + " KB   Free memory: " + N(Memory.FreePages() * 16) + " KB"
 			dw fn_memory_ramsize, var_memory_ramsize_ramsize
 			dw kw_vtov, var_memory_ramsize_ramsize, tmp1
 			dw p_n_c, tmp1
@@ -13811,25 +13891,25 @@ ntc_hg28:
 
 p_topadd:
 
-			; Main.bas 930: If txs = 0 Then
+			; Main.bas 931: If txs = 0 Then
 			dw kw_cpeqvl, var_txs, 0
 			dw kw_goto_iffalse_n, if108_1
 
-			; Main.bas 931: Hyp.Say VarPtr(s), Len(s), 0, txn          ' straight into screen memory (Print took ~0.7 s)
+			; Main.bas 932: Hyp.Say VarPtr(s), Len(s), 0, txn          ' straight into screen memory (Print took ~0.7 s)
 			dw kw_strlen, var_topadd_s, tmp1
 			dw p_hyp_say_c, vp_var_topadd_s, tmp1, lit_0, var_txn
 
-			; Main.bas 932: Else
+			; Main.bas 933: Else
 			dw if108_e_go
 if108_1:
 
-			; Main.bas 933: PutLn txs, s
+			; Main.bas 934: PutLn txs, s
 			dw p_putln_c, var_txs, var_topadd_s
 
-			; Main.bas 934: End If
+			; Main.bas 935: End If
 if108_e:
 
-			; Main.bas 935: txn = txn + 1
+			; Main.bas 936: txn = txn + 1
 			dw kw_inc, var_txn
 			dw p_topadd_r
 
@@ -13857,23 +13937,23 @@ ntc_hg29:
 
 p_roll:
 
-			; Main.bas 940: Dim j As Integer
+			; Main.bas 941: Dim j As Integer
 
-			; Main.bas 941: ld = Ticks - td
+			; Main.bas 942: ld = Ticks - td
 			dw kw_ticks, tmp0
 			dw kw_subvv, tmp0, var_td, var_ld
 
-			; Main.bas 942: td = Ticks
+			; Main.bas 943: td = Ticks
 			dw kw_ticks, tmp0
 			dw kw_vtov, tmp0, var_td
 
-			; Main.bas 943: For j = 1 To ns
+			; Main.bas 944: For j = 1 To ns
 			dw kw_ltov, 1, var_roll_j
 			dw kw_vtov, var_ns, for109_l
 			dw kw_forupv_n, var_roll_j, for109_l, for109_e
 for109_t:
 
-			; Main.bas 944: lt(j) = tn(j) : lb(j) = nb(j) : lc(j) = nc(j)
+			; Main.bas 945: lt(j) = tn(j) : lb(j) = nb(j) : lc(j) = nc(j)
 			dw kw_aget, arr_tn, var_roll_j, tmp1
 			dw kw_aset, arr_lt, var_roll_j, tmp1
 			dw kw_aget, arr_nb, var_roll_j, tmp1
@@ -13881,12 +13961,12 @@ for109_t:
 			dw kw_aget, arr_nc, var_roll_j, tmp1
 			dw kw_aset, arr_lc, var_roll_j, tmp1
 
-			; Main.bas 945: tn(j) = 0 : nb(j) = 0 : nc(j) = 0
+			; Main.bas 946: tn(j) = 0 : nb(j) = 0 : nc(j) = 0
 			dw kw_asetl, arr_tn, var_roll_j, 0
 			dw kw_asetl, arr_nb, var_roll_j, 0
 			dw kw_asetl, arr_nc, var_roll_j, 0
 
-			; Main.bas 946: Next
+			; Main.bas 947: Next
 			dw kw_next1v_n, var_roll_j, for109_l, for109_t
 for109_e:
 			dw p_roll_r
@@ -13915,7 +13995,7 @@ ntc_hg30:
 
 p_pad:
 
-			; Main.bas 951: Pad = Right$(Space$(9) + N(v), 9)
+			; Main.bas 952: Pad = Right$(Space$(9) + N(v), 9)
 			dw kw_strspace, stmp1, lit_9
 			dw p_n_c, var_pad_v
 			dw kw_strcpy, stmp2, var_n_n
@@ -13947,16 +14027,18 @@ ntc_hg31:
 
 p_rate:
 
-			; Main.bas 956: If n > 1000 Then Rate = n \ (d \ 300 + 1) Else Rate = n * 30 \ (d \ 10 + 1)
+			; Main.bas 957: If n > 1000 Then Rate = n \ (d \ 300 + 1) Else Rate = n * 30 \ (d \ 10 + 1)
 			dw kw_scpgtvl, var_rate_n, 1000
 			dw kw_goto_iffalse_n, if110_1
-			dw kw_divvl, var_rate_d, 300, tmp2
+ntc_rf19:
+			dw kw_divvl, 0, 300, tmp2
 			dw kw_inc, tmp2
 			dw kw_divvv, var_rate_n, tmp2, var_rate_rate
 			dw if110_e_go
 if110_1:
 			dw kw_mulvl, var_rate_n, 30, tmp1
-			dw kw_divvl, var_rate_d, 10, tmp2
+ntc_rf20:
+			dw kw_divvl, 0, 10, tmp2
 			dw kw_inc, tmp2
 			dw kw_divvv, tmp1, tmp2, var_rate_rate
 if110_e:
@@ -13986,61 +14068,61 @@ ntc_hg32:
 
 p_install:
 
-			; Main.bas 963: Dim p As Integer, n As Integer
+			; Main.bas 964: Dim p As Integer, n As Integer
 
-			; Main.bas 964: p = Hyp.Info(0) : n = Hyp.Info(1)             ' (one Info result each: it is one variable)
+			; Main.bas 965: p = Hyp.Info(0) : n = Hyp.Info(1)             ' (one Info result each: it is one variable)
 			dw fn_hyp_info, lit_0, var_install_p
 			dw fn_hyp_info, lit_1, var_install_n
 
-			; Main.bas 965: Memory.Copy Hyp.FarPtr(hp, p), Far(t, 0), n   ' (from the hypervisor's page)
+			; Main.bas 966: Memory.Copy Hyp.FarPtr(hp, p), Far(t, 0), n   ' (from the hypervisor's page)
 			dw fn_hyp_farptr, var_hp, var_install_p, var_hyp_farptr_farptr
 			dw kw_l_mov, var_hyp_farptr_farptr, ltmp0
 			dw p_far_c, var_install_t, lit_0
 			dw kw_l_mov, var_far_far, ltmp1
 			dw fn_memory_copy, ltmp0, ltmp1, var_install_n, var_memory_copy_copy
 
-			; Main.bas 966: p = Hyp.Info(2) : n = Hyp.Info(3)
+			; Main.bas 967: p = Hyp.Info(2) : n = Hyp.Info(3)
 			dw fn_hyp_info, lit_2, var_install_p
 			dw fn_hyp_info, lit_3, var_install_n
 
-			; Main.bas 967: Memory.Copy Hyp.FarPtr(hp, p), Far(t, Hyp.STUB), n
+			; Main.bas 968: Memory.Copy Hyp.FarPtr(hp, p), Far(t, Hyp.STUB), n
 			dw fn_hyp_farptr, var_hp, var_install_p, var_hyp_farptr_farptr
 			dw kw_l_mov, var_hyp_farptr_farptr, ltmp0
 			dw p_far_c, var_install_t, lit_m4352
 			dw kw_l_mov, var_far_far, ltmp1
 			dw fn_memory_copy, ltmp0, ltmp1, var_install_n, var_memory_copy_copy
 
-			; Main.bas 968: Memory.Copy Hyp.FarPtr(hp, Hyp.HFONT), Far(t, Hyp.FONT), 768   ' the font (Con draws from it)
+			; Main.bas 969: Memory.Copy Hyp.FarPtr(hp, Hyp.HFONT), Far(t, Hyp.FONT), 768   ' the font (Con draws from it)
 			dw fn_hyp_farptr, var_hp, lit_4096, var_hyp_farptr_farptr
 			dw kw_l_mov, var_hyp_farptr_farptr, ltmp0
 			dw p_far_c, var_install_t, lit_m3328
 			dw kw_l_mov, var_far_far, ltmp1
 			dw fn_memory_copy, ltmp0, ltmp1, lit_768, var_memory_copy_copy
 
-			; Main.bas 969: Memory.WriteByte Far(t, Hyp.OBUF + 128), 0      ' no characters collected
+			; Main.bas 970: Memory.WriteByte Far(t, Hyp.OBUF + 128), 0      ' no characters collected
 			dw p_far_c, var_install_t, lit_m2432
 			dw kw_l_mov, var_far_far, ltmp0
 			dw fn_memory_writebyte, ltmp0, lit_0
 
-			; Main.bas 970: Memory.WriteByte Far(t, Hyp.KEY), 0             ' no key waiting
+			; Main.bas 971: Memory.WriteByte Far(t, Hyp.KEY), 0             ' no key waiting
 			dw p_far_c, var_install_t, lit_m2431
 			dw kw_l_mov, var_far_far, ltmp0
 			dw fn_memory_writebyte, ltmp0, lit_0
 
-			; Main.bas 971: kq(t) = 0
+			; Main.bas 972: kq(t) = 0
 			dw kw_asetl, arr_kq, var_install_t, 0
 
-			; Main.bas 974: For n = 0 To 31                                 ' no store yet
+			; Main.bas 975: For n = 0 To 31                                 ' no store yet
 			dw kw_ztov, var_install_n
 for111_t:
 
-			; Main.bas 975: Memory.WriteByte Far(t, STORE + n), 0
+			; Main.bas 976: Memory.WriteByte Far(t, STORE + n), 0
 			dw kw_addl, var_install_n, -256, tmp1
 			dw p_far_c, var_install_t, tmp1
 			dw kw_l_mov, var_far_far, ltmp0
 			dw fn_memory_writebyte, ltmp0, lit_0
 
-			; Main.bas 976: Next
+			; Main.bas 977: Next
 			dw kw_next1l_n, var_install_n, 31, for111_t
 for111_e:
 			dw p_install_r
@@ -14069,53 +14151,53 @@ ntc_hg33:
 
 p_resetslot:
 
-			; Main.bas 983: FilesShut s
+			; Main.bas 984: FilesShut s
 			dw p_filesshut_c, var_resetslot_s
 
-			; Main.bas 986: If st(s) = 2 Then StoreFree s
+			; Main.bas 987: If st(s) = 2 Then StoreFree s
 			dw kw_aget, arr_st, var_resetslot_s, tmp0
 			dw kw_cpeqvl, tmp0, 2
 			dw kw_goto_iffalse_n, if112_1
 			dw p_storefree_c, var_resetslot_s
 if112_1:
 
-			; Main.bas 988: st(s) = 0 : pz(s) = 0
+			; Main.bas 989: st(s) = 0 : pz(s) = 0
 			dw kw_asetl, arr_st, var_resetslot_s, 0
 			dw kw_asetl, arr_pz, var_resetslot_s, 0
 
-			; Main.bas 991: dv(s) = 0
+			; Main.bas 992: dv(s) = 0
 			dw kw_asetl, arr_dv, var_resetslot_s, 0
 
-			; Main.bas 993: kq(s) = 0
+			; Main.bas 994: kq(s) = 0
 			dw kw_asetl, arr_kq, var_resetslot_s, 0
 
-			; Main.bas 994: wk(s) = -1
+			; Main.bas 995: wk(s) = -1
 			dw kw_asetl, arr_wk, var_resetslot_s, -1
 
-			; Main.bas 995: tn(s) = 0 : nb(s) = 0 : nc(s) = 0
+			; Main.bas 996: tn(s) = 0 : nb(s) = 0 : nc(s) = 0
 			dw kw_asetl, arr_tn, var_resetslot_s, 0
 			dw kw_asetl, arr_nb, var_resetslot_s, 0
 			dw kw_asetl, arr_nc, var_resetslot_s, 0
 
-			; Main.bas 996: lt(s) = 0 : lb(s) = 0 : lc(s) = 0
+			; Main.bas 997: lt(s) = 0 : lb(s) = 0 : lc(s) = 0
 			dw kw_asetl, arr_lt, var_resetslot_s, 0
 			dw kw_asetl, arr_lb, var_resetslot_s, 0
 			dw kw_asetl, arr_lc, var_resetslot_s, 0
 
-			; Main.bas 997: If s = front Then
+			; Main.bas 998: If s = front Then
 			dw kw_cpeqvv, var_resetslot_s, var_front
 			dw kw_goto_iffalse_n, if113_1
 
-			; Main.bas 998: Install s
+			; Main.bas 999: Install s
 			dw p_install_c, var_resetslot_s
 
-			; Main.bas 999: st(s) = 1
+			; Main.bas 1000: st(s) = 1
 			dw kw_asetl, arr_st, var_resetslot_s, 1
 
-			; Main.bas 1000: SetMode s, 1
+			; Main.bas 1001: SetMode s, 1
 			dw p_setmode_c, var_resetslot_s, lit_1
 
-			; Main.bas 1001: PutLn s, "CyborgOS slot " + N(s) + " of " + N(ns) + " - " + SK() + ", Control + ESC TOP, HELP"
+			; Main.bas 1002: PutLn s, "CyborgOS slot " + N(s) + " of " + N(ns) + " - " + SK() + ", Control + ESC TOP, HELP"
 			dw p_n_c, var_resetslot_s
 			dw kw_strcpy, stmp2, var_n_n
 			dw kw_strcpy, stmp1, str29
@@ -14131,10 +14213,10 @@ if112_1:
 			dw kw_strcat, stmp1, str32
 			dw p_putln_c, var_resetslot_s, stmp1
 
-			; Main.bas 1002: PutLn s, ""                   ' a blank line under the title
+			; Main.bas 1003: PutLn s, ""                   ' a blank line under the title
 			dw p_putln_c, var_resetslot_s, str2
 
-			; Main.bas 1003: End If                          ' (the prompt: the command line puts it after the command)
+			; Main.bas 1004: End If                          ' (the prompt: the command line puts it after the command)
 if113_1:
 			dw p_resetslot_r
 
@@ -14162,16 +14244,16 @@ ntc_hg34:
 
 p_openslot:
 
-			; Main.bas 1007: Install t
+			; Main.bas 1008: Install t
 			dw p_install_c, var_openslot_t
 
-			; Main.bas 1008: st(t) = 1
+			; Main.bas 1009: st(t) = 1
 			dw kw_asetl, arr_st, var_openslot_t, 1
 
-			; Main.bas 1009: SetMode t, 1                    ' MODE S: 80 x 24 and the status strip
+			; Main.bas 1010: SetMode t, 1                    ' MODE S: 80 x 24 and the status strip
 			dw p_setmode_c, var_openslot_t, lit_1
 
-			; Main.bas 1010: PutLn t, "CyborgOS slot " + N(t) + " of " + N(ns) + " - " + SK() + ", Control + ESC TOP, HELP"
+			; Main.bas 1011: PutLn t, "CyborgOS slot " + N(t) + " of " + N(ns) + " - " + SK() + ", Control + ESC TOP, HELP"
 			dw p_n_c, var_openslot_t
 			dw kw_strcpy, stmp2, var_n_n
 			dw kw_strcpy, stmp1, str29
@@ -14187,10 +14269,10 @@ p_openslot:
 			dw kw_strcat, stmp1, str32
 			dw p_putln_c, var_openslot_t, stmp1
 
-			; Main.bas 1011: PutLn t, ""                     ' a blank line under the title
+			; Main.bas 1012: PutLn t, ""                     ' a blank line under the title
 			dw p_putln_c, var_openslot_t, str2
 
-			; Main.bas 1012: Prompt t
+			; Main.bas 1013: Prompt t
 			dw p_prompt_c, var_openslot_t
 			dw p_openslot_r
 
@@ -14218,30 +14300,30 @@ ntc_hg35:
 
 p_sk:
 
-			; Main.bas 1017: If ns <= 9 Then
+			; Main.bas 1018: If ns <= 9 Then
 			dw kw_scplevl, var_ns, 9
 			dw kw_goto_iffalse_n, if114_1
 
-			; Main.bas 1018: SK = "Control + 1-" + N(ns)
+			; Main.bas 1019: SK = "Control + 1-" + N(ns)
 			dw p_n_c, var_ns
 			dw kw_strcpy, stmp3, var_n_n
 			dw kw_strcpy, var_sk_sk, str33
 			dw kw_strcat, var_sk_sk, stmp3
 
-			; Main.bas 1019: ElseIf ns = 10 Then
+			; Main.bas 1020: ElseIf ns = 10 Then
 			dw if114_e_go
 if114_1:
 			dw kw_cpeqvl, var_ns, 10
 			dw kw_goto_iffalse_n, if114_2
 
-			; Main.bas 1020: SK = "Control + 1-9, 0"
+			; Main.bas 1021: SK = "Control + 1-9, 0"
 			dw kw_strcpy, var_sk_sk, str34
 
-			; Main.bas 1021: Else
+			; Main.bas 1022: Else
 			dw if114_e_go
 if114_2:
 
-			; Main.bas 1022: SK = "Control + 1-9, 0 (twice 11-" + N(ns) + ")"
+			; Main.bas 1023: SK = "Control + 1-9, 0 (twice 11-" + N(ns) + ")"
 			dw p_n_c, var_ns
 			dw kw_strcpy, stmp3, var_n_n
 			dw kw_strcpy, stmp2, str35
@@ -14249,7 +14331,7 @@ if114_2:
 			dw kw_strcpy, var_sk_sk, stmp2
 			dw kw_strcat, var_sk_sk, str36
 
-			; Main.bas 1023: End If
+			; Main.bas 1024: End If
 if114_e:
 			dw p_sk_r
 
@@ -14277,25 +14359,27 @@ ntc_hg36:
 
 p_getnm:
 
-			; Main.bas 1030: Dim n As Integer
+			; Main.bas 1031: Dim n As Integer
 
-			; Main.bas 1031: n = Memory.ReadByte(Far(t, NMLEN))
-			dw p_far_c, var_getnm_t, lit_m2344
+			; Main.bas 1032: n = Memory.ReadByte(Far(t, NMLEN))
+ntc_rf21:
+			dw p_far_c, 0, lit_m2344
 			dw kw_l_mov, var_far_far, ltmp0
 			dw fn_memory_readbyte, ltmp0, var_getnm_n
 
-			; Main.bas 1032: en = Space$(12)
+			; Main.bas 1033: en = Space$(12)
 			dw kw_strspace, stmp0, lit_12
 			dw kw_strcpy, var_en, stmp0
 
-			; Main.bas 1033: Memory.Copy Far(t, NMBUF), NearP(VarPtr(en)), n
-			dw p_far_c, var_getnm_t, lit_m2343
+			; Main.bas 1034: Memory.Copy Far(t, NMBUF), NearP(VarPtr(en)), n
+ntc_rf22:
+			dw p_far_c, 0, lit_m2343
 			dw kw_l_mov, var_far_far, ltmp0
 			dw p_nearp_c, vp_var_en
 			dw kw_l_mov, var_nearp_nearp, ltmp1
 			dw fn_memory_copy, ltmp0, ltmp1, var_getnm_n, var_memory_copy_copy
 
-			; Main.bas 1034: en = Left$(en, n)
+			; Main.bas 1035: en = Left$(en, n)
 			dw kw_strleft, stmp0, var_en, var_getnm_n
 			dw kw_strcpy, var_en, stmp0
 			dw p_getnm_r
@@ -14324,7 +14408,7 @@ ntc_hg37:
 
 p_n:
 
-			; Main.bas 1038: N = Trim$(Str$(v))
+			; Main.bas 1039: N = Trim$(Str$(v))
 			dw kw_strstr, stmp3, var_n_v
 			dw kw_strtrim, var_n_n, stmp3
 			dw p_n_r
@@ -14353,16 +14437,19 @@ ntc_hg38:
 
 p_prompt:
 
-			; Main.bas 1042: Memory.WriteByte Far(t, LNLEN), 0                ' an empty command line
-			dw p_far_c, var_prompt_t, lit_m2417
+			; Main.bas 1043: Memory.WriteByte Far(t, LNLEN), 0                ' an empty command line
+ntc_rf23:
+			dw p_far_c, 0, lit_m2417
 			dw kw_l_mov, var_far_far, ltmp0
 			dw fn_memory_writebyte, ltmp0, lit_0
 
-			; Main.bas 1043: PutS t, N(t) + "> "
-			dw p_n_c, var_prompt_t
+			; Main.bas 1044: PutS t, N(t) + "> "
+ntc_rf24:
+			dw p_n_c, 0
 			dw kw_strcpy, stmp1, var_n_n
 			dw kw_strcat, stmp1, str37
-			dw p_puts_c, var_prompt_t, stmp1
+ntc_rf25:
+			dw p_puts_c, 0, stmp1
 			dw p_prompt_r
 
 ntc_hg38_e:
@@ -14389,62 +14476,62 @@ ntc_hg39:
 
 p_keyin:
 
-			; Main.bas 1048: Dim t As Integer, n As Integer
+			; Main.bas 1049: Dim t As Integer, n As Integer
 
-			; Main.bas 1049: If front = 0 Then
+			; Main.bas 1050: If front = 0 Then
 			dw kw_cpeqvl, var_front, 0
 			dw kw_goto_iffalse_n, if115_1
 
-			; Main.bas 1050: Exit Sub                      ' TOP stays until Control + ESC or Control + a slot
+			; Main.bas 1051: Exit Sub                      ' TOP stays until Control + ESC or Control + a slot
 			dw p_keyin_r
 
-			; Main.bas 1051: End If
+			; Main.bas 1052: End If
 if115_1:
 
-			; Main.bas 1052: t = front
+			; Main.bas 1053: t = front
 			dw kw_vtov, var_front, var_keyin_t
 
-			; Main.bas 1056: If st(t) = 2 Then
+			; Main.bas 1057: If st(t) = 2 Then
 			dw kw_aget, arr_st, var_keyin_t, tmp0
 			dw kw_cpeqvl, tmp0, 2
 			dw kw_goto_iffalse_n, if116_1
 
-			; Main.bas 1057: If k = &HFC Then k = 27                       ' (ESC: the firmware's #FC - CP/M's #1B, as Amstrad's CP/M)
+			; Main.bas 1058: If k = &HFC Then k = 27                       ' (ESC: the firmware's #FC - CP/M's #1B, as Amstrad's CP/M)
 			dw kw_cpeqvl, var_keyin_k, 252
 			dw kw_goto_iffalse_n, if117_1
 			dw kw_ltov, 27, var_keyin_k
 if117_1:
 
-			; Main.bas 1058: kq(t) = k                                     ' the key into its bank: its BDOS answers from it
+			; Main.bas 1059: kq(t) = k                                     ' the key into its bank: its BDOS answers from it
 			dw kw_aset, arr_kq, var_keyin_t, var_keyin_k
 
-			; Main.bas 1059: Memory.WriteByte Far(t, Hyp.KEY), k
+			; Main.bas 1060: Memory.WriteByte Far(t, Hyp.KEY), k
 			dw p_far_c, var_keyin_t, lit_m2431
 			dw kw_l_mov, var_far_far, ltmp0
 			dw fn_memory_writebyte, ltmp0, var_keyin_k
 
-			; Main.bas 1060: Exit Sub
+			; Main.bas 1061: Exit Sub
 			dw p_keyin_r
 
-			; Main.bas 1061: End If
+			; Main.bas 1062: End If
 if116_1:
 
-			; Main.bas 1062: n = Memory.ReadByte(Far(t, LNLEN))             ' the command line so far (in the slot's bank)
+			; Main.bas 1063: n = Memory.ReadByte(Far(t, LNLEN))             ' the command line so far (in the slot's bank)
 			dw p_far_c, var_keyin_t, lit_m2417
 			dw kw_l_mov, var_far_far, ltmp0
 			dw fn_memory_readbyte, ltmp0, var_keyin_n
 
-			; Main.bas 1063: If k = 13 Then
+			; Main.bas 1064: If k = 13 Then
 			dw kw_cpeqvl, var_keyin_k, 13
 			dw kw_goto_iffalse_n, if118_1
 
-			; Main.bas 1064: PutLn t, ""
+			; Main.bas 1065: PutLn t, ""
 			dw p_putln_c, var_keyin_t, str2
 
-			; Main.bas 1065: Command t
+			; Main.bas 1066: Command t
 			dw p_command_c, var_keyin_t
 
-			; Main.bas 1066: If st(t) = 1 And wt = 0 And front = t Then Prompt t
+			; Main.bas 1067: If st(t) = 1 And wt = 0 And front = t Then Prompt t
 			dw kw_aget, arr_st, var_keyin_t, tmp0
 			dw kw_cpeqvl, tmp0, 1
 			dw kw_ftov, tmp0
@@ -14458,7 +14545,7 @@ if116_1:
 			dw p_prompt_c, var_keyin_t
 if119_1:
 
-			; Main.bas 1067: ElseIf k = 127 Or k = 8 Then
+			; Main.bas 1068: ElseIf k = 127 Or k = 8 Then
 			dw if118_e_go
 if118_1:
 			dw kw_cpeqvl, var_keyin_k, 127
@@ -14468,25 +14555,25 @@ if118_1:
 			dw kw_orvv, tmp0, tmp1, tmp0
 			dw kw_goto_ifzero_n, tmp0, if118_2
 
-			; Main.bas 1068: If n > 0 Then
+			; Main.bas 1069: If n > 0 Then
 			dw kw_scpgtvl, var_keyin_n, 0
 			dw kw_goto_iffalse_n, if118_e
 
-			; Main.bas 1069: Memory.WriteByte Far(t, LNLEN), n - 1
+			; Main.bas 1070: Memory.WriteByte Far(t, LNLEN), n - 1
 			dw p_far_c, var_keyin_t, lit_m2417
 			dw kw_l_mov, var_far_far, ltmp0
 			dw kw_addl, var_keyin_n, -1, tmp1
 			dw fn_memory_writebyte, ltmp0, tmp1
 
-			; Main.bas 1070: PutC t, 8 : PutC t, 32 : PutC t, 8
+			; Main.bas 1071: PutC t, 8 : PutC t, 32 : PutC t, 8
 			dw p_putc_c, var_keyin_t, lit_8
 			dw p_putc_c, var_keyin_t, lit_32
 			dw p_putc_c, var_keyin_t, lit_8
 
-			; Main.bas 1071: End If
+			; Main.bas 1072: End If
 if120_1:
 
-			; Main.bas 1072: ElseIf k >= 32 And k < 127 And n < 70 Then
+			; Main.bas 1073: ElseIf k >= 32 And k < 127 And n < 70 Then
 			dw if118_e_go
 if118_2:
 			dw kw_scpgevl, var_keyin_k, 32
@@ -14499,22 +14586,22 @@ if118_2:
 			dw kw_andvv, tmp0, tmp1, tmp0
 			dw kw_goto_ifzero_n, tmp0, if118_3
 
-			; Main.bas 1073: Memory.WriteByte Far(t, LNBUF + n), k
+			; Main.bas 1074: Memory.WriteByte Far(t, LNBUF + n), k
 			dw kw_addl, var_keyin_n, -2416, tmp1
 			dw p_far_c, var_keyin_t, tmp1
 			dw kw_l_mov, var_far_far, ltmp0
 			dw fn_memory_writebyte, ltmp0, var_keyin_k
 
-			; Main.bas 1074: Memory.WriteByte Far(t, LNLEN), n + 1
+			; Main.bas 1075: Memory.WriteByte Far(t, LNLEN), n + 1
 			dw p_far_c, var_keyin_t, lit_m2417
 			dw kw_l_mov, var_far_far, ltmp0
 			dw kw_addl, var_keyin_n, 1, tmp1
 			dw fn_memory_writebyte, ltmp0, tmp1
 
-			; Main.bas 1075: PutC t, k
+			; Main.bas 1076: PutC t, k
 			dw p_putc_c, var_keyin_t, var_keyin_k
 
-			; Main.bas 1076: End If
+			; Main.bas 1077: End If
 if118_3:
 if118_e:
 			dw p_keyin_r
@@ -14543,73 +14630,73 @@ ntc_hg40:
 
 p_command:
 
-			; Main.bas 1080: Dim c As String Max 72, p As Integer, s As Integer
+			; Main.bas 1081: Dim c As String Max 72, p As Integer, s As Integer
 
-			; Main.bas 1081: p = Memory.ReadByte(Far(t, LNLEN))              ' the command line, from the slot's bank
+			; Main.bas 1082: p = Memory.ReadByte(Far(t, LNLEN))              ' the command line, from the slot's bank
 			dw p_far_c, var_command_t, lit_m2417
 			dw kw_l_mov, var_far_far, ltmp0
 			dw fn_memory_readbyte, ltmp0, var_command_p
 
-			; Main.bas 1082: Memory.Copy Far(t, LNBUF), NearP(VarPtr(ob)), p
+			; Main.bas 1083: Memory.Copy Far(t, LNBUF), NearP(VarPtr(ob)), p
 			dw p_far_c, var_command_t, lit_m2416
 			dw kw_l_mov, var_far_far, ltmp0
 			dw p_nearp_c, vp_var_ob
 			dw kw_l_mov, var_nearp_nearp, ltmp1
 			dw fn_memory_copy, ltmp0, ltmp1, var_command_p, var_memory_copy_copy
 
-			; Main.bas 1083: c = UCase$(Trim$(Left$(ob, p)))
+			; Main.bas 1084: c = UCase$(Trim$(Left$(ob, p)))
 			dw kw_strleft, stmp0, var_ob, var_command_p
 			dw kw_strtrim, stmp0, stmp0
 			dw kw_strucase, stmp0, stmp0
 			dw kw_strcpy, var_command_c, stmp0
 
-			; Main.bas 1084: a = "" : b = ""
+			; Main.bas 1085: a = "" : b = ""
 			dw kw_strcpy, var_a, str2
 			dw kw_strcpy, var_b, str2
 
-			; Main.bas 1085: p = InStr(c, " ")
+			; Main.bas 1086: p = InStr(c, " ")
 			dw kw_strinstr, lit_1, var_command_c, str23, var_command_p
 
-			; Main.bas 1086: If p > 0 Then
+			; Main.bas 1087: If p > 0 Then
 			dw kw_scpgtvl, var_command_p, 0
 			dw kw_goto_iffalse_n, if121_1
 
-			; Main.bas 1087: a = Trim$(Mid$(c, p + 1))
+			; Main.bas 1088: a = Trim$(Mid$(c, p + 1))
 			dw kw_addl, var_command_p, 1, tmp1
 			dw kw_strmid, stmp0, var_command_c, tmp1, lit_255
 			dw kw_strtrim, stmp0, stmp0
 			dw kw_strcpy, var_a, stmp0
 
-			; Main.bas 1088: c = Left$(c, p - 1)
+			; Main.bas 1089: c = Left$(c, p - 1)
 			dw kw_addl, var_command_p, -1, tmp1
 			dw kw_strleft, stmp0, var_command_c, tmp1
 			dw kw_strcpy, var_command_c, stmp0
 
-			; Main.bas 1089: End If
+			; Main.bas 1090: End If
 if121_1:
 
-			; Main.bas 1090: p = InStr(a, " ")
+			; Main.bas 1091: p = InStr(a, " ")
 			dw kw_strinstr, lit_1, var_a, str23, var_command_p
 
-			; Main.bas 1091: If p > 0 Then
+			; Main.bas 1092: If p > 0 Then
 			dw kw_scpgtvl, var_command_p, 0
 			dw kw_goto_iffalse_n, if122_1
 
-			; Main.bas 1092: b = Trim$(Mid$(a, p + 1))
+			; Main.bas 1093: b = Trim$(Mid$(a, p + 1))
 			dw kw_addl, var_command_p, 1, tmp1
 			dw kw_strmid, stmp0, var_a, tmp1, lit_255
 			dw kw_strtrim, stmp0, stmp0
 			dw kw_strcpy, var_b, stmp0
 
-			; Main.bas 1093: a = Left$(a, p - 1)
+			; Main.bas 1094: a = Left$(a, p - 1)
 			dw kw_addl, var_command_p, -1, tmp1
 			dw kw_strleft, stmp0, var_a, tmp1
 			dw kw_strcpy, var_a, stmp0
 
-			; Main.bas 1094: End If
+			; Main.bas 1095: End If
 if122_1:
 
-			; Main.bas 1095: If Right$(c, 1) = ":" And a = "" Then a = c : c = "CV"   ' B: or IDE: alone: CV B:, CV IDE: (CV.CYB)
+			; Main.bas 1096: If Right$(c, 1) = ":" And a = "" Then a = c : c = "CV"   ' B: or IDE: alone: CV B:, CV IDE: (CV.CYB)
 			dw kw_strright, stmp0, var_command_c, lit_1
 			dw kw_strcmpeq, stmp0, str38
 			dw kw_ftov, tmp0
@@ -14621,35 +14708,35 @@ if122_1:
 			dw kw_strcpy, var_command_c, str39
 if123_1:
 
-			; Main.bas 1096: Select Case c
+			; Main.bas 1097: Select Case c
 			dw kw_strcpy, var_command___sel124, var_command_c
 
-			; Main.bas 1097: Case ""
+			; Main.bas 1098: Case ""
 			dw kw_strcmpeq, var_command___sel124, str2
 			dw kw_goto_iffalse_n, sel124_1
 sel124_b1:
 
-			; Main.bas 1098: Case "CLS"
+			; Main.bas 1099: Case "CLS"
 			dw sel124_e_go
 sel124_1:
 			dw kw_strcmpeq, var_command___sel124, str40
 			dw kw_goto_iffalse_n, sel124_2
 sel124_b2:
 
-			; Main.bas 1099: ClsT t
+			; Main.bas 1100: ClsT t
 			dw p_clst_c, var_command_t
 
-			; Main.bas 1100: Case "RUN"                                 ' RUN [slot] name [tail]: the program on the disc even
+			; Main.bas 1101: Case "RUN"                                 ' RUN [slot] name [tail]: the program on the disc even
 			dw sel124_e_go
 sel124_2:
 			dw kw_strcmpeq, var_command___sel124, str41
 			dw kw_goto_iffalse_n, sel124_3
 sel124_b3:
 
-			; Main.bas 1101: s = t                                    ' when a command has its name; with a slot: in that one
+			; Main.bas 1102: s = t                                    ' when a command has its name; with a slot: in that one
 			dw kw_vtov, var_command_t, var_command_s
 
-			; Main.bas 1102: If a <> "" And N(Val(a)) = a Then
+			; Main.bas 1103: If a <> "" And N(Val(a)) = a Then
 			dw kw_strcmpne, var_a, str2
 			dw kw_ftov, tmp0
 			dw kw_strval, var_a, tmp1
@@ -14660,15 +14747,15 @@ sel124_b3:
 			dw kw_andvv, tmp0, tmp1, tmp0
 			dw kw_goto_ifzero_n, tmp0, if125_1
 
-			; Main.bas 1103: s = Val(a) : a = b : b = ""
+			; Main.bas 1104: s = Val(a) : a = b : b = ""
 			dw kw_strval, var_a, var_command_s
 			dw kw_strcpy, var_a, var_b
 			dw kw_strcpy, var_b, str2
 
-			; Main.bas 1104: p = InStr(a, " ")
+			; Main.bas 1105: p = InStr(a, " ")
 			dw kw_strinstr, lit_1, var_a, str23, var_command_p
 
-			; Main.bas 1105: If p > 0 Then b = Trim$(Mid$(a, p + 1)) : a = Left$(a, p - 1)
+			; Main.bas 1106: If p > 0 Then b = Trim$(Mid$(a, p + 1)) : a = Left$(a, p - 1)
 			dw kw_scpgtvl, var_command_p, 0
 			dw kw_goto_iffalse_n, if126_1
 			dw kw_addl, var_command_p, 1, tmp1
@@ -14680,10 +14767,10 @@ sel124_b3:
 			dw kw_strcpy, var_a, stmp0
 if126_1:
 
-			; Main.bas 1106: End If
+			; Main.bas 1107: End If
 if125_1:
 
-			; Main.bas 1107: If s < 1 Or s > ns Then PutLn t, "no slot" + Str$(s) : Exit Sub
+			; Main.bas 1108: If s < 1 Or s > ns Then PutLn t, "no slot" + Str$(s) : Exit Sub
 			dw kw_scpltvl, var_command_s, 1
 			dw kw_ftov, tmp0
 			dw kw_scpgtvv, var_command_s, var_ns
@@ -14697,7 +14784,7 @@ if125_1:
 			dw p_command_r
 if127_1:
 
-			; Main.bas 1108: If st(s) = 2 Then PutLn t, "slot" + Str$(s) + " is busy" : Exit Sub
+			; Main.bas 1109: If st(s) = 2 Then PutLn t, "slot" + Str$(s) + " is busy" : Exit Sub
 			dw kw_aget, arr_st, var_command_s, tmp0
 			dw kw_cpeqvl, tmp0, 2
 			dw kw_goto_iffalse_n, if128_1
@@ -14709,43 +14796,43 @@ if127_1:
 			dw p_command_r
 if128_1:
 
-			; Main.bas 1109: StartTask t, s
+			; Main.bas 1110: StartTask t, s
 			dw p_starttask_c, var_command_t, var_command_s
 
-			; Main.bas 1110: Case "QUIT"
+			; Main.bas 1111: Case "QUIT"
 			dw sel124_e_go
 sel124_3:
 			dw kw_strcmpeq, var_command___sel124, str45
 			dw kw_goto_iffalse_n, sel124_4
 sel124_b4:
 
-			; Main.bas 1111: quit = -1
+			; Main.bas 1112: quit = -1
 			dw kw_ltov, -1, var_quit
 
-			; Main.bas 1112: Case Else                                  ' the rest are programs (the system drive Z's, else
+			; Main.bas 1113: Case Else                                  ' the rest are programs (the system drive Z's, else
 			dw sel124_e_go
 sel124_4:
 
-			; Main.bas 1113: b = Trim$(a + " " + b)                   ' the slot's drive, else A): PS, MEM, CD, DIR ... and
+			; Main.bas 1114: b = Trim$(a + " " + b)                   ' the slot's drive, else A): PS, MEM, CD, DIR ... and
 			dw kw_strcpy, stmp0, var_a
 			dw kw_strcat, stmp0, str23
 			dw kw_strcat, stmp0, var_b
 			dw kw_strtrim, stmp0, stmp0
 			dw kw_strcpy, var_b, stmp0
 
-			; Main.bas 1114: a = c                                    ' any other, the rest of the line their tail
+			; Main.bas 1115: a = c                                    ' any other, the rest of the line their tail
 			dw kw_strcpy, var_a, var_command_c
 
-			; Main.bas 1115: bare = -1
+			; Main.bas 1116: bare = -1
 			dw kw_ltov, -1, var_bare
 
-			; Main.bas 1116: StartTask t, t
+			; Main.bas 1117: StartTask t, t
 			dw p_starttask_c, var_command_t, var_command_t
 
-			; Main.bas 1117: bare = 0
+			; Main.bas 1118: bare = 0
 			dw kw_ztov, var_bare
 
-			; Main.bas 1118: End Select
+			; Main.bas 1119: End Select
 sel124_e:
 			dw p_command_r
 
@@ -14773,32 +14860,32 @@ ntc_hg41:
 
 p_starttask:
 
-			; Main.bas 1126: Dim h As Integer, n As Integer, rest As Integer, com As Integer, w As String Max 72, d As Integer
+			; Main.bas 1127: Dim h As Integer, n As Integer, rest As Integer, com As Integer, w As String Max 72, d As Integer
 
-			; Main.bas 1127: If a = "" Then PutLn t, "RUN what?" : Exit Sub
+			; Main.bas 1128: If a = "" Then PutLn t, "RUN what?" : Exit Sub
 			dw kw_strcmpeq, var_a, str2
 			dw kw_goto_iffalse_n, if129_1
 			dw p_putln_c, var_starttask_t, str46
 			dw p_starttask_r
 if129_1:
 
-			; Main.bas 1128: w = a
+			; Main.bas 1129: w = a
 			dw kw_strcpy, var_starttask_w, var_a
 
-			; Main.bas 1129: d = 0                                          ' the drive looked on: Z (-1, the system drive: the
+			; Main.bas 1130: d = 0                                          ' the drive looked on: Z (-1, the system drive: the
 			dw kw_ztov, var_starttask_d
 
-			; Main.bas 1132: d = -1
+			; Main.bas 1133: d = -1
 			dw kw_ltov, -1, var_starttask_d
 
-			; Main.bas 1134: Do
+			; Main.bas 1135: Do
 do130_t:
 
-			; Main.bas 1137: If d = -1 Then
+			; Main.bas 1138: If d = -1 Then
 			dw kw_cpeqvl, var_starttask_d, -1
 			dw kw_goto_iffalse_n, if131_1
 
-			; Main.bas 1138: If Hyp.Drive(90) = 0 Then d = 0            ' (no system drive)
+			; Main.bas 1139: If Hyp.Drive(90) = 0 Then d = 0            ' (no system drive)
 			dw p_hyp_drive_c, lit_90
 			dw kw_vtov, var_hyp_drive_drive, tmp0
 			dw kw_cpeqvl, tmp0, 0
@@ -14806,41 +14893,41 @@ do130_t:
 			dw kw_ztov, var_starttask_d
 if132_1:
 
-			; Main.bas 1139: End If
+			; Main.bas 1140: End If
 if131_1:
 
-			; Main.bas 1140: If d = 0 Then OwnDrive t
+			; Main.bas 1141: If d = 0 Then OwnDrive t
 			dw kw_cpeqvl, var_starttask_d, 0
 			dw kw_goto_iffalse_n, if133_1
 			dw p_owndrive_c, var_starttask_t
 if133_1:
 
-			; Main.bas 1141: If d = 1 Then n = Hyp.Drive(bd)
+			; Main.bas 1142: If d = 1 Then n = Hyp.Drive(bd)
 			dw kw_cpeqvl, var_starttask_d, 1
 			dw kw_goto_iffalse_n, if134_1
 			dw p_hyp_drive_c, var_bd
 			dw kw_vtov, var_hyp_drive_drive, var_starttask_n
 if134_1:
 
-			; Main.bas 1143: a = w : h = 0 : com = 0
+			; Main.bas 1144: a = w : h = 0 : com = 0
 			dw kw_strcpy, var_a, var_starttask_w
 			dw kw_ztov, var_starttask_h
 			dw kw_ztov, var_starttask_com
 
-			; Main.bas 1144: If InStr(a, ".") = 0 Then
+			; Main.bas 1145: If InStr(a, ".") = 0 Then
 			dw kw_strinstr, lit_1, var_a, str47, tmp0
 			dw kw_cpeqvl, tmp0, 0
 			dw kw_goto_iffalse_n, if135_1
 
-			; Main.bas 1145: dn = a + ".CYB"
+			; Main.bas 1146: dn = a + ".CYB"
 			dw kw_strcpy, var_dn, var_a
 			dw kw_strcat, var_dn, str48
 
-			; Main.bas 1146: h = HOpen()
+			; Main.bas 1147: h = HOpen()
 			dw p_hopen_c
 			dw kw_vtov, var_hopen_hopen, var_starttask_h
 
-			; Main.bas 1147: If h Then a = dn Else com = -1
+			; Main.bas 1148: If h Then a = dn Else com = -1
 			dw kw_goto_ifzero_n, var_starttask_h, if136_1
 			dw kw_strcpy, var_a, var_dn
 			dw if135_e_go
@@ -14848,46 +14935,46 @@ if136_1:
 			dw kw_ltov, -1, var_starttask_com
 if136_e:
 
-			; Main.bas 1148: ElseIf Right$(a, 4) = ".COM" Then
+			; Main.bas 1149: ElseIf Right$(a, 4) = ".COM" Then
 			dw if135_e_go
 if135_1:
 			dw kw_strright, stmp0, var_a, lit_4
 			dw kw_strcmpeq, stmp0, str49
 			dw kw_goto_iffalse_n, if135_2
 
-			; Main.bas 1149: com = -1
+			; Main.bas 1150: com = -1
 			dw kw_ltov, -1, var_starttask_com
 
-			; Main.bas 1150: Else
+			; Main.bas 1151: Else
 			dw if135_e_go
 if135_2:
 
-			; Main.bas 1151: dn = a
+			; Main.bas 1152: dn = a
 			dw kw_strcpy, var_dn, var_a
 
-			; Main.bas 1152: h = HOpen()
+			; Main.bas 1153: h = HOpen()
 			dw p_hopen_c
 			dw kw_vtov, var_hopen_hopen, var_starttask_h
 
-			; Main.bas 1153: End If
+			; Main.bas 1154: End If
 if135_e:
 
-			; Main.bas 1154: rest = &HEE00                                ' #0100 to the stub (#EF00)
+			; Main.bas 1155: rest = &HEE00                                ' #0100 to the stub (#EF00)
 			dw kw_ltov, -4608, var_starttask_rest
 
-			; Main.bas 1155: If com Then dn = a : h = HOpen()             ' (a .COM: UniDOS, a RAM disc read it to its end)
+			; Main.bas 1156: If com Then dn = a : h = HOpen()             ' (a .COM: UniDOS, a RAM disc read it to its end)
 			dw kw_goto_ifzero_n, var_starttask_com, if137_1
 			dw kw_strcpy, var_dn, var_a
 			dw p_hopen_c
 			dw kw_vtov, var_hopen_hopen, var_starttask_h
 if137_1:
 
-			; Main.bas 1156: If h Then Exit Do
+			; Main.bas 1157: If h Then Exit Do
 			dw kw_goto_ifzero_n, var_starttask_h, if138_1
 			dw do130_e_go
 if138_1:
 
-			; Main.bas 1160: If d = 1 Or (d = 0 And dv(t) = bd) Then Exit Do   ' not on Z nor the slot's drive: the boot drive
+			; Main.bas 1161: If d = 1 Or (d = 0 And dv(t) = bd) Then Exit Do   ' not on Z nor the slot's drive: the boot drive
 			dw kw_cpeqvl, var_starttask_d, 1
 			dw kw_ftov, tmp0
 			dw kw_cpeqvl, var_starttask_d, 0
@@ -14901,40 +14988,40 @@ if138_1:
 			dw do130_e_go
 if139_1:
 
-			; Main.bas 1161: d = d + 1
+			; Main.bas 1162: d = d + 1
 			dw kw_inc, var_starttask_d
 
-			; Main.bas 1163: Loop
+			; Main.bas 1164: Loop
 			dw do130_t_go
 do130_e:
 
-			; Main.bas 1164: If h = 0 Then
+			; Main.bas 1165: If h = 0 Then
 			dw kw_cpeqvl, var_starttask_h, 0
 			dw kw_goto_iffalse_n, if140_1
 
-			; Main.bas 1165: a = w
+			; Main.bas 1166: a = w
 			dw kw_strcpy, var_a, var_starttask_w
 
-			; Main.bas 1168: OwnDrive t
+			; Main.bas 1169: OwnDrive t
 			dw p_owndrive_c, var_starttask_t
 
-			; Main.bas 1170: NotFound t
+			; Main.bas 1171: NotFound t
 			dw p_notfound_c, var_starttask_t
 
-			; Main.bas 1171: Exit Sub
+			; Main.bas 1172: Exit Sub
 			dw p_starttask_r
 
-			; Main.bas 1172: End If
+			; Main.bas 1173: End If
 if140_1:
 
-			; Main.bas 1173: If st(s) = 0 Then OpenSlot s
+			; Main.bas 1174: If st(s) = 0 Then OpenSlot s
 			dw kw_aget, arr_st, var_starttask_s, tmp0
 			dw kw_cpeqvl, tmp0, 0
 			dw kw_goto_iffalse_n, if141_1
 			dw p_openslot_c, var_starttask_s
 if141_1:
 
-			; Main.bas 1174: If s <> t Then PutLn s, "RUN " + a
+			; Main.bas 1175: If s <> t Then PutLn s, "RUN " + a
 			dw kw_cpnevv, var_starttask_s, var_starttask_t
 			dw kw_goto_iffalse_n, if142_1
 			dw kw_strcpy, stmp1, str50
@@ -14942,59 +15029,59 @@ if141_1:
 			dw p_putln_c, var_starttask_s, stmp1
 if142_1:
 
-			; Main.bas 1175: Install s
+			; Main.bas 1176: Install s
 			dw p_install_c, var_starttask_s
 
-			; Main.bas 1176: n = Hyp.FileCall(103, rest, s, sg(s), &H100, 0, VarPtr(rb))  ' at #0100, rest bytes at most
+			; Main.bas 1177: n = Hyp.FileCall(103, rest, s, sg(s), &H100, 0, VarPtr(rb))  ' at #0100, rest bytes at most
 			dw kw_aget, arr_sg, var_starttask_s, tmp3
 			dw p_hyp_filecall_c, lit_103, var_starttask_rest, var_starttask_s, tmp3, lit_256, lit_0, vp_arr_rb
 			dw kw_vtov, var_hyp_filecall_filecall, var_starttask_n
 
-			; Main.bas 1177: HClose
+			; Main.bas 1178: HClose
 			dw p_hclose_c
 
-			; Main.bas 1180: If d <> 0 Then OwnDrive t                      ' (loaded from Z or A: the slot's drive again)
+			; Main.bas 1181: If d <> 0 Then OwnDrive t                      ' (loaded from Z or A: the slot's drive again)
 			dw kw_cpnevl, var_starttask_d, 0
 			dw kw_goto_iffalse_n, if143_1
 			dw p_owndrive_c, var_starttask_t
 if143_1:
 
-			; Main.bas 1185: Memory.WriteWord Far(s, &HF2FC), Hyp.Info(4)
+			; Main.bas 1186: Memory.WriteWord Far(s, &HF2FC), Hyp.Info(4)
 			dw p_far_c, var_starttask_s, lit_m3332
 			dw kw_l_mov, var_far_far, ltmp0
 			dw fn_hyp_info, lit_4, var_hyp_info_info
 			dw kw_vtov, var_hyp_info_info, tmp1
 			dw fn_memory_writeword, ltmp0, tmp1
 
-			; Main.bas 1186: Memory.WriteWord Far(s, &HF2FE), 0
+			; Main.bas 1187: Memory.WriteWord Far(s, &HF2FE), 0
 			dw p_far_c, var_starttask_s, lit_m3330
 			dw kw_l_mov, var_far_far, ltmp0
 			dw fn_memory_writeword, ltmp0, lit_0
 
-			; Main.bas 1187: Memory.WriteWord Far(s, &HFFFE), &HF2FC
+			; Main.bas 1188: Memory.WriteWord Far(s, &HFFFE), &HF2FC
 			dw p_far_c, var_starttask_s, lit_m2
 			dw kw_l_mov, var_far_far, ltmp0
 			dw fn_memory_writeword, ltmp0, lit_m3332
 
-			; Main.bas 1189: If b = "" Then
+			; Main.bas 1190: If b = "" Then
 			dw kw_strcmpeq, var_b, str2
 			dw kw_goto_iffalse_n, if144_1
 
-			; Main.bas 1190: Memory.WriteByte Far(s, &H80), 0
+			; Main.bas 1191: Memory.WriteByte Far(s, &H80), 0
 			dw p_far_c, var_starttask_s, lit_128
 			dw kw_l_mov, var_far_far, ltmp0
 			dw fn_memory_writebyte, ltmp0, lit_0
 
-			; Main.bas 1191: Else
+			; Main.bas 1192: Else
 			dw if144_e_go
 if144_1:
 
-			; Main.bas 1192: b = " " + b
+			; Main.bas 1193: b = " " + b
 			dw kw_strcpy, stmp0, str23
 			dw kw_strcat, stmp0, var_b
 			dw kw_strcpy, var_b, stmp0
 
-			; Main.bas 1193: Memory.Copy NearP(VarPtr(b)), Far(s, &H81), Len(b)
+			; Main.bas 1194: Memory.Copy NearP(VarPtr(b)), Far(s, &H81), Len(b)
 			dw p_nearp_c, vp_var_b
 			dw kw_l_mov, var_nearp_nearp, ltmp0
 			dw p_far_c, var_starttask_s, lit_129
@@ -15002,29 +15089,29 @@ if144_1:
 			dw kw_strlen, var_b, tmp2
 			dw fn_memory_copy, ltmp0, ltmp1, tmp2, var_memory_copy_copy
 
-			; Main.bas 1194: Memory.WriteByte Far(s, &H80), Len(b)
+			; Main.bas 1195: Memory.WriteByte Far(s, &H80), Len(b)
 			dw p_far_c, var_starttask_s, lit_128
 			dw kw_l_mov, var_far_far, ltmp0
 			dw kw_strlen, var_b, tmp1
 			dw fn_memory_writebyte, ltmp0, tmp1
 
-			; Main.bas 1195: Memory.WriteByte Far(s, &H81 + Len(b)), 0
+			; Main.bas 1196: Memory.WriteByte Far(s, &H81 + Len(b)), 0
 			dw kw_strlen, var_b, tmp2
 			dw kw_addl, tmp2, 129, tmp1
 			dw p_far_c, var_starttask_s, tmp1
 			dw kw_l_mov, var_far_far, ltmp0
 			dw fn_memory_writebyte, ltmp0, lit_0
 
-			; Main.bas 1196: End If
+			; Main.bas 1197: End If
 if144_e:
 
-			; Main.bas 1197: Memory.WriteByte Far(s, NMLEN), Len(a)
+			; Main.bas 1198: Memory.WriteByte Far(s, NMLEN), Len(a)
 			dw p_far_c, var_starttask_s, lit_m2344
 			dw kw_l_mov, var_far_far, ltmp0
 			dw kw_strlen, var_a, tmp1
 			dw fn_memory_writebyte, ltmp0, tmp1
 
-			; Main.bas 1198: Memory.Copy NearP(VarPtr(a)), Far(s, NMBUF), Len(a)
+			; Main.bas 1199: Memory.Copy NearP(VarPtr(a)), Far(s, NMBUF), Len(a)
 			dw p_nearp_c, vp_var_a
 			dw kw_l_mov, var_nearp_nearp, ltmp0
 			dw p_far_c, var_starttask_s, lit_m2343
@@ -15032,24 +15119,24 @@ if144_e:
 			dw kw_strlen, var_a, tmp2
 			dw fn_memory_copy, ltmp0, ltmp1, tmp2, var_memory_copy_copy
 
-			; Main.bas 1199: kq(s) = 0
+			; Main.bas 1200: kq(s) = 0
 			dw kw_asetl, arr_kq, var_starttask_s, 0
 
-			; Main.bas 1200: Memory.WriteByte Far(s, &HF685), 0             ' no escape sequence rest half done
+			; Main.bas 1201: Memory.WriteByte Far(s, &HF685), 0             ' no escape sequence rest half done
 			dw p_far_c, var_starttask_s, lit_m2427
 			dw kw_l_mov, var_far_far, ltmp0
 			dw fn_memory_writebyte, ltmp0, lit_0
 
-			; Main.bas 1201: wk(s) = -1
+			; Main.bas 1202: wk(s) = -1
 			dw kw_asetl, arr_wk, var_starttask_s, -1
 
-			; Main.bas 1202: dm(s) = &H80                                   ' CP/M's record buffer to start with
+			; Main.bas 1203: dm(s) = &H80                                   ' CP/M's record buffer to start with
 			dw kw_asetl, arr_dm, var_starttask_s, 128
 
-			; Main.bas 1203: st(s) = 2
+			; Main.bas 1204: st(s) = 2
 			dw kw_asetl, arr_st, var_starttask_s, 2
 
-			; Main.bas 1204: If s <> t Then PutLn t, a + " runs in slot" + Str$(s)
+			; Main.bas 1205: If s <> t Then PutLn t, a + " runs in slot" + Str$(s)
 			dw kw_cpnevv, var_starttask_s, var_starttask_t
 			dw kw_goto_iffalse_n, if145_1
 			dw kw_strcpy, stmp1, var_a
@@ -15084,17 +15171,19 @@ ntc_hg42:
 
 p_notfound:
 
-			; Main.bas 1208: If bare Then PutLn t, "? " + a + " (HELP)" Else PutLn t, a + ": not found"
+			; Main.bas 1209: If bare Then PutLn t, "? " + a + " (HELP)" Else PutLn t, a + ": not found"
 			dw kw_goto_ifzero_n, var_bare, if146_1
 			dw kw_strcpy, stmp1, str52
 			dw kw_strcat, stmp1, var_a
 			dw kw_strcat, stmp1, str53
-			dw p_putln_c, var_notfound_t, stmp1
+ntc_rf26:
+			dw p_putln_c, 0, stmp1
 			dw if146_e_go
 if146_1:
 			dw kw_strcpy, stmp1, var_a
 			dw kw_strcat, stmp1, str54
-			dw p_putln_c, var_notfound_t, stmp1
+ntc_rf27:
+			dw p_putln_c, 0, stmp1
 if146_e:
 			dw p_notfound_r
 
@@ -15122,17 +15211,20 @@ ntc_hg43:
 
 p_owndrive:
 
-			; Main.bas 1215: Dim r As Integer
+			; Main.bas 1216: Dim r As Integer
 
-			; Main.bas 1216: If dv(t) = 0 Then dv(t) = bd
-			dw kw_aget, arr_dv, var_owndrive_t, tmp0
+			; Main.bas 1217: If dv(t) = 0 Then dv(t) = bd
+ntc_rf28:
+			dw kw_aget, arr_dv, 0, tmp0
 			dw kw_cpeqvl, tmp0, 0
 			dw kw_goto_iffalse_n, if147_1
-			dw kw_aset, arr_dv, var_owndrive_t, var_bd
+ntc_rf29:
+			dw kw_aset, arr_dv, 0, var_bd
 if147_1:
 
-			; Main.bas 1217: r = Hyp.Drive(dv(t))
-			dw kw_aget, arr_dv, var_owndrive_t, tmp0
+			; Main.bas 1218: r = Hyp.Drive(dv(t))
+ntc_rf30:
+			dw kw_aget, arr_dv, 0, tmp0
 			dw p_hyp_drive_c, tmp0
 			dw kw_vtov, var_hyp_drive_drive, var_owndrive_r
 			dw p_owndrive_r
@@ -15161,60 +15253,60 @@ ntc_hg44:
 
 p_endtask:
 
-			; Main.bas 1222: Dim c As Integer
+			; Main.bas 1223: Dim c As Integer
 
-			; Main.bas 1223: FilesShut t
+			; Main.bas 1224: FilesShut t
 			dw p_filesshut_c, var_endtask_t
 
-			; Main.bas 1226: StoreFree t
+			; Main.bas 1227: StoreFree t
 			dw p_storefree_c, var_endtask_t
 
-			; Main.bas 1228: st(t) = 1 : pz(t) = 0
+			; Main.bas 1229: st(t) = 1 : pz(t) = 0
 			dw kw_asetl, arr_st, var_endtask_t, 1
 			dw kw_asetl, arr_pz, var_endtask_t, 0
 
-			; Main.bas 1229: runs = runs + 1
+			; Main.bas 1230: runs = runs + 1
 			dw kw_inc, var_runs
 
-			; Main.bas 1230: Memory.WriteWord Far(t, Hyp.CINK), 0           ' its own colours gone with it
+			; Main.bas 1231: Memory.WriteWord Far(t, Hyp.CINK), 0           ' its own colours gone with it
 			dw p_far_c, var_endtask_t, lit_m2331
 			dw kw_l_mov, var_far_far, ltmp0
 			dw fn_memory_writeword, ltmp0, lit_0
 
-			; Main.bas 1231: Memory.WriteByte Far(t, Hyp.CINK + 2), 0
+			; Main.bas 1232: Memory.WriteByte Far(t, Hyp.CINK + 2), 0
 			dw p_far_c, var_endtask_t, lit_m2329
 			dw kw_l_mov, var_far_far, ltmp0
 			dw fn_memory_writebyte, ltmp0, lit_0
 
-			; Main.bas 1232: If t = front Then Inks t
+			; Main.bas 1233: If t = front Then Inks t
 			dw kw_cpeqvv, var_endtask_t, var_front
 			dw kw_goto_iffalse_n, if148_1
 			dw p_inks_c, var_endtask_t
 if148_1:
 
-			; Main.bas 1233: PutLn t, ""
+			; Main.bas 1234: PutLn t, ""
 			dw p_putln_c, var_endtask_t, str2
 
-			; Main.bas 1234: GetNm t
+			; Main.bas 1235: GetNm t
 			dw p_getnm_c, var_endtask_t
 
-			; Main.bas 1235: PutLn t, "[" + en + " ended]"
+			; Main.bas 1236: PutLn t, "[" + en + " ended]"
 			dw kw_strcpy, stmp1, str12
 			dw kw_strcat, stmp1, var_en
 			dw kw_strcat, stmp1, str55
 			dw p_putln_c, var_endtask_t, stmp1
 
-			; Main.bas 1236: If wt <> t Then Prompt t                       ' (WAIT: the prompt when nothing runs)
+			; Main.bas 1237: If wt <> t Then Prompt t                       ' (WAIT: the prompt when nothing runs)
 			dw kw_cpnevv, var_wt, var_endtask_t
 			dw kw_goto_iffalse_n, if149_1
 			dw p_prompt_c, var_endtask_t
 if149_1:
 
-			; Main.bas 1237: c = kq(t) : kq(t) = 0
+			; Main.bas 1238: c = kq(t) : kq(t) = 0
 			dw kw_aget, arr_kq, var_endtask_t, var_endtask_c
 			dw kw_asetl, arr_kq, var_endtask_t, 0
 
-			; Main.bas 1238: If c <> 0 And t = front Then pk = c    ' a key typed for it after its last look: the command line's
+			; Main.bas 1239: If c <> 0 And t = front Then pk = c    ' a key typed for it after its last look: the command line's
 			dw kw_cpnevl, var_endtask_c, 0
 			dw kw_ftov, tmp0
 			dw kw_cpeqvv, var_endtask_t, var_front
@@ -15255,19 +15347,19 @@ ntc_hg45:
 
 p_hot_speed:
 
-			; Hot.cls 19: If f < 1 Then f = 1
+			; Hot.cls 20: If f < 1 Then f = 1
 			dw kw_scpltvl, var_hot_speed_f, 1
 			dw kw_goto_iffalse_n, if151_1
 			dw kw_ltov, 1, var_hot_speed_f
 if151_1:
 
-			; Hot.cls 20: If f > 40 Then f = 40
+			; Hot.cls 21: If f > 40 Then f = 40
 			dw kw_scpgtvl, var_hot_speed_f, 40
 			dw kw_goto_iffalse_n, if152_1
 			dw kw_ltov, 40, var_hot_speed_f
 if152_1:
 
-			; Hot.cls 21: dbl = DOUBLE * f
+			; Hot.cls 22: dbl = DOUBLE * f
 			dw kw_mulvl, var_hot_speed_f, 15, var_hot_dbl
 			dw p_hot_speed_r
 
@@ -15299,8 +15391,9 @@ ntc_hg46:
 
 p_hot_slots:
 
-			; Hot.cls 25: ns = n
-			dw kw_vtov, var_hot_slots_n, var_hot_ns
+			; Hot.cls 26: ns = n
+ntc_rf34:
+			dw kw_vtov, 0, var_hot_ns
 			dw p_hot_slots_r
 
 			; @endsafe
@@ -15331,84 +15424,84 @@ ntc_hg47:
 
 p_hot_tick:
 
-			; Hot.cls 29: Dim k As Integer
+			; Hot.cls 30: Dim k As Integer
 
-			; Hot.cls 30: ctl = Keys.Down(Keys.KeyControl)
+			; Hot.cls 31: ctl = Keys.Down(Keys.KeyControl)
 			dw fn_keys_down, lit_23, var_hot_ctl
 
-			; Hot.cls 31: If ctl Then
+			; Hot.cls 32: If ctl Then
 			dw kw_goto_ifzero_n, var_hot_ctl, if153_1
 
-			; Hot.cls 32: If Keys.Down(64) Then k = 1
+			; Hot.cls 33: If Keys.Down(64) Then k = 1
 			dw fn_keys_down, lit_64, var_keys_down_down
 			dw kw_goto_ifzero_n, var_keys_down_down, if154_1
 			dw kw_ltov, 1, var_hot_tick_k
 if154_1:
 
-			; Hot.cls 33: If Keys.Down(65) Then k = 2
+			; Hot.cls 34: If Keys.Down(65) Then k = 2
 			dw fn_keys_down, lit_65, var_keys_down_down
 			dw kw_goto_ifzero_n, var_keys_down_down, if155_1
 			dw kw_ltov, 2, var_hot_tick_k
 if155_1:
 
-			; Hot.cls 34: If Keys.Down(57) Then k = 3
+			; Hot.cls 35: If Keys.Down(57) Then k = 3
 			dw fn_keys_down, lit_57, var_keys_down_down
 			dw kw_goto_ifzero_n, var_keys_down_down, if156_1
 			dw kw_ltov, 3, var_hot_tick_k
 if156_1:
 
-			; Hot.cls 35: If Keys.Down(56) Then k = 4
+			; Hot.cls 36: If Keys.Down(56) Then k = 4
 			dw fn_keys_down, lit_56, var_keys_down_down
 			dw kw_goto_ifzero_n, var_keys_down_down, if157_1
 			dw kw_ltov, 4, var_hot_tick_k
 if157_1:
 
-			; Hot.cls 36: If Keys.Down(49) Then k = 5
+			; Hot.cls 37: If Keys.Down(49) Then k = 5
 			dw fn_keys_down, lit_49, var_keys_down_down
 			dw kw_goto_ifzero_n, var_keys_down_down, if158_1
 			dw kw_ltov, 5, var_hot_tick_k
 if158_1:
 
-			; Hot.cls 37: If Keys.Down(48) Then k = 6
+			; Hot.cls 38: If Keys.Down(48) Then k = 6
 			dw fn_keys_down, lit_48, var_keys_down_down
 			dw kw_goto_ifzero_n, var_keys_down_down, if159_1
 			dw kw_ltov, 6, var_hot_tick_k
 if159_1:
 
-			; Hot.cls 38: If Keys.Down(41) Then k = 7
+			; Hot.cls 39: If Keys.Down(41) Then k = 7
 			dw fn_keys_down, lit_41, var_keys_down_down
 			dw kw_goto_ifzero_n, var_keys_down_down, if160_1
 			dw kw_ltov, 7, var_hot_tick_k
 if160_1:
 
-			; Hot.cls 39: If Keys.Down(40) Then k = 8
+			; Hot.cls 40: If Keys.Down(40) Then k = 8
 			dw fn_keys_down, lit_40, var_keys_down_down
 			dw kw_goto_ifzero_n, var_keys_down_down, if161_1
 			dw kw_ltov, 8, var_hot_tick_k
 if161_1:
 
-			; Hot.cls 40: If Keys.Down(33) Then k = 9
+			; Hot.cls 41: If Keys.Down(33) Then k = 9
 			dw fn_keys_down, lit_33, var_keys_down_down
 			dw kw_goto_ifzero_n, var_keys_down_down, if162_1
 			dw kw_ltov, 9, var_hot_tick_k
 if162_1:
 
-			; Hot.cls 41: If Keys.Down(32) Then k = 10
+			; Hot.cls 42: If Keys.Down(32) Then k = 10
 			dw fn_keys_down, lit_32, var_keys_down_down
 			dw kw_goto_ifzero_n, var_keys_down_down, if163_1
 			dw kw_ltov, 10, var_hot_tick_k
 if163_1:
 
-			; Hot.cls 42: If Keys.Down(Keys.KeyEsc) Then k = TOPKEY
+			; Hot.cls 43: If Keys.Down(Keys.KeyEsc) Then k = TOPKEY
 			dw fn_keys_down, lit_66, var_keys_down_down
 			dw kw_goto_ifzero_n, var_keys_down_down, if164_1
 			dw kw_ltov, 99, var_hot_tick_k
 if164_1:
 
-			; Hot.cls 43: End If
+			; Hot.cls 44: End If
 if153_1:
 
-			; Hot.cls 44: If k <> 0 And k <> last Then
+			; Hot.cls 45: If k <> 0 And k <> last Then
 			dw kw_cpnevl, var_hot_tick_k, 0
 			dw kw_ftov, tmp6
 			dw kw_cpnevv, var_hot_tick_k, var_hot_last
@@ -15416,7 +15509,7 @@ if153_1:
 			dw kw_andvv, tmp6, tmp7, tmp6
 			dw kw_goto_ifzero_n, tmp6, if165_1
 
-			; Hot.cls 45: If k = TOPKEY Or ns <= 10 Then
+			; Hot.cls 46: If k = TOPKEY Or ns <= 10 Then
 			dw kw_cpeqvl, var_hot_tick_k, 99
 			dw kw_ftov, tmp6
 			dw kw_scplevl, var_hot_ns, 10
@@ -15424,25 +15517,25 @@ if153_1:
 			dw kw_orvv, tmp6, tmp7, tmp6
 			dw kw_goto_ifzero_n, tmp6, if166_1
 
-			; Hot.cls 46: If one <> 0 Then one = 0
+			; Hot.cls 47: If one <> 0 Then one = 0
 			dw kw_cpnevl, var_hot_one, 0
 			dw kw_goto_iffalse_n, if167_1
 			dw kw_ztov, var_hot_one
 if167_1:
 
-			; Hot.cls 47: pend = k                          ' at once (no double taps to wait for)
+			; Hot.cls 48: pend = k                          ' at once (no double taps to wait for)
 			dw kw_vtov, var_hot_tick_k, var_hot_pend
 
-			; Hot.cls 48: ElseIf one = k Then
+			; Hot.cls 49: ElseIf one = k Then
 			dw if166_e_go
 if166_1:
 			dw kw_cpeqvv, var_hot_one, var_hot_tick_k
 			dw kw_goto_iffalse_n, if166_2
 
-			; Hot.cls 49: one = 0
+			; Hot.cls 50: one = 0
 			dw kw_ztov, var_hot_one
 
-			; Hot.cls 50: If k + 10 <= ns Then pend = k + 10 Else pend = k  ' the second press: slot 11-20
+			; Hot.cls 51: If k + 10 <= ns Then pend = k + 10 Else pend = k  ' the second press: slot 11-20
 			dw kw_addl, var_hot_tick_k, 10, tmp6
 			dw kw_scplevv, tmp6, var_hot_ns
 			dw kw_goto_iffalse_n, if168_1
@@ -15452,40 +15545,40 @@ if168_1:
 			dw kw_vtov, var_hot_tick_k, var_hot_pend
 if168_e:
 
-			; Hot.cls 51: Else
+			; Hot.cls 52: Else
 			dw if166_e_go
 if166_2:
 
-			; Hot.cls 52: If one <> 0 Then pend = one       ' another number: the waiting one counts now
+			; Hot.cls 53: If one <> 0 Then pend = one       ' another number: the waiting one counts now
 			dw kw_cpnevl, var_hot_one, 0
 			dw kw_goto_iffalse_n, if169_1
 			dw kw_vtov, var_hot_one, var_hot_pend
 if169_1:
 
-			; Hot.cls 53: one = k : age = 0
+			; Hot.cls 54: one = k : age = 0
 			dw kw_vtov, var_hot_tick_k, var_hot_one
 			dw kw_ztov, var_hot_age
 
-			; Hot.cls 54: End If
+			; Hot.cls 55: End If
 if166_e:
 
-			; Hot.cls 55: End If
+			; Hot.cls 56: End If
 if165_1:
 
-			; Hot.cls 56: If one <> 0 Then
+			; Hot.cls 57: If one <> 0 Then
 			dw kw_cpnevl, var_hot_one, 0
 			dw kw_goto_iffalse_n, if170_1
 
-			; Hot.cls 57: age = age + 1
+			; Hot.cls 58: age = age + 1
 			dw kw_inc, var_hot_age
 
-			; Hot.cls 58: If dbl = 0 Then dbl = DOUBLE
+			; Hot.cls 59: If dbl = 0 Then dbl = DOUBLE
 			dw kw_cpeqvl, var_hot_dbl, 0
 			dw kw_goto_iffalse_n, if171_1
 			dw kw_ltov, 15, var_hot_dbl
 if171_1:
 
-			; Hot.cls 59: If age > dbl Or ctl = 0 Then pend = one : one = 0       ' no second press (or Control let go)
+			; Hot.cls 60: If age > dbl Or ctl = 0 Then pend = one : one = 0       ' no second press (or Control let go)
 			dw kw_scpgtvv, var_hot_age, var_hot_dbl
 			dw kw_ftov, tmp6
 			dw kw_cpeqvl, var_hot_ctl, 0
@@ -15496,10 +15589,10 @@ if171_1:
 			dw kw_ztov, var_hot_one
 if172_1:
 
-			; Hot.cls 60: End If
+			; Hot.cls 61: End If
 if170_1:
 
-			; Hot.cls 61: last = k
+			; Hot.cls 62: last = k
 			dw kw_vtov, var_hot_tick_k, var_hot_last
 			dw p_hot_tick_r
 
@@ -15531,10 +15624,10 @@ ntc_hg48:
 
 p_hot_take:
 
-			; Hot.cls 65: Take = pend
+			; Hot.cls 66: Take = pend
 			dw kw_vtov, var_hot_pend, var_hot_take_take
 
-			; Hot.cls 66: pend = 0
+			; Hot.cls 67: pend = 0
 			dw kw_ztov, var_hot_pend
 			dw p_hot_take_r
 
@@ -15566,7 +15659,7 @@ ntc_hg49:
 
 p_hot_control:
 
-			; Hot.cls 71: Control = ctl
+			; Hot.cls 72: Control = ctl
 			dw kw_vtov, var_hot_ctl, var_hot_control_control
 			dw p_hot_control_r
 
@@ -15598,7 +15691,7 @@ ntc_hg50:
 
 p_hot_held:
 
-			; Hot.cls 77: Held = last
+			; Hot.cls 78: Held = last
 			dw kw_vtov, var_hot_last, var_hot_held_held
 			dw p_hot_held_r
 
@@ -15838,12 +15931,14 @@ p_ramdisc_r:		; end of ramdisc
 			jp ntc_xn
 p_storesize_c:		; call storesize (normal)
 			pop hl			; t
-			ld de, var_storesize_t		; (the block of 2 parameters)
-			ldi
-			ldi
+			ld (ntc_rf1 + 2), hl		; (by reference: var_storesize_t)
+			ld (ntc_rf2 + 2), hl		; (by reference: var_storesize_t)
+			ld (ntc_rf3 + 2), hl		; (by reference: var_storesize_t)
 			pop hl			; kb
-			ldi
-			ldi
+			ld e, (hl)
+			inc hl
+			ld d, (hl)
+			ld (var_storesize_kb), de
 			ld hl, 0
 			ld (var_storesize_storesize), hl
 			ld (var_storesize_n), hl
@@ -15872,10 +15967,7 @@ p_probediscs_r:		; end of probediscs
 			jp ntc_xn
 p_storefree_c:		; call storefree (normal)
 			pop hl			; t
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_storefree_t), de
+			ld (ntc_rf4 + 2), hl		; (by reference: var_storefree_t)
 			ld hl, 0
 			ld (var_storefree_r), hl
 			ld (p_storefree_rs), sp
@@ -15918,12 +16010,13 @@ p_bankstamp_r:		; end of bankstamp
 			jp ntc_xn
 p_puten_c:		; call puten (normal)
 			pop hl			; t
-			ld de, var_puten_t		; (the block of 2 parameters)
-			ldi
-			ldi
+			ld (ntc_rf5 + 2), hl		; (by reference: var_puten_t)
+			ld (ntc_rf6 + 2), hl		; (by reference: var_puten_t)
 			pop hl			; a
-			ldi
-			ldi
+			ld e, (hl)
+			inc hl
+			ld d, (hl)
+			ld (var_puten_a), de
 			ld (p_puten_rs), sp
 			ld sp, p_puten
 			jp ntc_xn
@@ -15950,10 +16043,8 @@ p_hclose_r:		; end of hclose
 			jp ntc_xn
 p_filesshut_c:		; call filesshut (normal)
 			pop hl			; t
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_filesshut_t), de
+			ld (ntc_rf7 + 2), hl		; (by reference: var_filesshut_t)
+			ld (ntc_rf8 + 2), hl		; (by reference: var_filesshut_t)
 			ld hl, 0
 			ld (var_filesshut_r), hl
 			ld (p_filesshut_rs), sp
@@ -15964,12 +16055,13 @@ p_filesshut_r:		; end of filesshut
 			jp ntc_xn
 p_collected_c:		; call collected (normal)
 			pop hl			; t
-			ld de, var_collected_t		; (the block of 2 parameters)
-			ldi
-			ldi
+			ld e, (hl)
+			inc hl
+			ld d, (hl)
+			ld (var_collected_t), de
 			pop hl			; n
-			ldi
-			ldi
+			ld (ntc_rf9 + 4), hl		; (by reference: var_collected_n)
+			ld (ntc_rf10 + 6), hl		; (by reference: var_collected_n)
 			ld (p_collected_rs), sp
 			ld sp, p_collected
 			jp ntc_xn
@@ -15978,10 +16070,8 @@ p_collected_r:		; end of collected
 			jp ntc_xn
 p_puts_c:		; call puts (normal)
 			pop hl			; t
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_puts_t), de
+			ld (ntc_rf11 + 4), hl		; (by reference: var_puts_t)
+			ld (ntc_rf12 + 2), hl		; (by reference: var_puts_t)
 			pop hl			; s
 			ld de, var_puts_s
 			ld b, 82
@@ -16004,10 +16094,7 @@ p_puts_r:		; end of puts
 			jp ntc_xn
 p_putln_c:		; call putln (normal)
 			pop hl			; t
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_putln_t), de
+			ld (ntc_rf13 + 2), hl		; (by reference: var_putln_t)
 			pop hl			; s
 			ld de, var_putln_s
 			ld b, 82
@@ -16030,12 +16117,13 @@ p_putln_r:		; end of putln
 			jp ntc_xn
 p_putc_c:		; call putc (normal)
 			pop hl			; t
-			ld de, var_putc_t		; (the block of 2 parameters)
-			ldi
-			ldi
+			ld (ntc_rf14 + 4), hl		; (by reference: var_putc_t)
+			ld (ntc_rf15 + 2), hl		; (by reference: var_putc_t)
 			pop hl			; c
-			ldi
-			ldi
+			ld e, (hl)
+			inc hl
+			ld d, (hl)
+			ld (var_putc_c), de
 			ld (p_putc_rs), sp
 			ld sp, p_putc
 			jp ntc_xn
@@ -16076,10 +16164,7 @@ p_far_r:		; end of far
 			jp ntc_xn
 p_clst_c:		; call clst (normal)
 			pop hl			; t
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_clst_t), de
+			ld (ntc_rf16 + 2), hl		; (by reference: var_clst_t)
 			ld (p_clst_rs), sp
 			ld sp, p_clst
 			jp ntc_xn
@@ -16139,12 +16224,9 @@ p_showtop_r:		; end of showtop
 			jp ntc_xn
 p_toplines_c:		; call toplines (normal)
 			pop hl			; mark
-			ld de, var_toplines_mark		; (the block of 2 parameters)
-			ldi
-			ldi
+			ld (ntc_rf18 + 4), hl		; (by reference: var_toplines_mark)
 			pop hl			; keys
-			ldi
-			ldi
+			ld (ntc_rf17 + 2), hl		; (by reference: var_toplines_keys)
 			ld hl, 0
 			ld (var_toplines_j), hl
 			xor a
@@ -16208,12 +16290,13 @@ p_pad_r:		; end of pad
 			jp ntc_xn
 p_rate_c:		; call rate (normal)
 			pop hl			; n
-			ld de, var_rate_n		; (the block of 2 parameters)
-			ldi
-			ldi
+			ld e, (hl)
+			inc hl
+			ld d, (hl)
+			ld (var_rate_n), de
 			pop hl			; d
-			ldi
-			ldi
+			ld (ntc_rf19 + 2), hl		; (by reference: var_rate_d)
+			ld (ntc_rf20 + 2), hl		; (by reference: var_rate_d)
 			ld hl, 0
 			ld (var_rate_rate), hl
 			ld (p_rate_rs), sp
@@ -16272,10 +16355,8 @@ p_sk_r:		; end of sk
 			jp ntc_xn
 p_getnm_c:		; call getnm (normal)
 			pop hl			; t
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_getnm_t), de
+			ld (ntc_rf21 + 2), hl		; (by reference: var_getnm_t)
+			ld (ntc_rf22 + 2), hl		; (by reference: var_getnm_t)
 			ld hl, 0
 			ld (var_getnm_n), hl
 			ld (p_getnm_rs), sp
@@ -16300,10 +16381,9 @@ p_n_r:		; end of n
 			jp ntc_xn
 p_prompt_c:		; call prompt (normal)
 			pop hl			; t
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_prompt_t), de
+			ld (ntc_rf23 + 2), hl		; (by reference: var_prompt_t)
+			ld (ntc_rf24 + 2), hl		; (by reference: var_prompt_t)
+			ld (ntc_rf25 + 2), hl		; (by reference: var_prompt_t)
 			ld (p_prompt_rs), sp
 			ld sp, p_prompt
 			jp ntc_xn
@@ -16366,10 +16446,8 @@ p_starttask_r:		; end of starttask
 			jp ntc_xn
 p_notfound_c:		; call notfound (normal)
 			pop hl			; t
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_notfound_t), de
+			ld (ntc_rf26 + 2), hl		; (by reference: var_notfound_t)
+			ld (ntc_rf27 + 2), hl		; (by reference: var_notfound_t)
 			ld (p_notfound_rs), sp
 			ld sp, p_notfound
 			jp ntc_xn
@@ -16378,10 +16456,9 @@ p_notfound_r:		; end of notfound
 			jp ntc_xn
 p_owndrive_c:		; call owndrive (normal)
 			pop hl			; t
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_owndrive_t), de
+			ld (ntc_rf28 + 4), hl		; (by reference: var_owndrive_t)
+			ld (ntc_rf29 + 4), hl		; (by reference: var_owndrive_t)
+			ld (ntc_rf30 + 4), hl		; (by reference: var_owndrive_t)
 			ld hl, 0
 			ld (var_owndrive_r), hl
 			ld (p_owndrive_rs), sp
@@ -16627,10 +16704,8 @@ p_hyp_filecall_r:		; end of filecall
 			jp ntc_xn
 p_hyp_fileowns_c:		; call fileowns (normal)
 			pop hl			; slot
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_hyp_fileowns_slot), de
+			ld (ntc_rf31 + 4), hl		; (by reference: var_hyp_fileowns_slot)
+			ld (ntc_rf32 + 4), hl		; (by reference: var_hyp_fileowns_slot)
 			ld hl, 0
 			ld (var_hyp_fileowns_fileowns), hl
 			ld (p_hyp_fileowns_rs), sp
@@ -16676,12 +16751,12 @@ p_hyp_svcvars_r:		; end of svcvars
 			jp ntc_xn
 p_hyp_bootdrive_c:		; call bootdrive (normal)
 			pop hl			; d
-			ld de, var_hyp_bootdrive_d		; (the block of 2 parameters)
-			ldi
-			ldi
+			ld (ntc_rf33 + 2), hl		; (by reference: var_hyp_bootdrive_d)
 			pop hl			; vdv
-			ldi
-			ldi
+			ld e, (hl)
+			inc hl
+			ld d, (hl)
+			ld (var_hyp_bootdrive_vdv), de
 			ld (p_hyp_bootdrive_rs), sp
 			ld sp, p_hyp_bootdrive
 			jp ntc_xn
@@ -16738,10 +16813,7 @@ p_hot_speed_r:		; end of speed
 			jp ntc_xn
 p_hot_slots_c:		; call slots (normal)
 			pop hl			; n
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_hot_slots_n), de
+			ld (ntc_rf34 + 2), hl		; (by reference: var_hot_slots_n)
 			ld (p_hot_slots_rs), sp
 			ld sp, p_hot_slots
 			jp ntc_xn
@@ -17437,7 +17509,7 @@ var_memory_readword_readword:			dw 0
 var_hyp_farptr_farptr:			dw 0, 0
 var_memory_copy_copy:			dw 0
 p_storesize_rs:			dw 0
-var_storesize_t:			dw 0, 0		; parameters, one block
+var_storesize_kb:			dw 0
 var_storesize_storesize:			dw 0
 var_storesize_n:			dw 0
 var_storesize_j:			dw 0
@@ -17454,7 +17526,6 @@ for62_l:			dw 0
 var_memory_pagetype_pagetype:			dw 0
 var_hyp_claimpage_claimpage:			dw 0
 p_storefree_rs:			dw 0
-var_storefree_t:			dw 0
 var_storefree_r:			dw 0
 p_sys_rs:			dw 0
 var_sys_t:			dw 0, 0		; parameters, one block
@@ -17480,7 +17551,7 @@ var_bankstamp_i:			dw 0
 var_bankstamp_k:			dw 0
 for92_l:			dw 0
 p_puten_rs:			dw 0
-var_puten_t:			dw 0, 0		; parameters, one block
+var_puten_a:			dw 0
 var_nearp_nearp:			dw 0, 0
 p_hopen_rs:			dw 0
 var_hopen_hopen:			dw 0
@@ -17489,26 +17560,22 @@ var_dn:			ds 17
 p_hclose_rs:			dw 0
 var_hclose_r:			dw 0
 p_filesshut_rs:			dw 0
-var_filesshut_t:			dw 0
 var_filesshut_r:			dw 0
 p_collected_rs:			dw 0
-var_collected_t:			dw 0, 0		; parameters, one block
+var_collected_t:			dw 0
 p_puts_rs:			dw 0
-var_puts_t:			dw 0
 			db 82			; capacity
 var_puts_s:			ds 83
 p_putln_rs:			dw 0
-var_putln_t:			dw 0
 			db 82			; capacity
 var_putln_s:			ds 83
 p_putc_rs:			dw 0
-var_putc_t:			dw 0, 0		; parameters, one block
+var_putc_c:			dw 0
 p_nearp_rs:			dw 0
 var_nearp_p:			dw 0
 p_far_rs:			dw 0
 var_far_t:			dw 0, 0		; parameters, one block
 p_clst_rs:			dw 0
-var_clst_t:			dw 0
 p_tofront_rs:			dw 0
 var_tofront_t:			dw 0
 var_tofront_r:			dw 0
@@ -17522,7 +17589,6 @@ var_n_n:			ds 83
 p_showtop_rs:			dw 0
 var_showtop_j:			dw 0
 p_toplines_rs:			dw 0
-var_toplines_mark:			dw 0, 0		; parameters, one block
 var_toplines_j:			dw 0
 			db 14			; capacity
 var_toplines_s:			ds 15
@@ -17546,7 +17612,7 @@ for109_l:			dw 0
 p_pad_rs:			dw 0
 var_pad_v:			dw 0
 p_rate_rs:			dw 0
-var_rate_n:			dw 0, 0		; parameters, one block
+var_rate_n:			dw 0
 p_install_rs:			dw 0
 var_install_t:			dw 0
 var_install_p:			dw 0
@@ -17557,12 +17623,10 @@ p_openslot_rs:			dw 0
 var_openslot_t:			dw 0
 p_sk_rs:			dw 0
 p_getnm_rs:			dw 0
-var_getnm_t:			dw 0
 var_getnm_n:			dw 0
 p_n_rs:			dw 0
 var_n_v:			dw 0
 p_prompt_rs:			dw 0
-var_prompt_t:			dw 0
 p_keyin_rs:			dw 0
 var_keyin_k:			dw 0
 var_keyin_t:			dw 0
@@ -17587,9 +17651,7 @@ var_starttask_w:			ds 73
 var_starttask_d:			dw 0
 var_hyp_drive_drive:			dw 0
 p_notfound_rs:			dw 0
-var_notfound_t:			dw 0
 p_owndrive_rs:			dw 0
-var_owndrive_t:			dw 0
 var_owndrive_r:			dw 0
 p_endtask_rs:			dw 0
 var_endtask_t:			dw 0
@@ -17647,7 +17709,6 @@ var_hyp_fin:			dw 0
 var_hyp_fout:			dw 0
 var_hyp_svbd:			dw 0
 p_hyp_fileowns_rs:			dw 0
-var_hyp_fileowns_slot:			dw 0
 p_hyp_fileshut_rs:			dw 0
 var_hyp_fileshut_slot:			dw 0
 var_hyp_svp:			dw 0
@@ -17659,7 +17720,7 @@ var_hyp_svns:			dw 0
 var_hyp_svfr:			dw 0
 var_hyp_svdp:			dw 0
 p_hyp_bootdrive_rs:			dw 0
-var_hyp_bootdrive_d:			dw 0, 0		; parameters, one block
+var_hyp_bootdrive_vdv:			dw 0
 var_hyp_svdv:			dw 0
 p_hyp_svc_rs:			dw 0
 var_hyp_svc_t:			dw 0, 0, 0, 0		; parameters, one block
@@ -17671,7 +17732,6 @@ p_hot_speed_rs:			dw 0
 var_hot_speed_f:			dw 0
 var_hot_dbl:			dw 0
 p_hot_slots_rs:			dw 0
-var_hot_slots_n:			dw 0
 var_hot_ns:			dw 0
 p_hot_tick_rs:			dw 0
 var_hot_tick_k:			dw 0
@@ -17929,10 +17989,7 @@ ntc_numbuf:		ds 14			; printint / long print: digits (+ spaces for Option VBPrin
 ntc_inbuf:		ds 41			; inputint: typed text
 
 ;## ntc_buf2k
-; ntc_buf - a buffer shared by the classes that need one: FileSystem's
-; CAS IN / OUT OPEN buffer (CPC firmware: 2K) and Memory.Copy's page to page
-; copy (that much at a time). NTC_BUFSIZE (Option Buffer): 2048 unless set
-ntc_buf:		ds NTC_BUFSIZE
+ntc_buf	equ 16256		; Option Buffer: the buffer outside the program
 
 ;## ntc_plat_data
 ntc_curx:		db 0			; cursor column (0 based) - kept here for Tab
@@ -17951,15 +18008,9 @@ ntc_fwblk:		dw NTC_FWBLK		; the fast ticker's event block: lower (and the top wi
 
 ntc_end:				; the end of the program (and of its file)
 var_ramdisc_p		equ var_ramdisc_t + 2
-var_storesize_kb		equ var_storesize_t + 2
 var_sys_p		equ var_sys_t + 2
-var_puten_a		equ var_puten_t + 2
-var_collected_n		equ var_collected_t + 2
-var_putc_c		equ var_putc_t + 2
 var_far_a		equ var_far_t + 2
 var_setmode_m		equ var_setmode_t + 2
-var_toplines_keys		equ var_toplines_mark + 2
-var_rate_d		equ var_rate_n + 2
 var_starttask_s		equ var_starttask_t + 2
 var_hyp_con_src		equ var_hyp_con_pg + 2
 var_hyp_con_n		equ var_hyp_con_pg + 4
@@ -17981,7 +18032,6 @@ var_hyp_svcvars_vsg		equ var_hyp_svcvars_vst + 2
 var_hyp_svcvars_vns		equ var_hyp_svcvars_vst + 4
 var_hyp_svcvars_vfr		equ var_hyp_svcvars_vst + 6
 var_hyp_svcvars_vdp		equ var_hyp_svcvars_vst + 8
-var_hyp_bootdrive_vdv		equ var_hyp_bootdrive_d + 2
 var_hyp_svc_p		equ var_hyp_svc_t + 2
 var_hyp_svc_setting		equ var_hyp_svc_t + 4
 var_hyp_svc_buf		equ var_hyp_svc_t + 6
@@ -18017,7 +18067,8 @@ ntc_bss_size	equ 2005
 ntc_free	equ ntc_bss + ntc_bss_size	; the first free byte (heap, Memory tables)
 ntc_memtab	equ ntc_free		; the Memory class's tables
 ; Option Reserve: the program and its arrays (ntc_start .. ntc_free) must stay out of these
-			ASSERT (ntc_free <= 16384) || (ntc_bss >= 32768), "the program (or its arrays) reaches into Option Memory Reserved #4000-#7FFF (Main.bas line 27)"
+			ASSERT (ntc_free <= 16384) || (ntc_bss >= 32768), "the program (or its arrays) reaches into Option Memory Reserved #4000-#7FFF (Main.bas line 28)"
+			ASSERT (ntc_free <= 16256) || (ntc_bss >= 16384), "the program (or its arrays) reaches into Option Memory Reserved #3F80-#3FFF (Main.bas line 40)"
 ; Option Memory Paged: the arrays (data) must stay out of these
-			ASSERT (ntc_free <= ntc_bss) || (ntc_free <= 16384) || (ntc_bss >= 32768), "the arrays reach into Option Memory Paged #4000-#7FFF (Main.bas line 26)"
+			ASSERT (ntc_free <= ntc_bss) || (ntc_free <= 16384) || (ntc_bss >= 32768), "the arrays reach into Option Memory Paged #4000-#7FFF (Main.bas line 27)"
 			SAVEAMSDOS "CYBC0.BIN", ntc_start, ntc_fileend - ntc_start, ntc_start

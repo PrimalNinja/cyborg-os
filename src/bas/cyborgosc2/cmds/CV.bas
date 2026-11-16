@@ -11,6 +11,7 @@
 '   CV SD:GAMES/ACTION               a device's folder
 '   CV C: IDE:WORK                   drive C's path set, C this slot's drive
 '   CV C: -                          drive C's path dropped (C on its own again)
+Option ByRef
 Option Explicit
 Dim a As String Max 60, w As String Max 40, v As String Max 2, p As String Max 40
 Dim r As Integer, i As Integer, uni As Integer

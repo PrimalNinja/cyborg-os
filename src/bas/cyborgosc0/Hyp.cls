@@ -17,6 +17,7 @@
 ' Run(setting) hands the CPU to a task until it calls the BDOS (call 5: a far call, Run gives
 ' 1, Fn = C, Arg = DE; the next Run answers with Reply's A and HL) or an interrupt stops it
 ' (Run gives 0; the firmware's interrupt handler is then run for it here in main RAM).
+Option ByRef
 Option Explicit
 Public Const STUB = &HEF00         ' the stubs: the BDOS entry (#0006: the top of the TPA), the BIOS
 Public Const FONT = &HF300         ' the matrices of characters 32-127 (768 bytes; from the hypervisor's page)
@@ -4004,7 +4005,7 @@ End Function
 
 ' FileOwns(slot): True when that slot has a file open (FileCall's: the one being read, the one
 ' being written) - DUMP refuses a slot that has
-Public Function FileOwns(ByVal slot As Integer) As Integer
+Public Function FileOwns(slot As Integer) As Integer
   FileOwns = (fin = slot) Or (fout = slot)
 End Function
 
@@ -4074,7 +4075,7 @@ Public Sub SvcVars(ByVal vst As Integer, ByVal vsg As Integer, ByVal vns As Inte
 End Sub
 
 ' BootDrive(d): the boot drive's letter (code) for the services' 20/6 (CybSys.BootDrive)
-Public Sub BootDrive(ByVal d As Integer, ByVal vdv As Integer)
+Public Sub BootDrive(d As Integer, ByVal vdv As Integer)
   svbd = d : svdv = vdv                         ' (and the slots' drives, dv(): 20/7)
 End Sub
 

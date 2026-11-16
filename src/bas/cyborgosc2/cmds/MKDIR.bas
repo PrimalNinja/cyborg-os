@@ -1,6 +1,7 @@
 ' MKDIR: a folder made, in CyborgOS (build for cpm) - with UniDOS only
 '   MKDIR name                       in this drive's folder (its path: CD)
 '   MKDIR IDE:GAMES/NEW              anywhere (a device or a drive, then the folders)
+Option ByRef
 Option Explicit
 Dim a As String Max 60, p As String Max 60, v As String Max 2
 Dim r As Integer, j As Integer, hsp As Integer

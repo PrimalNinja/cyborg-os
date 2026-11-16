@@ -1,5 +1,6 @@
 ' HELP: CyborgOS's commands, in CyborgOS (build for cpm) - on the disc, not in the hypervisor
 ' (its text took RAM CyborgOS is short of)
+Option ByRef
 Option Explicit
 Print "Commands: RUN, FG, PS, TOP, KILL, RESET, WAIT, CLS, MEM, DIR, CD, QUIT"
 Print "On the disc: HELP, COPY, ERA, TYPE, PREP, RENAME"

@@ -10,6 +10,7 @@
 ' TYPE: space a page, Enter a line, Q / ESC / Control + C the end); a line is cut at the console's
 ' width, control characters shown as "."; the text ends at a file's end or its first ^Z.
 ' (c) 2026 Cyborg Unicorn Pty Ltd
+Option ByRef
 Option Explicit
 Dim a As String Max 72, pt As String Max 40, w As String Max 40, v As String Max 2, f As String Max 40
 Dim ln As String Max 255, u As String Max 255, sn As String Max 12
@@ -96,7 +97,7 @@ Sub One(ByVal s As String)
 End Sub
 
 ' True when switch t is in a's words - taken out of a
-Function Sw(ByVal t As String) As Integer
+Function Sw(t As String) As Integer
   Dim j As Integer
   Sw = False
   j = InStr(" " + a + " ", " " + t + " ")

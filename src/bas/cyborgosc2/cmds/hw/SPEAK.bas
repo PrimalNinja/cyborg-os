@@ -8,6 +8,7 @@
 ' A few allophones: 0-4 pauses PA1-PA5, 7 EH, 13 TT2, 15 AX, 16 MM, 19 IY, 24 AA, 27 HH1, 34 GG3,
 ' 41 KK2, 45 LL, 53 OW, 55 SS, 58 OR, 63 BB2 (the SP0256-AL2's table).
 ' (c) 2026 Cyborg Unicorn Pty Ltd - MIT License
+Option ByRef
 Option Explicit
 Dim a As String Max 72, w As String Max 20, port As Integer, mask As Integer, u As Integer
 Dim i As Integer, r As Integer, n As Integer, k As Integer

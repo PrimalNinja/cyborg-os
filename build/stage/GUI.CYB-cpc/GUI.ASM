@@ -6,7 +6,8 @@
 			DEVICE AMSTRADCPC6128		; for SAVEAMSDOS at the end
 			org #0100
 
-NTC_TERM	equ 1		; Option Terminal: 0 none, 1 VT52, 2 ANSI (CP/M)
+NTC_TERM	equ 1		; Option Terminal: 0 none, 1 VT52, 2 ANSI, 3 ADM-3A, 4 Televideo (CP/M)
+NTC_TERM_RT	equ 0		; 1: the program calls StdIO.SetTerminal (the terminal is chosen while it runs)
 NTC_STRMAX	equ 255		; the longest string (library buffers, temps)
 NTC_MEMBANKS	equ 64		; Option Memory: the most 64K banks the Memory class looks for
 NTC_ROMENABLE	equ 0		; Option RomEnable (cpcfw, cpcmin): the start code starts the ROMs
@@ -34,7 +35,7 @@ ntc_start:
 main_thread:
 			dw kw_bssinit, ntc_bss, ntc_bss_size		; the arrays: do they fit, clear them
 
-			; GUI.bas 71: If CybSys.Host() = 1 Then Print "GUI: this build is the CPC's" : End   ' (a vCPC - host 4 - runs it headless: GuiScr)
+			; GUI.bas 72: If CybSys.Host() = 1 Then Print "GUI: this build is the CPC's" : End   ' (a vCPC - host 4 - runs it headless: GuiScr)
 			dw p_cybsys_host_c
 			dw kw_vtov, var_cybsys_host_host, tmp0
 			dw kw_cpeqvl, tmp0, 1
@@ -44,22 +45,22 @@ main_thread:
 			dw kw_stop
 if1_1:
 
-			; GUI.bas 73: me = MySlot()
+			; GUI.bas 74: me = MySlot()
 			dw p_myslot_c
 			dw kw_vtov, var_myslot_myslot, var_me
 
-			; GUI.bas 74: a = Trim$(CybSys.Tail()) + " "                    ' the words: the mouse, R=server/path (RGUI)
+			; GUI.bas 75: a = Trim$(CybSys.Tail()) + " "                    ' the words: the mouse, R=server/path (RGUI)
 			dw p_cybsys_tail_c
 			dw kw_strcpy, stmp0, var_cybsys_tail_tail
 			dw kw_strtrim, stmp0, stmp0
 			dw kw_strcpy, var_a, stmp0
 			dw kw_strcat, var_a, str1
 
-			; GUI.bas 75: mo = "" : pn = "GUI"
+			; GUI.bas 76: mo = "" : pn = "GUI"
 			dw kw_strcpy, var_mo, str2
 			dw kw_strcpy, var_pn, str3
 
-			; GUI.bas 76: Do While a <> " " And a <> ""
+			; GUI.bas 77: Do While a <> " " And a <> ""
 do2_t:
 			dw kw_strcmpne, var_a, str1
 			dw kw_ftov, tmp0
@@ -68,32 +69,32 @@ do2_t:
 			dw kw_andvv, tmp0, tmp1, tmp0
 			dw kw_goto_ifzero, tmp0, do2_e
 
-			; GUI.bas 77: i = InStr(a, " ")
+			; GUI.bas 78: i = InStr(a, " ")
 			dw kw_strinstr, lit_1, var_a, str1, var_i
 
-			; GUI.bas 78: If UCase$(Left$(a, 2)) = "P=" Then
+			; GUI.bas 79: If UCase$(Left$(a, 2)) = "P=" Then
 			dw kw_strleft, stmp0, var_a, lit_2
 			dw kw_strucase, stmp0, stmp0
 			dw kw_strcmpeq, stmp0, str4
 			dw kw_goto_iffalse, if3_1
 
-			; GUI.bas 79: pn = UCase$(Mid$(a, 3, i - 3))                 ' the port's name (8 characters at most)
+			; GUI.bas 80: pn = UCase$(Mid$(a, 3, i - 3))                 ' the port's name (8 characters at most)
 			dw kw_addl, var_i, -3, tmp2
 			dw kw_strmid, stmp0, var_a, lit_3, tmp2
 			dw kw_strucase, stmp0, stmp0
 			dw kw_strcpy, var_pn, stmp0
 
-			; GUI.bas 80: If pn = "" Then pn = "GUI"
+			; GUI.bas 81: If pn = "" Then pn = "GUI"
 			dw kw_strcmpeq, var_pn, str2
 			dw kw_goto_iffalse, if3_e
 			dw kw_strcpy, var_pn, str3
 if4_1:
 
-			; GUI.bas 81: Else
+			; GUI.bas 82: Else
 			dw if3_e_go
 if3_1:
 
-			; GUI.bas 85: If UCase$(Left$(a, 2)) = "R=" Then rb = "http://" + Mid$(a, 3, i - 3) Else mo = UCase$(Left$(a, i - 1))
+			; GUI.bas 86: If UCase$(Left$(a, 2)) = "R=" Then rb = "http://" + Mid$(a, 3, i - 3) Else mo = UCase$(Left$(a, i - 1))
 			dw kw_strleft, stmp0, var_a, lit_2
 			dw kw_strucase, stmp0, stmp0
 			dw kw_strcmpeq, stmp0, str5
@@ -110,21 +111,21 @@ if5_1:
 			dw kw_strcpy, var_mo, stmp0
 if5_e:
 
-			; GUI.bas 87: End If
+			; GUI.bas 88: End If
 if3_e:
 
-			; GUI.bas 88: a = Trim$(Mid$(a, i + 1)) + " "
+			; GUI.bas 89: a = Trim$(Mid$(a, i + 1)) + " "
 			dw kw_addl, var_i, 1, tmp1
 			dw kw_strmid, stmp0, var_a, tmp1, lit_255
 			dw kw_strtrim, stmp0, stmp0
 			dw kw_strcpy, var_a, stmp0
 			dw kw_strcat, var_a, str1
 
-			; GUI.bas 89: Loop
+			; GUI.bas 90: Loop
 			dw do2_t_go
 do2_e:
 
-			; GUI.bas 90: If System.CommandLine() = "?" Then mo = ""          ' (CybSys.Tail needs it linked)
+			; GUI.bas 91: If System.CommandLine() = "?" Then mo = ""          ' (CybSys.Tail needs it linked)
 			dw fn_system_commandline, var_system_commandline_commandline
 			dw kw_strcpy, stmp0, var_system_commandline_commandline
 			dw kw_strcmpeq, stmp0, str7
@@ -132,14 +133,14 @@ do2_e:
 			dw kw_strcpy, var_mo, str2
 if6_1:
 
-			; GUI.bas 94: If mo = "" Then                                    ' no word: MultiPlay port B if one answers (an empty
+			; GUI.bas 95: If mo = "" Then                                    ' no word: MultiPlay port B if one answers (an empty
 			dw kw_strcmpeq, var_mo, str2
 			dw kw_goto_iffalse, if7_1
 
-			; GUI.bas 95: mo = "MP2"                                       ' port reads &FF on every line - 1984 has no MultiPlay:
+			; GUI.bas 96: mo = "MP2"                                       ' port reads &FF on every line - 1984 has no MultiPlay:
 			dw kw_strcpy, var_mo, str8
 
-			; GUI.bas 96: If Inp(&HF991) = 255 And Inp(&HF994) = 255 And Inp(&HF995) = 255 Then   ' -1 moves every frame
+			; GUI.bas 97: If Inp(&HF991) = 255 And Inp(&HF994) = 255 And Inp(&HF995) = 255 Then   ' -1 moves every frame
 			dw kw_inp, lit_m1647, tmp0
 			dw kw_cpeqvl, tmp0, 255
 			dw kw_ftov, tmp0
@@ -153,27 +154,27 @@ if6_1:
 			dw kw_andvv, tmp0, tmp1, tmp0
 			dw kw_goto_ifzero, tmp0, if8_1
 
-			; GUI.bas 97: mo = "KEYS"                                    ' pulled the pointer to the top left), else the
+			; GUI.bas 98: mo = "KEYS"                                    ' pulled the pointer to the top left), else the
 			dw kw_strcpy, var_mo, str9
 
-			; GUI.bas 98: If Inp(&HFD10) <> 255 Then mo = "SF"           ' SYMBiFACE's PS/2 mouse if it answers, else the keys
+			; GUI.bas 99: If Inp(&HFD10) <> 255 Then mo = "SF"           ' SYMBiFACE's PS/2 mouse if it answers, else the keys
 			dw kw_inp, lit_m752, tmp0
 			dw kw_cpnevl, tmp0, 255
 			dw kw_goto_iffalse, if9_1
 			dw kw_strcpy, var_mo, str10
 if9_1:
 
-			; GUI.bas 99: End If
+			; GUI.bas 100: End If
 if8_1:
 
-			; GUI.bas 100: End If
+			; GUI.bas 101: End If
 if7_1:
 
-			; GUI.bas 102: r = CybSys.PortOpen(pn)
+			; GUI.bas 103: r = CybSys.PortOpen(pn)
 			dw p_cybsys_portopen_c, var_pn
 			dw kw_vtov, var_cybsys_portopen_portopen, var_r
 
-			; GUI.bas 103: If r <> 0 Then Print "GUI: the port "; pn; " is taken (another GUI? P=name gives this one another)" : End
+			; GUI.bas 104: If r <> 0 Then Print "GUI: the port "; pn; " is taken (another GUI? P=name gives this one another)" : End
 			dw kw_cpnevl, var_r, 0
 			dw kw_goto_iffalse, if10_1
 			dw kw_printstrvar, str11
@@ -183,7 +184,7 @@ if7_1:
 			dw kw_stop
 if10_1:
 
-			; GUI.bas 104: If GuiScr.Init() = 0 Then Print "GUI: this slot's RAM setting not found" : End
+			; GUI.bas 105: If GuiScr.Init() = 0 Then Print "GUI: this slot's RAM setting not found" : End
 			dw p_guiscr_init_c
 			dw kw_vtov, var_guiscr_init_init, tmp0
 			dw kw_cpeqvl, tmp0, 0
@@ -193,14 +194,14 @@ if10_1:
 			dw kw_stop
 if11_1:
 
-			; GUI.bas 105: For i = 0 To MAXO : ty(i) = 0 : Next
+			; GUI.bas 106: For i = 0 To MAXO : ty(i) = 0 : Next
 			dw kw_ztov, var_i
 for12_t:
 			dw kw_asetl, arr_ty, var_i, 0
 			dw kw_next1l, var_i, 63, for12_t
 for12_e:
 
-			; GUI.bas 106: nz = 0 : fo = -1 : px = 320 : py = 100 : pon = 0 : shown = 0 : drag = -1 : dsl = -1
+			; GUI.bas 107: nz = 0 : fo = -1 : px = 320 : py = 100 : pon = 0 : shown = 0 : drag = -1 : dsl = -1
 			dw kw_ztov, var_nz
 			dw kw_ltov, -1, var_fo
 			dw kw_ltov, 320, var_px
@@ -210,7 +211,7 @@ for12_e:
 			dw kw_ltov, -1, var_drag
 			dw kw_ltov, -1, var_dsl
 
-			; GUI.bas 107: Print "GUI: the port "; pn; " is open - Control + "; Trim$(Str$(me)); " for the screen. Mouse: "; mo; ". Q in the menu strip quits"
+			; GUI.bas 108: Print "GUI: the port "; pn; " is open - Control + "; Trim$(Str$(me)); " for the screen. Mouse: "; mo; ". Q in the menu strip quits"
 			dw kw_printstrvar, str11
 			dw kw_printstrvar, var_pn
 			dw kw_strstr, stmp0, var_me
@@ -222,91 +223,91 @@ for12_e:
 			dw kw_printstrvar, str16
 			dw kw_printnl
 
-			; GUI.bas 108: tpurge = CybSys.Clock()
+			; GUI.bas 109: tpurge = CybSys.Clock()
 			dw p_cybsys_clock_c
 			dw kw_vtov, var_cybsys_clock_clock, var_tpurge
 
-			; GUI.bas 111: If rb <> "" Then RNew
+			; GUI.bas 112: If rb <> "" Then RNew
 			dw kw_strcmpne, var_rb, str2
 			dw kw_goto_iffalse, if13_1
 			dw p_rnew_c
 if13_1:
 
-			; GUI.bas 114: Do
+			; GUI.bas 115: Do
 do14_t:
 
-			; GUI.bas 115: r = CybSys.PortGet(pn)
+			; GUI.bas 116: r = CybSys.PortGet(pn)
 			dw p_cybsys_portget_c, var_pn
 			dw kw_vtov, var_cybsys_portget_portget, var_r
 
-			; GUI.bas 116: If r = 0 Then
+			; GUI.bas 117: If r = 0 Then
 			dw kw_cpeqvl, var_r, 0
 			dw kw_goto_iffalse, if15_1
 
-			; GUI.bas 117: msg = CybSys.PortMessage()
+			; GUI.bas 118: msg = CybSys.PortMessage()
 			dw p_cybsys_portmessage_c
 			dw kw_strcpy, var_msg, var_cybsys_portmessage_portmessage
 
-			; GUI.bas 118: rp = Handle(msg, CybSys.PortCaller())
+			; GUI.bas 119: rp = Handle(msg, CybSys.PortCaller())
 			dw p_cybsys_portcaller_c
 			dw kw_vtov, var_cybsys_portcaller_portcaller, tmp1
 			dw p_handle_c, var_msg, tmp1
 			dw kw_strcpy, var_rp, var_handle_handle
 
-			; GUI.bas 119: r = CybSys.PortReply(pn, rp)
+			; GUI.bas 120: r = CybSys.PortReply(pn, rp)
 			dw p_cybsys_portreply_c, var_pn, var_rp
 			dw kw_vtov, var_cybsys_portreply_portreply, var_r
 
-			; GUI.bas 120: End If
+			; GUI.bas 121: End If
 if15_1:
 
-			; GUI.bas 121: fr = Front()
+			; GUI.bas 122: fr = Front()
 			dw p_front_c
 			dw kw_vtov, var_front_front, var_fr
 
-			; GUI.bas 122: If fr Then
+			; GUI.bas 123: If fr Then
 			dw kw_goto_ifzero, var_fr, if16_1
 
-			; GUI.bas 123: If shown = 0 Then
+			; GUI.bas 124: If shown = 0 Then
 			dw kw_cpeqvl, var_shown, 0
 			dw kw_goto_iffalse, if17_1
 
-			; GUI.bas 124: GuiScr.Enter
+			; GUI.bas 125: GuiScr.Enter
 			dw p_guiscr_enter_c
 
-			; GUI.bas 125: Locate 80, 25                                ' (the console's cursor to its last cell: it
+			; GUI.bas 126: Locate 80, 25                                ' (the console's cursor to its last cell: it
 			dw kw_locatell, 80, 25
 
-			; GUI.bas 126: DrawAll                                      ' flashes there, out of the way)
+			; GUI.bas 127: DrawAll                                      ' flashes there, out of the way)
 			dw p_drawall_c
 
-			; GUI.bas 127: shown = 1
+			; GUI.bas 128: shown = 1
 			dw kw_ltov, 1, var_shown
 
-			; GUI.bas 128: End If
+			; GUI.bas 129: End If
 if17_1:
 
-			; GUI.bas 129: Mouse
+			; GUI.bas 130: Mouse
 			dw p_mouse_c
 
-			; GUI.bas 130: Keys
+			; GUI.bas 131: Keys
 			dw p_keys_c
 
-			; GUI.bas 131: ElseIf shown Then
+			; GUI.bas 132: ElseIf shown Then
 			dw if16_e_go
 if16_1:
 			dw kw_goto_ifzero, var_shown, if16_2
 
-			; GUI.bas 132: GuiScr.Leave : shown = 0 : pon = 0
+			; GUI.bas 133: GuiScr.Leave : shown = 0 : pon = 0
 			dw p_guiscr_leave_c
 			dw kw_ztov, var_shown
 			dw kw_ztov, var_pon
 
-			; GUI.bas 133: End If
+			; GUI.bas 134: End If
 if16_2:
 if16_e:
 
-			; GUI.bas 134: If CybSys.Clock() - tpurge > 600 Then Purge : tpurge = CybSys.Clock()
+			; GUI.bas 135: If CybSys.Clock() - tpurge > 600 Then Purge : tpurge = CybSys.Clock()
 			dw p_cybsys_clock_c
 			dw kw_vtov, var_cybsys_clock_clock, tmp0
 			dw kw_subvv, tmp0, var_tpurge, tmp0
@@ -317,10 +318,10 @@ if16_e:
 			dw kw_vtov, var_cybsys_clock_clock, var_tpurge
 if18_1:
 
-			; GUI.bas 137: If rg Then
+			; GUI.bas 138: If rg Then
 			dw kw_goto_ifzero, var_rg, if19_1
 
-			; GUI.bas 138: If ob <> "" And CybSys.Clock() - tfl > 60 Then Flush         ' (the changes: 0.2 s's at a time)
+			; GUI.bas 139: If ob <> "" And CybSys.Clock() - tfl > 60 Then Flush         ' (the changes: 0.2 s's at a time)
 			dw kw_strcmpne, var_ob, str2
 			dw kw_ftov, tmp0
 			dw p_cybsys_clock_c
@@ -333,7 +334,7 @@ if18_1:
 			dw p_flush_c
 if20_1:
 
-			; GUI.bas 139: If CybSys.Clock() - tev > 300 Then Events                     ' (the browsers' clicks: every 1 s)
+			; GUI.bas 140: If CybSys.Clock() - tev > 300 Then Events                     ' (the browsers' clicks: every 1 s)
 			dw p_cybsys_clock_c
 			dw kw_vtov, var_cybsys_clock_clock, tmp0
 			dw kw_subvv, tmp0, var_tev, tmp0
@@ -342,30 +343,30 @@ if20_1:
 			dw p_events_c
 if21_1:
 
-			; GUI.bas 140: End If
+			; GUI.bas 141: End If
 if19_1:
 
-			; GUI.bas 142: Loop Until quit
+			; GUI.bas 143: Loop Until quit
 			dw kw_goto_ifzero, var_quit, do14_t
 do14_e:
 
-			; GUI.bas 144: If shown Then GuiScr.Leave
+			; GUI.bas 145: If shown Then GuiScr.Leave
 			dw kw_goto_ifzero, var_shown, if22_1
 			dw p_guiscr_leave_c
 if22_1:
 
-			; GUI.bas 145: GuiScr.Done
+			; GUI.bas 146: GuiScr.Done
 			dw p_guiscr_done_c
 
-			; GUI.bas 146: r = CybSys.PortClose(pn)
+			; GUI.bas 147: r = CybSys.PortClose(pn)
 			dw p_cybsys_portclose_c, var_pn
 			dw kw_vtov, var_cybsys_portclose_portclose, var_r
 
-			; GUI.bas 147: Print "GUI: closed"
+			; GUI.bas 148: Print "GUI: closed"
 			dw kw_printstrvar, str17
 			dw kw_printnl
 
-			; GUI.bas 148: End
+			; GUI.bas 149: End
 			dw kw_stop
 
 ; ============================================================
@@ -374,31 +375,32 @@ if22_1:
 
 p_handle:
 
-			; GUI.bas 152: Dim cmd As String Max 1, w As Integer, n As Integer, k As Integer, t As String Max 40
+			; GUI.bas 153: Dim cmd As String Max 1, w As Integer, n As Integer, k As Integer, t As String Max 40
 
-			; GUI.bas 153: Handle = "?"
+			; GUI.bas 154: Handle = "?"
 			dw kw_strcpy, var_handle_handle, str7
 
-			; GUI.bas 154: ps = 2
+			; GUI.bas 155: ps = 2
 			dw kw_ltov, 2, var_ps
 
-			; GUI.bas 155: cmd = UCase$(Left$(m, 1))
-			dw kw_strleft, stmp0, var_handle_m, lit_1
+			; GUI.bas 156: cmd = UCase$(Left$(m, 1))
+ntc_rf1:
+			dw kw_strleft, stmp0, 0, lit_1
 			dw kw_strucase, stmp0, stmp0
 			dw kw_strcpy, var_handle_cmd, stmp0
 
-			; GUI.bas 156: If cmd = "Q" Then
+			; GUI.bas 157: If cmd = "Q" Then
 			dw kw_strcmpeq, var_handle_cmd, str18
 			dw kw_goto_iffalse, if23_1
 
-			; GUI.bas 157: Handle = ""
+			; GUI.bas 158: Handle = ""
 			dw kw_strcpy, var_handle_handle, str2
 
-			; GUI.bas 158: For n = 0 To MAXO
+			; GUI.bas 159: For n = 0 To MAXO
 			dw kw_ztov, var_handle_n
 for24_t:
 
-			; GUI.bas 159: If ty(n) <> 0 And own(n) = c And cg(n) <> 0 Then
+			; GUI.bas 160: If ty(n) <> 0 And own(n) = c And cg(n) <> 0 Then
 			dw kw_aget, arr_ty, var_handle_n, tmp0
 			dw kw_cpnevl, tmp0, 0
 			dw kw_ftov, tmp0
@@ -412,10 +414,10 @@ for24_t:
 			dw kw_andvv, tmp0, tmp1, tmp0
 			dw kw_goto_ifzero, tmp0, if25_1
 
-			; GUI.bas 160: cg(n) = 0
+			; GUI.bas 161: cg(n) = 0
 			dw kw_asetl, arr_cg, var_handle_n, 0
 
-			; GUI.bas 161: If Len(Handle) < 120 Then Handle = Handle + Str$(n)
+			; GUI.bas 162: If Len(Handle) < 120 Then Handle = Handle + Str$(n)
 			dw kw_strlen, var_handle_handle, tmp0
 			dw kw_scpltvl, tmp0, 120
 			dw kw_goto_iffalse, if26_1
@@ -423,31 +425,31 @@ for24_t:
 			dw kw_strcat, var_handle_handle, stmp1
 if26_1:
 
-			; GUI.bas 162: End If
+			; GUI.bas 163: End If
 if25_1:
 
-			; GUI.bas 163: Next
+			; GUI.bas 164: Next
 			dw kw_next1l, var_handle_n, 63, for24_t
 for24_e:
 
-			; GUI.bas 164: Handle = Trim$(Handle)
+			; GUI.bas 165: Handle = Trim$(Handle)
 			dw kw_strtrim, var_handle_handle, var_handle_handle
 
-			; GUI.bas 165: Exit Function
+			; GUI.bas 166: Exit Function
 			dw p_handle_r
 
-			; GUI.bas 166: End If
+			; GUI.bas 167: End If
 if23_1:
 
-			; GUI.bas 167: If cmd = "W" Then
+			; GUI.bas 168: If cmd = "W" Then
 			dw kw_strcmpeq, var_handle_cmd, str19
 			dw kw_goto_iffalse, if27_1
 
-			; GUI.bas 168: n = Free()
+			; GUI.bas 169: n = Free()
 			dw p_free_c
 			dw kw_vtov, var_free_free, var_handle_n
 
-			; GUI.bas 169: If n < 0 Or nz > 15 Then Exit Function
+			; GUI.bas 170: If n < 0 Or nz > 15 Then Exit Function
 			dw kw_scpltvl, var_handle_n, 0
 			dw kw_ftov, tmp0
 			dw kw_scpgtvl, var_nz, 15
@@ -457,40 +459,45 @@ if23_1:
 			dw p_handle_r
 if28_1:
 
-			; GUI.bas 170: ty(n) = KW : pw(n) = -1 : own(n) = c : va(n) = 0 : cg(n) = 0
+			; GUI.bas 171: ty(n) = KW : pw(n) = -1 : own(n) = c : va(n) = 0 : cg(n) = 0
 			dw kw_asetl, arr_ty, var_handle_n, 1
 			dw kw_asetl, arr_pw, var_handle_n, -1
 			dw kw_aset, arr_own, var_handle_n, var_handle_c
 			dw kw_asetl, arr_va, var_handle_n, 0
 			dw kw_asetl, arr_cg, var_handle_n, 0
 
-			; GUI.bas 171: ox(n) = Num(m) : oy(n) = Num(m) : ow(n) = Num(m) : oh(n) = Num(m) : tx(n) = Rest(m)
-			dw p_num_c, var_handle_m
+			; GUI.bas 172: ox(n) = Num(m) : oy(n) = Num(m) : ow(n) = Num(m) : oh(n) = Num(m) : tx(n) = Rest(m)
+ntc_rf2:
+			dw p_num_c, 0
 			dw kw_aset, arr_ox, var_handle_n, var_num_num
-			dw p_num_c, var_handle_m
+ntc_rf3:
+			dw p_num_c, 0
 			dw kw_aset, arr_oy, var_handle_n, var_num_num
-			dw p_num_c, var_handle_m
+ntc_rf4:
+			dw p_num_c, 0
 			dw kw_aset, arr_ow, var_handle_n, var_num_num
-			dw p_num_c, var_handle_m
+ntc_rf5:
+			dw p_num_c, 0
 			dw kw_aset, arr_oh, var_handle_n, var_num_num
-			dw p_rest_c, var_handle_m
+ntc_rf6:
+			dw p_rest_c, 0
 			dw kw_sset, arr_tx, var_handle_n, var_rest_rest, 41
 
-			; GUI.bas 172: If ow(n) < 6 Then ow(n) = 6
+			; GUI.bas 173: If ow(n) < 6 Then ow(n) = 6
 			dw kw_aget, arr_ow, var_handle_n, tmp0
 			dw kw_scpltvl, tmp0, 6
 			dw kw_goto_iffalse, if29_1
 			dw kw_asetl, arr_ow, var_handle_n, 6
 if29_1:
 
-			; GUI.bas 173: If oh(n) < 2 Then oh(n) = 2
+			; GUI.bas 174: If oh(n) < 2 Then oh(n) = 2
 			dw kw_aget, arr_oh, var_handle_n, tmp0
 			dw kw_scpltvl, tmp0, 2
 			dw kw_goto_iffalse, if30_1
 			dw kw_asetl, arr_oh, var_handle_n, 2
 if30_1:
 
-			; GUI.bas 174: If ox(n) + ow(n) > 80 Then ox(n) = 80 - ow(n)
+			; GUI.bas 175: If ox(n) + ow(n) > 80 Then ox(n) = 80 - ow(n)
 			dw kw_aget, arr_ox, var_handle_n, tmp0
 			dw kw_aget, arr_ow, var_handle_n, tmp1
 			dw kw_add, tmp0, tmp1, tmp0
@@ -501,14 +508,14 @@ if30_1:
 			dw kw_aset, arr_ox, var_handle_n, tmp1
 if31_1:
 
-			; GUI.bas 175: If oy(n) < 1 Then oy(n) = 1
+			; GUI.bas 176: If oy(n) < 1 Then oy(n) = 1
 			dw kw_aget, arr_oy, var_handle_n, tmp0
 			dw kw_scpltvl, tmp0, 1
 			dw kw_goto_iffalse, if32_1
 			dw kw_asetl, arr_oy, var_handle_n, 1
 if32_1:
 
-			; GUI.bas 176: If oy(n) + oh(n) > 25 Then oy(n) = 25 - oh(n)
+			; GUI.bas 177: If oy(n) + oh(n) > 25 Then oy(n) = 25 - oh(n)
 			dw kw_aget, arr_oy, var_handle_n, tmp0
 			dw kw_aget, arr_oh, var_handle_n, tmp1
 			dw kw_add, tmp0, tmp1, tmp0
@@ -519,40 +526,41 @@ if32_1:
 			dw kw_aset, arr_oy, var_handle_n, tmp1
 if33_1:
 
-			; GUI.bas 177: zo(nz) = n : nz = nz + 1
+			; GUI.bas 178: zo(nz) = n : nz = nz + 1
 			dw kw_aset, arr_zo, var_nz, var_handle_n
 			dw kw_inc, var_nz
 
-			; GUI.bas 178: Sync n : Order
+			; GUI.bas 179: Sync n : Order
 			dw p_sync_c, var_handle_n
 			dw p_order_c
 
-			; GUI.bas 179: If shown Then PtrOff : DrawWins : PtrOn
+			; GUI.bas 180: If shown Then PtrOff : DrawWins : PtrOn
 			dw kw_goto_ifzero, var_shown, if34_1
 			dw p_ptroff_c
 			dw p_drawwins_c
 			dw p_ptron_c
 if34_1:
 
-			; GUI.bas 180: Handle = Str$(n) : Handle = Trim$(Handle)
+			; GUI.bas 181: Handle = Str$(n) : Handle = Trim$(Handle)
 			dw kw_strstr, var_handle_handle, var_handle_n
 			dw kw_strtrim, var_handle_handle, var_handle_handle
 
-			; GUI.bas 181: Exit Function
+			; GUI.bas 182: Exit Function
 			dw p_handle_r
 
-			; GUI.bas 182: End If
+			; GUI.bas 183: End If
 if27_1:
 
-			; GUI.bas 183: If cmd = "I" Then                                 ' a list's item
+			; GUI.bas 184: If cmd = "I" Then                                 ' a list's item
 			dw kw_strcmpeq, var_handle_cmd, str20
 			dw kw_goto_iffalse, if35_1
 
-			; GUI.bas 184: w = Num(m)
-			dw p_num_c, var_handle_m
+			; GUI.bas 185: w = Num(m)
+ntc_rf7:
+			dw p_num_c, 0
 			dw kw_vtov, var_num_num, var_handle_w
 
-			; GUI.bas 185: If w < 0 Or w > MAXO Then Exit Function
+			; GUI.bas 186: If w < 0 Or w > MAXO Then Exit Function
 			dw kw_scpltvl, var_handle_w, 0
 			dw kw_ftov, tmp0
 			dw kw_scpgtvl, var_handle_w, 63
@@ -562,39 +570,40 @@ if27_1:
 			dw p_handle_r
 if36_1:
 
-			; GUI.bas 186: If ty(w) <> KV Then Exit Function
+			; GUI.bas 187: If ty(w) <> KV Then Exit Function
 			dw kw_aget, arr_ty, var_handle_w, tmp0
 			dw kw_cpnevl, tmp0, 9
 			dw kw_goto_iffalse, if37_1
 			dw p_handle_r
 if37_1:
 
-			; GUI.bas 187: n = Free()
+			; GUI.bas 188: n = Free()
 			dw p_free_c
 			dw kw_vtov, var_free_free, var_handle_n
 
-			; GUI.bas 188: If n < 0 Then Exit Function
+			; GUI.bas 189: If n < 0 Then Exit Function
 			dw kw_scpltvl, var_handle_n, 0
 			dw kw_goto_iffalse, if38_1
 			dw p_handle_r
 if38_1:
 
-			; GUI.bas 189: ty(n) = KI : pw(n) = w : own(n) = c : cg(n) = 0 : tx(n) = Rest(m)
+			; GUI.bas 190: ty(n) = KI : pw(n) = w : own(n) = c : cg(n) = 0 : tx(n) = Rest(m)
 			dw kw_asetl, arr_ty, var_handle_n, 10
 			dw kw_aset, arr_pw, var_handle_n, var_handle_w
 			dw kw_aset, arr_own, var_handle_n, var_handle_c
 			dw kw_asetl, arr_cg, var_handle_n, 0
-			dw p_rest_c, var_handle_m
+ntc_rf8:
+			dw p_rest_c, 0
 			dw kw_sset, arr_tx, var_handle_n, var_rest_rest, 41
 
-			; GUI.bas 190: va(n) = 0                                       ' (its place: after the others)
+			; GUI.bas 191: va(n) = 0                                       ' (its place: after the others)
 			dw kw_asetl, arr_va, var_handle_n, 0
 
-			; GUI.bas 191: For k = 0 To MAXO
+			; GUI.bas 192: For k = 0 To MAXO
 			dw kw_ztov, var_handle_k
 for39_t:
 
-			; GUI.bas 192: If ty(k) = KI And pw(k) = w And k <> n Then va(n) = va(n) + 1
+			; GUI.bas 193: If ty(k) = KI And pw(k) = w And k <> n Then va(n) = va(n) + 1
 			dw kw_aget, arr_ty, var_handle_k, tmp0
 			dw kw_cpeqvl, tmp0, 10
 			dw kw_ftov, tmp0
@@ -611,36 +620,37 @@ for39_t:
 			dw kw_aset, arr_va, var_handle_n, tmp1
 if40_1:
 
-			; GUI.bas 193: Next
+			; GUI.bas 194: Next
 			dw kw_next1l, var_handle_k, 63, for39_t
 for39_e:
 
-			; GUI.bas 194: Sync n
+			; GUI.bas 195: Sync n
 			dw p_sync_c, var_handle_n
 
-			; GUI.bas 195: Redraw w
+			; GUI.bas 196: Redraw w
 			dw p_redraw_c, var_handle_w
 
-			; GUI.bas 196: Handle = Trim$(Str$(n))
+			; GUI.bas 197: Handle = Trim$(Str$(n))
 			dw kw_strstr, stmp0, var_handle_n
 			dw kw_strtrim, var_handle_handle, stmp0
 
-			; GUI.bas 197: Exit Function
+			; GUI.bas 198: Exit Function
 			dw p_handle_r
 
-			; GUI.bas 198: End If
+			; GUI.bas 199: End If
 if35_1:
 
-			; GUI.bas 199: If cmd = "V" Then                                 ' V id n on a control (not a window): its value
+			; GUI.bas 200: If cmd = "V" Then                                 ' V id n on a control (not a window): its value
 			dw kw_strcmpeq, var_handle_cmd, str21
 			dw kw_goto_iffalse, if41_1
 
-			; GUI.bas 200: w = Num(m) : ps = 2
-			dw p_num_c, var_handle_m
+			; GUI.bas 201: w = Num(m) : ps = 2
+ntc_rf9:
+			dw p_num_c, 0
 			dw kw_vtov, var_num_num, var_handle_w
 			dw kw_ltov, 2, var_ps
 
-			; GUI.bas 201: If w >= 0 And w <= MAXO Then
+			; GUI.bas 202: If w >= 0 And w <= MAXO Then
 			dw kw_scpgevl, var_handle_w, 0
 			dw kw_ftov, tmp0
 			dw kw_scplevl, var_handle_w, 63
@@ -648,7 +658,7 @@ if35_1:
 			dw kw_andvv, tmp0, tmp1, tmp0
 			dw kw_goto_ifzero, tmp0, if42_1
 
-			; GUI.bas 202: If ty(w) <> 0 And ty(w) <> KW Then cmd = "="
+			; GUI.bas 203: If ty(w) <> 0 And ty(w) <> KW Then cmd = "="
 			dw kw_aget, arr_ty, var_handle_w, tmp0
 			dw kw_cpnevl, tmp0, 0
 			dw kw_ftov, tmp0
@@ -660,22 +670,23 @@ if35_1:
 			dw kw_strcpy, var_handle_cmd, str22
 if43_1:
 
-			; GUI.bas 203: End If
+			; GUI.bas 204: End If
 if42_1:
 
-			; GUI.bas 204: End If
+			; GUI.bas 205: End If
 if41_1:
 
-			; GUI.bas 205: If InStr("RPV", cmd) > 0 Then
+			; GUI.bas 206: If InStr("RPV", cmd) > 0 Then
 			dw kw_strinstr, lit_1, str23, var_handle_cmd, tmp0
 			dw kw_scpgtvl, tmp0, 0
 			dw kw_goto_iffalse, if44_1
 
-			; GUI.bas 206: w = Num(m)
-			dw p_num_c, var_handle_m
+			; GUI.bas 207: w = Num(m)
+ntc_rf10:
+			dw p_num_c, 0
 			dw kw_vtov, var_num_num, var_handle_w
 
-			; GUI.bas 207: If w < 0 Or w > MAXO Then Exit Function
+			; GUI.bas 208: If w < 0 Or w > MAXO Then Exit Function
 			dw kw_scpltvl, var_handle_w, 0
 			dw kw_ftov, tmp0
 			dw kw_scpgtvl, var_handle_w, 63
@@ -685,24 +696,24 @@ if41_1:
 			dw p_handle_r
 if45_1:
 
-			; GUI.bas 208: If ty(w) <> KW Then Exit Function
+			; GUI.bas 209: If ty(w) <> KW Then Exit Function
 			dw kw_aget, arr_ty, var_handle_w, tmp0
 			dw kw_cpnevl, tmp0, 1
 			dw kw_goto_iffalse, if46_1
 			dw p_handle_r
 if46_1:
 
-			; GUI.bas 209: n = Free()
+			; GUI.bas 210: n = Free()
 			dw p_free_c
 			dw kw_vtov, var_free_free, var_handle_n
 
-			; GUI.bas 210: If n < 0 Then Exit Function
+			; GUI.bas 211: If n < 0 Then Exit Function
 			dw kw_scpltvl, var_handle_n, 0
 			dw kw_goto_iffalse, if47_1
 			dw p_handle_r
 if47_1:
 
-			; GUI.bas 211: ty(n) = InStr("RPV", cmd) + 6 : pw(n) = w : own(n) = c : va(n) = 0 : cg(n) = 0 : ex(n) = 0
+			; GUI.bas 212: ty(n) = InStr("RPV", cmd) + 6 : pw(n) = w : own(n) = c : va(n) = 0 : cg(n) = 0 : ex(n) = 0
 			dw kw_strinstr, lit_1, str23, var_handle_cmd, tmp1
 			dw kw_addl, tmp1, 6, tmp1
 			dw kw_aset, arr_ty, var_handle_n, tmp1
@@ -712,24 +723,27 @@ if47_1:
 			dw kw_asetl, arr_cg, var_handle_n, 0
 			dw kw_asetl, arr_ex, var_handle_n, 0
 
-			; GUI.bas 212: ox(n) = Num(m) : oy(n) = Num(m) : oh(n) = 1 : tx(n) = ""
-			dw p_num_c, var_handle_m
+			; GUI.bas 213: ox(n) = Num(m) : oy(n) = Num(m) : oh(n) = 1 : tx(n) = ""
+ntc_rf11:
+			dw p_num_c, 0
 			dw kw_aset, arr_ox, var_handle_n, var_num_num
-			dw p_num_c, var_handle_m
+ntc_rf12:
+			dw p_num_c, 0
 			dw kw_aset, arr_oy, var_handle_n, var_num_num
 			dw kw_asetl, arr_oh, var_handle_n, 1
 			dw kw_sset, arr_tx, var_handle_n, str2, 41
 
-			; GUI.bas 213: If cmd = "R" Then
+			; GUI.bas 214: If cmd = "R" Then
 			dw kw_strcmpeq, var_handle_cmd, str24
 			dw kw_goto_iffalse, if48_1
 
-			; GUI.bas 214: tx(n) = Rest(m) : ow(n) = 0
-			dw p_rest_c, var_handle_m
+			; GUI.bas 215: tx(n) = Rest(m) : ow(n) = 0
+ntc_rf13:
+			dw p_rest_c, 0
 			dw kw_sset, arr_tx, var_handle_n, var_rest_rest, 41
 			dw kw_asetl, arr_ow, var_handle_n, 0
 
-			; GUI.bas 215: For k = 0 To Count(tx(n)) - 1
+			; GUI.bas 216: For k = 0 To Count(tx(n)) - 1
 			dw kw_ztov, var_handle_k
 			dw kw_sget, arr_tx, var_handle_n, stmp0, 41
 			dw p_count_c, stmp0
@@ -738,7 +752,7 @@ if47_1:
 			dw kw_forupv, var_handle_k, for49_l, for49_e
 for49_t:
 
-			; GUI.bas 216: If Len(Opt(tx(n), k)) > ow(n) Then ow(n) = Len(Opt(tx(n), k))
+			; GUI.bas 217: If Len(Opt(tx(n), k)) > ow(n) Then ow(n) = Len(Opt(tx(n), k))
 			dw kw_sget, arr_tx, var_handle_n, stmp0, 41
 			dw p_opt_c, stmp0, var_handle_k
 			dw kw_strcpy, stmp0, var_opt_opt
@@ -753,94 +767,100 @@ for49_t:
 			dw kw_aset, arr_ow, var_handle_n, tmp1
 if50_1:
 
-			; GUI.bas 217: Next
+			; GUI.bas 218: Next
 			dw kw_next1v, var_handle_k, for49_l, for49_t
 for49_e:
 
-			; GUI.bas 218: ow(n) = ow(n) + 4
+			; GUI.bas 219: ow(n) = ow(n) + 4
 			dw kw_aget, arr_ow, var_handle_n, tmp1
 			dw kw_addl, tmp1, 4, tmp1
 			dw kw_aset, arr_ow, var_handle_n, tmp1
 
-			; GUI.bas 219: ElseIf cmd = "P" Then
+			; GUI.bas 220: ElseIf cmd = "P" Then
 			dw if48_e_go
 if48_1:
 			dw kw_strcmpeq, var_handle_cmd, str25
 			dw kw_goto_iffalse, if48_2
 
-			; GUI.bas 220: ow(n) = Num(m) : ex(n) = Num(m) : va(n) = Num(m)
-			dw p_num_c, var_handle_m
+			; GUI.bas 221: ow(n) = Num(m) : ex(n) = Num(m) : va(n) = Num(m)
+ntc_rf14:
+			dw p_num_c, 0
 			dw kw_aset, arr_ow, var_handle_n, var_num_num
-			dw p_num_c, var_handle_m
+ntc_rf15:
+			dw p_num_c, 0
 			dw kw_aset, arr_ex, var_handle_n, var_num_num
-			dw p_num_c, var_handle_m
+ntc_rf16:
+			dw p_num_c, 0
 			dw kw_aset, arr_va, var_handle_n, var_num_num
 
-			; GUI.bas 221: If ex(n) < 1 Then ex(n) = 1
+			; GUI.bas 222: If ex(n) < 1 Then ex(n) = 1
 			dw kw_aget, arr_ex, var_handle_n, tmp0
 			dw kw_scpltvl, tmp0, 1
 			dw kw_goto_iffalse, if51_1
 			dw kw_asetl, arr_ex, var_handle_n, 1
 if51_1:
 
-			; GUI.bas 222: If ow(n) < 3 Then ow(n) = 3
+			; GUI.bas 223: If ow(n) < 3 Then ow(n) = 3
 			dw kw_aget, arr_ow, var_handle_n, tmp0
 			dw kw_scpltvl, tmp0, 3
 			dw kw_goto_iffalse, if48_e
 			dw kw_asetl, arr_ow, var_handle_n, 3
 if52_1:
 
-			; GUI.bas 223: Else
+			; GUI.bas 224: Else
 			dw if48_e_go
 if48_2:
 
-			; GUI.bas 224: ow(n) = Num(m) : oh(n) = Num(m) : va(n) = -1
-			dw p_num_c, var_handle_m
+			; GUI.bas 225: ow(n) = Num(m) : oh(n) = Num(m) : va(n) = -1
+ntc_rf17:
+			dw p_num_c, 0
 			dw kw_aset, arr_ow, var_handle_n, var_num_num
-			dw p_num_c, var_handle_m
+ntc_rf18:
+			dw p_num_c, 0
 			dw kw_aset, arr_oh, var_handle_n, var_num_num
 			dw kw_asetl, arr_va, var_handle_n, -1
 
-			; GUI.bas 225: If oh(n) < 1 Then oh(n) = 1
+			; GUI.bas 226: If oh(n) < 1 Then oh(n) = 1
 			dw kw_aget, arr_oh, var_handle_n, tmp0
 			dw kw_scpltvl, tmp0, 1
 			dw kw_goto_iffalse, if53_1
 			dw kw_asetl, arr_oh, var_handle_n, 1
 if53_1:
 
-			; GUI.bas 226: End If
+			; GUI.bas 227: End If
 if48_e:
 
-			; GUI.bas 227: Sync n
+			; GUI.bas 228: Sync n
 			dw p_sync_c, var_handle_n
 
-			; GUI.bas 228: If shown Then PtrOff : DrawObj n : PtrOn
+			; GUI.bas 229: If shown Then PtrOff : DrawObj n : PtrOn
 			dw kw_goto_ifzero, var_shown, if54_1
 			dw p_ptroff_c
 			dw p_drawobj_c, var_handle_n
 			dw p_ptron_c
 if54_1:
 
-			; GUI.bas 229: Handle = Trim$(Str$(n))
+			; GUI.bas 230: Handle = Trim$(Str$(n))
 			dw kw_strstr, stmp0, var_handle_n
 			dw kw_strtrim, var_handle_handle, stmp0
 
-			; GUI.bas 230: Exit Function
+			; GUI.bas 231: Exit Function
 			dw p_handle_r
 
-			; GUI.bas 231: End If
+			; GUI.bas 232: End If
 if44_1:
 
-			; GUI.bas 232: If InStr("BCLTG", cmd) > 0 Then
+			; GUI.bas 233: If InStr("BCLTG", cmd) > 0 Then
 			dw kw_strinstr, lit_1, str26, var_handle_cmd, tmp0
 			dw kw_scpgtvl, tmp0, 0
 			dw kw_goto_iffalse, if55_1
 
-			; GUI.bas 233: w = Num(m)
-			dw p_num_c, var_handle_m
+			; GUI.bas 234: w = Num(m)
+ntc_rf19:
+			dw p_num_c, 0
 			dw kw_vtov, var_num_num, var_handle_w
 
-			; GUI.bas 234: If w < 0 Or w > MAXO Then Exit Function
+			; GUI.bas 235: If w < 0 Or w > MAXO Then Exit Function
 			dw kw_scpltvl, var_handle_w, 0
 			dw kw_ftov, tmp0
 			dw kw_scpgtvl, var_handle_w, 63
@@ -850,24 +870,24 @@ if44_1:
 			dw p_handle_r
 if56_1:
 
-			; GUI.bas 235: If ty(w) <> KW Then Exit Function
+			; GUI.bas 236: If ty(w) <> KW Then Exit Function
 			dw kw_aget, arr_ty, var_handle_w, tmp0
 			dw kw_cpnevl, tmp0, 1
 			dw kw_goto_iffalse, if57_1
 			dw p_handle_r
 if57_1:
 
-			; GUI.bas 236: n = Free()
+			; GUI.bas 237: n = Free()
 			dw p_free_c
 			dw kw_vtov, var_free_free, var_handle_n
 
-			; GUI.bas 237: If n < 0 Then Exit Function
+			; GUI.bas 238: If n < 0 Then Exit Function
 			dw kw_scpltvl, var_handle_n, 0
 			dw kw_goto_iffalse, if58_1
 			dw p_handle_r
 if58_1:
 
-			; GUI.bas 238: ty(n) = InStr("BCLTG", cmd) + 1 : pw(n) = w : own(n) = c : va(n) = 0 : cg(n) = 0
+			; GUI.bas 239: ty(n) = InStr("BCLTG", cmd) + 1 : pw(n) = w : own(n) = c : va(n) = 0 : cg(n) = 0
 			dw kw_strinstr, lit_1, str26, var_handle_cmd, tmp1
 			dw kw_inc, tmp1
 			dw kw_aset, arr_ty, var_handle_n, tmp1
@@ -876,38 +896,43 @@ if58_1:
 			dw kw_asetl, arr_va, var_handle_n, 0
 			dw kw_asetl, arr_cg, var_handle_n, 0
 
-			; GUI.bas 239: ox(n) = Num(m) : oy(n) = Num(m) : ow(n) = 0 : oh(n) = 1
-			dw p_num_c, var_handle_m
+			; GUI.bas 240: ox(n) = Num(m) : oy(n) = Num(m) : ow(n) = 0 : oh(n) = 1
+ntc_rf20:
+			dw p_num_c, 0
 			dw kw_aset, arr_ox, var_handle_n, var_num_num
-			dw p_num_c, var_handle_m
+ntc_rf21:
+			dw p_num_c, 0
 			dw kw_aset, arr_oy, var_handle_n, var_num_num
 			dw kw_asetl, arr_ow, var_handle_n, 0
 			dw kw_asetl, arr_oh, var_handle_n, 1
 
-			; GUI.bas 240: If cmd = "T" Or cmd = "G" Then ow(n) = Num(m)
+			; GUI.bas 241: If cmd = "T" Or cmd = "G" Then ow(n) = Num(m)
 			dw kw_strcmpeq, var_handle_cmd, str27
 			dw kw_ftov, tmp0
 			dw kw_strcmpeq, var_handle_cmd, str28
 			dw kw_ftov, tmp1
 			dw kw_orvv, tmp0, tmp1, tmp0
 			dw kw_goto_ifzero, tmp0, if59_1
-			dw p_num_c, var_handle_m
+ntc_rf22:
+			dw p_num_c, 0
 			dw kw_aset, arr_ow, var_handle_n, var_num_num
 if59_1:
 
-			; GUI.bas 241: If cmd = "G" Then va(n) = Num(m) : tx(n) = "" Else tx(n) = Rest(m)
+			; GUI.bas 242: If cmd = "G" Then va(n) = Num(m) : tx(n) = "" Else tx(n) = Rest(m)
 			dw kw_strcmpeq, var_handle_cmd, str28
 			dw kw_goto_iffalse, if60_1
-			dw p_num_c, var_handle_m
+ntc_rf23:
+			dw p_num_c, 0
 			dw kw_aset, arr_va, var_handle_n, var_num_num
 			dw kw_sset, arr_tx, var_handle_n, str2, 41
 			dw if60_e_go
 if60_1:
-			dw p_rest_c, var_handle_m
+ntc_rf24:
+			dw p_rest_c, 0
 			dw kw_sset, arr_tx, var_handle_n, var_rest_rest, 41
 if60_e:
 
-			; GUI.bas 242: If cmd = "B" Then ow(n) = Len(tx(n)) + 2
+			; GUI.bas 243: If cmd = "B" Then ow(n) = Len(tx(n)) + 2
 			dw kw_strcmpeq, var_handle_cmd, str29
 			dw kw_goto_iffalse, if61_1
 			dw kw_sget, arr_tx, var_handle_n, stmp1, 41
@@ -916,7 +941,7 @@ if60_e:
 			dw kw_aset, arr_ow, var_handle_n, tmp1
 if61_1:
 
-			; GUI.bas 243: If cmd = "C" Then ow(n) = Len(tx(n)) + 2
+			; GUI.bas 244: If cmd = "C" Then ow(n) = Len(tx(n)) + 2
 			dw kw_strcmpeq, var_handle_cmd, str30
 			dw kw_goto_iffalse, if62_1
 			dw kw_sget, arr_tx, var_handle_n, stmp1, 41
@@ -925,7 +950,7 @@ if61_1:
 			dw kw_aset, arr_ow, var_handle_n, tmp1
 if62_1:
 
-			; GUI.bas 244: If cmd = "L" Then ow(n) = Len(tx(n))
+			; GUI.bas 245: If cmd = "L" Then ow(n) = Len(tx(n))
 			dw kw_strcmpeq, var_handle_cmd, str31
 			dw kw_goto_iffalse, if63_1
 			dw kw_sget, arr_tx, var_handle_n, stmp1, 41
@@ -933,31 +958,32 @@ if62_1:
 			dw kw_aset, arr_ow, var_handle_n, tmp1
 if63_1:
 
-			; GUI.bas 245: Sync n
+			; GUI.bas 246: Sync n
 			dw p_sync_c, var_handle_n
 
-			; GUI.bas 246: If shown Then PtrOff : DrawObj n : PtrOn
+			; GUI.bas 247: If shown Then PtrOff : DrawObj n : PtrOn
 			dw kw_goto_ifzero, var_shown, if64_1
 			dw p_ptroff_c
 			dw p_drawobj_c, var_handle_n
 			dw p_ptron_c
 if64_1:
 
-			; GUI.bas 247: Handle = Str$(n) : Handle = Trim$(Handle)
+			; GUI.bas 248: Handle = Str$(n) : Handle = Trim$(Handle)
 			dw kw_strstr, var_handle_handle, var_handle_n
 			dw kw_strtrim, var_handle_handle, var_handle_handle
 
-			; GUI.bas 248: Exit Function
+			; GUI.bas 249: Exit Function
 			dw p_handle_r
 
-			; GUI.bas 249: End If
+			; GUI.bas 250: End If
 if55_1:
 
-			; GUI.bas 250: n = Num(m)
-			dw p_num_c, var_handle_m
+			; GUI.bas 251: n = Num(m)
+ntc_rf25:
+			dw p_num_c, 0
 			dw kw_vtov, var_num_num, var_handle_n
 
-			; GUI.bas 251: If n < 0 Or n > MAXO Then Exit Function
+			; GUI.bas 252: If n < 0 Or n > MAXO Then Exit Function
 			dw kw_scpltvl, var_handle_n, 0
 			dw kw_ftov, tmp0
 			dw kw_scpgtvl, var_handle_n, 63
@@ -967,30 +993,31 @@ if55_1:
 			dw p_handle_r
 if65_1:
 
-			; GUI.bas 252: If ty(n) = 0 Then Exit Function
+			; GUI.bas 253: If ty(n) = 0 Then Exit Function
 			dw kw_aget, arr_ty, var_handle_n, tmp0
 			dw kw_cpeqvl, tmp0, 0
 			dw kw_goto_iffalse, if66_1
 			dw p_handle_r
 if66_1:
 
-			; GUI.bas 253: If cmd = "S" Then                                 ' (the same text again: nothing to draw or send)
+			; GUI.bas 254: If cmd = "S" Then                                 ' (the same text again: nothing to draw or send)
 			dw kw_strcmpeq, var_handle_cmd, str32
 			dw kw_goto_iffalse, if67_1
 
-			; GUI.bas 254: t = Rest(m)
-			dw p_rest_c, var_handle_m
+			; GUI.bas 255: t = Rest(m)
+ntc_rf26:
+			dw p_rest_c, 0
 			dw kw_strcpy, var_handle_t, var_rest_rest
 
-			; GUI.bas 255: If t <> tx(n) Then
+			; GUI.bas 256: If t <> tx(n) Then
 			dw kw_sget, arr_tx, var_handle_n, stmp1, 41
 			dw kw_strcmpne, var_handle_t, stmp1
 			dw kw_goto_iffalse, if68_1
 
-			; GUI.bas 256: tx(n) = t
+			; GUI.bas 257: tx(n) = t
 			dw kw_sset, arr_tx, var_handle_n, var_handle_t, 41
 
-			; GUI.bas 257: If ty(n) = KL And Len(tx(n)) > ow(n) Then ow(n) = Len(tx(n))
+			; GUI.bas 258: If ty(n) = KL And Len(tx(n)) > ow(n) Then ow(n) = Len(tx(n))
 			dw kw_aget, arr_ty, var_handle_n, tmp0
 			dw kw_cpeqvl, tmp0, 4
 			dw kw_ftov, tmp0
@@ -1006,26 +1033,27 @@ if66_1:
 			dw kw_aset, arr_ow, var_handle_n, tmp1
 if69_1:
 
-			; GUI.bas 258: Redraw n
+			; GUI.bas 259: Redraw n
 			dw p_redraw_c, var_handle_n
 
-			; GUI.bas 259: End If
+			; GUI.bas 260: End If
 if68_1:
 
-			; GUI.bas 260: Handle = "0"
+			; GUI.bas 261: Handle = "0"
 			dw kw_strcpy, var_handle_handle, str33
 
-			; GUI.bas 261: ElseIf cmd = "=" Then
+			; GUI.bas 262: ElseIf cmd = "=" Then
 			dw if67_e_go
 if67_1:
 			dw kw_strcmpeq, var_handle_cmd, str22
 			dw kw_goto_iffalse, if67_2
 
-			; GUI.bas 262: k = Num(m)
-			dw p_num_c, var_handle_m
+			; GUI.bas 263: k = Num(m)
+ntc_rf27:
+			dw p_num_c, 0
 			dw kw_vtov, var_num_num, var_handle_k
 
-			; GUI.bas 263: If k <> va(n) Then va(n) = k : Redraw n
+			; GUI.bas 264: If k <> va(n) Then va(n) = k : Redraw n
 			dw kw_aget, arr_va, var_handle_n, tmp1
 			dw kw_cpnevv, var_handle_k, tmp1
 			dw kw_goto_iffalse, if70_1
@@ -1033,21 +1061,21 @@ if67_1:
 			dw p_redraw_c, var_handle_n
 if70_1:
 
-			; GUI.bas 264: Handle = "0"
+			; GUI.bas 265: Handle = "0"
 			dw kw_strcpy, var_handle_handle, str33
 
-			; GUI.bas 265: ElseIf cmd = "?" Then
+			; GUI.bas 266: ElseIf cmd = "?" Then
 			dw if67_e_go
 if67_2:
 			dw kw_strcmpeq, var_handle_cmd, str7
 			dw kw_goto_iffalse, if67_3
 
-			; GUI.bas 266: If ty(n) = KR Then
+			; GUI.bas 267: If ty(n) = KR Then
 			dw kw_aget, arr_ty, var_handle_n, tmp0
 			dw kw_cpeqvl, tmp0, 7
 			dw kw_goto_iffalse, if71_1
 
-			; GUI.bas 267: Handle = Trim$(Str$(va(n))) + " " + Opt(tx(n), va(n))   ' (a cycle: the choice shown)
+			; GUI.bas 268: Handle = Trim$(Str$(va(n))) + " " + Opt(tx(n), va(n))   ' (a cycle: the choice shown)
 			dw kw_aget, arr_va, var_handle_n, tmp0
 			dw kw_strstr, stmp0, tmp0
 			dw kw_strtrim, stmp0, stmp0
@@ -1059,11 +1087,11 @@ if67_2:
 			dw kw_strcpy, var_handle_handle, stmp0
 			dw kw_strcat, var_handle_handle, stmp1
 
-			; GUI.bas 268: Else
+			; GUI.bas 269: Else
 			dw if67_e_go
 if71_1:
 
-			; GUI.bas 269: Handle = Trim$(Str$(va(n))) + " " + tx(n)
+			; GUI.bas 270: Handle = Trim$(Str$(va(n))) + " " + tx(n)
 			dw kw_aget, arr_va, var_handle_n, tmp0
 			dw kw_strstr, stmp0, tmp0
 			dw kw_strtrim, stmp0, stmp0
@@ -1072,20 +1100,20 @@ if71_1:
 			dw kw_strcpy, var_handle_handle, stmp0
 			dw kw_strcat, var_handle_handle, stmp1
 
-			; GUI.bas 270: End If
+			; GUI.bas 271: End If
 if71_e:
 
-			; GUI.bas 271: ElseIf cmd = "X" Then
+			; GUI.bas 272: ElseIf cmd = "X" Then
 			dw if67_e_go
 if67_3:
 			dw kw_strcmpeq, var_handle_cmd, str34
 			dw kw_goto_iffalse, if67_4
 
-			; GUI.bas 272: Close n : Handle = "0"
+			; GUI.bas 273: Close n : Handle = "0"
 			dw p_close_c, var_handle_n
 			dw kw_strcpy, var_handle_handle, str33
 
-			; GUI.bas 273: End If
+			; GUI.bas 274: End If
 if67_4:
 if67_e:
 			dw p_handle_r
@@ -1096,60 +1124,66 @@ if67_e:
 
 p_num:
 
-			; GUI.bas 278: Dim v As Integer, ngv As Integer, ch As Integer, got As Integer
+			; GUI.bas 279: Dim v As Integer, ngv As Integer, ch As Integer, got As Integer
 
-			; GUI.bas 279: Do While ps <= Len(m)
+			; GUI.bas 280: Do While ps <= Len(m)
 do72_t:
-			dw kw_strlen, var_num_m, tmp2
+ntc_rf28:
+			dw kw_strlen, 0, tmp2
 			dw kw_scplevv, var_ps, tmp2
 			dw kw_goto_iffalse, do72_e
 
-			; GUI.bas 280: If Mid$(m, ps, 1) <> " " Then Exit Do
-			dw kw_strmid, stmp1, var_num_m, var_ps, lit_1
+			; GUI.bas 281: If Mid$(m, ps, 1) <> " " Then Exit Do
+ntc_rf29:
+			dw kw_strmid, stmp1, 0, var_ps, lit_1
 			dw kw_strcmpne, stmp1, str1
 			dw kw_goto_iffalse, if73_1
 			dw do72_e_go
 if73_1:
 
-			; GUI.bas 281: ps = ps + 1
+			; GUI.bas 282: ps = ps + 1
 			dw kw_inc, var_ps
 
-			; GUI.bas 282: Loop
+			; GUI.bas 283: Loop
 			dw do72_t_go
 do72_e:
 
-			; GUI.bas 283: v = 0 : ngv = 0 : got = 0
+			; GUI.bas 284: v = 0 : ngv = 0 : got = 0
 			dw kw_ztov, var_num_v
 			dw kw_ztov, var_num_ngv
 			dw kw_ztov, var_num_got
 
-			; GUI.bas 284: If ps <= Len(m) Then
-			dw kw_strlen, var_num_m, tmp2
+			; GUI.bas 285: If ps <= Len(m) Then
+ntc_rf30:
+			dw kw_strlen, 0, tmp2
 			dw kw_scplevv, var_ps, tmp2
 			dw kw_goto_iffalse, if74_1
 
-			; GUI.bas 285: If Mid$(m, ps, 1) = "-" Then ngv = 1 : ps = ps + 1
-			dw kw_strmid, stmp1, var_num_m, var_ps, lit_1
+			; GUI.bas 286: If Mid$(m, ps, 1) = "-" Then ngv = 1 : ps = ps + 1
+ntc_rf31:
+			dw kw_strmid, stmp1, 0, var_ps, lit_1
 			dw kw_strcmpeq, stmp1, str35
 			dw kw_goto_iffalse, if75_1
 			dw kw_ltov, 1, var_num_ngv
 			dw kw_inc, var_ps
 if75_1:
 
-			; GUI.bas 286: End If
+			; GUI.bas 287: End If
 if74_1:
 
-			; GUI.bas 287: Do While ps <= Len(m)
+			; GUI.bas 288: Do While ps <= Len(m)
 do76_t:
-			dw kw_strlen, var_num_m, tmp2
+ntc_rf32:
+			dw kw_strlen, 0, tmp2
 			dw kw_scplevv, var_ps, tmp2
 			dw kw_goto_iffalse, do76_e
 
-			; GUI.bas 288: ch = Asc(Mid$(m, ps, 1))
-			dw kw_strmid, stmp1, var_num_m, var_ps, lit_1
+			; GUI.bas 289: ch = Asc(Mid$(m, ps, 1))
+ntc_rf33:
+			dw kw_strmid, stmp1, 0, var_ps, lit_1
 			dw kw_strasc, stmp1, var_num_ch
 
-			; GUI.bas 289: If ch < 48 Or ch > 57 Then Exit Do
+			; GUI.bas 290: If ch < 48 Or ch > 57 Then Exit Do
 			dw kw_scpltvl, var_num_ch, 48
 			dw kw_ftov, tmp1
 			dw kw_scpgtvl, var_num_ch, 57
@@ -1159,29 +1193,29 @@ do76_t:
 			dw do76_e_go
 if77_1:
 
-			; GUI.bas 290: v = v * 10 + ch - 48 : got = 1 : ps = ps + 1
+			; GUI.bas 291: v = v * 10 + ch - 48 : got = 1 : ps = ps + 1
 			dw kw_mulvl, var_num_v, 10, tmp1
 			dw kw_add, tmp1, var_num_ch, tmp1
 			dw kw_addl, tmp1, -48, var_num_v
 			dw kw_ltov, 1, var_num_got
 			dw kw_inc, var_ps
 
-			; GUI.bas 291: Loop
+			; GUI.bas 292: Loop
 			dw do76_t_go
 do76_e:
 
-			; GUI.bas 292: If ngv Then v = -v
+			; GUI.bas 293: If ngv Then v = -v
 			dw kw_goto_ifzero, var_num_ngv, if78_1
 			dw kw_negv, var_num_v, var_num_v
 if78_1:
 
-			; GUI.bas 293: If got = 0 Then v = -1
+			; GUI.bas 294: If got = 0 Then v = -1
 			dw kw_cpeqvl, var_num_got, 0
 			dw kw_goto_iffalse, if79_1
 			dw kw_ltov, -1, var_num_v
 if79_1:
 
-			; GUI.bas 294: Num = v
+			; GUI.bas 295: Num = v
 			dw kw_vtov, var_num_v, var_num_num
 			dw p_num_r
 
@@ -1191,23 +1225,26 @@ if79_1:
 
 p_rest:
 
-			; GUI.bas 299: If ps <= Len(m) Then
-			dw kw_strlen, var_rest_m, tmp2
+			; GUI.bas 300: If ps <= Len(m) Then
+ntc_rf34:
+			dw kw_strlen, 0, tmp2
 			dw kw_scplevv, var_ps, tmp2
 			dw kw_goto_iffalse, if80_1
 
-			; GUI.bas 300: If Mid$(m, ps, 1) = " " Then ps = ps + 1
-			dw kw_strmid, stmp1, var_rest_m, var_ps, lit_1
+			; GUI.bas 301: If Mid$(m, ps, 1) = " " Then ps = ps + 1
+ntc_rf35:
+			dw kw_strmid, stmp1, 0, var_ps, lit_1
 			dw kw_strcmpeq, stmp1, str1
 			dw kw_goto_iffalse, if81_1
 			dw kw_inc, var_ps
 if81_1:
 
-			; GUI.bas 301: End If
+			; GUI.bas 302: End If
 if80_1:
 
-			; GUI.bas 302: Rest = Left$(Mid$(m, ps), 40)
-			dw kw_strmid, stmp1, var_rest_m, var_ps, lit_255
+			; GUI.bas 303: Rest = Left$(Mid$(m, ps), 40)
+ntc_rf36:
+			dw kw_strmid, stmp1, 0, var_ps, lit_255
 			dw kw_strleft, var_rest_rest, stmp1, lit_40
 			dw p_rest_r
 
@@ -1217,16 +1254,16 @@ if80_1:
 
 p_free:
 
-			; GUI.bas 306: Dim n As Integer
+			; GUI.bas 307: Dim n As Integer
 
-			; GUI.bas 307: Free = -1
+			; GUI.bas 308: Free = -1
 			dw kw_ltov, -1, var_free_free
 
-			; GUI.bas 308: For n = 0 To MAXO
+			; GUI.bas 309: For n = 0 To MAXO
 			dw kw_ztov, var_free_n
 for82_t:
 
-			; GUI.bas 309: If ty(n) = 0 Then Free = n : Exit Function
+			; GUI.bas 310: If ty(n) = 0 Then Free = n : Exit Function
 			dw kw_aget, arr_ty, var_free_n, tmp0
 			dw kw_cpeqvl, tmp0, 0
 			dw kw_goto_iffalse, if83_1
@@ -1234,7 +1271,7 @@ for82_t:
 			dw p_free_r
 if83_1:
 
-			; GUI.bas 310: Next
+			; GUI.bas 311: Next
 			dw kw_next1l, var_free_n, 63, for82_t
 for82_e:
 			dw p_free_r
@@ -1245,24 +1282,24 @@ for82_e:
 
 p_close:
 
-			; GUI.bas 315: Dim k As Integer, z As Integer
+			; GUI.bas 316: Dim k As Integer, z As Integer
 
-			; GUI.bas 316: Emit "X" + Str$(n)
+			; GUI.bas 317: Emit "X" + Str$(n)
 			dw kw_strstr, stmp1, var_close_n
 			dw kw_strcpy, stmp0, str34
 			dw kw_strcat, stmp0, stmp1
 			dw p_emit_c, stmp0
 
-			; GUI.bas 317: If ty(n) = KW Then
+			; GUI.bas 318: If ty(n) = KW Then
 			dw kw_aget, arr_ty, var_close_n, tmp0
 			dw kw_cpeqvl, tmp0, 1
 			dw kw_goto_iffalse, if84_1
 
-			; GUI.bas 318: For k = 0 To MAXO
+			; GUI.bas 319: For k = 0 To MAXO
 			dw kw_ztov, var_close_k
 for85_t:
 
-			; GUI.bas 319: If ty(k) <> 0 And pw(k) = n Then ty(k) = 0
+			; GUI.bas 320: If ty(k) <> 0 And pw(k) = n Then ty(k) = 0
 			dw kw_aget, arr_ty, var_close_k, tmp0
 			dw kw_cpnevl, tmp0, 0
 			dw kw_ftov, tmp0
@@ -1274,20 +1311,20 @@ for85_t:
 			dw kw_asetl, arr_ty, var_close_k, 0
 if86_1:
 
-			; GUI.bas 320: Next
+			; GUI.bas 321: Next
 			dw kw_next1l, var_close_k, 63, for85_t
 for85_e:
 
-			; GUI.bas 321: z = 0
+			; GUI.bas 322: z = 0
 			dw kw_ztov, var_close_z
 
-			; GUI.bas 322: For k = 0 To nz - 1
+			; GUI.bas 323: For k = 0 To nz - 1
 			dw kw_ztov, var_close_k
 			dw kw_addl, var_nz, -1, for87_l
 			dw kw_forupv, var_close_k, for87_l, for87_e
 for87_t:
 
-			; GUI.bas 323: If zo(k) <> n Then zo(z) = zo(k) : z = z + 1
+			; GUI.bas 324: If zo(k) <> n Then zo(z) = zo(k) : z = z + 1
 			dw kw_aget, arr_zo, var_close_k, tmp0
 			dw kw_cpnevv, tmp0, var_close_n
 			dw kw_goto_iffalse, if88_1
@@ -1296,52 +1333,52 @@ for87_t:
 			dw kw_inc, var_close_z
 if88_1:
 
-			; GUI.bas 324: Next
+			; GUI.bas 325: Next
 			dw kw_next1v, var_close_k, for87_l, for87_t
 for87_e:
 
-			; GUI.bas 325: nz = z
+			; GUI.bas 326: nz = z
 			dw kw_vtov, var_close_z, var_nz
 
-			; GUI.bas 326: If fo >= 0 Then
+			; GUI.bas 327: If fo >= 0 Then
 			dw kw_scpgevl, var_fo, 0
 			dw kw_goto_iffalse, if89_1
 
-			; GUI.bas 327: If ty(fo) = 0 Then fo = -1
+			; GUI.bas 328: If ty(fo) = 0 Then fo = -1
 			dw kw_aget, arr_ty, var_fo, tmp0
 			dw kw_cpeqvl, tmp0, 0
 			dw kw_goto_iffalse, if90_1
 			dw kw_ltov, -1, var_fo
 if90_1:
 
-			; GUI.bas 328: End If
+			; GUI.bas 329: End If
 if89_1:
 
-			; GUI.bas 329: ty(n) = 0
+			; GUI.bas 330: ty(n) = 0
 			dw kw_asetl, arr_ty, var_close_n, 0
 
-			; GUI.bas 330: If shown Then PtrOff : DrawAll : PtrOn
+			; GUI.bas 331: If shown Then PtrOff : DrawAll : PtrOn
 			dw kw_goto_ifzero, var_shown, if84_e
 			dw p_ptroff_c
 			dw p_drawall_c
 			dw p_ptron_c
 if91_1:
 
-			; GUI.bas 331: Else
+			; GUI.bas 332: Else
 			dw if84_e_go
 if84_1:
 
-			; GUI.bas 332: z = ty(n) : ty(n) = 0
+			; GUI.bas 333: z = ty(n) : ty(n) = 0
 			dw kw_aget, arr_ty, var_close_n, var_close_z
 			dw kw_asetl, arr_ty, var_close_n, 0
 
-			; GUI.bas 333: If fo = n Then fo = -1
+			; GUI.bas 334: If fo = n Then fo = -1
 			dw kw_cpeqvv, var_fo, var_close_n
 			dw kw_goto_iffalse, if92_1
 			dw kw_ltov, -1, var_fo
 if92_1:
 
-			; GUI.bas 334: If shown And z <> KI Then PtrOff : DrawWin pw(n) : PtrOn
+			; GUI.bas 335: If shown And z <> KI Then PtrOff : DrawWin pw(n) : PtrOn
 			dw kw_cpnevl, var_close_z, 10
 			dw kw_ftov, tmp1
 			dw kw_andvv, var_shown, tmp1, tmp0
@@ -1352,19 +1389,19 @@ if92_1:
 			dw p_ptron_c
 if93_1:
 
-			; GUI.bas 335: End If
+			; GUI.bas 336: End If
 if84_e:
 
-			; GUI.bas 336: For k = 0 To MAXO                                  ' a list's items go with it
+			; GUI.bas 337: For k = 0 To MAXO                                  ' a list's items go with it
 			dw kw_ztov, var_close_k
 for94_t:
 
-			; GUI.bas 337: If ty(k) = KI Then
+			; GUI.bas 338: If ty(k) = KI Then
 			dw kw_aget, arr_ty, var_close_k, tmp0
 			dw kw_cpeqvl, tmp0, 10
 			dw kw_goto_iffalse, if95_1
 
-			; GUI.bas 338: If ty(pw(k)) = 0 Then ty(k) = 0
+			; GUI.bas 339: If ty(pw(k)) = 0 Then ty(k) = 0
 			dw kw_aget, arr_pw, var_close_k, tmp0
 			dw kw_aget, arr_ty, tmp0, tmp0
 			dw kw_cpeqvl, tmp0, 0
@@ -1372,10 +1409,10 @@ for94_t:
 			dw kw_asetl, arr_ty, var_close_k, 0
 if96_1:
 
-			; GUI.bas 339: End If
+			; GUI.bas 340: End If
 if95_1:
 
-			; GUI.bas 340: Next
+			; GUI.bas 341: Next
 			dw kw_next1l, var_close_k, 63, for94_t
 for94_e:
 			dw p_close_r
@@ -1386,25 +1423,25 @@ for94_e:
 
 p_count:
 
-			; GUI.bas 345: Dim k As Integer
+			; GUI.bas 346: Dim k As Integer
 
-			; GUI.bas 346: Count = 1
+			; GUI.bas 347: Count = 1
 			dw kw_ltov, 1, var_count_count
 
-			; GUI.bas 347: For k = 1 To Len(s)
+			; GUI.bas 348: For k = 1 To Len(s)
 			dw kw_ltov, 1, var_count_k
 			dw kw_strlen, var_count_s, for97_l
 			dw kw_forupv, var_count_k, for97_l, for97_e
 for97_t:
 
-			; GUI.bas 348: If Mid$(s, k, 1) = "|" Then Count = Count + 1
+			; GUI.bas 349: If Mid$(s, k, 1) = "|" Then Count = Count + 1
 			dw kw_strmid, stmp1, var_count_s, var_count_k, lit_1
 			dw kw_strcmpeq, stmp1, str36
 			dw kw_goto_iffalse, if98_1
 			dw kw_inc, var_count_count
 if98_1:
 
-			; GUI.bas 349: Next
+			; GUI.bas 350: Next
 			dw kw_next1v, var_count_k, for97_l, for97_t
 for97_e:
 			dw p_count_r
@@ -1415,27 +1452,27 @@ for97_e:
 
 p_opt:
 
-			; GUI.bas 353: Dim k As Integer
+			; GUI.bas 354: Dim k As Integer
 
-			; GUI.bas 354: s = s + "|"
+			; GUI.bas 355: s = s + "|"
 			dw kw_strcat, var_opt_s, str36
 
-			; GUI.bas 355: For k = 1 To i
+			; GUI.bas 356: For k = 1 To i
 			dw kw_ltov, 1, var_opt_k
 			dw kw_vtov, var_opt_i, for99_l
 			dw kw_forupv, var_opt_k, for99_l, for99_e
 for99_t:
 
-			; GUI.bas 356: s = Mid$(s, InStr(s, "|") + 1)
+			; GUI.bas 357: s = Mid$(s, InStr(s, "|") + 1)
 			dw kw_strinstr, lit_1, var_opt_s, str36, tmp2
 			dw kw_inc, tmp2
 			dw kw_strmid, var_opt_s, var_opt_s, tmp2, lit_255
 
-			; GUI.bas 357: Next
+			; GUI.bas 358: Next
 			dw kw_next1v, var_opt_k, for99_l, for99_t
 for99_e:
 
-			; GUI.bas 358: Opt = Left$(s, InStr(s, "|") - 1)
+			; GUI.bas 359: Opt = Left$(s, InStr(s, "|") - 1)
 			dw kw_strinstr, lit_1, var_opt_s, str36, tmp2
 			dw kw_dec, tmp2
 			dw kw_strleft, var_opt_opt, var_opt_s, tmp2
@@ -1447,23 +1484,24 @@ for99_e:
 
 p_item:
 
-			; GUI.bas 363: Dim k As Integer
+			; GUI.bas 364: Dim k As Integer
 
-			; GUI.bas 364: Item = -1
+			; GUI.bas 365: Item = -1
 			dw kw_ltov, -1, var_item_item
 
-			; GUI.bas 365: For k = 0 To MAXO
+			; GUI.bas 366: For k = 0 To MAXO
 			dw kw_ztov, var_item_k
 for100_t:
 
-			; GUI.bas 366: If ty(k) = KI Then
+			; GUI.bas 367: If ty(k) = KI Then
 			dw kw_aget, arr_ty, var_item_k, tmp0
 			dw kw_cpeqvl, tmp0, 10
 			dw kw_goto_iffalse, if101_1
 
-			; GUI.bas 367: If pw(k) = l And va(k) = i Then Item = k : Exit Function
+			; GUI.bas 368: If pw(k) = l And va(k) = i Then Item = k : Exit Function
 			dw kw_aget, arr_pw, var_item_k, tmp0
-			dw kw_cpeqvv, tmp0, var_item_l
+ntc_rf37:
+			dw kw_cpeqvv, tmp0, 0
 			dw kw_ftov, tmp0
 			dw kw_aget, arr_va, var_item_k, tmp1
 			dw kw_cpeqvv, tmp1, var_item_i
@@ -1474,10 +1512,10 @@ for100_t:
 			dw p_item_r
 if102_1:
 
-			; GUI.bas 368: End If
+			; GUI.bas 369: End If
 if101_1:
 
-			; GUI.bas 369: Next
+			; GUI.bas 370: Next
 			dw kw_next1l, var_item_k, 63, for100_t
 for100_e:
 			dw p_item_r
@@ -1488,50 +1526,50 @@ for100_e:
 
 p_purge:
 
-			; GUI.bas 374: Dim k As Integer, s As Integer
+			; GUI.bas 375: Dim k As Integer, s As Integer
 
-			; GUI.bas 375: k = 0
+			; GUI.bas 376: k = 0
 			dw kw_ztov, var_purge_k
 
-			; GUI.bas 376: Do While k < nz
+			; GUI.bas 377: Do While k < nz
 do103_t:
 			dw kw_scpltvv, var_purge_k, var_nz
 			dw kw_goto_iffalse, do103_e
 
-			; GUI.bas 377: s = own(zo(k))
+			; GUI.bas 378: s = own(zo(k))
 			dw kw_aget, arr_zo, var_purge_k, tmp0
 			dw kw_aget, arr_own, tmp0, var_purge_s
 
-			; GUI.bas 378: If CybSys.Ask(0, s) = 0 Then
+			; GUI.bas 379: If CybSys.Ask(0, s) = 0 Then
 			dw p_cybsys_ask_c, lit_0, var_purge_s
 			dw kw_vtov, var_cybsys_ask_ask, tmp0
 			dw kw_cpeqvl, tmp0, 0
 			dw kw_goto_iffalse, if104_1
 
-			; GUI.bas 379: End If
+			; GUI.bas 380: End If
 if104_1:
 
-			; GUI.bas 380: If CybSys.ByteAt(2) <> 2 Then
+			; GUI.bas 381: If CybSys.ByteAt(2) <> 2 Then
 			dw p_cybsys_byteat_c, lit_2
 			dw kw_vtov, var_cybsys_byteat_byteat, tmp0
 			dw kw_cpnevl, tmp0, 2
 			dw kw_goto_iffalse, if105_1
 
-			; GUI.bas 381: Close zo(k)
+			; GUI.bas 382: Close zo(k)
 			dw kw_aget, arr_zo, var_purge_k, tmp0
 			dw p_close_c, tmp0
 
-			; GUI.bas 382: Else
+			; GUI.bas 383: Else
 			dw do103_t_go
 if105_1:
 
-			; GUI.bas 383: k = k + 1
+			; GUI.bas 384: k = k + 1
 			dw kw_inc, var_purge_k
 
-			; GUI.bas 384: End If
+			; GUI.bas 385: End If
 if105_e:
 
-			; GUI.bas 385: Loop
+			; GUI.bas 386: Loop
 			dw do103_t_go
 do103_e:
 			dw p_purge_r
@@ -1542,22 +1580,22 @@ do103_e:
 
 p_drawall:
 
-			; GUI.bas 390: Dim k As Integer
+			; GUI.bas 391: Dim k As Integer
 
-			; GUI.bas 391: For k = 1 To 2
+			; GUI.bas 392: For k = 1 To 2
 			dw kw_ltov, 1, var_drawall_k
 for106_t:
 
-			; GUI.bas 392: GuiScr.Rect 0, 0, 80, 200, 0, 0, 0               ' the desktop: paper
+			; GUI.bas 393: GuiScr.Rect 0, 0, 80, 200, 0, 0, 0               ' the desktop: paper
 			dw p_guiscr_rect_c, lit_0, lit_0, lit_80, lit_200, lit_0, lit_0, lit_0
 
-			; GUI.bas 393: Menu
+			; GUI.bas 394: Menu
 			dw p_menu_c
 
-			; GUI.bas 394: DrawWins
+			; GUI.bas 395: DrawWins
 			dw p_drawwins_c
 
-			; GUI.bas 395: If GuiScr.Full() = 0 Then Exit For
+			; GUI.bas 396: If GuiScr.Full() = 0 Then Exit For
 			dw p_guiscr_full_c
 			dw kw_vtov, var_guiscr_full_full, tmp0
 			dw kw_cpeqvl, tmp0, 0
@@ -1565,14 +1603,14 @@ for106_t:
 			dw for106_e_go
 if107_1:
 
-			; GUI.bas 396: GuiScr.Reset                                     ' (the Next: its tiles ran out - again from none)
+			; GUI.bas 397: GuiScr.Reset                                     ' (the Next: its tiles ran out - again from none)
 			dw p_guiscr_reset_c
 
-			; GUI.bas 397: Next
+			; GUI.bas 398: Next
 			dw kw_next1l, var_drawall_k, 2, for106_t
 for106_e:
 
-			; GUI.bas 398: pon = 0 : PtrOn
+			; GUI.bas 399: pon = 0 : PtrOn
 			dw kw_ztov, var_pon
 			dw p_ptron_c
 			dw p_drawall_r
@@ -1583,27 +1621,27 @@ for106_e:
 
 p_menu:
 
-			; GUI.bas 402: GuiScr.Fill 0, 0, 80, 8, &HFF
+			; GUI.bas 403: GuiScr.Fill 0, 0, 80, 8, &HFF
 			dw p_guiscr_fill_c, lit_0, lit_0, lit_80, lit_8, lit_255
 
-			; GUI.bas 403: GuiScr.Text 1, 0, "CyborgOS  GUI   Q quits", &HFF
+			; GUI.bas 404: GuiScr.Text 1, 0, "CyborgOS  GUI   Q quits", &HFF
 			dw p_guiscr_text_c, lit_1, lit_0, str37, lit_255
 
-			; GUI.bas 404: GuiScr.Text 26, 0, "port " + pn, &HFF            ' (the port its programs use: GuiCli.Port)
+			; GUI.bas 405: GuiScr.Text 26, 0, "port " + pn, &HFF            ' (the port its programs use: GuiCli.Port)
 			dw kw_strcpy, stmp2, str38
 			dw kw_strcat, stmp2, var_pn
 			dw p_guiscr_text_c, lit_26, lit_0, stmp2, lit_255
 
-			; GUI.bas 407: If rg Then                                       ' the remote head's page, to open in a browser
+			; GUI.bas 408: If rg Then                                       ' the remote head's page, to open in a browser
 			dw kw_goto_ifzero, var_rg, if108_1
 
-			; GUI.bas 408: rh = Mid$(rb, 8) + "/rgui.html?s=" + rid       ' (rb without its http://)
+			; GUI.bas 409: rh = Mid$(rb, 8) + "/rgui.html?s=" + rid       ' (rb without its http://)
 			dw kw_strmid, stmp0, var_rb, lit_8, lit_255
 			dw kw_strcat, stmp0, str39
 			dw kw_strcpy, var_rh, stmp0
 			dw kw_strcat, var_rh, var_rid
 
-			; GUI.bas 409: If Len(rh) > 40 Then rh = "rgui.html?s=" + rid
+			; GUI.bas 410: If Len(rh) > 40 Then rh = "rgui.html?s=" + rid
 			dw kw_strlen, var_rh, tmp0
 			dw kw_scpgtvl, tmp0, 40
 			dw kw_goto_iffalse, if109_1
@@ -1611,13 +1649,13 @@ p_menu:
 			dw kw_strcat, var_rh, var_rid
 if109_1:
 
-			; GUI.bas 410: GuiScr.Text 40, 0, rh, &HFF
+			; GUI.bas 411: GuiScr.Text 40, 0, rh, &HFF
 			dw p_guiscr_text_c, lit_40, lit_0, var_rh, lit_255
 
-			; GUI.bas 411: End If
+			; GUI.bas 412: End If
 if108_1:
 
-			; GUI.bas 413: GuiScr.Fill 0, 8, 80, 1, 0
+			; GUI.bas 414: GuiScr.Fill 0, 8, 80, 1, 0
 			dw p_guiscr_fill_c, lit_0, lit_8, lit_80, lit_1, lit_0
 			dw p_menu_r
 
@@ -1627,19 +1665,19 @@ if108_1:
 
 p_drawwins:
 
-			; GUI.bas 417: Dim k As Integer
+			; GUI.bas 418: Dim k As Integer
 
-			; GUI.bas 418: For k = 0 To nz - 1
+			; GUI.bas 419: For k = 0 To nz - 1
 			dw kw_ztov, var_drawwins_k
 			dw kw_addl, var_nz, -1, for110_l
 			dw kw_forupv, var_drawwins_k, for110_l, for110_e
 for110_t:
 
-			; GUI.bas 419: DrawWin zo(k)
+			; GUI.bas 420: DrawWin zo(k)
 			dw kw_aget, arr_zo, var_drawwins_k, tmp0
 			dw p_drawwin_c, tmp0
 
-			; GUI.bas 420: Next
+			; GUI.bas 421: Next
 			dw kw_next1v, var_drawwins_k, for110_l, for110_t
 for110_e:
 			dw p_drawwins_r
@@ -1650,22 +1688,22 @@ for110_e:
 
 p_drawwin:
 
-			; GUI.bas 425: Dim x As Integer, y As Integer, cw As Integer, ch As Integer, k As Integer, act As Integer
+			; GUI.bas 426: Dim x As Integer, y As Integer, cw As Integer, ch As Integer, k As Integer, act As Integer
 
-			; GUI.bas 426: If w < 0 Then Exit Sub
+			; GUI.bas 427: If w < 0 Then Exit Sub
 			dw kw_scpltvl, var_drawwin_w, 0
 			dw kw_goto_iffalse, if111_1
 			dw p_drawwin_r
 if111_1:
 
-			; GUI.bas 427: If ty(w) <> KW Then Exit Sub
+			; GUI.bas 428: If ty(w) <> KW Then Exit Sub
 			dw kw_aget, arr_ty, var_drawwin_w, tmp0
 			dw kw_cpnevl, tmp0, 1
 			dw kw_goto_iffalse, if112_1
 			dw p_drawwin_r
 if112_1:
 
-			; GUI.bas 428: x = ox(w) : y = oy(w) * 8 : cw = ow(w) : ch = oh(w) * 8
+			; GUI.bas 429: x = ox(w) : y = oy(w) * 8 : cw = ow(w) : ch = oh(w) * 8
 			dw kw_aget, arr_ox, var_drawwin_w, var_drawwin_x
 			dw kw_aget, arr_oy, var_drawwin_w, tmp0
 			dw kw_mulvl, tmp0, 8, var_drawwin_y
@@ -1673,14 +1711,14 @@ if112_1:
 			dw kw_aget, arr_oh, var_drawwin_w, tmp0
 			dw kw_mulvl, tmp0, 8, var_drawwin_ch
 
-			; GUI.bas 429: act = 0
+			; GUI.bas 430: act = 0
 			dw kw_ztov, var_drawwin_act
 
-			; GUI.bas 430: If nz > 0 Then
+			; GUI.bas 431: If nz > 0 Then
 			dw kw_scpgtvl, var_nz, 0
 			dw kw_goto_iffalse, if113_1
 
-			; GUI.bas 431: If zo(nz - 1) = w Then act = 1
+			; GUI.bas 432: If zo(nz - 1) = w Then act = 1
 			dw kw_addl, var_nz, -1, tmp0
 			dw kw_aget, arr_zo, tmp0, tmp0
 			dw kw_cpeqvv, tmp0, var_drawwin_w
@@ -1688,39 +1726,39 @@ if112_1:
 			dw kw_ltov, 1, var_drawwin_act
 if114_1:
 
-			; GUI.bas 432: End If
+			; GUI.bas 433: End If
 if113_1:
 
-			; GUI.bas 433: GuiScr.Fill x, y, cw, ch, &HFF
+			; GUI.bas 434: GuiScr.Fill x, y, cw, ch, &HFF
 			dw p_guiscr_fill_c, var_drawwin_x, var_drawwin_y, var_drawwin_cw, var_drawwin_ch, lit_255
 
-			; GUI.bas 434: If act Then GuiScr.Rect x, y + 1, cw, 6, 0, 0, &HFF
+			; GUI.bas 435: If act Then GuiScr.Rect x, y + 1, cw, 6, 0, 0, &HFF
 			dw kw_goto_ifzero, var_drawwin_act, if115_1
 			dw kw_addl, var_drawwin_y, 1, tmp1
 			dw p_guiscr_rect_c, var_drawwin_x, tmp1, var_drawwin_cw, lit_6, lit_0, lit_0, lit_255
 if115_1:
 
-			; GUI.bas 435: GuiScr.Fill x, y, cw, 1, 0                          ' the top edge
+			; GUI.bas 436: GuiScr.Fill x, y, cw, 1, 0                          ' the top edge
 			dw p_guiscr_fill_c, var_drawwin_x, var_drawwin_y, var_drawwin_cw, lit_1, lit_0
 
-			; GUI.bas 436: GuiScr.Fill x, y + 7, cw, 1, 0                      ' under the title bar
+			; GUI.bas 437: GuiScr.Fill x, y + 7, cw, 1, 0                      ' under the title bar
 			dw kw_addl, var_drawwin_y, 7, tmp1
 			dw p_guiscr_fill_c, var_drawwin_x, tmp1, var_drawwin_cw, lit_1, lit_0
 
-			; GUI.bas 437: GuiScr.Fill x, y + ch - 1, cw, 1, 0                 ' the bottom edge
+			; GUI.bas 438: GuiScr.Fill x, y + ch - 1, cw, 1, 0                 ' the bottom edge
 			dw kw_add, var_drawwin_y, var_drawwin_ch, tmp1
 			dw kw_dec, tmp1
 			dw p_guiscr_fill_c, var_drawwin_x, tmp1, var_drawwin_cw, lit_1, lit_0
 
-			; GUI.bas 438: GuiScr.Rect x, y, 1, ch, &H7F, 0, 0                 ' the left edge
+			; GUI.bas 439: GuiScr.Rect x, y, 1, ch, &H7F, 0, 0                 ' the left edge
 			dw p_guiscr_rect_c, var_drawwin_x, var_drawwin_y, lit_1, var_drawwin_ch, lit_127, lit_0, lit_0
 
-			; GUI.bas 439: GuiScr.Rect x + cw - 1, y, 1, ch, &HFE, 0, 0        ' the right edge
+			; GUI.bas 440: GuiScr.Rect x + cw - 1, y, 1, ch, &HFE, 0, 0        ' the right edge
 			dw kw_add, var_drawwin_x, var_drawwin_cw, tmp0
 			dw kw_dec, tmp0
 			dw p_guiscr_rect_c, tmp0, var_drawwin_y, lit_1, var_drawwin_ch, lit_254, lit_0, lit_0
 
-			; GUI.bas 440: GuiScr.Text x + 2, y, " " + Left$(tx(w), cw - 5) + " ", &HFF
+			; GUI.bas 441: GuiScr.Text x + 2, y, " " + Left$(tx(w), cw - 5) + " ", &HFF
 			dw kw_addl, var_drawwin_x, 2, tmp0
 			dw kw_sget, arr_tx, var_drawwin_w, stmp3, 41
 			dw kw_addl, var_drawwin_cw, -5, tmp4
@@ -1730,19 +1768,19 @@ if115_1:
 			dw kw_strcat, stmp2, str1
 			dw p_guiscr_text_c, tmp0, var_drawwin_y, stmp2, lit_255
 
-			; GUI.bas 441: Gadget x, y, 0
+			; GUI.bas 442: Gadget x, y, 0
 			dw p_gadget_c, var_drawwin_x, var_drawwin_y, lit_0
 
-			; GUI.bas 442: Gadget x + cw - 1, y, 1
+			; GUI.bas 443: Gadget x + cw - 1, y, 1
 			dw kw_add, var_drawwin_x, var_drawwin_cw, tmp0
 			dw kw_dec, tmp0
 			dw p_gadget_c, tmp0, var_drawwin_y, lit_1
 
-			; GUI.bas 443: For k = 0 To MAXO
+			; GUI.bas 444: For k = 0 To MAXO
 			dw kw_ztov, var_drawwin_k
 for116_t:
 
-			; GUI.bas 444: If ty(k) <> 0 And ty(k) <> KW And ty(k) <> KI And pw(k) = w Then DrawObj k
+			; GUI.bas 445: If ty(k) <> 0 And ty(k) <> KW And ty(k) <> KI And pw(k) = w Then DrawObj k
 			dw kw_aget, arr_ty, var_drawwin_k, tmp0
 			dw kw_cpnevl, tmp0, 0
 			dw kw_ftov, tmp0
@@ -1762,7 +1800,7 @@ for116_t:
 			dw p_drawobj_c, var_drawwin_k
 if117_1:
 
-			; GUI.bas 445: Next
+			; GUI.bas 446: Next
 			dw kw_next1l, var_drawwin_k, 63, for116_t
 for116_e:
 			dw p_drawwin_r
@@ -1773,57 +1811,58 @@ for116_e:
 
 p_gadget:
 
-			; GUI.bas 450: GuiScr.Fill x, y + 1, 1, 6, &HFF
+			; GUI.bas 451: GuiScr.Fill x, y + 1, 1, 6, &HFF
 			dw kw_addl, var_gadget_y, 1, tmp1
 			dw p_guiscr_fill_c, var_gadget_x, tmp1, lit_1, lit_6, lit_255
 
-			; GUI.bas 451: If g = 0 Then
-			dw kw_cpeqvl, var_gadget_g, 0
+			; GUI.bas 452: If g = 0 Then
+ntc_rf38:
+			dw kw_cpeqvl, 0, 0
 			dw kw_goto_iffalse, if118_1
 
-			; GUI.bas 452: GuiScr.Rect x, y + 2, 1, 1, &HC3, 0, 0
+			; GUI.bas 453: GuiScr.Rect x, y + 2, 1, 1, &HC3, 0, 0
 			dw kw_addl, var_gadget_y, 2, tmp1
 			dw p_guiscr_rect_c, var_gadget_x, tmp1, lit_1, lit_1, lit_195, lit_0, lit_0
 
-			; GUI.bas 453: GuiScr.Rect x, y + 3, 1, 2, &HDB, 0, 0
+			; GUI.bas 454: GuiScr.Rect x, y + 3, 1, 2, &HDB, 0, 0
 			dw kw_addl, var_gadget_y, 3, tmp1
 			dw p_guiscr_rect_c, var_gadget_x, tmp1, lit_1, lit_2, lit_219, lit_0, lit_0
 
-			; GUI.bas 454: GuiScr.Rect x, y + 5, 1, 1, &HC3, 0, 0
+			; GUI.bas 455: GuiScr.Rect x, y + 5, 1, 1, &HC3, 0, 0
 			dw kw_addl, var_gadget_y, 5, tmp1
 			dw p_guiscr_rect_c, var_gadget_x, tmp1, lit_1, lit_1, lit_195, lit_0, lit_0
 
-			; GUI.bas 455: Else
+			; GUI.bas 456: Else
 			dw if118_e_go
 if118_1:
 
-			; GUI.bas 456: GuiScr.Rect x, y + 1, 1, 1, &H87, 0, 0
+			; GUI.bas 457: GuiScr.Rect x, y + 1, 1, 1, &H87, 0, 0
 			dw kw_addl, var_gadget_y, 1, tmp1
 			dw p_guiscr_rect_c, var_gadget_x, tmp1, lit_1, lit_1, lit_135, lit_0, lit_0
 
-			; GUI.bas 457: GuiScr.Rect x, y + 2, 1, 1, &HB7, 0, 0
+			; GUI.bas 458: GuiScr.Rect x, y + 2, 1, 1, &HB7, 0, 0
 			dw kw_addl, var_gadget_y, 2, tmp1
 			dw p_guiscr_rect_c, var_gadget_x, tmp1, lit_1, lit_1, lit_183, lit_0, lit_0
 
-			; GUI.bas 458: GuiScr.Rect x, y + 3, 1, 1, &HA1, 0, 0
+			; GUI.bas 459: GuiScr.Rect x, y + 3, 1, 1, &HA1, 0, 0
 			dw kw_addl, var_gadget_y, 3, tmp1
 			dw p_guiscr_rect_c, var_gadget_x, tmp1, lit_1, lit_1, lit_161, lit_0, lit_0
 
-			; GUI.bas 459: GuiScr.Rect x, y + 4, 1, 1, &H81, 0, 0
+			; GUI.bas 460: GuiScr.Rect x, y + 4, 1, 1, &H81, 0, 0
 			dw kw_addl, var_gadget_y, 4, tmp1
 			dw p_guiscr_rect_c, var_gadget_x, tmp1, lit_1, lit_1, lit_129, lit_0, lit_0
 
-			; GUI.bas 460: GuiScr.Rect x, y + 5, 1, 2, &HE1, 0, 0
+			; GUI.bas 461: GuiScr.Rect x, y + 5, 1, 2, &HE1, 0, 0
 			dw kw_addl, var_gadget_y, 5, tmp1
 			dw p_guiscr_rect_c, var_gadget_x, tmp1, lit_1, lit_2, lit_225, lit_0, lit_0
 
-			; GUI.bas 461: End If
+			; GUI.bas 462: End If
 if118_e:
 
-			; GUI.bas 462: GuiScr.Rect x, y, 1, 8, &H7F, 0, 0
+			; GUI.bas 463: GuiScr.Rect x, y, 1, 8, &H7F, 0, 0
 			dw p_guiscr_rect_c, var_gadget_x, var_gadget_y, lit_1, lit_8, lit_127, lit_0, lit_0
 
-			; GUI.bas 463: GuiScr.Rect x, y, 1, 8, &HFE, 0, 0
+			; GUI.bas 464: GuiScr.Rect x, y, 1, 8, &HFE, 0, 0
 			dw p_guiscr_rect_c, var_gadget_x, var_gadget_y, lit_1, lit_8, lit_254, lit_0, lit_0
 			dw p_gadget_r
 
@@ -1833,25 +1872,25 @@ if118_e:
 
 p_drawobj:
 
-			; GUI.bas 468: Dim w As Integer, cx As Integer, cy As Integer, t As Integer, s As String Max 40, inv As Integer, f As Integer
+			; GUI.bas 469: Dim w As Integer, cx As Integer, cy As Integer, t As Integer, s As String Max 40, inv As Integer, f As Integer
 
-			; GUI.bas 469: w = pw(n)
+			; GUI.bas 470: w = pw(n)
 			dw kw_aget, arr_pw, var_drawobj_n, var_drawobj_w
 
-			; GUI.bas 470: If w < 0 Then Exit Sub
+			; GUI.bas 471: If w < 0 Then Exit Sub
 			dw kw_scpltvl, var_drawobj_w, 0
 			dw kw_goto_iffalse, if119_1
 			dw p_drawobj_r
 if119_1:
 
-			; GUI.bas 471: If ty(w) <> KW Then Exit Sub
+			; GUI.bas 472: If ty(w) <> KW Then Exit Sub
 			dw kw_aget, arr_ty, var_drawobj_w, tmp0
 			dw kw_cpnevl, tmp0, 1
 			dw kw_goto_iffalse, if120_1
 			dw p_drawobj_r
 if120_1:
 
-			; GUI.bas 472: cx = ox(w) + ox(n) : cy = (oy(w) + 1 + oy(n)) * 8 : t = ty(n)
+			; GUI.bas 473: cx = ox(w) + ox(n) : cy = (oy(w) + 1 + oy(n)) * 8 : t = ty(n)
 			dw kw_aget, arr_ox, var_drawobj_w, tmp0
 			dw kw_aget, arr_ox, var_drawobj_n, tmp1
 			dw kw_add, tmp0, tmp1, var_drawobj_cx
@@ -1862,7 +1901,7 @@ if120_1:
 			dw kw_mulvl, tmp0, 8, var_drawobj_cy
 			dw kw_aget, arr_ty, var_drawobj_n, var_drawobj_t
 
-			; GUI.bas 473: If cx >= ox(w) + ow(w) - 1 Or cy >= (oy(w) + oh(w)) * 8 - 1 Then Exit Sub
+			; GUI.bas 474: If cx >= ox(w) + ow(w) - 1 Or cy >= (oy(w) + oh(w)) * 8 - 1 Then Exit Sub
 			dw kw_aget, arr_ox, var_drawobj_w, tmp1
 			dw kw_aget, arr_ow, var_drawobj_w, tmp2
 			dw kw_add, tmp1, tmp2, tmp1
@@ -1881,58 +1920,58 @@ if120_1:
 			dw p_drawobj_r
 if121_1:
 
-			; GUI.bas 474: inv = &HFF
+			; GUI.bas 475: inv = &HFF
 			dw kw_ltov, 255, var_drawobj_inv
 
-			; GUI.bas 475: If fo = n Then inv = 0
+			; GUI.bas 476: If fo = n Then inv = 0
 			dw kw_cpeqvv, var_fo, var_drawobj_n
 			dw kw_goto_iffalse, if122_1
 			dw kw_ztov, var_drawobj_inv
 if122_1:
 
-			; GUI.bas 476: If t = KL Then
+			; GUI.bas 477: If t = KL Then
 			dw kw_cpeqvl, var_drawobj_t, 4
 			dw kw_goto_iffalse, if123_1
 
-			; GUI.bas 477: GuiScr.Fill cx, cy, ow(n), 8, &HFF
+			; GUI.bas 478: GuiScr.Fill cx, cy, ow(n), 8, &HFF
 			dw kw_aget, arr_ow, var_drawobj_n, tmp2
 			dw p_guiscr_fill_c, var_drawobj_cx, var_drawobj_cy, tmp2, lit_8, lit_255
 
-			; GUI.bas 478: GuiScr.Text cx, cy, tx(n), &HFF
+			; GUI.bas 479: GuiScr.Text cx, cy, tx(n), &HFF
 			dw kw_sget, arr_tx, var_drawobj_n, stmp2, 41
 			dw p_guiscr_text_c, var_drawobj_cx, var_drawobj_cy, stmp2, lit_255
 
-			; GUI.bas 479: ElseIf t = KB Then
+			; GUI.bas 480: ElseIf t = KB Then
 			dw if123_e_go
 if123_1:
 			dw kw_cpeqvl, var_drawobj_t, 2
 			dw kw_goto_iffalse, if123_2
 
-			; GUI.bas 480: GuiScr.Text cx, cy, " " + tx(n) + " ", inv
+			; GUI.bas 481: GuiScr.Text cx, cy, " " + tx(n) + " ", inv
 			dw kw_sget, arr_tx, var_drawobj_n, stmp3, 41
 			dw kw_strcpy, stmp2, str1
 			dw kw_strcat, stmp2, stmp3
 			dw kw_strcat, stmp2, str1
 			dw p_guiscr_text_c, var_drawobj_cx, var_drawobj_cy, stmp2, var_drawobj_inv
 
-			; GUI.bas 481: Box cx, cy, ow(n)
+			; GUI.bas 482: Box cx, cy, ow(n)
 			dw kw_aget, arr_ow, var_drawobj_n, tmp2
 			dw p_box_c, var_drawobj_cx, var_drawobj_cy, tmp2
 
-			; GUI.bas 482: ElseIf t = KC Then
+			; GUI.bas 483: ElseIf t = KC Then
 			dw if123_e_go
 if123_2:
 			dw kw_cpeqvl, var_drawobj_t, 3
 			dw kw_goto_iffalse, if123_3
 
-			; GUI.bas 483: GuiScr.Fill cx, cy, 1, 8, &HFF
+			; GUI.bas 484: GuiScr.Fill cx, cy, 1, 8, &HFF
 			dw p_guiscr_fill_c, var_drawobj_cx, var_drawobj_cy, lit_1, lit_8, lit_255
 
-			; GUI.bas 484: GuiScr.Rect cx, cy + 1, 1, 1, &H81, 0, 0
+			; GUI.bas 485: GuiScr.Rect cx, cy + 1, 1, 1, &H81, 0, 0
 			dw kw_addl, var_drawobj_cy, 1, tmp1
 			dw p_guiscr_rect_c, var_drawobj_cx, tmp1, lit_1, lit_1, lit_129, lit_0, lit_0
 
-			; GUI.bas 485: If va(n) Then f = &HA5 Else f = &HBD
+			; GUI.bas 486: If va(n) Then f = &HA5 Else f = &HBD
 			dw kw_aget, arr_va, var_drawobj_n, tmp0
 			dw kw_goto_ifzero, tmp0, if124_1
 			dw kw_ltov, 165, var_drawobj_f
@@ -1941,43 +1980,43 @@ if124_1:
 			dw kw_ltov, 189, var_drawobj_f
 if124_e:
 
-			; GUI.bas 486: GuiScr.Rect cx, cy + 2, 1, 1, &HBD, 0, 0
+			; GUI.bas 487: GuiScr.Rect cx, cy + 2, 1, 1, &HBD, 0, 0
 			dw kw_addl, var_drawobj_cy, 2, tmp1
 			dw p_guiscr_rect_c, var_drawobj_cx, tmp1, lit_1, lit_1, lit_189, lit_0, lit_0
 
-			; GUI.bas 487: GuiScr.Rect cx, cy + 3, 1, 2, f, 0, 0
+			; GUI.bas 488: GuiScr.Rect cx, cy + 3, 1, 2, f, 0, 0
 			dw kw_addl, var_drawobj_cy, 3, tmp1
 			dw p_guiscr_rect_c, var_drawobj_cx, tmp1, lit_1, lit_2, var_drawobj_f, lit_0, lit_0
 
-			; GUI.bas 488: GuiScr.Rect cx, cy + 5, 1, 1, &HBD, 0, 0
+			; GUI.bas 489: GuiScr.Rect cx, cy + 5, 1, 1, &HBD, 0, 0
 			dw kw_addl, var_drawobj_cy, 5, tmp1
 			dw p_guiscr_rect_c, var_drawobj_cx, tmp1, lit_1, lit_1, lit_189, lit_0, lit_0
 
-			; GUI.bas 489: GuiScr.Rect cx, cy + 6, 1, 1, &H81, 0, 0
+			; GUI.bas 490: GuiScr.Rect cx, cy + 6, 1, 1, &H81, 0, 0
 			dw kw_addl, var_drawobj_cy, 6, tmp1
 			dw p_guiscr_rect_c, var_drawobj_cx, tmp1, lit_1, lit_1, lit_129, lit_0, lit_0
 
-			; GUI.bas 490: GuiScr.Text cx + 1, cy, " " + tx(n), inv
+			; GUI.bas 491: GuiScr.Text cx + 1, cy, " " + tx(n), inv
 			dw kw_addl, var_drawobj_cx, 1, tmp0
 			dw kw_sget, arr_tx, var_drawobj_n, stmp3, 41
 			dw kw_strcpy, stmp2, str1
 			dw kw_strcat, stmp2, stmp3
 			dw p_guiscr_text_c, tmp0, var_drawobj_cy, stmp2, var_drawobj_inv
 
-			; GUI.bas 491: ElseIf t = KT Then
+			; GUI.bas 492: ElseIf t = KT Then
 			dw if123_e_go
 if123_3:
 			dw kw_cpeqvl, var_drawobj_t, 5
 			dw kw_goto_iffalse, if123_4
 
-			; GUI.bas 492: s = Left$(tx(n), ow(n) - 1)
+			; GUI.bas 493: s = Left$(tx(n), ow(n) - 1)
 			dw kw_sget, arr_tx, var_drawobj_n, stmp0, 41
 			dw kw_aget, arr_ow, var_drawobj_n, tmp1
 			dw kw_dec, tmp1
 			dw kw_strleft, stmp0, stmp0, tmp1
 			dw kw_strcpy, var_drawobj_s, stmp0
 
-			; GUI.bas 493: GuiScr.Text cx, cy, s + Space$(ow(n) - Len(s)), &HFF
+			; GUI.bas 494: GuiScr.Text cx, cy, s + Space$(ow(n) - Len(s)), &HFF
 			dw kw_aget, arr_ow, var_drawobj_n, tmp3
 			dw kw_strlen, var_drawobj_s, tmp4
 			dw kw_subvv, tmp3, tmp4, tmp3
@@ -1986,7 +2025,7 @@ if123_3:
 			dw kw_strcat, stmp2, stmp3
 			dw p_guiscr_text_c, var_drawobj_cx, var_drawobj_cy, stmp2, lit_255
 
-			; GUI.bas 494: If fo = n Then GuiScr.Text cx + Len(s), cy, " ", 0
+			; GUI.bas 495: If fo = n Then GuiScr.Text cx + Len(s), cy, " ", 0
 			dw kw_cpeqvv, var_fo, var_drawobj_n
 			dw kw_goto_iffalse, if125_1
 			dw kw_strlen, var_drawobj_s, tmp1
@@ -1994,23 +2033,23 @@ if123_3:
 			dw p_guiscr_text_c, tmp0, var_drawobj_cy, str1, lit_0
 if125_1:
 
-			; GUI.bas 495: Box cx, cy, ow(n)
+			; GUI.bas 496: Box cx, cy, ow(n)
 			dw kw_aget, arr_ow, var_drawobj_n, tmp2
 			dw p_box_c, var_drawobj_cx, var_drawobj_cy, tmp2
 
-			; GUI.bas 496: ElseIf t = KR Then                                  ' a cycle: the choice and a ">"
+			; GUI.bas 497: ElseIf t = KR Then                                  ' a cycle: the choice and a ">"
 			dw if123_e_go
 if123_4:
 			dw kw_cpeqvl, var_drawobj_t, 7
 			dw kw_goto_iffalse, if123_5
 
-			; GUI.bas 497: s = Opt(tx(n), va(n))
+			; GUI.bas 498: s = Opt(tx(n), va(n))
 			dw kw_sget, arr_tx, var_drawobj_n, stmp0, 41
 			dw kw_aget, arr_va, var_drawobj_n, tmp1
 			dw p_opt_c, stmp0, tmp1
 			dw kw_strcpy, var_drawobj_s, var_opt_opt
 
-			; GUI.bas 498: GuiScr.Text cx, cy, " " + s + Space$(ow(n) - Len(s) - 3) + "> ", inv
+			; GUI.bas 499: GuiScr.Text cx, cy, " " + s + Space$(ow(n) - Len(s) - 3) + "> ", inv
 			dw kw_strcpy, stmp2, str1
 			dw kw_strcat, stmp2, var_drawobj_s
 			dw kw_aget, arr_ow, var_drawobj_n, tmp3
@@ -2022,53 +2061,53 @@ if123_4:
 			dw kw_strcat, stmp2, str41
 			dw p_guiscr_text_c, var_drawobj_cx, var_drawobj_cy, stmp2, var_drawobj_inv
 
-			; GUI.bas 499: Box cx, cy, ow(n)
+			; GUI.bas 500: Box cx, cy, ow(n)
 			dw kw_aget, arr_ow, var_drawobj_n, tmp2
 			dw p_box_c, var_drawobj_cx, var_drawobj_cy, tmp2
 
-			; GUI.bas 500: ElseIf t = KP Then                                  ' a slider: a track and its knob
+			; GUI.bas 501: ElseIf t = KP Then                                  ' a slider: a track and its knob
 			dw if123_e_go
 if123_5:
 			dw kw_cpeqvl, var_drawobj_t, 8
 			dw kw_goto_iffalse, if123_6
 
-			; GUI.bas 501: GuiScr.Fill cx, cy, ow(n), 8, &HFF
+			; GUI.bas 502: GuiScr.Fill cx, cy, ow(n), 8, &HFF
 			dw kw_aget, arr_ow, var_drawobj_n, tmp2
 			dw p_guiscr_fill_c, var_drawobj_cx, var_drawobj_cy, tmp2, lit_8, lit_255
 
-			; GUI.bas 502: GuiScr.Fill cx, cy + 3, ow(n), 2, 0
+			; GUI.bas 503: GuiScr.Fill cx, cy + 3, ow(n), 2, 0
 			dw kw_addl, var_drawobj_cy, 3, tmp1
 			dw kw_aget, arr_ow, var_drawobj_n, tmp2
 			dw p_guiscr_fill_c, var_drawobj_cx, tmp1, tmp2, lit_2, lit_0
 
-			; GUI.bas 503: f = va(n)
+			; GUI.bas 504: f = va(n)
 			dw kw_aget, arr_va, var_drawobj_n, var_drawobj_f
 
-			; GUI.bas 504: If f < 0 Then f = 0
+			; GUI.bas 505: If f < 0 Then f = 0
 			dw kw_scpltvl, var_drawobj_f, 0
 			dw kw_goto_iffalse, if126_1
 			dw kw_ztov, var_drawobj_f
 if126_1:
 
-			; GUI.bas 505: If f > ex(n) Then f = ex(n)
+			; GUI.bas 506: If f > ex(n) Then f = ex(n)
 			dw kw_aget, arr_ex, var_drawobj_n, tmp1
 			dw kw_scpgtvv, var_drawobj_f, tmp1
 			dw kw_goto_iffalse, if127_1
 			dw kw_aget, arr_ex, var_drawobj_n, var_drawobj_f
 if127_1:
 
-			; GUI.bas 506: f = (f * (ow(n) - 1)) \ ex(n)
+			; GUI.bas 507: f = (f * (ow(n) - 1)) \ ex(n)
 			dw kw_aget, arr_ow, var_drawobj_n, tmp1
 			dw kw_dec, tmp1
 			dw kw_mulvv, var_drawobj_f, tmp1, tmp0
 			dw kw_aget, arr_ex, var_drawobj_n, tmp1
 			dw kw_divvv, tmp0, tmp1, var_drawobj_f
 
-			; GUI.bas 507: GuiScr.Fill cx + f, cy, 1, 8, 0
+			; GUI.bas 508: GuiScr.Fill cx + f, cy, 1, 8, 0
 			dw kw_add, var_drawobj_cx, var_drawobj_f, tmp0
 			dw p_guiscr_fill_c, tmp0, var_drawobj_cy, lit_1, lit_8, lit_0
 
-			; GUI.bas 508: If fo = n Then GuiScr.Rect cx + f, cy + 2, 1, 4, &HC3, &H18, &H18
+			; GUI.bas 509: If fo = n Then GuiScr.Rect cx + f, cy + 2, 1, 4, &HC3, &H18, &H18
 			dw kw_cpeqvv, var_fo, var_drawobj_n
 			dw kw_goto_iffalse, if128_1
 			dw kw_add, var_drawobj_cx, var_drawobj_f, tmp0
@@ -2076,30 +2115,30 @@ if127_1:
 			dw p_guiscr_rect_c, tmp0, tmp1, lit_1, lit_4, lit_195, lit_24, lit_24
 if128_1:
 
-			; GUI.bas 509: Box cx, cy, ow(n)
+			; GUI.bas 510: Box cx, cy, ow(n)
 			dw kw_aget, arr_ow, var_drawobj_n, tmp2
 			dw p_box_c, var_drawobj_cx, var_drawobj_cy, tmp2
 
-			; GUI.bas 510: ElseIf t = KV Then                                  ' a list: oh rows from row ex
+			; GUI.bas 511: ElseIf t = KV Then                                  ' a list: oh rows from row ex
 			dw if123_e_go
 if123_6:
 			dw kw_cpeqvl, var_drawobj_t, 9
 			dw kw_goto_iffalse, if123_7
 
-			; GUI.bas 511: For f = 0 To oh(n) - 1
+			; GUI.bas 512: For f = 0 To oh(n) - 1
 			dw kw_ztov, var_drawobj_f
 			dw kw_aget, arr_oh, var_drawobj_n, tmp0
 			dw kw_addl, tmp0, -1, for129_l
 			dw kw_forupv, var_drawobj_f, for129_l, for129_e
 for129_t:
 
-			; GUI.bas 512: inv = Item(n, ex(n) + f)
+			; GUI.bas 513: inv = Item(n, ex(n) + f)
 			dw kw_aget, arr_ex, var_drawobj_n, tmp1
 			dw kw_add, tmp1, var_drawobj_f, tmp1
 			dw p_item_c, var_drawobj_n, tmp1
 			dw kw_vtov, var_item_item, var_drawobj_inv
 
-			; GUI.bas 513: If inv >= 0 Then s = Left$(tx(inv), ow(n)) Else s = ""
+			; GUI.bas 514: If inv >= 0 Then s = Left$(tx(inv), ow(n)) Else s = ""
 			dw kw_scpgevl, var_drawobj_inv, 0
 			dw kw_goto_iffalse, if130_1
 			dw kw_sget, arr_tx, var_drawobj_inv, stmp0, 41
@@ -2111,7 +2150,7 @@ if130_1:
 			dw kw_strcpy, var_drawobj_s, str2
 if130_e:
 
-			; GUI.bas 514: If ex(n) + f = va(n) Then inv = 0 Else inv = &HFF
+			; GUI.bas 515: If ex(n) + f = va(n) Then inv = 0 Else inv = &HFF
 			dw kw_aget, arr_ex, var_drawobj_n, tmp0
 			dw kw_add, tmp0, var_drawobj_f, tmp0
 			dw kw_aget, arr_va, var_drawobj_n, tmp1
@@ -2123,7 +2162,7 @@ if131_1:
 			dw kw_ltov, 255, var_drawobj_inv
 if131_e:
 
-			; GUI.bas 515: GuiScr.Text cx, cy + f * 8, s + Space$(ow(n) - Len(s)), inv
+			; GUI.bas 516: GuiScr.Text cx, cy + f * 8, s + Space$(ow(n) - Len(s)), inv
 			dw kw_mulvl, var_drawobj_f, 8, tmp2
 			dw kw_add, var_drawobj_cy, tmp2, tmp1
 			dw kw_aget, arr_ow, var_drawobj_n, tmp3
@@ -2134,30 +2173,30 @@ if131_e:
 			dw kw_strcat, stmp2, stmp3
 			dw p_guiscr_text_c, var_drawobj_cx, tmp1, stmp2, var_drawobj_inv
 
-			; GUI.bas 516: Next
+			; GUI.bas 517: Next
 			dw kw_next1v, var_drawobj_f, for129_l, for129_t
 for129_e:
 
-			; GUI.bas 517: GuiScr.Fill cx, cy - 1, ow(n), 1, 0
+			; GUI.bas 518: GuiScr.Fill cx, cy - 1, ow(n), 1, 0
 			dw kw_addl, var_drawobj_cy, -1, tmp1
 			dw kw_aget, arr_ow, var_drawobj_n, tmp2
 			dw p_guiscr_fill_c, var_drawobj_cx, tmp1, tmp2, lit_1, lit_0
 
-			; GUI.bas 518: GuiScr.Fill cx, cy + oh(n) * 8, ow(n), 2, 0
+			; GUI.bas 519: GuiScr.Fill cx, cy + oh(n) * 8, ow(n), 2, 0
 			dw kw_aget, arr_oh, var_drawobj_n, tmp2
 			dw kw_mulvl, tmp2, 8, tmp2
 			dw kw_add, var_drawobj_cy, tmp2, tmp1
 			dw kw_aget, arr_ow, var_drawobj_n, tmp2
 			dw p_guiscr_fill_c, var_drawobj_cx, tmp1, tmp2, lit_2, lit_0
 
-			; GUI.bas 519: GuiScr.Rect cx, cy - 1, 1, oh(n) * 8 + 3, &H7F, 0, 0
+			; GUI.bas 520: GuiScr.Rect cx, cy - 1, 1, oh(n) * 8 + 3, &H7F, 0, 0
 			dw kw_addl, var_drawobj_cy, -1, tmp1
 			dw kw_aget, arr_oh, var_drawobj_n, tmp3
 			dw kw_mulvl, tmp3, 8, tmp3
 			dw kw_addl, tmp3, 3, tmp3
 			dw p_guiscr_rect_c, var_drawobj_cx, tmp1, lit_1, tmp3, lit_127, lit_0, lit_0
 
-			; GUI.bas 520: GuiScr.Rect cx + ow(n) - 1, cy - 1, 1, oh(n) * 8 + 3, &HFC, 0, 0
+			; GUI.bas 521: GuiScr.Rect cx + ow(n) - 1, cy - 1, 1, oh(n) * 8 + 3, &HFC, 0, 0
 			dw kw_aget, arr_ow, var_drawobj_n, tmp1
 			dw kw_add, var_drawobj_cx, tmp1, tmp0
 			dw kw_dec, tmp0
@@ -2167,7 +2206,7 @@ for129_e:
 			dw kw_addl, tmp3, 3, tmp3
 			dw p_guiscr_rect_c, tmp0, tmp1, lit_1, tmp3, lit_252, lit_0, lit_0
 
-			; GUI.bas 521: If fo = n Then GuiScr.Rect cx + ow(n) - 1, cy, 1, oh(n) * 8, &HFE, 0, 0
+			; GUI.bas 522: If fo = n Then GuiScr.Rect cx + ow(n) - 1, cy, 1, oh(n) * 8, &HFE, 0, 0
 			dw kw_cpeqvv, var_fo, var_drawobj_n
 			dw kw_goto_iffalse, if123_e
 			dw kw_aget, arr_ow, var_drawobj_n, tmp1
@@ -2178,77 +2217,77 @@ for129_e:
 			dw p_guiscr_rect_c, tmp0, var_drawobj_cy, lit_1, tmp3, lit_254, lit_0, lit_0
 if132_1:
 
-			; GUI.bas 522: ElseIf t = KG Then
+			; GUI.bas 523: ElseIf t = KG Then
 			dw if123_e_go
 if123_7:
 			dw kw_cpeqvl, var_drawobj_t, 6
 			dw kw_goto_iffalse, if123_8
 
-			; GUI.bas 523: GuiScr.Fill cx, cy, ow(n), 8, &HFF
+			; GUI.bas 524: GuiScr.Fill cx, cy, ow(n), 8, &HFF
 			dw kw_aget, arr_ow, var_drawobj_n, tmp2
 			dw p_guiscr_fill_c, var_drawobj_cx, var_drawobj_cy, tmp2, lit_8, lit_255
 
-			; GUI.bas 524: f = va(n)
+			; GUI.bas 525: f = va(n)
 			dw kw_aget, arr_va, var_drawobj_n, var_drawobj_f
 
-			; GUI.bas 525: If f < 0 Then f = 0
+			; GUI.bas 526: If f < 0 Then f = 0
 			dw kw_scpltvl, var_drawobj_f, 0
 			dw kw_goto_iffalse, if133_1
 			dw kw_ztov, var_drawobj_f
 if133_1:
 
-			; GUI.bas 526: If f > 100 Then f = 100
+			; GUI.bas 527: If f > 100 Then f = 100
 			dw kw_scpgtvl, var_drawobj_f, 100
 			dw kw_goto_iffalse, if134_1
 			dw kw_ltov, 100, var_drawobj_f
 if134_1:
 
-			; GUI.bas 527: f = (ow(n) * 8 * f) \ 100                        ' pixels
+			; GUI.bas 528: f = (ow(n) * 8 * f) \ 100                        ' pixels
 			dw kw_aget, arr_ow, var_drawobj_n, tmp0
 			dw kw_mulvl, tmp0, 8, tmp0
 			dw kw_mulvv, tmp0, var_drawobj_f, tmp0
 			dw kw_divvl, tmp0, 100, var_drawobj_f
 
-			; GUI.bas 528: GuiScr.Fill cx, cy + 1, f \ 8, 6, 0
+			; GUI.bas 529: GuiScr.Fill cx, cy + 1, f \ 8, 6, 0
 			dw kw_addl, var_drawobj_cy, 1, tmp1
 			dw kw_divvl, var_drawobj_f, 8, tmp2
 			dw p_guiscr_fill_c, var_drawobj_cx, tmp1, tmp2, lit_6, lit_0
 
-			; GUI.bas 529: If (f And 7) <> 0 Then
+			; GUI.bas 530: If (f And 7) <> 0 Then
 			dw kw_andvl, var_drawobj_f, 7, tmp0
 			dw kw_cpnevl, tmp0, 0
 			dw kw_goto_iffalse, if135_1
 
-			; GUI.bas 530: inv = 255
+			; GUI.bas 531: inv = 255
 			dw kw_ltov, 255, var_drawobj_inv
 
-			; GUI.bas 531: For t = 1 To (f And 7)
+			; GUI.bas 532: For t = 1 To (f And 7)
 			dw kw_ltov, 1, var_drawobj_t
 			dw kw_andvl, var_drawobj_f, 7, for136_l
 			dw kw_forupv, var_drawobj_t, for136_l, for136_e
 for136_t:
 
-			; GUI.bas 532: inv = inv \ 2
+			; GUI.bas 533: inv = inv \ 2
 			dw kw_divvl, var_drawobj_inv, 2, var_drawobj_inv
 
-			; GUI.bas 533: Next
+			; GUI.bas 534: Next
 			dw kw_next1v, var_drawobj_t, for136_l, for136_t
 for136_e:
 
-			; GUI.bas 534: GuiScr.Rect cx + f \ 8, cy + 1, 1, 6, inv, 0, 0
+			; GUI.bas 535: GuiScr.Rect cx + f \ 8, cy + 1, 1, 6, inv, 0, 0
 			dw kw_divvl, var_drawobj_f, 8, tmp1
 			dw kw_add, var_drawobj_cx, tmp1, tmp0
 			dw kw_addl, var_drawobj_cy, 1, tmp1
 			dw p_guiscr_rect_c, tmp0, tmp1, lit_1, lit_6, var_drawobj_inv, lit_0, lit_0
 
-			; GUI.bas 535: End If
+			; GUI.bas 536: End If
 if135_1:
 
-			; GUI.bas 536: Box cx, cy, ow(n)
+			; GUI.bas 537: Box cx, cy, ow(n)
 			dw kw_aget, arr_ow, var_drawobj_n, tmp2
 			dw p_box_c, var_drawobj_cx, var_drawobj_cy, tmp2
 
-			; GUI.bas 537: End If
+			; GUI.bas 538: End If
 if123_8:
 if123_e:
 			dw p_drawobj_r
@@ -2259,19 +2298,19 @@ if123_e:
 
 p_box:
 
-			; GUI.bas 543: GuiScr.Fill cx, cy - 1, w, 1, 0
+			; GUI.bas 544: GuiScr.Fill cx, cy - 1, w, 1, 0
 			dw kw_addl, var_box_cy, -1, tmp1
 			dw p_guiscr_fill_c, var_box_cx, tmp1, var_box_w, lit_1, lit_0
 
-			; GUI.bas 544: GuiScr.Fill cx, cy + 8, w, 2, 0
+			; GUI.bas 545: GuiScr.Fill cx, cy + 8, w, 2, 0
 			dw kw_addl, var_box_cy, 8, tmp1
 			dw p_guiscr_fill_c, var_box_cx, tmp1, var_box_w, lit_2, lit_0
 
-			; GUI.bas 545: GuiScr.Rect cx, cy - 1, 1, 11, &H7F, 0, 0
+			; GUI.bas 546: GuiScr.Rect cx, cy - 1, 1, 11, &H7F, 0, 0
 			dw kw_addl, var_box_cy, -1, tmp1
 			dw p_guiscr_rect_c, var_box_cx, tmp1, lit_1, lit_11, lit_127, lit_0, lit_0
 
-			; GUI.bas 546: GuiScr.Rect cx + w - 1, cy - 1, 1, 11, &HFC, 0, 0
+			; GUI.bas 547: GuiScr.Rect cx + w - 1, cy - 1, 1, 11, &HFC, 0, 0
 			dw kw_add, var_box_cx, var_box_w, tmp0
 			dw kw_dec, tmp0
 			dw kw_addl, var_box_cy, -1, tmp1
@@ -2284,26 +2323,26 @@ p_box:
 
 p_redraw:
 
-			; GUI.bas 551: Sync n                                             ' (an object drawn again has changed: the remote head too)
+			; GUI.bas 552: Sync n                                             ' (an object drawn again has changed: the remote head too)
 			dw p_sync_c, var_redraw_n
 
-			; GUI.bas 552: If shown = 0 Then Exit Sub
+			; GUI.bas 553: If shown = 0 Then Exit Sub
 			dw kw_cpeqvl, var_shown, 0
 			dw kw_goto_iffalse, if137_1
 			dw p_redraw_r
 if137_1:
 
-			; GUI.bas 553: If ty(n) = KI Then n = pw(n)
+			; GUI.bas 554: If ty(n) = KI Then n = pw(n)
 			dw kw_aget, arr_ty, var_redraw_n, tmp0
 			dw kw_cpeqvl, tmp0, 10
 			dw kw_goto_iffalse, if138_1
 			dw kw_aget, arr_pw, var_redraw_n, var_redraw_n
 if138_1:
 
-			; GUI.bas 554: PtrOff
+			; GUI.bas 555: PtrOff
 			dw p_ptroff_c
 
-			; GUI.bas 555: If ty(n) = KW Then DrawWin n Else DrawObj n
+			; GUI.bas 556: If ty(n) = KW Then DrawWin n Else DrawObj n
 			dw kw_aget, arr_ty, var_redraw_n, tmp0
 			dw kw_cpeqvl, tmp0, 1
 			dw kw_goto_iffalse, if139_1
@@ -2313,7 +2352,7 @@ if139_1:
 			dw p_drawobj_c, var_redraw_n
 if139_e:
 
-			; GUI.bas 556: PtrOn
+			; GUI.bas 557: PtrOn
 			dw p_ptron_c
 			dw p_redraw_r
 
@@ -2323,7 +2362,7 @@ if139_e:
 
 p_ptron:
 
-			; GUI.bas 560: If pon = 0 Then GuiScr.Ptr px, py : pon = 1
+			; GUI.bas 561: If pon = 0 Then GuiScr.Ptr px, py : pon = 1
 			dw kw_cpeqvl, var_pon, 0
 			dw kw_goto_iffalse, if140_1
 			dw p_guiscr_ptr_c, var_px, var_py
@@ -2337,7 +2376,7 @@ if140_1:
 
 p_ptroff:
 
-			; GUI.bas 564: If pon Then GuiScr.Ptr px, py : pon = 0
+			; GUI.bas 565: If pon Then GuiScr.Ptr px, py : pon = 0
 			dw kw_goto_ifzero, var_pon, if141_1
 			dw p_guiscr_ptr_c, var_px, var_py
 			dw kw_ztov, var_pon
@@ -2350,14 +2389,14 @@ if141_1:
 
 p_mouse:
 
-			; GUI.bas 570: Dim b As Integer, mx As Integer, my As Integer, v As Integer
+			; GUI.bas 571: Dim b As Integer, mx As Integer, my As Integer, v As Integer
 
-			; GUI.bas 571: mx = 0 : my = 0 : b = lb
+			; GUI.bas 572: mx = 0 : my = 0 : b = lb
 			dw kw_ztov, var_mouse_mx
 			dw kw_ztov, var_mouse_my
 			dw kw_vtov, var_lb, var_mouse_b
 
-			; GUI.bas 578: If mo = "MP2" Or mo = "MP" Then
+			; GUI.bas 579: If mo = "MP2" Or mo = "MP" Then
 			dw kw_strcmpeq, var_mo, str8
 			dw kw_ftov, tmp0
 			dw kw_strcmpeq, var_mo, str42
@@ -2365,7 +2404,7 @@ p_mouse:
 			dw kw_orvv, tmp0, tmp1, tmp0
 			dw kw_goto_ifzero, tmp0, if142_1
 
-			; GUI.bas 579: If mo = "MP2" Then k = 2 Else k = 0
+			; GUI.bas 580: If mo = "MP2" Then k = 2 Else k = 0
 			dw kw_strcmpeq, var_mo, str8
 			dw kw_goto_iffalse, if143_1
 			dw kw_ltov, 2, var_k
@@ -2374,50 +2413,50 @@ if143_1:
 			dw kw_ztov, var_k
 if143_e:
 
-			; GUI.bas 580: mx = Inp(&HF992 + k) : my = Inp(&HF993 + k)
+			; GUI.bas 581: mx = Inp(&HF992 + k) : my = Inp(&HF993 + k)
 			dw kw_addl, var_k, -1646, tmp0
 			dw kw_inp, tmp0, var_mouse_mx
 			dw kw_addl, var_k, -1645, tmp0
 			dw kw_inp, tmp0, var_mouse_my
 
-			; GUI.bas 581: If mx > 127 Then mx = mx - 256
+			; GUI.bas 582: If mx > 127 Then mx = mx - 256
 			dw kw_scpgtvl, var_mouse_mx, 127
 			dw kw_goto_iffalse, if144_1
 			dw kw_addl, var_mouse_mx, -256, var_mouse_mx
 if144_1:
 
-			; GUI.bas 582: If my > 127 Then my = my - 256
+			; GUI.bas 583: If my > 127 Then my = my - 256
 			dw kw_scpgtvl, var_mouse_my, 127
 			dw kw_goto_iffalse, if145_1
 			dw kw_addl, var_mouse_my, -256, var_mouse_my
 if145_1:
 
-			; GUI.bas 583: b = Inp(&HF990 + k \ 2) And 16
+			; GUI.bas 584: b = Inp(&HF990 + k \ 2) And 16
 			dw kw_divvl, var_k, 2, tmp1
 			dw kw_addl, tmp1, -1648, tmp0
 			dw kw_inp, tmp0, tmp0
 			dw kw_andvl, tmp0, 16, var_mouse_b
 
-			; GUI.bas 584: ElseIf mo = "SF" Then
+			; GUI.bas 585: ElseIf mo = "SF" Then
 			dw if142_e_go
 if142_1:
 			dw kw_strcmpeq, var_mo, str10
 			dw kw_goto_iffalse, if142_2
 
-			; GUI.bas 585: Do
+			; GUI.bas 586: Do
 do146_t:
 
-			; GUI.bas 586: v = Inp(&HFD10)
+			; GUI.bas 587: v = Inp(&HFD10)
 			dw kw_inp, lit_m752, var_mouse_v
 
-			; GUI.bas 587: If (v And &HC0) = 0 Then Exit Do
+			; GUI.bas 588: If (v And &HC0) = 0 Then Exit Do
 			dw kw_andvl, var_mouse_v, 192, tmp0
 			dw kw_cpeqvl, tmp0, 0
 			dw kw_goto_iffalse, if147_1
 			dw if142_e_go
 if147_1:
 
-			; GUI.bas 588: If (v And &HC0) = &H40 Then mx = mx + (v And 63) - ((v And 32) * 2)
+			; GUI.bas 589: If (v And &HC0) = &H40 Then mx = mx + (v And 63) - ((v And 32) * 2)
 			dw kw_andvl, var_mouse_v, 192, tmp0
 			dw kw_cpeqvl, tmp0, 64
 			dw kw_goto_iffalse, if148_1
@@ -2428,7 +2467,7 @@ if147_1:
 			dw kw_subvv, tmp0, tmp1, var_mouse_mx
 if148_1:
 
-			; GUI.bas 589: If (v And &HC0) = &H80 Then my = my - ((v And 63) - ((v And 32) * 2))
+			; GUI.bas 590: If (v And &HC0) = &H80 Then my = my - ((v And 63) - ((v And 32) * 2))
 			dw kw_andvl, var_mouse_v, 192, tmp0
 			dw kw_cpeqvl, tmp0, 128
 			dw kw_goto_iffalse, if149_1
@@ -2439,48 +2478,48 @@ if148_1:
 			dw kw_subvv, var_mouse_my, tmp1, var_mouse_my
 if149_1:
 
-			; GUI.bas 590: If (v And &HE0) = &HC0 Then b = v And 1
+			; GUI.bas 591: If (v And &HE0) = &HC0 Then b = v And 1
 			dw kw_andvl, var_mouse_v, 224, tmp0
 			dw kw_cpeqvl, tmp0, 192
 			dw kw_goto_iffalse, do146_t
 			dw kw_andvl, var_mouse_v, 1, var_mouse_b
 if150_1:
 
-			; GUI.bas 591: Loop
+			; GUI.bas 592: Loop
 			dw do146_t_go
 do146_e:
 
-			; GUI.bas 592: ElseIf mo = "AMX" Then                             ' an AMX-style mouse: the joystick's lines,
+			; GUI.bas 593: ElseIf mo = "AMX" Then                             ' an AMX-style mouse: the joystick's lines,
 			dw if142_e_go
 if142_2:
 			dw kw_strcmpeq, var_mo, str43
 			dw kw_goto_iffalse, if142_3
 
-			; GUI.bas 593: v = GuiScr.Joy()                                 ' steps that speed up while it keeps moving
+			; GUI.bas 594: v = GuiScr.Joy()                                 ' steps that speed up while it keeps moving
 			dw fn_guiscr_joy, var_mouse_v
 
-			; GUI.bas 594: If (v And 15) <> 0 Then
+			; GUI.bas 595: If (v And 15) <> 0 Then
 			dw kw_andvl, var_mouse_v, 15, tmp0
 			dw kw_cpnevl, tmp0, 0
 			dw kw_goto_iffalse, if151_1
 
-			; GUI.bas 595: If amx < 12 Then amx = amx + 1
+			; GUI.bas 596: If amx < 12 Then amx = amx + 1
 			dw kw_scpltvl, var_amx, 12
 			dw kw_goto_iffalse, if151_e
 			dw kw_inc, var_amx
 if152_1:
 
-			; GUI.bas 596: Else
+			; GUI.bas 597: Else
 			dw if151_e_go
 if151_1:
 
-			; GUI.bas 597: amx = 0
+			; GUI.bas 598: amx = 0
 			dw kw_ztov, var_amx
 
-			; GUI.bas 598: End If
+			; GUI.bas 599: End If
 if151_e:
 
-			; GUI.bas 599: If v And 1 Then my = -(1 + amx \ 3)
+			; GUI.bas 600: If v And 1 Then my = -(1 + amx \ 3)
 			dw kw_andvl, var_mouse_v, 1, tmp0
 			dw kw_goto_ifzero, tmp0, if153_1
 			dw kw_divvl, var_amx, 3, tmp1
@@ -2488,14 +2527,14 @@ if151_e:
 			dw kw_negv, tmp0, var_mouse_my
 if153_1:
 
-			; GUI.bas 600: If v And 2 Then my = 1 + amx \ 3
+			; GUI.bas 601: If v And 2 Then my = 1 + amx \ 3
 			dw kw_andvl, var_mouse_v, 2, tmp0
 			dw kw_goto_ifzero, tmp0, if154_1
 			dw kw_divvl, var_amx, 3, tmp1
 			dw kw_addl, tmp1, 1, var_mouse_my
 if154_1:
 
-			; GUI.bas 601: If v And 4 Then mx = -(1 + amx \ 3)
+			; GUI.bas 602: If v And 4 Then mx = -(1 + amx \ 3)
 			dw kw_andvl, var_mouse_v, 4, tmp0
 			dw kw_goto_ifzero, tmp0, if155_1
 			dw kw_divvl, var_amx, 3, tmp1
@@ -2503,21 +2542,21 @@ if154_1:
 			dw kw_negv, tmp0, var_mouse_mx
 if155_1:
 
-			; GUI.bas 602: If v And 8 Then mx = 1 + amx \ 3
+			; GUI.bas 603: If v And 8 Then mx = 1 + amx \ 3
 			dw kw_andvl, var_mouse_v, 8, tmp0
 			dw kw_goto_ifzero, tmp0, if156_1
 			dw kw_divvl, var_amx, 3, tmp1
 			dw kw_addl, tmp1, 1, var_mouse_mx
 if156_1:
 
-			; GUI.bas 603: b = v And &H70
+			; GUI.bas 604: b = v And &H70
 			dw kw_andvl, var_mouse_v, 112, var_mouse_b
 
-			; GUI.bas 604: End If
+			; GUI.bas 605: End If
 if142_3:
 if142_e:
 
-			; GUI.bas 606: If mx <> 0 Or my <> 0 Then
+			; GUI.bas 607: If mx <> 0 Or my <> 0 Then
 			dw kw_cpnevl, var_mouse_mx, 0
 			dw kw_ftov, tmp0
 			dw kw_cpnevl, var_mouse_my, 0
@@ -2525,45 +2564,45 @@ if142_e:
 			dw kw_orvv, tmp0, tmp1, tmp0
 			dw kw_goto_ifzero, tmp0, if157_1
 
-			; GUI.bas 607: PtrOff
+			; GUI.bas 608: PtrOff
 			dw p_ptroff_c
 
-			; GUI.bas 608: px = px + mx * 2 : py = py + my
+			; GUI.bas 609: px = px + mx * 2 : py = py + my
 			dw kw_2x, var_mouse_mx, tmp1
 			dw kw_add, var_px, tmp1, var_px
 			dw kw_add, var_py, var_mouse_my, var_py
 
-			; GUI.bas 609: If px < 0 Then px = 0
+			; GUI.bas 610: If px < 0 Then px = 0
 			dw kw_scpltvl, var_px, 0
 			dw kw_goto_iffalse, if158_1
 			dw kw_ztov, var_px
 if158_1:
 
-			; GUI.bas 610: If px > 639 Then px = 639
+			; GUI.bas 611: If px > 639 Then px = 639
 			dw kw_scpgtvl, var_px, 639
 			dw kw_goto_iffalse, if159_1
 			dw kw_ltov, 639, var_px
 if159_1:
 
-			; GUI.bas 611: If py < 0 Then py = 0
+			; GUI.bas 612: If py < 0 Then py = 0
 			dw kw_scpltvl, var_py, 0
 			dw kw_goto_iffalse, if160_1
 			dw kw_ztov, var_py
 if160_1:
 
-			; GUI.bas 612: If py > 199 Then py = 199
+			; GUI.bas 613: If py > 199 Then py = 199
 			dw kw_scpgtvl, var_py, 199
 			dw kw_goto_iffalse, if161_1
 			dw kw_ltov, 199, var_py
 if161_1:
 
-			; GUI.bas 613: PtrOn
+			; GUI.bas 614: PtrOn
 			dw p_ptron_c
 
-			; GUI.bas 614: End If
+			; GUI.bas 615: End If
 if157_1:
 
-			; GUI.bas 615: If b <> 0 And lb <> 0 And dsl >= 0 And (mx <> 0 Or my <> 0) Then SlideTo dsl
+			; GUI.bas 616: If b <> 0 And lb <> 0 And dsl >= 0 And (mx <> 0 Or my <> 0) Then SlideTo dsl
 			dw kw_cpnevl, var_mouse_b, 0
 			dw kw_ftov, tmp0
 			dw kw_cpnevl, var_lb, 0
@@ -2582,7 +2621,7 @@ if157_1:
 			dw p_slideto_c, var_dsl
 if162_1:
 
-			; GUI.bas 616: If b <> 0 And lb = 0 Then Press
+			; GUI.bas 617: If b <> 0 And lb = 0 Then Press
 			dw kw_cpnevl, var_mouse_b, 0
 			dw kw_ftov, tmp0
 			dw kw_cpeqvl, var_lb, 0
@@ -2592,7 +2631,7 @@ if162_1:
 			dw p_press_c
 if163_1:
 
-			; GUI.bas 617: If b = 0 And lb <> 0 Then Release
+			; GUI.bas 618: If b = 0 And lb <> 0 Then Release
 			dw kw_cpeqvl, var_mouse_b, 0
 			dw kw_ftov, tmp0
 			dw kw_cpnevl, var_lb, 0
@@ -2602,7 +2641,7 @@ if163_1:
 			dw p_release_c
 if164_1:
 
-			; GUI.bas 618: lb = b
+			; GUI.bas 619: lb = b
 			dw kw_vtov, var_mouse_b, var_lb
 			dw p_mouse_r
 
@@ -2612,26 +2651,26 @@ if164_1:
 
 p_keys:
 
-			; GUI.bas 625: Dim c As Integer
+			; GUI.bas 626: Dim c As Integer
 
-			; GUI.bas 626: If Peek(&HF681) = 0 Then Exit Sub
+			; GUI.bas 627: If Peek(&HF681) = 0 Then Exit Sub
 			dw kw_lptrtov8, -2431, tmp0
 			dw kw_cpeqvl, tmp0, 0
 			dw kw_goto_iffalse, if165_1
 			dw p_keys_r
 if165_1:
 
-			; GUI.bas 627: c = Inkey
+			; GUI.bas 628: c = Inkey
 			dw kw_inkey, tmp0
 			dw kw_vtov, tmp0, var_keys_c
 
-			; GUI.bas 628: If c = 0 Then Exit Sub
+			; GUI.bas 629: If c = 0 Then Exit Sub
 			dw kw_cpeqvl, var_keys_c, 0
 			dw kw_goto_iffalse, if166_1
 			dw p_keys_r
 if166_1:
 
-			; GUI.bas 629: If c = 9 Or c = 27 Then NextFocus : Exit Sub      ' Tab, or ESC / Break (the Next has no Tab)
+			; GUI.bas 630: If c = 9 Or c = 27 Then NextFocus : Exit Sub      ' Tab, or ESC / Break (the Next has no Tab)
 			dw kw_cpeqvl, var_keys_c, 9
 			dw kw_ftov, tmp0
 			dw kw_cpeqvl, var_keys_c, 27
@@ -2642,16 +2681,16 @@ if166_1:
 			dw p_keys_r
 if167_1:
 
-			; GUI.bas 630: If fo >= 0 Then
+			; GUI.bas 631: If fo >= 0 Then
 			dw kw_scpgevl, var_fo, 0
 			dw kw_goto_iffalse, if168_1
 
-			; GUI.bas 631: If ty(fo) = KT Then
+			; GUI.bas 632: If ty(fo) = KT Then
 			dw kw_aget, arr_ty, var_fo, tmp0
 			dw kw_cpeqvl, tmp0, 5
 			dw kw_goto_iffalse, if169_1
 
-			; GUI.bas 632: If c = 13 Then va(fo) = va(fo) + 1 : cg(fo) = 1 : Exit Sub
+			; GUI.bas 633: If c = 13 Then va(fo) = va(fo) + 1 : cg(fo) = 1 : Exit Sub
 			dw kw_cpeqvl, var_keys_c, 13
 			dw kw_goto_iffalse, if170_1
 			dw kw_aget, arr_va, var_fo, tmp1
@@ -2661,7 +2700,7 @@ if167_1:
 			dw p_keys_r
 if170_1:
 
-			; GUI.bas 633: If c = 8 Or c = 127 Then
+			; GUI.bas 634: If c = 8 Or c = 127 Then
 			dw kw_cpeqvl, var_keys_c, 8
 			dw kw_ftov, tmp0
 			dw kw_cpeqvl, var_keys_c, 127
@@ -2669,7 +2708,7 @@ if170_1:
 			dw kw_orvv, tmp0, tmp1, tmp0
 			dw kw_goto_ifzero, tmp0, if171_1
 
-			; GUI.bas 634: If Len(tx(fo)) > 0 Then tx(fo) = Left$(tx(fo), Len(tx(fo)) - 1) : cg(fo) = 1 : Redraw fo
+			; GUI.bas 635: If Len(tx(fo)) > 0 Then tx(fo) = Left$(tx(fo), Len(tx(fo)) - 1) : cg(fo) = 1 : Redraw fo
 			dw kw_sget, arr_tx, var_fo, stmp0, 41
 			dw kw_strlen, stmp0, tmp0
 			dw kw_scpgtvl, tmp0, 0
@@ -2684,13 +2723,13 @@ if170_1:
 			dw p_redraw_c, var_fo
 if172_1:
 
-			; GUI.bas 635: Exit Sub
+			; GUI.bas 636: Exit Sub
 			dw p_keys_r
 
-			; GUI.bas 636: End If
+			; GUI.bas 637: End If
 if171_1:
 
-			; GUI.bas 637: If c >= 32 And c < 127 Then
+			; GUI.bas 638: If c >= 32 And c < 127 Then
 			dw kw_scpgevl, var_keys_c, 32
 			dw kw_ftov, tmp0
 			dw kw_scpltvl, var_keys_c, 127
@@ -2698,7 +2737,7 @@ if171_1:
 			dw kw_andvv, tmp0, tmp1, tmp0
 			dw kw_goto_ifzero, tmp0, if169_e
 
-			; GUI.bas 638: If Len(tx(fo)) < ow(fo) - 1 Then tx(fo) = tx(fo) + Chr$(c) : cg(fo) = 1 : Redraw fo
+			; GUI.bas 639: If Len(tx(fo)) < ow(fo) - 1 Then tx(fo) = tx(fo) + Chr$(c) : cg(fo) = 1 : Redraw fo
 			dw kw_sget, arr_tx, var_fo, stmp0, 41
 			dw kw_strlen, stmp0, tmp0
 			dw kw_aget, arr_ow, var_fo, tmp1
@@ -2713,13 +2752,13 @@ if171_1:
 			dw p_redraw_c, var_fo
 if174_1:
 
-			; GUI.bas 639: Exit Sub
+			; GUI.bas 640: Exit Sub
 			dw p_keys_r
 
-			; GUI.bas 640: End If
+			; GUI.bas 641: End If
 if173_1:
 
-			; GUI.bas 641: ElseIf ty(fo) = KP And (c = 242 Or c = 243 Or c = 44 Or c = 46 Or c = 60 Or c = 62) Then
+			; GUI.bas 642: ElseIf ty(fo) = KP And (c = 242 Or c = 243 Or c = 44 Or c = 46 Or c = 60 Or c = 62) Then
 			dw if169_e_go
 if169_1:
 			dw kw_aget, arr_ty, var_fo, tmp0
@@ -2745,7 +2784,7 @@ if169_1:
 			dw kw_andvv, tmp0, tmp1, tmp0
 			dw kw_goto_ifzero, tmp0, if169_2
 
-			; GUI.bas 642: If c = 242 Or c = 44 Or c = 60 Then Slide fo, -1 Else Slide fo, 1     ' (left / , <, right / . >)
+			; GUI.bas 643: If c = 242 Or c = 44 Or c = 60 Then Slide fo, -1 Else Slide fo, 1     ' (left / , <, right / . >)
 			dw kw_cpeqvl, var_keys_c, 242
 			dw kw_ftov, tmp0
 			dw kw_cpeqvl, var_keys_c, 44
@@ -2761,10 +2800,10 @@ if175_1:
 			dw p_slide_c, var_fo, lit_1
 if175_e:
 
-			; GUI.bas 643: Exit Sub
+			; GUI.bas 644: Exit Sub
 			dw p_keys_r
 
-			; GUI.bas 644: ElseIf ty(fo) = KV And (c = 240 Or c = 241 Or c = 32 Or c = 13) Then
+			; GUI.bas 645: ElseIf ty(fo) = KV And (c = 240 Or c = 241 Or c = 32 Or c = 13) Then
 if169_2:
 			dw kw_aget, arr_ty, var_fo, tmp0
 			dw kw_cpeqvl, tmp0, 9
@@ -2783,7 +2822,7 @@ if169_2:
 			dw kw_andvv, tmp0, tmp1, tmp0
 			dw kw_goto_ifzero, tmp0, if169_3
 
-			; GUI.bas 645: If c = 240 Then Pick fo, va(fo) - 1
+			; GUI.bas 646: If c = 240 Then Pick fo, va(fo) - 1
 			dw kw_cpeqvl, var_keys_c, 240
 			dw kw_goto_iffalse, if176_1
 			dw kw_aget, arr_va, var_fo, tmp1
@@ -2791,7 +2830,7 @@ if169_2:
 			dw p_pick_c, var_fo, tmp1
 if176_1:
 
-			; GUI.bas 646: If c = 241 Then Pick fo, va(fo) + 1
+			; GUI.bas 647: If c = 241 Then Pick fo, va(fo) + 1
 			dw kw_cpeqvl, var_keys_c, 241
 			dw kw_goto_iffalse, if177_1
 			dw kw_aget, arr_va, var_fo, tmp1
@@ -2799,7 +2838,7 @@ if176_1:
 			dw p_pick_c, var_fo, tmp1
 if177_1:
 
-			; GUI.bas 647: If c = 32 Or c = 13 Then Pick fo, va(fo)
+			; GUI.bas 648: If c = 32 Or c = 13 Then Pick fo, va(fo)
 			dw kw_cpeqvl, var_keys_c, 32
 			dw kw_ftov, tmp0
 			dw kw_cpeqvl, var_keys_c, 13
@@ -2810,10 +2849,10 @@ if177_1:
 			dw p_pick_c, var_fo, tmp1
 if178_1:
 
-			; GUI.bas 648: Exit Sub
+			; GUI.bas 649: Exit Sub
 			dw p_keys_r
 
-			; GUI.bas 649: ElseIf c = 32 Or c = 13 Then
+			; GUI.bas 650: ElseIf c = 32 Or c = 13 Then
 if169_3:
 			dw kw_cpeqvl, var_keys_c, 32
 			dw kw_ftov, tmp0
@@ -2822,18 +2861,18 @@ if169_3:
 			dw kw_orvv, tmp0, tmp1, tmp0
 			dw kw_goto_ifzero, tmp0, if169_4
 
-			; GUI.bas 650: Activate fo : Exit Sub
+			; GUI.bas 651: Activate fo : Exit Sub
 			dw p_activate_c, var_fo
 			dw p_keys_r
 
-			; GUI.bas 651: End If
+			; GUI.bas 652: End If
 if169_4:
 if169_e:
 
-			; GUI.bas 652: End If
+			; GUI.bas 653: End If
 if168_1:
 
-			; GUI.bas 653: If c = 240 Or c = 241 Or c = 242 Or c = 243 Then
+			; GUI.bas 654: If c = 240 Or c = 241 Or c = 242 Or c = 243 Then
 			dw kw_cpeqvl, var_keys_c, 240
 			dw kw_ftov, tmp0
 			dw kw_cpeqvl, var_keys_c, 241
@@ -2847,67 +2886,67 @@ if168_1:
 			dw kw_orvv, tmp0, tmp1, tmp0
 			dw kw_goto_ifzero, tmp0, if179_1
 
-			; GUI.bas 654: PtrOff
+			; GUI.bas 655: PtrOff
 			dw p_ptroff_c
 
-			; GUI.bas 655: If c = 240 Then py = py - 8
+			; GUI.bas 656: If c = 240 Then py = py - 8
 			dw kw_cpeqvl, var_keys_c, 240
 			dw kw_goto_iffalse, if180_1
 			dw kw_addl, var_py, -8, var_py
 if180_1:
 
-			; GUI.bas 656: If c = 241 Then py = py + 8
+			; GUI.bas 657: If c = 241 Then py = py + 8
 			dw kw_cpeqvl, var_keys_c, 241
 			dw kw_goto_iffalse, if181_1
 			dw kw_addl, var_py, 8, var_py
 if181_1:
 
-			; GUI.bas 657: If c = 242 Then px = px - 8
+			; GUI.bas 658: If c = 242 Then px = px - 8
 			dw kw_cpeqvl, var_keys_c, 242
 			dw kw_goto_iffalse, if182_1
 			dw kw_addl, var_px, -8, var_px
 if182_1:
 
-			; GUI.bas 658: If c = 243 Then px = px + 8
+			; GUI.bas 659: If c = 243 Then px = px + 8
 			dw kw_cpeqvl, var_keys_c, 243
 			dw kw_goto_iffalse, if183_1
 			dw kw_addl, var_px, 8, var_px
 if183_1:
 
-			; GUI.bas 659: If px < 0 Then px = 0
+			; GUI.bas 660: If px < 0 Then px = 0
 			dw kw_scpltvl, var_px, 0
 			dw kw_goto_iffalse, if184_1
 			dw kw_ztov, var_px
 if184_1:
 
-			; GUI.bas 660: If px > 639 Then px = 639
+			; GUI.bas 661: If px > 639 Then px = 639
 			dw kw_scpgtvl, var_px, 639
 			dw kw_goto_iffalse, if185_1
 			dw kw_ltov, 639, var_px
 if185_1:
 
-			; GUI.bas 661: If py < 0 Then py = 0
+			; GUI.bas 662: If py < 0 Then py = 0
 			dw kw_scpltvl, var_py, 0
 			dw kw_goto_iffalse, if186_1
 			dw kw_ztov, var_py
 if186_1:
 
-			; GUI.bas 662: If py > 199 Then py = 199
+			; GUI.bas 663: If py > 199 Then py = 199
 			dw kw_scpgtvl, var_py, 199
 			dw kw_goto_iffalse, if187_1
 			dw kw_ltov, 199, var_py
 if187_1:
 
-			; GUI.bas 663: PtrOn
+			; GUI.bas 664: PtrOn
 			dw p_ptron_c
 
-			; GUI.bas 664: Exit Sub
+			; GUI.bas 665: Exit Sub
 			dw p_keys_r
 
-			; GUI.bas 665: End If
+			; GUI.bas 666: End If
 if179_1:
 
-			; GUI.bas 666: If c = 224 Then Press : Release : Exit Sub
+			; GUI.bas 667: If c = 224 Then Press : Release : Exit Sub
 			dw kw_cpeqvl, var_keys_c, 224
 			dw kw_goto_iffalse, if188_1
 			dw p_press_c
@@ -2915,7 +2954,7 @@ if179_1:
 			dw p_keys_r
 if188_1:
 
-			; GUI.bas 667: If fo < 0 And (c = 81 Or c = 113) Then quit = 1
+			; GUI.bas 668: If fo < 0 And (c = 81 Or c = 113) Then quit = 1
 			dw kw_scpltvl, var_fo, 0
 			dw kw_ftov, tmp0
 			dw kw_cpeqvl, var_keys_c, 81
@@ -2935,34 +2974,35 @@ if189_1:
 
 p_slide:
 
-			; GUI.bas 672: Dim st As Integer
+			; GUI.bas 673: Dim st As Integer
 
-			; GUI.bas 673: st = ex(n) \ (ow(n) - 1)
+			; GUI.bas 674: st = ex(n) \ (ow(n) - 1)
 			dw kw_aget, arr_ex, var_slide_n, tmp0
 			dw kw_aget, arr_ow, var_slide_n, tmp1
 			dw kw_dec, tmp1
 			dw kw_divvv, tmp0, tmp1, var_slide_st
 
-			; GUI.bas 674: If st < 1 Then st = 1
+			; GUI.bas 675: If st < 1 Then st = 1
 			dw kw_scpltvl, var_slide_st, 1
 			dw kw_goto_iffalse, if190_1
 			dw kw_ltov, 1, var_slide_st
 if190_1:
 
-			; GUI.bas 675: va(n) = va(n) + d * st
+			; GUI.bas 676: va(n) = va(n) + d * st
 			dw kw_aget, arr_va, var_slide_n, tmp1
-			dw kw_mulvv, var_slide_d, var_slide_st, tmp2
+ntc_rf39:
+			dw kw_mulvv, 0, var_slide_st, tmp2
 			dw kw_add, tmp1, tmp2, tmp1
 			dw kw_aset, arr_va, var_slide_n, tmp1
 
-			; GUI.bas 676: If va(n) < 0 Then va(n) = 0
+			; GUI.bas 677: If va(n) < 0 Then va(n) = 0
 			dw kw_aget, arr_va, var_slide_n, tmp0
 			dw kw_scpltvl, tmp0, 0
 			dw kw_goto_iffalse, if191_1
 			dw kw_asetl, arr_va, var_slide_n, 0
 if191_1:
 
-			; GUI.bas 677: If va(n) > ex(n) Then va(n) = ex(n)
+			; GUI.bas 678: If va(n) > ex(n) Then va(n) = ex(n)
 			dw kw_aget, arr_va, var_slide_n, tmp0
 			dw kw_aget, arr_ex, var_slide_n, tmp1
 			dw kw_scpgtvv, tmp0, tmp1
@@ -2971,7 +3011,7 @@ if191_1:
 			dw kw_aset, arr_va, var_slide_n, tmp1
 if192_1:
 
-			; GUI.bas 678: cg(n) = 1 : Redraw n
+			; GUI.bas 679: cg(n) = 1 : Redraw n
 			dw kw_asetl, arr_cg, var_slide_n, 1
 			dw p_redraw_c, var_slide_n
 			dw p_slide_r
@@ -2982,9 +3022,9 @@ if192_1:
 
 p_slideto:
 
-			; GUI.bas 683: Dim c As Integer, v As Integer
+			; GUI.bas 684: Dim c As Integer, v As Integer
 
-			; GUI.bas 684: c = px \ 8 - ox(pw(n)) - ox(n)
+			; GUI.bas 685: c = px \ 8 - ox(pw(n)) - ox(n)
 			dw kw_divvl, var_px, 8, tmp0
 			dw kw_aget, arr_pw, var_slideto_n, tmp1
 			dw kw_aget, arr_ox, tmp1, tmp1
@@ -2992,13 +3032,13 @@ p_slideto:
 			dw kw_aget, arr_ox, var_slideto_n, tmp1
 			dw kw_subvv, tmp0, tmp1, var_slideto_c
 
-			; GUI.bas 685: If c < 0 Then c = 0
+			; GUI.bas 686: If c < 0 Then c = 0
 			dw kw_scpltvl, var_slideto_c, 0
 			dw kw_goto_iffalse, if193_1
 			dw kw_ztov, var_slideto_c
 if193_1:
 
-			; GUI.bas 686: If c > ow(n) - 1 Then c = ow(n) - 1
+			; GUI.bas 687: If c > ow(n) - 1 Then c = ow(n) - 1
 			dw kw_aget, arr_ow, var_slideto_n, tmp1
 			dw kw_dec, tmp1
 			dw kw_scpgtvv, var_slideto_c, tmp1
@@ -3007,25 +3047,25 @@ if193_1:
 			dw kw_addl, tmp0, -1, var_slideto_c
 if194_1:
 
-			; GUI.bas 687: v = (c * ex(n)) \ (ow(n) - 1)
+			; GUI.bas 688: v = (c * ex(n)) \ (ow(n) - 1)
 			dw kw_aget, arr_ex, var_slideto_n, tmp1
 			dw kw_mulvv, var_slideto_c, tmp1, tmp0
 			dw kw_aget, arr_ow, var_slideto_n, tmp1
 			dw kw_dec, tmp1
 			dw kw_divvv, tmp0, tmp1, var_slideto_v
 
-			; GUI.bas 688: If v = va(n) Then Exit Sub
+			; GUI.bas 689: If v = va(n) Then Exit Sub
 			dw kw_aget, arr_va, var_slideto_n, tmp1
 			dw kw_cpeqvv, var_slideto_v, tmp1
 			dw kw_goto_iffalse, if195_1
 			dw p_slideto_r
 if195_1:
 
-			; GUI.bas 689: va(n) = v : cg(n) = 1                             ' (drawn here as it moves; a remote head is told
+			; GUI.bas 690: va(n) = v : cg(n) = 1                             ' (drawn here as it moves; a remote head is told
 			dw kw_aset, arr_va, var_slideto_n, var_slideto_v
 			dw kw_asetl, arr_cg, var_slideto_n, 1
 
-			; GUI.bas 690: If shown Then PtrOff : DrawObj n : PtrOn          '  once, when the button is let go: Release)
+			; GUI.bas 691: If shown Then PtrOff : DrawObj n : PtrOn          '  once, when the button is let go: Release)
 			dw kw_goto_ifzero, var_shown, if196_1
 			dw p_ptroff_c
 			dw p_drawobj_c, var_slideto_n
@@ -3039,38 +3079,38 @@ if196_1:
 
 p_pick:
 
-			; GUI.bas 695: Dim k As Integer
+			; GUI.bas 696: Dim k As Integer
 
-			; GUI.bas 696: If i < 0 Then Exit Sub
+			; GUI.bas 697: If i < 0 Then Exit Sub
 			dw kw_scpltvl, var_pick_i, 0
 			dw kw_goto_iffalse, if197_1
 			dw p_pick_r
 if197_1:
 
-			; GUI.bas 697: k = Item(n, i)
+			; GUI.bas 698: k = Item(n, i)
 			dw p_item_c, var_pick_n, var_pick_i
 			dw kw_vtov, var_item_item, var_pick_k
 
-			; GUI.bas 698: If k < 0 Then Exit Sub
+			; GUI.bas 699: If k < 0 Then Exit Sub
 			dw kw_scpltvl, var_pick_k, 0
 			dw kw_goto_iffalse, if198_1
 			dw p_pick_r
 if198_1:
 
-			; GUI.bas 699: va(n) = i : tx(n) = tx(k) : cg(n) = 1
+			; GUI.bas 700: va(n) = i : tx(n) = tx(k) : cg(n) = 1
 			dw kw_aset, arr_va, var_pick_n, var_pick_i
 			dw kw_sget, arr_tx, var_pick_k, stmp1, 41
 			dw kw_sset, arr_tx, var_pick_n, stmp1, 41
 			dw kw_asetl, arr_cg, var_pick_n, 1
 
-			; GUI.bas 700: If i < ex(n) Then ex(n) = i
+			; GUI.bas 701: If i < ex(n) Then ex(n) = i
 			dw kw_aget, arr_ex, var_pick_n, tmp1
 			dw kw_scpltvv, var_pick_i, tmp1
 			dw kw_goto_iffalse, if199_1
 			dw kw_aset, arr_ex, var_pick_n, var_pick_i
 if199_1:
 
-			; GUI.bas 701: If i >= ex(n) + oh(n) Then ex(n) = i - oh(n) + 1
+			; GUI.bas 702: If i >= ex(n) + oh(n) Then ex(n) = i - oh(n) + 1
 			dw kw_aget, arr_ex, var_pick_n, tmp1
 			dw kw_aget, arr_oh, var_pick_n, tmp2
 			dw kw_add, tmp1, tmp2, tmp1
@@ -3082,7 +3122,7 @@ if199_1:
 			dw kw_aset, arr_ex, var_pick_n, tmp1
 if200_1:
 
-			; GUI.bas 702: Redraw n
+			; GUI.bas 703: Redraw n
 			dw p_redraw_c, var_pick_n
 			dw p_pick_r
 
@@ -3092,36 +3132,36 @@ if200_1:
 
 p_nextfocus:
 
-			; GUI.bas 707: Dim w As Integer, n As Integer, k As Integer, old As Integer
+			; GUI.bas 708: Dim w As Integer, n As Integer, k As Integer, old As Integer
 
-			; GUI.bas 708: If nz = 0 Then Exit Sub
+			; GUI.bas 709: If nz = 0 Then Exit Sub
 			dw kw_cpeqvl, var_nz, 0
 			dw kw_goto_iffalse, if201_1
 			dw p_nextfocus_r
 if201_1:
 
-			; GUI.bas 709: w = zo(nz - 1) : old = fo
+			; GUI.bas 710: w = zo(nz - 1) : old = fo
 			dw kw_addl, var_nz, -1, tmp0
 			dw kw_aget, arr_zo, tmp0, var_nextfocus_w
 			dw kw_vtov, var_fo, var_nextfocus_old
 
-			; GUI.bas 710: n = fo
+			; GUI.bas 711: n = fo
 			dw kw_vtov, var_fo, var_nextfocus_n
 
-			; GUI.bas 711: For k = 0 To MAXO
+			; GUI.bas 712: For k = 0 To MAXO
 			dw kw_ztov, var_nextfocus_k
 for202_t:
 
-			; GUI.bas 712: n = n + 1
+			; GUI.bas 713: n = n + 1
 			dw kw_inc, var_nextfocus_n
 
-			; GUI.bas 713: If n > MAXO Then n = 0
+			; GUI.bas 714: If n > MAXO Then n = 0
 			dw kw_scpgtvl, var_nextfocus_n, 63
 			dw kw_goto_iffalse, if203_1
 			dw kw_ztov, var_nextfocus_n
 if203_1:
 
-			; GUI.bas 714: If ty(n) = KB Or ty(n) = KC Or ty(n) = KT Or ty(n) = KR Or ty(n) = KP Or ty(n) = KV Then
+			; GUI.bas 715: If ty(n) = KB Or ty(n) = KC Or ty(n) = KT Or ty(n) = KR Or ty(n) = KP Or ty(n) = KV Then
 			dw kw_aget, arr_ty, var_nextfocus_n, tmp0
 			dw kw_cpeqvl, tmp0, 2
 			dw kw_ftov, tmp0
@@ -3147,7 +3187,7 @@ if203_1:
 			dw kw_orvv, tmp0, tmp1, tmp0
 			dw kw_goto_ifzero, tmp0, if204_1
 
-			; GUI.bas 715: If pw(n) = w Then fo = n : Exit For
+			; GUI.bas 716: If pw(n) = w Then fo = n : Exit For
 			dw kw_aget, arr_pw, var_nextfocus_n, tmp0
 			dw kw_cpeqvv, tmp0, var_nextfocus_w
 			dw kw_goto_iffalse, if205_1
@@ -3155,20 +3195,20 @@ if203_1:
 			dw for202_e_go
 if205_1:
 
-			; GUI.bas 716: End If
+			; GUI.bas 717: End If
 if204_1:
 
-			; GUI.bas 717: Next
+			; GUI.bas 718: Next
 			dw kw_next1l, var_nextfocus_k, 63, for202_t
 for202_e:
 
-			; GUI.bas 718: If old >= 0 Then Redraw old
+			; GUI.bas 719: If old >= 0 Then Redraw old
 			dw kw_scpgevl, var_nextfocus_old, 0
 			dw kw_goto_iffalse, if206_1
 			dw p_redraw_c, var_nextfocus_old
 if206_1:
 
-			; GUI.bas 719: If fo >= 0 Then Redraw fo
+			; GUI.bas 720: If fo >= 0 Then Redraw fo
 			dw kw_scpgevl, var_fo, 0
 			dw kw_goto_iffalse, if207_1
 			dw p_redraw_c, var_fo
@@ -3181,32 +3221,32 @@ if207_1:
 
 p_activate:
 
-			; GUI.bas 724: Dim t As Integer, k As Integer
+			; GUI.bas 725: Dim t As Integer, k As Integer
 
-			; GUI.bas 725: t = ty(n)
+			; GUI.bas 726: t = ty(n)
 			dw kw_aget, arr_ty, var_activate_n, var_activate_t
 
-			; GUI.bas 726: If t = KB Then
+			; GUI.bas 727: If t = KB Then
 			dw kw_cpeqvl, var_activate_t, 2
 			dw kw_goto_iffalse, if208_1
 
-			; GUI.bas 727: va(n) = va(n) + 1 : cg(n) = 1 : Sync n
+			; GUI.bas 728: va(n) = va(n) + 1 : cg(n) = 1 : Sync n
 			dw kw_aget, arr_va, var_activate_n, tmp1
 			dw kw_inc, tmp1
 			dw kw_aset, arr_va, var_activate_n, tmp1
 			dw kw_asetl, arr_cg, var_activate_n, 1
 			dw p_sync_c, var_activate_n
 
-			; GUI.bas 728: If shown = 0 Then Exit Sub
+			; GUI.bas 729: If shown = 0 Then Exit Sub
 			dw kw_cpeqvl, var_shown, 0
 			dw kw_goto_iffalse, if209_1
 			dw p_activate_r
 if209_1:
 
-			; GUI.bas 729: PtrOff
+			; GUI.bas 730: PtrOff
 			dw p_ptroff_c
 
-			; GUI.bas 730: GuiScr.Text ox(pw(n)) + ox(n), (oy(pw(n)) + 1 + oy(n)) * 8, " " + tx(n) + " ", 0
+			; GUI.bas 731: GuiScr.Text ox(pw(n)) + ox(n), (oy(pw(n)) + 1 + oy(n)) * 8, " " + tx(n) + " ", 0
 			dw kw_aget, arr_pw, var_activate_n, tmp0
 			dw kw_aget, arr_ox, tmp0, tmp0
 			dw kw_aget, arr_ox, var_activate_n, tmp1
@@ -3223,7 +3263,7 @@ if209_1:
 			dw kw_strcat, stmp2, str1
 			dw p_guiscr_text_c, tmp0, tmp1, stmp2, lit_0
 
-			; GUI.bas 731: Box ox(pw(n)) + ox(n), (oy(pw(n)) + 1 + oy(n)) * 8, ow(n)
+			; GUI.bas 732: Box ox(pw(n)) + ox(n), (oy(pw(n)) + 1 + oy(n)) * 8, ow(n)
 			dw kw_aget, arr_pw, var_activate_n, tmp0
 			dw kw_aget, arr_ox, tmp0, tmp0
 			dw kw_aget, arr_ox, var_activate_n, tmp1
@@ -3237,11 +3277,11 @@ if209_1:
 			dw kw_aget, arr_ow, var_activate_n, tmp2
 			dw p_box_c, tmp0, tmp1, tmp2
 
-			; GUI.bas 732: t = CybSys.Clock()
+			; GUI.bas 733: t = CybSys.Clock()
 			dw p_cybsys_clock_c
 			dw kw_vtov, var_cybsys_clock_clock, var_activate_t
 
-			; GUI.bas 733: Do While CybSys.Clock() - t < 30
+			; GUI.bas 734: Do While CybSys.Clock() - t < 30
 do210_t:
 			dw p_cybsys_clock_c
 			dw kw_vtov, var_cybsys_clock_clock, tmp0
@@ -3249,41 +3289,41 @@ do210_t:
 			dw kw_scpltvl, tmp0, 30
 			dw kw_goto_iffalse, do210_e
 
-			; GUI.bas 734: Loop
+			; GUI.bas 735: Loop
 			dw do210_t_go
 do210_e:
 
-			; GUI.bas 735: DrawObj n
+			; GUI.bas 736: DrawObj n
 			dw p_drawobj_c, var_activate_n
 
-			; GUI.bas 736: PtrOn
+			; GUI.bas 737: PtrOn
 			dw p_ptron_c
 
-			; GUI.bas 737: ElseIf t = KC Then
+			; GUI.bas 738: ElseIf t = KC Then
 			dw if208_e_go
 if208_1:
 			dw kw_cpeqvl, var_activate_t, 3
 			dw kw_goto_iffalse, if208_2
 
-			; GUI.bas 738: va(n) = 1 - va(n) : cg(n) = 1 : Redraw n
+			; GUI.bas 739: va(n) = 1 - va(n) : cg(n) = 1 : Redraw n
 			dw kw_aget, arr_va, var_activate_n, tmp2
 			dw kw_sublv, 1, tmp2, tmp1
 			dw kw_aset, arr_va, var_activate_n, tmp1
 			dw kw_asetl, arr_cg, var_activate_n, 1
 			dw p_redraw_c, var_activate_n
 
-			; GUI.bas 739: ElseIf t = KR Then
+			; GUI.bas 740: ElseIf t = KR Then
 			dw if208_e_go
 if208_2:
 			dw kw_cpeqvl, var_activate_t, 7
 			dw kw_goto_iffalse, if208_3
 
-			; GUI.bas 740: va(n) = va(n) + 1
+			; GUI.bas 741: va(n) = va(n) + 1
 			dw kw_aget, arr_va, var_activate_n, tmp1
 			dw kw_inc, tmp1
 			dw kw_aset, arr_va, var_activate_n, tmp1
 
-			; GUI.bas 741: If va(n) >= Count(tx(n)) Then va(n) = 0
+			; GUI.bas 742: If va(n) >= Count(tx(n)) Then va(n) = 0
 			dw kw_aget, arr_va, var_activate_n, tmp0
 			dw kw_sget, arr_tx, var_activate_n, stmp1, 41
 			dw p_count_c, stmp1
@@ -3293,30 +3333,30 @@ if208_2:
 			dw kw_asetl, arr_va, var_activate_n, 0
 if211_1:
 
-			; GUI.bas 742: cg(n) = 1 : Redraw n
+			; GUI.bas 743: cg(n) = 1 : Redraw n
 			dw kw_asetl, arr_cg, var_activate_n, 1
 			dw p_redraw_c, var_activate_n
 
-			; GUI.bas 743: ElseIf t = KT Then
+			; GUI.bas 744: ElseIf t = KT Then
 			dw if208_e_go
 if208_3:
 			dw kw_cpeqvl, var_activate_t, 5
 			dw kw_goto_iffalse, if208_4
 
-			; GUI.bas 744: k = fo : fo = n
+			; GUI.bas 745: k = fo : fo = n
 			dw kw_vtov, var_fo, var_activate_k
 			dw kw_vtov, var_activate_n, var_fo
 
-			; GUI.bas 745: If k >= 0 Then Redraw k
+			; GUI.bas 746: If k >= 0 Then Redraw k
 			dw kw_scpgevl, var_activate_k, 0
 			dw kw_goto_iffalse, if212_1
 			dw p_redraw_c, var_activate_k
 if212_1:
 
-			; GUI.bas 746: Redraw n
+			; GUI.bas 747: Redraw n
 			dw p_redraw_c, var_activate_n
 
-			; GUI.bas 747: End If
+			; GUI.bas 748: End If
 if208_4:
 if208_e:
 			dw p_activate_r
@@ -3327,13 +3367,13 @@ if208_e:
 
 p_press:
 
-			; GUI.bas 752: Dim w As Integer, k As Integer, cx As Integer, cy As Integer, n As Integer
+			; GUI.bas 753: Dim w As Integer, k As Integer, cx As Integer, cy As Integer, n As Integer
 
-			; GUI.bas 753: cx = px \ 8 : cy = py \ 8
+			; GUI.bas 754: cx = px \ 8 : cy = py \ 8
 			dw kw_divvl, var_px, 8, var_press_cx
 			dw kw_divvl, var_py, 8, var_press_cy
 
-			; GUI.bas 754: If cy = 0 And cx >= 17 And cx <= 23 Then quit = 1 : Exit Sub      ' "Q quits" in the menu strip
+			; GUI.bas 755: If cy = 0 And cx >= 17 And cx <= 23 Then quit = 1 : Exit Sub      ' "Q quits" in the menu strip
 			dw kw_cpeqvl, var_press_cy, 0
 			dw kw_ftov, tmp0
 			dw kw_scpgevl, var_press_cx, 17
@@ -3347,18 +3387,18 @@ p_press:
 			dw p_press_r
 if213_1:
 
-			; GUI.bas 755: w = -1
+			; GUI.bas 756: w = -1
 			dw kw_ltov, -1, var_press_w
 
-			; GUI.bas 756: For k = nz - 1 To 0 Step -1
+			; GUI.bas 757: For k = nz - 1 To 0 Step -1
 			dw kw_addl, var_nz, -1, var_press_k
 			dw kw_fordnl, var_press_k, 0, for214_e
 for214_t:
 
-			; GUI.bas 757: n = zo(k)
+			; GUI.bas 758: n = zo(k)
 			dw kw_aget, arr_zo, var_press_k, var_press_n
 
-			; GUI.bas 758: If cx >= ox(n) And cx < ox(n) + ow(n) And cy >= oy(n) And cy < oy(n) + oh(n) Then w = n : k = -1
+			; GUI.bas 759: If cx >= ox(n) And cx < ox(n) + ow(n) And cy >= oy(n) And cy < oy(n) + oh(n) Then w = n : k = -1
 			dw kw_aget, arr_ox, var_press_n, tmp1
 			dw kw_scpgevv, var_press_cx, tmp1
 			dw kw_ftov, tmp0
@@ -3383,17 +3423,17 @@ for214_t:
 			dw kw_ltov, -1, var_press_k
 if215_1:
 
-			; GUI.bas 759: Next
+			; GUI.bas 760: Next
 			dw kw_nextdnl, var_press_k, -1, 0, for214_t
 for214_e:
 
-			; GUI.bas 760: If w < 0 Then Exit Sub
+			; GUI.bas 761: If w < 0 Then Exit Sub
 			dw kw_scpltvl, var_press_w, 0
 			dw kw_goto_iffalse, if216_1
 			dw p_press_r
 if216_1:
 
-			; GUI.bas 761: If zo(nz - 1) <> w Then ToTop w
+			; GUI.bas 762: If zo(nz - 1) <> w Then ToTop w
 			dw kw_addl, var_nz, -1, tmp0
 			dw kw_aget, arr_zo, tmp0, tmp0
 			dw kw_cpnevv, tmp0, var_press_w
@@ -3401,12 +3441,12 @@ if216_1:
 			dw p_totop_c, var_press_w
 if217_1:
 
-			; GUI.bas 762: If cy = oy(w) Then
+			; GUI.bas 763: If cy = oy(w) Then
 			dw kw_aget, arr_oy, var_press_w, tmp1
 			dw kw_cpeqvv, var_press_cy, tmp1
 			dw kw_goto_iffalse, if218_1
 
-			; GUI.bas 763: If cx = ox(w) Then va(w) = 1 : cg(w) = 1 : Exit Sub              ' the close gadget
+			; GUI.bas 764: If cx = ox(w) Then va(w) = 1 : cg(w) = 1 : Exit Sub              ' the close gadget
 			dw kw_aget, arr_ox, var_press_w, tmp1
 			dw kw_cpeqvv, var_press_cx, tmp1
 			dw kw_goto_iffalse, if219_1
@@ -3415,7 +3455,7 @@ if217_1:
 			dw p_press_r
 if219_1:
 
-			; GUI.bas 764: If cx = ox(w) + ow(w) - 1 Then ToBack w : Exit Sub              ' the depth gadget
+			; GUI.bas 765: If cx = ox(w) + ow(w) - 1 Then ToBack w : Exit Sub              ' the depth gadget
 			dw kw_aget, arr_ox, var_press_w, tmp1
 			dw kw_aget, arr_ow, var_press_w, tmp2
 			dw kw_add, tmp1, tmp2, tmp1
@@ -3426,24 +3466,24 @@ if219_1:
 			dw p_press_r
 if220_1:
 
-			; GUI.bas 765: drag = w : gx = cx - ox(w) : gy = cy - oy(w)                     ' the title bar: a drag
+			; GUI.bas 766: drag = w : gx = cx - ox(w) : gy = cy - oy(w)                     ' the title bar: a drag
 			dw kw_vtov, var_press_w, var_drag
 			dw kw_aget, arr_ox, var_press_w, tmp1
 			dw kw_subvv, var_press_cx, tmp1, var_gx
 			dw kw_aget, arr_oy, var_press_w, tmp1
 			dw kw_subvv, var_press_cy, tmp1, var_gy
 
-			; GUI.bas 766: Exit Sub
+			; GUI.bas 767: Exit Sub
 			dw p_press_r
 
-			; GUI.bas 767: End If
+			; GUI.bas 768: End If
 if218_1:
 
-			; GUI.bas 768: For k = 0 To MAXO
+			; GUI.bas 769: For k = 0 To MAXO
 			dw kw_ztov, var_press_k
 for221_t:
 
-			; GUI.bas 769: If ty(k) > KW And pw(k) = w And ty(k) <> KL And ty(k) <> KG And ty(k) <> KI Then
+			; GUI.bas 770: If ty(k) > KW And pw(k) = w And ty(k) <> KL And ty(k) <> KG And ty(k) <> KI Then
 			dw kw_aget, arr_ty, var_press_k, tmp0
 			dw kw_scpgtvl, tmp0, 1
 			dw kw_ftov, tmp0
@@ -3465,13 +3505,13 @@ for221_t:
 			dw kw_andvv, tmp0, tmp1, tmp0
 			dw kw_goto_ifzero, tmp0, if222_1
 
-			; GUI.bas 770: n = oy(w) + 1 + oy(k)                        ' (its first row)
+			; GUI.bas 771: n = oy(w) + 1 + oy(k)                        ' (its first row)
 			dw kw_aget, arr_oy, var_press_w, tmp0
 			dw kw_inc, tmp0
 			dw kw_aget, arr_oy, var_press_k, tmp1
 			dw kw_add, tmp0, tmp1, var_press_n
 
-			; GUI.bas 771: If cy >= n And cy < n + oh(k) And cx >= ox(w) + ox(k) And cx < ox(w) + ox(k) + ow(k) Then
+			; GUI.bas 772: If cy >= n And cy < n + oh(k) And cx >= ox(w) + ox(k) And cx < ox(w) + ox(k) + ow(k) Then
 			dw kw_scpgevv, var_press_cy, var_press_n
 			dw kw_ftov, tmp0
 			dw kw_aget, arr_oh, var_press_k, tmp3
@@ -3495,41 +3535,41 @@ for221_t:
 			dw kw_andvv, tmp0, tmp1, tmp0
 			dw kw_goto_ifzero, tmp0, if223_1
 
-			; GUI.bas 772: If ty(k) <> KT Then
+			; GUI.bas 773: If ty(k) <> KT Then
 			dw kw_aget, arr_ty, var_press_k, tmp0
 			dw kw_cpnevl, tmp0, 5
 			dw kw_goto_iffalse, if224_1
 
-			; GUI.bas 773: n = fo : fo = -1
+			; GUI.bas 774: n = fo : fo = -1
 			dw kw_vtov, var_fo, var_press_n
 			dw kw_ltov, -1, var_fo
 
-			; GUI.bas 774: If n >= 0 Then Redraw n
+			; GUI.bas 775: If n >= 0 Then Redraw n
 			dw kw_scpgevl, var_press_n, 0
 			dw kw_goto_iffalse, if225_1
 			dw p_redraw_c, var_press_n
 if225_1:
 
-			; GUI.bas 775: End If
+			; GUI.bas 776: End If
 if224_1:
 
-			; GUI.bas 776: If ty(k) = KP Then                          ' a slider: the value where it was clicked (and
+			; GUI.bas 777: If ty(k) = KP Then                          ' a slider: the value where it was clicked (and
 			dw kw_aget, arr_ty, var_press_k, tmp0
 			dw kw_cpeqvl, tmp0, 8
 			dw kw_goto_iffalse, if226_1
 
-			; GUI.bas 777: dsl = k : SlideTo k                       ' it follows the pointer while the button is held)
+			; GUI.bas 778: dsl = k : SlideTo k                       ' it follows the pointer while the button is held)
 			dw kw_vtov, var_press_k, var_dsl
 			dw p_slideto_c, var_press_k
 
-			; GUI.bas 778: ElseIf ty(k) = KV Then                      ' a list: that row
+			; GUI.bas 779: ElseIf ty(k) = KV Then                      ' a list: that row
 			dw if226_e_go
 if226_1:
 			dw kw_aget, arr_ty, var_press_k, tmp0
 			dw kw_cpeqvl, tmp0, 9
 			dw kw_goto_iffalse, if226_2
 
-			; GUI.bas 779: Pick k, ex(k) + cy - (oy(w) + 1 + oy(k))
+			; GUI.bas 780: Pick k, ex(k) + cy - (oy(w) + 1 + oy(k))
 			dw kw_aget, arr_ex, var_press_k, tmp1
 			dw kw_add, tmp1, var_press_cy, tmp1
 			dw kw_aget, arr_oy, var_press_w, tmp2
@@ -3539,26 +3579,26 @@ if226_1:
 			dw kw_subvv, tmp1, tmp2, tmp1
 			dw p_pick_c, var_press_k, tmp1
 
-			; GUI.bas 780: Else
+			; GUI.bas 781: Else
 			dw if226_e_go
 if226_2:
 
-			; GUI.bas 781: Activate k
+			; GUI.bas 782: Activate k
 			dw p_activate_c, var_press_k
 
-			; GUI.bas 782: End If
+			; GUI.bas 783: End If
 if226_e:
 
-			; GUI.bas 783: Exit Sub
+			; GUI.bas 784: Exit Sub
 			dw p_press_r
 
-			; GUI.bas 784: End If
+			; GUI.bas 785: End If
 if223_1:
 
-			; GUI.bas 785: End If
+			; GUI.bas 786: End If
 if222_1:
 
-			; GUI.bas 786: Next
+			; GUI.bas 787: Next
 			dw kw_next1l, var_press_k, 63, for221_t
 for221_e:
 			dw p_press_r
@@ -3569,36 +3609,36 @@ for221_e:
 
 p_release:
 
-			; GUI.bas 791: Dim nx As Integer, ny As Integer
+			; GUI.bas 792: Dim nx As Integer, ny As Integer
 
-			; GUI.bas 792: If dsl >= 0 Then Sync dsl                        ' a slider let go: its value to the remote heads
+			; GUI.bas 793: If dsl >= 0 Then Sync dsl                        ' a slider let go: its value to the remote heads
 			dw kw_scpgevl, var_dsl, 0
 			dw kw_goto_iffalse, if227_1
 			dw p_sync_c, var_dsl
 if227_1:
 
-			; GUI.bas 793: dsl = -1
+			; GUI.bas 794: dsl = -1
 			dw kw_ltov, -1, var_dsl
 
-			; GUI.bas 794: If drag < 0 Then Exit Sub
+			; GUI.bas 795: If drag < 0 Then Exit Sub
 			dw kw_scpltvl, var_drag, 0
 			dw kw_goto_iffalse, if228_1
 			dw p_release_r
 if228_1:
 
-			; GUI.bas 795: nx = px \ 8 - gx : ny = py \ 8 - gy
+			; GUI.bas 796: nx = px \ 8 - gx : ny = py \ 8 - gy
 			dw kw_divvl, var_px, 8, tmp0
 			dw kw_subvv, tmp0, var_gx, var_release_nx
 			dw kw_divvl, var_py, 8, tmp0
 			dw kw_subvv, tmp0, var_gy, var_release_ny
 
-			; GUI.bas 796: If nx < 0 Then nx = 0
+			; GUI.bas 797: If nx < 0 Then nx = 0
 			dw kw_scpltvl, var_release_nx, 0
 			dw kw_goto_iffalse, if229_1
 			dw kw_ztov, var_release_nx
 if229_1:
 
-			; GUI.bas 797: If nx + ow(drag) > 80 Then nx = 80 - ow(drag)
+			; GUI.bas 798: If nx + ow(drag) > 80 Then nx = 80 - ow(drag)
 			dw kw_aget, arr_ow, var_drag, tmp1
 			dw kw_add, var_release_nx, tmp1, tmp0
 			dw kw_scpgtvl, tmp0, 80
@@ -3607,13 +3647,13 @@ if229_1:
 			dw kw_sublv, 80, tmp1, var_release_nx
 if230_1:
 
-			; GUI.bas 798: If ny < 1 Then ny = 1
+			; GUI.bas 799: If ny < 1 Then ny = 1
 			dw kw_scpltvl, var_release_ny, 1
 			dw kw_goto_iffalse, if231_1
 			dw kw_ltov, 1, var_release_ny
 if231_1:
 
-			; GUI.bas 799: If ny + oh(drag) > 25 Then ny = 25 - oh(drag)
+			; GUI.bas 800: If ny + oh(drag) > 25 Then ny = 25 - oh(drag)
 			dw kw_aget, arr_oh, var_drag, tmp1
 			dw kw_add, var_release_ny, tmp1, tmp0
 			dw kw_scpgtvl, tmp0, 25
@@ -3622,7 +3662,7 @@ if231_1:
 			dw kw_sublv, 25, tmp1, var_release_ny
 if232_1:
 
-			; GUI.bas 800: If nx <> ox(drag) Or ny <> oy(drag) Then
+			; GUI.bas 801: If nx <> ox(drag) Or ny <> oy(drag) Then
 			dw kw_aget, arr_ox, var_drag, tmp1
 			dw kw_cpnevv, var_release_nx, tmp1
 			dw kw_ftov, tmp0
@@ -3632,19 +3672,19 @@ if232_1:
 			dw kw_orvv, tmp0, tmp1, tmp0
 			dw kw_goto_ifzero, tmp0, if233_1
 
-			; GUI.bas 801: ox(drag) = nx : oy(drag) = ny : Sync drag
+			; GUI.bas 802: ox(drag) = nx : oy(drag) = ny : Sync drag
 			dw kw_aset, arr_ox, var_drag, var_release_nx
 			dw kw_aset, arr_oy, var_drag, var_release_ny
 			dw p_sync_c, var_drag
 
-			; GUI.bas 802: PtrOff : DrawAll
+			; GUI.bas 803: PtrOff : DrawAll
 			dw p_ptroff_c
 			dw p_drawall_c
 
-			; GUI.bas 803: End If
+			; GUI.bas 804: End If
 if233_1:
 
-			; GUI.bas 804: drag = -1
+			; GUI.bas 805: drag = -1
 			dw kw_ltov, -1, var_drag
 			dw p_release_r
 
@@ -3654,68 +3694,71 @@ if233_1:
 
 p_totop:
 
-			; GUI.bas 808: Dim k As Integer, z As Integer, old As Integer
+			; GUI.bas 809: Dim k As Integer, z As Integer, old As Integer
 
-			; GUI.bas 809: old = zo(nz - 1)
+			; GUI.bas 810: old = zo(nz - 1)
 			dw kw_addl, var_nz, -1, tmp0
 			dw kw_aget, arr_zo, tmp0, var_totop_old
 
-			; GUI.bas 810: z = 0
+			; GUI.bas 811: z = 0
 			dw kw_ztov, var_totop_z
 
-			; GUI.bas 811: For k = 0 To nz - 1
+			; GUI.bas 812: For k = 0 To nz - 1
 			dw kw_ztov, var_totop_k
 			dw kw_addl, var_nz, -1, for234_l
 			dw kw_forupv, var_totop_k, for234_l, for234_e
 for234_t:
 
-			; GUI.bas 812: If zo(k) <> w Then zo(z) = zo(k) : z = z + 1
+			; GUI.bas 813: If zo(k) <> w Then zo(z) = zo(k) : z = z + 1
 			dw kw_aget, arr_zo, var_totop_k, tmp0
-			dw kw_cpnevv, tmp0, var_totop_w
+ntc_rf40:
+			dw kw_cpnevv, tmp0, 0
 			dw kw_goto_iffalse, if235_1
 			dw kw_aget, arr_zo, var_totop_k, tmp1
 			dw kw_aset, arr_zo, var_totop_z, tmp1
 			dw kw_inc, var_totop_z
 if235_1:
 
-			; GUI.bas 813: Next
+			; GUI.bas 814: Next
 			dw kw_next1v, var_totop_k, for234_l, for234_t
 for234_e:
 
-			; GUI.bas 814: zo(nz - 1) = w
+			; GUI.bas 815: zo(nz - 1) = w
 			dw kw_addl, var_nz, -1, tmp0
-			dw kw_aset, arr_zo, tmp0, var_totop_w
+ntc_rf41:
+			dw kw_aset, arr_zo, tmp0, 0
 
-			; GUI.bas 815: If fo >= 0 Then
+			; GUI.bas 816: If fo >= 0 Then
 			dw kw_scpgevl, var_fo, 0
 			dw kw_goto_iffalse, if236_1
 
-			; GUI.bas 816: k = fo : fo = -1
+			; GUI.bas 817: k = fo : fo = -1
 			dw kw_vtov, var_fo, var_totop_k
 			dw kw_ltov, -1, var_fo
 
-			; GUI.bas 817: End If
+			; GUI.bas 818: End If
 if236_1:
 
-			; GUI.bas 818: Order
+			; GUI.bas 819: Order
 			dw p_order_c
 
-			; GUI.bas 819: If shown = 0 Then Exit Sub
+			; GUI.bas 820: If shown = 0 Then Exit Sub
 			dw kw_cpeqvl, var_shown, 0
 			dw kw_goto_iffalse, if237_1
 			dw p_totop_r
 if237_1:
 
-			; GUI.bas 820: PtrOff
+			; GUI.bas 821: PtrOff
 			dw p_ptroff_c
 
-			; GUI.bas 821: DrawWin old
+			; GUI.bas 822: DrawWin old
 			dw p_drawwin_c, var_totop_old
 
-			; GUI.bas 822: DrawWin w
-			dw p_drawwin_c, var_totop_w
+			; GUI.bas 823: DrawWin w
+ntc_rf42:
+			dw p_drawwin_c, 0
 
-			; GUI.bas 823: PtrOn
+			; GUI.bas 824: PtrOn
 			dw p_ptron_c
 			dw p_totop_r
 
@@ -3725,49 +3768,51 @@ if237_1:
 
 p_toback:
 
-			; GUI.bas 827: Dim t(15) As Integer, k As Integer, z As Integer
+			; GUI.bas 828: Dim t(15) As Integer, k As Integer, z As Integer
 
-			; GUI.bas 828: t(0) = w : z = 1
-			dw kw_vtov, var_toback_w, arr_toback_t
+			; GUI.bas 829: t(0) = w : z = 1
+ntc_rf43:
+			dw kw_vtov, 0, arr_toback_t
 			dw kw_ltov, 1, var_toback_z
 
-			; GUI.bas 829: For k = 0 To nz - 1
+			; GUI.bas 830: For k = 0 To nz - 1
 			dw kw_ztov, var_toback_k
 			dw kw_addl, var_nz, -1, for238_l
 			dw kw_forupv, var_toback_k, for238_l, for238_e
 for238_t:
 
-			; GUI.bas 830: If zo(k) <> w Then t(z) = zo(k) : z = z + 1
+			; GUI.bas 831: If zo(k) <> w Then t(z) = zo(k) : z = z + 1
 			dw kw_aget, arr_zo, var_toback_k, tmp0
-			dw kw_cpnevv, tmp0, var_toback_w
+ntc_rf44:
+			dw kw_cpnevv, tmp0, 0
 			dw kw_goto_iffalse, if239_1
 			dw kw_aget, arr_zo, var_toback_k, tmp1
 			dw kw_aset, arr_toback_t, var_toback_z, tmp1
 			dw kw_inc, var_toback_z
 if239_1:
 
-			; GUI.bas 831: Next
+			; GUI.bas 832: Next
 			dw kw_next1v, var_toback_k, for238_l, for238_t
 for238_e:
 
-			; GUI.bas 832: For k = 0 To nz - 1
+			; GUI.bas 833: For k = 0 To nz - 1
 			dw kw_ztov, var_toback_k
 			dw kw_addl, var_nz, -1, for240_l
 			dw kw_forupv, var_toback_k, for240_l, for240_e
 for240_t:
 
-			; GUI.bas 833: zo(k) = t(k)
+			; GUI.bas 834: zo(k) = t(k)
 			dw kw_aget, arr_toback_t, var_toback_k, tmp1
 			dw kw_aset, arr_zo, var_toback_k, tmp1
 
-			; GUI.bas 834: Next
+			; GUI.bas 835: Next
 			dw kw_next1v, var_toback_k, for240_l, for240_t
 for240_e:
 
-			; GUI.bas 835: Order
+			; GUI.bas 836: Order
 			dw p_order_c
 
-			; GUI.bas 836: If shown Then PtrOff : DrawAll
+			; GUI.bas 837: If shown Then PtrOff : DrawAll
 			dw kw_goto_ifzero, var_shown, if241_1
 			dw p_ptroff_c
 			dw p_drawall_c
@@ -3780,20 +3825,20 @@ if241_1:
 
 p_sync:
 
-			; GUI.bas 855: If rg = 0 Then Exit Sub
+			; GUI.bas 856: If rg = 0 Then Exit Sub
 			dw kw_cpeqvl, var_rg, 0
 			dw kw_goto_iffalse, if242_1
 			dw p_sync_r
 if242_1:
 
-			; GUI.bas 856: If ty(n) = 0 Then Exit Sub
+			; GUI.bas 857: If ty(n) = 0 Then Exit Sub
 			dw kw_aget, arr_ty, var_sync_n, tmp0
 			dw kw_cpeqvl, tmp0, 0
 			dw kw_goto_iffalse, if243_1
 			dw p_sync_r
 if243_1:
 
-			; GUI.bas 857: Emit "O" + Str$(n) + Str$(ty(n)) + Str$(pw(n)) + Str$(ox(n)) + Str$(oy(n)) + Str$(ow(n)) + Str$(oh(n)) + Str$(va(n)) + Str$(ex(n)) + " " + tx(n)
+			; GUI.bas 858: Emit "O" + Str$(n) + Str$(ty(n)) + Str$(pw(n)) + Str$(ox(n)) + Str$(oy(n)) + Str$(ow(n)) + Str$(oh(n)) + Str$(va(n)) + Str$(ex(n)) + " " + tx(n)
 			dw kw_strstr, stmp1, var_sync_n
 			dw kw_strcpy, stmp0, str44
 			dw kw_strcat, stmp0, stmp1
@@ -3833,33 +3878,33 @@ if243_1:
 
 p_order:
 
-			; GUI.bas 861: Dim k As Integer, l As String Max 80
+			; GUI.bas 862: Dim k As Integer, l As String Max 80
 
-			; GUI.bas 862: If rg = 0 Then Exit Sub
+			; GUI.bas 863: If rg = 0 Then Exit Sub
 			dw kw_cpeqvl, var_rg, 0
 			dw kw_goto_iffalse, if244_1
 			dw p_order_r
 if244_1:
 
-			; GUI.bas 863: l = "Z"
+			; GUI.bas 864: l = "Z"
 			dw kw_strcpy, var_order_l, str45
 
-			; GUI.bas 864: For k = 0 To nz - 1
+			; GUI.bas 865: For k = 0 To nz - 1
 			dw kw_ztov, var_order_k
 			dw kw_addl, var_nz, -1, for245_l
 			dw kw_forupv, var_order_k, for245_l, for245_e
 for245_t:
 
-			; GUI.bas 865: l = l + Str$(zo(k))
+			; GUI.bas 866: l = l + Str$(zo(k))
 			dw kw_aget, arr_zo, var_order_k, tmp1
 			dw kw_strstr, stmp1, tmp1
 			dw kw_strcat, var_order_l, stmp1
 
-			; GUI.bas 866: Next
+			; GUI.bas 867: Next
 			dw kw_next1v, var_order_k, for245_l, for245_t
 for245_e:
 
-			; GUI.bas 867: Emit l
+			; GUI.bas 868: Emit l
 			dw p_emit_c, var_order_l
 			dw p_order_r
 
@@ -3869,28 +3914,28 @@ for245_e:
 
 p_emit:
 
-			; GUI.bas 872: Dim e As String Max 200, k As Integer, c As Integer
+			; GUI.bas 873: Dim e As String Max 200, k As Integer, c As Integer
 
-			; GUI.bas 873: If rg = 0 Then Exit Sub
+			; GUI.bas 874: If rg = 0 Then Exit Sub
 			dw kw_cpeqvl, var_rg, 0
 			dw kw_goto_iffalse, if246_1
 			dw p_emit_r
 if246_1:
 
-			; GUI.bas 874: e = ""
+			; GUI.bas 875: e = ""
 			dw kw_strcpy, var_emit_e, str2
 
-			; GUI.bas 875: For k = 1 To Len(l)
+			; GUI.bas 876: For k = 1 To Len(l)
 			dw kw_ltov, 1, var_emit_k
 			dw kw_strlen, var_emit_l, for247_l
 			dw kw_forupv, var_emit_k, for247_l, for247_e
 for247_t:
 
-			; GUI.bas 876: c = Asc(Mid$(l, k, 1))
+			; GUI.bas 877: c = Asc(Mid$(l, k, 1))
 			dw kw_strmid, stmp0, var_emit_l, var_emit_k, lit_1
 			dw kw_strasc, stmp0, var_emit_c
 
-			; GUI.bas 877: If (c >= 48 And c <= 57) Or (c >= 65 And c <= 90) Or (c >= 97 And c <= 122) Or c = 45 Or c = 46 Then
+			; GUI.bas 878: If (c >= 48 And c <= 57) Or (c >= 65 And c <= 90) Or (c >= 97 And c <= 122) Or c = 45 Or c = 46 Then
 			dw kw_scpgevl, var_emit_c, 48
 			dw kw_ftov, tmp0
 			dw kw_scplevl, var_emit_c, 57
@@ -3916,15 +3961,15 @@ for247_t:
 			dw kw_orvv, tmp0, tmp1, tmp0
 			dw kw_goto_ifzero, tmp0, if248_1
 
-			; GUI.bas 878: e = e + Chr$(c)
+			; GUI.bas 879: e = e + Chr$(c)
 			dw kw_strchr, stmp1, var_emit_c
 			dw kw_strcat, var_emit_e, stmp1
 
-			; GUI.bas 879: Else
+			; GUI.bas 880: Else
 			dw if248_e_go
 if248_1:
 
-			; GUI.bas 880: e = e + "%" + Right$("0" + Hex$(c), 2)
+			; GUI.bas 881: e = e + "%" + Right$("0" + Hex$(c), 2)
 			dw kw_strcpy, stmp0, var_emit_e
 			dw kw_strcat, stmp0, str46
 			dw kw_strhex, stmp2, var_emit_c
@@ -3934,14 +3979,14 @@ if248_1:
 			dw kw_strcpy, var_emit_e, stmp0
 			dw kw_strcat, var_emit_e, stmp1
 
-			; GUI.bas 881: End If
+			; GUI.bas 882: End If
 if248_e:
 
-			; GUI.bas 882: Next
+			; GUI.bas 883: Next
 			dw kw_next1v, var_emit_k, for247_l, for247_t
 for247_e:
 
-			; GUI.bas 883: If Len(ob) + Len(e) + 3 > 150 Then Flush
+			; GUI.bas 884: If Len(ob) + Len(e) + 3 > 150 Then Flush
 			dw kw_strlen, var_ob, tmp0
 			dw kw_strlen, var_emit_e, tmp1
 			dw kw_add, tmp0, tmp1, tmp0
@@ -3951,13 +3996,13 @@ for247_e:
 			dw p_flush_c
 if249_1:
 
-			; GUI.bas 884: If ob <> "" Then ob = ob + "%0A"
+			; GUI.bas 885: If ob <> "" Then ob = ob + "%0A"
 			dw kw_strcmpne, var_ob, str2
 			dw kw_goto_iffalse, if250_1
 			dw kw_strcat, var_ob, str47
 if250_1:
 
-			; GUI.bas 885: ob = ob + e
+			; GUI.bas 886: ob = ob + e
 			dw kw_strcat, var_ob, var_emit_e
 			dw p_emit_r
 
@@ -3967,19 +4012,19 @@ if250_1:
 
 p_flush:
 
-			; GUI.bas 891: Dim n As Integer, k As Integer
+			; GUI.bas 892: Dim n As Integer, k As Integer
 
-			; GUI.bas 892: tfl = CybSys.Clock()
+			; GUI.bas 893: tfl = CybSys.Clock()
 			dw p_cybsys_clock_c
 			dw kw_vtov, var_cybsys_clock_clock, var_tfl
 
-			; GUI.bas 893: If ob = "" Then Exit Sub
+			; GUI.bas 894: If ob = "" Then Exit Sub
 			dw kw_strcmpeq, var_ob, str2
 			dw kw_goto_iffalse, if251_1
 			dw p_flush_r
 if251_1:
 
-			; GUI.bas 894: n = Http.Get(rb + "/vdu.php?a=put&s=" + rid + "&k=" + rkey + "&c=" + ob, VarPtr(hb), 1000)
+			; GUI.bas 895: n = Http.Get(rb + "/vdu.php?a=put&s=" + rid + "&k=" + rkey + "&c=" + ob, VarPtr(hb), 1000)
 			dw kw_strcpy, stmp0, var_rb
 			dw kw_strcat, stmp0, str48
 			dw kw_strcat, stmp0, var_rid
@@ -3990,27 +4035,27 @@ if251_1:
 			dw p_http_get_c, stmp0, vp_arr_hb, lit_1000
 			dw kw_vtov, var_http_get_get, var_flush_n
 
-			; GUI.bas 895: ob = ""
+			; GUI.bas 896: ob = ""
 			dw kw_strcpy, var_ob, str2
 
-			; GUI.bas 896: If n < 4 Then Exit Sub
+			; GUI.bas 897: If n < 4 Then Exit Sub
 			dw kw_scpltvl, var_flush_n, 4
 			dw kw_goto_iffalse, if252_1
 			dw p_flush_r
 if252_1:
 
-			; GUI.bas 897: k = HLine(0, n)
+			; GUI.bas 898: k = HLine(0, n)
 			dw p_hline_c, lit_0, var_flush_n
 			dw kw_vtov, var_hline_hline, var_flush_k
 
-			; GUI.bas 898: k = InStr(4, hl, " ")
+			; GUI.bas 899: k = InStr(4, hl, " ")
 			dw kw_strinstr, lit_4, var_hl, str1, var_flush_k
 
-			; GUI.bas 899: If k > 0 Then
+			; GUI.bas 900: If k > 0 Then
 			dw kw_scpgtvl, var_flush_k, 0
 			dw kw_goto_iffalse, if253_1
 
-			; GUI.bas 900: If Val(Mid$(hl, k + 1)) > evc Then tev = tev - 1000
+			; GUI.bas 901: If Val(Mid$(hl, k + 1)) > evc Then tev = tev - 1000
 			dw kw_addl, var_flush_k, 1, tmp1
 			dw kw_strmid, stmp0, var_hl, tmp1, lit_255
 			dw kw_strval, stmp0, tmp0
@@ -4019,7 +4064,7 @@ if252_1:
 			dw kw_addl, var_tev, -1000, var_tev
 if254_1:
 
-			; GUI.bas 901: End If
+			; GUI.bas 902: End If
 if253_1:
 			dw p_flush_r
 
@@ -4029,15 +4074,15 @@ if253_1:
 
 p_rnew:
 
-			; GUI.bas 906: Dim n As Integer, k As Integer
+			; GUI.bas 907: Dim n As Integer, k As Integer
 
-			; GUI.bas 907: n = Http.Get(rb + "/vdu.php?a=new&t=CyborgOS%20GUI&p=0", VarPtr(hb), 1000)
+			; GUI.bas 908: n = Http.Get(rb + "/vdu.php?a=new&t=CyborgOS%20GUI&p=0", VarPtr(hb), 1000)
 			dw kw_strcpy, stmp0, var_rb
 			dw kw_strcat, stmp0, str51
 			dw p_http_get_c, stmp0, vp_arr_hb, lit_1000
 			dw kw_vtov, var_http_get_get, var_rnew_n
 
-			; GUI.bas 908: If n < 4 Then Print "GUI: no remote head (the server didn't answer: NET M4 first?)" : Exit Sub
+			; GUI.bas 909: If n < 4 Then Print "GUI: no remote head (the server didn't answer: NET M4 first?)" : Exit Sub
 			dw kw_scpltvl, var_rnew_n, 4
 			dw kw_goto_iffalse, if255_1
 			dw kw_printstrvar, str52
@@ -4045,11 +4090,11 @@ p_rnew:
 			dw p_rnew_r
 if255_1:
 
-			; GUI.bas 909: k = HLine(0, n)
+			; GUI.bas 910: k = HLine(0, n)
 			dw p_hline_c, lit_0, var_rnew_n
 			dw kw_vtov, var_hline_hline, var_rnew_k
 
-			; GUI.bas 910: If Left$(hl, 3) <> "ok " Then Print "GUI: no remote head ("; hl; ")" : Exit Sub
+			; GUI.bas 911: If Left$(hl, 3) <> "ok " Then Print "GUI: no remote head ("; hl; ")" : Exit Sub
 			dw kw_strleft, stmp0, var_hl, lit_3
 			dw kw_strcmpne, stmp0, str53
 			dw kw_goto_iffalse, if256_1
@@ -4060,13 +4105,13 @@ if255_1:
 			dw p_rnew_r
 if256_1:
 
-			; GUI.bas 911: hl = Mid$(hl, 4)
+			; GUI.bas 912: hl = Mid$(hl, 4)
 			dw kw_strmid, var_hl, var_hl, lit_4, lit_255
 
-			; GUI.bas 912: k = InStr(hl, " ")
+			; GUI.bas 913: k = InStr(hl, " ")
 			dw kw_strinstr, lit_1, var_hl, str1, var_rnew_k
 
-			; GUI.bas 913: rid = Left$(hl, k - 1) : rkey = Mid$(hl, k + 1)
+			; GUI.bas 914: rid = Left$(hl, k - 1) : rkey = Mid$(hl, k + 1)
 			dw kw_addl, var_rnew_k, -1, tmp1
 			dw kw_strleft, stmp0, var_hl, tmp1
 			dw kw_strcpy, var_rid, stmp0
@@ -4074,7 +4119,7 @@ if256_1:
 			dw kw_strmid, stmp0, var_hl, tmp1, lit_255
 			dw kw_strcpy, var_rkey, stmp0
 
-			; GUI.bas 914: rg = 1 : evc = 0 : evp = 0 : tfl = CybSys.Clock() : tev = tfl
+			; GUI.bas 915: rg = 1 : evc = 0 : evp = 0 : tfl = CybSys.Clock() : tev = tfl
 			dw kw_ltov, 1, var_rg
 			dw kw_ztov, var_evc
 			dw kw_ztov, var_evp
@@ -4082,20 +4127,20 @@ if256_1:
 			dw kw_vtov, var_cybsys_clock_clock, var_tfl
 			dw kw_vtov, var_tfl, var_tev
 
-			; GUI.bas 915: Print "GUI: the remote head - "; rb; "/rgui.html?s="; rid
+			; GUI.bas 916: Print "GUI: the remote head - "; rb; "/rgui.html?s="; rid
 			dw kw_printstrvar, str56
 			dw kw_printstrvar, var_rb
 			dw kw_printstrvar, str39
 			dw kw_printstrvar, var_rid
 			dw kw_printnl
 
-			; GUI.bas 916: Emit "MODE 2"
+			; GUI.bas 917: Emit "MODE 2"
 			dw p_emit_c, str57
 
-			; GUI.bas 917: Emit "TITLE CyborgOS GUI"
+			; GUI.bas 918: Emit "TITLE CyborgOS GUI"
 			dw p_emit_c, str58
 
-			; GUI.bas 918: Flush
+			; GUI.bas 919: Flush
 			dw p_flush_c
 			dw p_rnew_r
 
@@ -4105,13 +4150,13 @@ if256_1:
 
 p_events:
 
-			; GUI.bas 923: Dim n As Integer, p As Integer, q As Integer, nx As Integer
+			; GUI.bas 924: Dim n As Integer, p As Integer, q As Integer, nx As Integer
 
-			; GUI.bas 924: tev = CybSys.Clock()
+			; GUI.bas 925: tev = CybSys.Clock()
 			dw p_cybsys_clock_c
 			dw kw_vtov, var_cybsys_clock_clock, var_tev
 
-			; GUI.bas 925: n = Http.Get(rb + "/vdu.php?a=events&s=" + rid + "&k=" + rkey + "&n=" + Trim$(Str$(evp)), VarPtr(hb), 1000)
+			; GUI.bas 926: n = Http.Get(rb + "/vdu.php?a=events&s=" + rid + "&k=" + rkey + "&n=" + Trim$(Str$(evp)), VarPtr(hb), 1000)
 			dw kw_strcpy, stmp0, var_rb
 			dw kw_strcat, stmp0, str59
 			dw kw_strcat, stmp0, var_rid
@@ -4124,57 +4169,57 @@ p_events:
 			dw p_http_get_c, stmp0, vp_arr_hb, lit_1000
 			dw kw_vtov, var_http_get_get, var_events_n
 
-			; GUI.bas 926: If n < 4 Then Exit Sub
+			; GUI.bas 927: If n < 4 Then Exit Sub
 			dw kw_scpltvl, var_events_n, 4
 			dw kw_goto_iffalse, if257_1
 			dw p_events_r
 if257_1:
 
-			; GUI.bas 927: p = HLine(0, n)                                     ' "ok start next total"
+			; GUI.bas 928: p = HLine(0, n)                                     ' "ok start next total"
 			dw p_hline_c, lit_0, var_events_n
 			dw kw_vtov, var_hline_hline, var_events_p
 
-			; GUI.bas 928: If Left$(hl, 3) <> "ok " Then Exit Sub
+			; GUI.bas 929: If Left$(hl, 3) <> "ok " Then Exit Sub
 			dw kw_strleft, stmp0, var_hl, lit_3
 			dw kw_strcmpne, stmp0, str53
 			dw kw_goto_iffalse, if258_1
 			dw p_events_r
 if258_1:
 
-			; GUI.bas 929: q = InStr(4, hl, " ")
+			; GUI.bas 930: q = InStr(4, hl, " ")
 			dw kw_strinstr, lit_4, var_hl, str1, var_events_q
 
-			; GUI.bas 930: nx = Val(Mid$(hl, q + 1))
+			; GUI.bas 931: nx = Val(Mid$(hl, q + 1))
 			dw kw_addl, var_events_q, 1, tmp1
 			dw kw_strmid, stmp0, var_hl, tmp1, lit_255
 			dw kw_strval, stmp0, var_events_nx
 
-			; GUI.bas 931: evc = Val(Mid$(hl, InStr(q + 1, hl, " ") + 1))
+			; GUI.bas 932: evc = Val(Mid$(hl, InStr(q + 1, hl, " ") + 1))
 			dw kw_addl, var_events_q, 1, tmp1
 			dw kw_strinstr, tmp1, var_hl, str1, tmp1
 			dw kw_inc, tmp1
 			dw kw_strmid, stmp0, var_hl, tmp1, lit_255
 			dw kw_strval, stmp0, var_evc
 
-			; GUI.bas 932: evp = nx
+			; GUI.bas 933: evp = nx
 			dw kw_vtov, var_events_nx, var_evp
 
-			; GUI.bas 933: Do While p < n
+			; GUI.bas 934: Do While p < n
 do259_t:
 			dw kw_scpltvv, var_events_p, var_events_n
 			dw kw_goto_iffalse, do259_e
 
-			; GUI.bas 934: p = HLine(p, n)
+			; GUI.bas 935: p = HLine(p, n)
 			dw p_hline_c, var_events_p, var_events_n
 			dw kw_vtov, var_hline_hline, var_events_p
 
-			; GUI.bas 935: If hl <> "" Then Act hl
+			; GUI.bas 936: If hl <> "" Then Act hl
 			dw kw_strcmpne, var_hl, str2
 			dw kw_goto_iffalse, do259_t
 			dw p_act_c, var_hl
 if260_1:
 
-			; GUI.bas 936: Loop
+			; GUI.bas 937: Loop
 			dw do259_t_go
 do259_e:
 			dw p_events_r
@@ -4185,27 +4230,28 @@ do259_e:
 
 p_hline:
 
-			; GUI.bas 941: Dim c As Integer
+			; GUI.bas 942: Dim c As Integer
 
-			; GUI.bas 942: hl = ""
+			; GUI.bas 943: hl = ""
 			dw kw_strcpy, var_hl, str2
 
-			; GUI.bas 943: Do While p < n
+			; GUI.bas 944: Do While p < n
 do261_t:
-			dw kw_scpltvv, var_hline_p, var_hline_n
+ntc_rf45:
+			dw kw_scpltvv, var_hline_p, 0
 			dw kw_goto_iffalse, do261_e
 
-			; GUI.bas 944: c = hb(p) : p = p + 1
+			; GUI.bas 945: c = hb(p) : p = p + 1
 			dw kw_aget8, arr_hb, var_hline_p, var_hline_c
 			dw kw_inc, var_hline_p
 
-			; GUI.bas 945: If c = 10 Then Exit Do
+			; GUI.bas 946: If c = 10 Then Exit Do
 			dw kw_cpeqvl, var_hline_c, 10
 			dw kw_goto_iffalse, if262_1
 			dw do261_e_go
 if262_1:
 
-			; GUI.bas 946: If c <> 13 And Len(hl) < 250 Then hl = hl + Chr$(c)
+			; GUI.bas 947: If c <> 13 And Len(hl) < 250 Then hl = hl + Chr$(c)
 			dw kw_cpnevl, var_hline_c, 13
 			dw kw_ftov, tmp0
 			dw kw_strlen, var_hl, tmp1
@@ -4217,11 +4263,11 @@ if262_1:
 			dw kw_strcat, var_hl, stmp1
 if263_1:
 
-			; GUI.bas 947: Loop
+			; GUI.bas 948: Loop
 			dw do261_t_go
 do261_e:
 
-			; GUI.bas 948: HLine = p
+			; GUI.bas 949: HLine = p
 			dw kw_vtov, var_hline_p, var_hline_hline
 			dw p_hline_r
 
@@ -4231,21 +4277,23 @@ do261_e:
 
 p_act:
 
-			; GUI.bas 953: Dim c As String Max 1, n As Integer, v As Integer
+			; GUI.bas 954: Dim c As String Max 1, n As Integer, v As Integer
 
-			; GUI.bas 954: c = UCase$(Left$(e, 1))
-			dw kw_strleft, stmp0, var_act_e, lit_1
+			; GUI.bas 955: c = UCase$(Left$(e, 1))
+ntc_rf46:
+			dw kw_strleft, stmp0, 0, lit_1
 			dw kw_strucase, stmp0, stmp0
 			dw kw_strcpy, var_act_c, stmp0
 
-			; GUI.bas 955: ps = 2
+			; GUI.bas 956: ps = 2
 			dw kw_ltov, 2, var_ps
 
-			; GUI.bas 956: n = Num(e)
-			dw p_num_c, var_act_e
+			; GUI.bas 957: n = Num(e)
+ntc_rf47:
+			dw p_num_c, 0
 			dw kw_vtov, var_num_num, var_act_n
 
-			; GUI.bas 957: If n < 0 Or n > MAXO Then Exit Sub
+			; GUI.bas 958: If n < 0 Or n > MAXO Then Exit Sub
 			dw kw_scpltvl, var_act_n, 0
 			dw kw_ftov, tmp0
 			dw kw_scpgtvl, var_act_n, 63
@@ -4255,18 +4303,18 @@ p_act:
 			dw p_act_r
 if264_1:
 
-			; GUI.bas 958: If ty(n) = 0 Then Exit Sub
+			; GUI.bas 959: If ty(n) = 0 Then Exit Sub
 			dw kw_aget, arr_ty, var_act_n, tmp0
 			dw kw_cpeqvl, tmp0, 0
 			dw kw_goto_iffalse, if265_1
 			dw p_act_r
 if265_1:
 
-			; GUI.bas 959: If c = "C" Then
+			; GUI.bas 960: If c = "C" Then
 			dw kw_strcmpeq, var_act_c, str30
 			dw kw_goto_iffalse, if266_1
 
-			; GUI.bas 960: If ty(n) = KB Or ty(n) = KC Or ty(n) = KR Then Activate n
+			; GUI.bas 961: If ty(n) = KB Or ty(n) = KC Or ty(n) = KR Then Activate n
 			dw kw_aget, arr_ty, var_act_n, tmp0
 			dw kw_cpeqvl, tmp0, 2
 			dw kw_ftov, tmp0
@@ -4282,64 +4330,66 @@ if265_1:
 			dw p_activate_c, var_act_n
 if267_1:
 
-			; GUI.bas 961: ElseIf c = "S" Then
+			; GUI.bas 962: ElseIf c = "S" Then
 			dw if266_e_go
 if266_1:
 			dw kw_strcmpeq, var_act_c, str32
 			dw kw_goto_iffalse, if266_2
 
-			; GUI.bas 962: v = Num(e)
-			dw p_num_c, var_act_e
+			; GUI.bas 963: v = Num(e)
+ntc_rf48:
+			dw p_num_c, 0
 			dw kw_vtov, var_num_num, var_act_v
 
-			; GUI.bas 963: If ty(n) = KP Then
+			; GUI.bas 964: If ty(n) = KP Then
 			dw kw_aget, arr_ty, var_act_n, tmp0
 			dw kw_cpeqvl, tmp0, 8
 			dw kw_goto_iffalse, if268_1
 
-			; GUI.bas 964: If v < 0 Then v = 0
+			; GUI.bas 965: If v < 0 Then v = 0
 			dw kw_scpltvl, var_act_v, 0
 			dw kw_goto_iffalse, if269_1
 			dw kw_ztov, var_act_v
 if269_1:
 
-			; GUI.bas 965: If v > ex(n) Then v = ex(n)
+			; GUI.bas 966: If v > ex(n) Then v = ex(n)
 			dw kw_aget, arr_ex, var_act_n, tmp1
 			dw kw_scpgtvv, var_act_v, tmp1
 			dw kw_goto_iffalse, if270_1
 			dw kw_aget, arr_ex, var_act_n, var_act_v
 if270_1:
 
-			; GUI.bas 966: va(n) = v : cg(n) = 1 : Redraw n
+			; GUI.bas 967: va(n) = v : cg(n) = 1 : Redraw n
 			dw kw_aset, arr_va, var_act_n, var_act_v
 			dw kw_asetl, arr_cg, var_act_n, 1
 			dw p_redraw_c, var_act_n
 
-			; GUI.bas 967: ElseIf ty(n) = KV Then
+			; GUI.bas 968: ElseIf ty(n) = KV Then
 			dw if266_e_go
 if268_1:
 			dw kw_aget, arr_ty, var_act_n, tmp0
 			dw kw_cpeqvl, tmp0, 9
 			dw kw_goto_iffalse, if266_e
 
-			; GUI.bas 968: Pick n, v
+			; GUI.bas 969: Pick n, v
 			dw p_pick_c, var_act_n, var_act_v
 
-			; GUI.bas 969: End If
+			; GUI.bas 970: End If
 if268_2:
 if268_e:
 
-			; GUI.bas 970: ElseIf c = "T" Then
+			; GUI.bas 971: ElseIf c = "T" Then
 			dw if266_e_go
 if266_2:
 			dw kw_strcmpeq, var_act_c, str27
 			dw kw_goto_iffalse, if266_3
 
-			; GUI.bas 971: If ty(n) = KT Then tx(n) = Left$(Rest(e), ow(n) - 1) : va(n) = va(n) + 1 : cg(n) = 1 : Redraw n
+			; GUI.bas 972: If ty(n) = KT Then tx(n) = Left$(Rest(e), ow(n) - 1) : va(n) = va(n) + 1 : cg(n) = 1 : Redraw n
 			dw kw_aget, arr_ty, var_act_n, tmp0
 			dw kw_cpeqvl, tmp0, 5
 			dw kw_goto_iffalse, if266_e
-			dw p_rest_c, var_act_e
+ntc_rf49:
+			dw p_rest_c, 0
 			dw kw_strcpy, stmp1, var_rest_rest
 			dw kw_aget, arr_ow, var_act_n, tmp2
 			dw kw_dec, tmp2
@@ -4352,26 +4402,26 @@ if266_2:
 			dw p_redraw_c, var_act_n
 if271_1:
 
-			; GUI.bas 972: ElseIf c = "F" Then
+			; GUI.bas 973: ElseIf c = "F" Then
 			dw if266_e_go
 if266_3:
 			dw kw_strcmpeq, var_act_c, str61
 			dw kw_goto_iffalse, if266_4
 
-			; GUI.bas 973: If ty(n) = KW Then ToTop n
+			; GUI.bas 974: If ty(n) = KW Then ToTop n
 			dw kw_aget, arr_ty, var_act_n, tmp0
 			dw kw_cpeqvl, tmp0, 1
 			dw kw_goto_iffalse, if266_e
 			dw p_totop_c, var_act_n
 if272_1:
 
-			; GUI.bas 974: ElseIf c = "K" Then
+			; GUI.bas 975: ElseIf c = "K" Then
 			dw if266_e_go
 if266_4:
 			dw kw_strcmpeq, var_act_c, str62
 			dw kw_goto_iffalse, if266_5
 
-			; GUI.bas 975: If ty(n) = KW Then va(n) = 1 : cg(n) = 1
+			; GUI.bas 976: If ty(n) = KW Then va(n) = 1 : cg(n) = 1
 			dw kw_aget, arr_ty, var_act_n, tmp0
 			dw kw_cpeqvl, tmp0, 1
 			dw kw_goto_iffalse, if266_e
@@ -4379,31 +4429,33 @@ if266_4:
 			dw kw_asetl, arr_cg, var_act_n, 1
 if273_1:
 
-			; GUI.bas 976: ElseIf c = "M" Then
+			; GUI.bas 977: ElseIf c = "M" Then
 			dw if266_e_go
 if266_5:
 			dw kw_strcmpeq, var_act_c, str63
 			dw kw_goto_iffalse, if266_6
 
-			; GUI.bas 977: If ty(n) = KW Then
+			; GUI.bas 978: If ty(n) = KW Then
 			dw kw_aget, arr_ty, var_act_n, tmp0
 			dw kw_cpeqvl, tmp0, 1
 			dw kw_goto_iffalse, if274_1
 
-			; GUI.bas 978: ox(n) = Num(e) : oy(n) = Num(e)
-			dw p_num_c, var_act_e
+			; GUI.bas 979: ox(n) = Num(e) : oy(n) = Num(e)
+ntc_rf50:
+			dw p_num_c, 0
 			dw kw_aset, arr_ox, var_act_n, var_num_num
-			dw p_num_c, var_act_e
+ntc_rf51:
+			dw p_num_c, 0
 			dw kw_aset, arr_oy, var_act_n, var_num_num
 
-			; GUI.bas 979: If ox(n) < 0 Then ox(n) = 0
+			; GUI.bas 980: If ox(n) < 0 Then ox(n) = 0
 			dw kw_aget, arr_ox, var_act_n, tmp0
 			dw kw_scpltvl, tmp0, 0
 			dw kw_goto_iffalse, if275_1
 			dw kw_asetl, arr_ox, var_act_n, 0
 if275_1:
 
-			; GUI.bas 980: If ox(n) + ow(n) > 80 Then ox(n) = 80 - ow(n)
+			; GUI.bas 981: If ox(n) + ow(n) > 80 Then ox(n) = 80 - ow(n)
 			dw kw_aget, arr_ox, var_act_n, tmp0
 			dw kw_aget, arr_ow, var_act_n, tmp1
 			dw kw_add, tmp0, tmp1, tmp0
@@ -4414,14 +4466,14 @@ if275_1:
 			dw kw_aset, arr_ox, var_act_n, tmp1
 if276_1:
 
-			; GUI.bas 981: If oy(n) < 1 Then oy(n) = 1
+			; GUI.bas 982: If oy(n) < 1 Then oy(n) = 1
 			dw kw_aget, arr_oy, var_act_n, tmp0
 			dw kw_scpltvl, tmp0, 1
 			dw kw_goto_iffalse, if277_1
 			dw kw_asetl, arr_oy, var_act_n, 1
 if277_1:
 
-			; GUI.bas 982: If oy(n) + oh(n) > 25 Then oy(n) = 25 - oh(n)
+			; GUI.bas 983: If oy(n) + oh(n) > 25 Then oy(n) = 25 - oh(n)
 			dw kw_aget, arr_oy, var_act_n, tmp0
 			dw kw_aget, arr_oh, var_act_n, tmp1
 			dw kw_add, tmp0, tmp1, tmp0
@@ -4432,19 +4484,19 @@ if277_1:
 			dw kw_aset, arr_oy, var_act_n, tmp1
 if278_1:
 
-			; GUI.bas 983: Sync n
+			; GUI.bas 984: Sync n
 			dw p_sync_c, var_act_n
 
-			; GUI.bas 984: If shown Then PtrOff : DrawAll
+			; GUI.bas 985: If shown Then PtrOff : DrawAll
 			dw kw_goto_ifzero, var_shown, if279_1
 			dw p_ptroff_c
 			dw p_drawall_c
 if279_1:
 
-			; GUI.bas 985: End If
+			; GUI.bas 986: End If
 if274_1:
 
-			; GUI.bas 986: End If
+			; GUI.bas 987: End If
 if266_6:
 if266_e:
 			dw p_act_r
@@ -4455,16 +4507,16 @@ if266_e:
 
 p_front:
 
-			; GUI.bas 992: If CybSys.Ask(0, me) = 0 Then
+			; GUI.bas 993: If CybSys.Ask(0, me) = 0 Then
 			dw p_cybsys_ask_c, lit_0, var_me
 			dw kw_vtov, var_cybsys_ask_ask, tmp0
 			dw kw_cpeqvl, tmp0, 0
 			dw kw_goto_iffalse, if280_1
 
-			; GUI.bas 993: End If
+			; GUI.bas 994: End If
 if280_1:
 
-			; GUI.bas 994: Front = CybSys.ByteAt(3)
+			; GUI.bas 995: Front = CybSys.ByteAt(3)
 			dw p_cybsys_byteat_c, lit_3
 			dw kw_vtov, var_cybsys_byteat_byteat, var_front_front
 			dw p_front_r
@@ -4475,15 +4527,15 @@ if280_1:
 
 p_myslot:
 
-			; GUI.bas 999: Dim a As Integer, n As Integer
+			; GUI.bas 1000: Dim a As Integer, n As Integer
 
-			; GUI.bas 1000: n = 0
+			; GUI.bas 1001: n = 0
 			dw kw_ztov, var_myslot_n
 
-			; GUI.bas 1001: a = &HF68B
+			; GUI.bas 1002: a = &HF68B
 			dw kw_ltov, -2421, var_myslot_a
 
-			; GUI.bas 1002: Do While Peek(a) >= 48 And Peek(a) <= 57
+			; GUI.bas 1003: Do While Peek(a) >= 48 And Peek(a) <= 57
 do281_t:
 			dw kw_vptrtov8, var_myslot_a, tmp0
 			dw kw_scpgevl, tmp0, 48
@@ -4494,20 +4546,20 @@ do281_t:
 			dw kw_andvv, tmp0, tmp1, tmp0
 			dw kw_goto_ifzero, tmp0, do281_e
 
-			; GUI.bas 1003: n = n * 10 + Peek(a) - 48
+			; GUI.bas 1004: n = n * 10 + Peek(a) - 48
 			dw kw_mulvl, var_myslot_n, 10, tmp0
 			dw kw_vptrtov8, var_myslot_a, tmp1
 			dw kw_add, tmp0, tmp1, tmp0
 			dw kw_addl, tmp0, -48, var_myslot_n
 
-			; GUI.bas 1004: a = a + 1
+			; GUI.bas 1005: a = a + 1
 			dw kw_inc, var_myslot_a
 
-			; GUI.bas 1005: Loop
+			; GUI.bas 1006: Loop
 			dw do281_t_go
 do281_e:
 
-			; GUI.bas 1006: MySlot = n
+			; GUI.bas 1007: MySlot = n
 			dw kw_vtov, var_myslot_n, var_myslot_myslot
 			dw p_myslot_r
 
@@ -4517,14 +4569,14 @@ do281_e:
 
 p_guiscr_init:
 
-			; GuiScr.cls 32: Init = 0
+			; GuiScr.cls 33: Init = 0
 			dw kw_ztov, var_guiscr_init_init
 
-			; GuiScr.cls 33: oldMode = CybSys.Ask(9, 255)
+			; GuiScr.cls 34: oldMode = CybSys.Ask(9, 255)
 			dw p_cybsys_ask_c, lit_9, lit_255
 			dw kw_vtov, var_cybsys_ask_ask, var_guiscr_oldmode
 
-			; GuiScr.cls 34: If CybSys.Host() = 4 Then hl = 1 : Init = 1 : Exit Function   ' (a vCPC: no gate array, no #C000 screen)
+			; GuiScr.cls 35: If CybSys.Host() = 4 Then hl = 1 : Init = 1 : Exit Function   ' (a vCPC: no gate array, no #C000 screen)
 			dw p_cybsys_host_c
 			dw kw_vtov, var_cybsys_host_host, tmp0
 			dw kw_cpeqvl, tmp0, 4
@@ -4534,10 +4586,10 @@ p_guiscr_init:
 			dw p_guiscr_init_r
 if282_1:
 
-			; GuiScr.cls 35: Bank
+			; GuiScr.cls 36: Bank
 			dw fn_guiscr_bank
 
-			; GuiScr.cls 36: If (own \ 256) < &H78 Or (own \ 256) > &H7F Or (own And &HC7) <> &HC2 Then Exit Function
+			; GuiScr.cls 37: If (own \ 256) < &H78 Or (own \ 256) > &H7F Or (own And &HC7) <> &HC2 Then Exit Function
 			dw kw_divvl, var_guiscr_own, 256, tmp0
 			dw kw_scpltvl, tmp0, 120
 			dw kw_ftov, tmp0
@@ -4553,22 +4605,22 @@ if282_1:
 			dw p_guiscr_init_r
 if283_1:
 
-			; GuiScr.cls 37: Install
+			; GuiScr.cls 38: Install
 			dw fn_guiscr_install
 
-			; GuiScr.cls 38: Doke &HE000, own
+			; GuiScr.cls 39: Doke &HE000, own
 			dw kw_vtolptr, var_guiscr_own, -8192
 
-			; GuiScr.cls 39: Doke &HE002, (own And &HFFF8) Or 3        ' C3: the #C000 screen at #4000
+			; GuiScr.cls 40: Doke &HE002, (own And &HFFF8) Or 3        ' C3: the #C000 screen at #4000
 			dw kw_andvl, var_guiscr_own, -8, tmp1
 			dw kw_orvl, tmp1, 3, tmp1
 			dw kw_vtolptr, tmp1, -8190
 
-			; GuiScr.cls 40: oldMode = CybSys.Ask(9, 255)
+			; GuiScr.cls 41: oldMode = CybSys.Ask(9, 255)
 			dw p_cybsys_ask_c, lit_9, lit_255
 			dw kw_vtov, var_cybsys_ask_ask, var_guiscr_oldmode
 
-			; GuiScr.cls 41: Init = 1
+			; GuiScr.cls 42: Init = 1
 			dw kw_ltov, 1, var_guiscr_init_init
 			dw p_guiscr_init_r
 
@@ -4578,18 +4630,18 @@ if283_1:
 
 p_guiscr_enter:
 
-			; GuiScr.cls 47: Poke &HF6E5, PAPER + 1 : Poke &HF6E6, PEN + 1 : Poke &HF6E7, PAPER + 1   ' (the slot's own colours:
+			; GuiScr.cls 48: Poke &HF6E5, PAPER + 1 : Poke &HF6E6, PEN + 1 : Poke &HF6E7, PAPER + 1   ' (the slot's own colours:
 			dw kw_ltolptr8, 10, -2331
 			dw kw_ltolptr8, 23, -2330
 			dw kw_ltolptr8, 10, -2329
 
-			; GuiScr.cls 48: If CybSys.Ask(9, 0) = 0 Then                                            ' CyborgOS sets them while
+			; GuiScr.cls 49: If CybSys.Ask(9, 0) = 0 Then                                            ' CyborgOS sets them while
 			dw p_cybsys_ask_c, lit_9, lit_0
 			dw kw_vtov, var_cybsys_ask_ask, tmp0
 			dw kw_cpeqvl, tmp0, 0
 			dw kw_goto_iffalse, if284_1
 
-			; GuiScr.cls 49: End If                                                                  ' it is in front - Hyp.Inks)
+			; GuiScr.cls 50: End If                                                                  ' it is in front - Hyp.Inks)
 if284_1:
 			dw p_guiscr_enter_r
 
@@ -4606,7 +4658,7 @@ p_guiscr_leave:
 
 p_guiscr_full:
 
-			; GuiScr.cls 58: Full = 0
+			; GuiScr.cls 59: Full = 0
 			dw kw_ztov, var_guiscr_full_full
 			dw p_guiscr_full_r
 
@@ -4623,18 +4675,18 @@ p_guiscr_reset:
 
 p_guiscr_done:
 
-			; GuiScr.cls 65: Poke &HF6E5, 0 : Poke &HF6E6, 0 : Poke &HF6E7, 0                        ' the console's colours again
+			; GuiScr.cls 66: Poke &HF6E5, 0 : Poke &HF6E6, 0 : Poke &HF6E7, 0                        ' the console's colours again
 			dw kw_ltolptr8, 0, -2331
 			dw kw_ltolptr8, 0, -2330
 			dw kw_ltolptr8, 0, -2329
 
-			; GuiScr.cls 66: If CybSys.Ask(9, oldMode) = 0 Then
+			; GuiScr.cls 67: If CybSys.Ask(9, oldMode) = 0 Then
 			dw p_cybsys_ask_c, lit_9, var_guiscr_oldmode
 			dw kw_vtov, var_cybsys_ask_ask, tmp0
 			dw kw_cpeqvl, tmp0, 0
 			dw kw_goto_iffalse, if285_1
 
-			; GuiScr.cls 67: End If
+			; GuiScr.cls 68: End If
 if285_1:
 			dw p_guiscr_done_r
 
@@ -4644,11 +4696,13 @@ if285_1:
 
 p_guiscr_at:
 
-			; GuiScr.cls 123: adr = &H4000 + (y \ 8) * 80 + (y And 7) * 2048 + xb
-			dw kw_divvl, var_guiscr_at_y, 8, tmp1
+			; GuiScr.cls 124: adr = &H4000 + (y \ 8) * 80 + (y And 7) * 2048 + xb
+ntc_rf52:
+			dw kw_divvl, 0, 8, tmp1
 			dw kw_mulvl, tmp1, 80, tmp1
 			dw kw_addl, tmp1, 16384, tmp0
-			dw kw_andvl, var_guiscr_at_y, 7, tmp1
+ntc_rf53:
+			dw kw_andvl, 0, 7, tmp1
 			dw kw_mulvl, tmp1, 2048, tmp1
 			dw kw_add, tmp0, tmp1, tmp0
 			dw kw_add, tmp0, var_guiscr_at_xb, var_guiscr_adr
@@ -4660,12 +4714,12 @@ p_guiscr_at:
 
 p_guiscr_rect:
 
-			; GuiScr.cls 128: If hl Then Exit Sub                      ' (headless: nothing to draw on)
+			; GuiScr.cls 129: If hl Then Exit Sub                      ' (headless: nothing to draw on)
 			dw kw_goto_ifzero, var_guiscr_hl, if286_1
 			dw p_guiscr_rect_r
 if286_1:
 
-			; GuiScr.cls 129: If wb <= 0 Or h <= 0 Then Exit Sub
+			; GuiScr.cls 130: If wb <= 0 Or h <= 0 Then Exit Sub
 			dw kw_scplevl, var_guiscr_rect_wb, 0
 			dw kw_ftov, tmp0
 			dw kw_scplevl, var_guiscr_rect_h, 0
@@ -4675,11 +4729,11 @@ if286_1:
 			dw p_guiscr_rect_r
 if287_1:
 
-			; GuiScr.cls 130: At xb, y
+			; GuiScr.cls 131: At xb, y
 			dw p_guiscr_at_c, var_guiscr_rect_xb, var_guiscr_rect_y
 
-			; GuiScr.cls 131: #asm
-			dw asm_1_131
+			; GuiScr.cls 132: #asm
+			dw asm_1_132
 			dw p_guiscr_rect_r
 
 ; ============================================================
@@ -4688,13 +4742,14 @@ if287_1:
 
 p_guiscr_fill:
 
-			; GuiScr.cls 152: If hl Then Exit Sub                      ' (headless: nothing to draw on)
+			; GuiScr.cls 153: If hl Then Exit Sub                      ' (headless: nothing to draw on)
 			dw kw_goto_ifzero, var_guiscr_hl, if288_1
 			dw p_guiscr_fill_r
 if288_1:
 
-			; GuiScr.cls 153: Rect xb, y, wb, h, 0, v, v
-			dw p_guiscr_rect_c, var_guiscr_fill_xb, var_guiscr_fill_y, var_guiscr_fill_wb, var_guiscr_fill_h, lit_0, var_guiscr_fill_v, var_guiscr_fill_v
+			; GuiScr.cls 154: Rect xb, y, wb, h, 0, v, v
+ntc_rf54:
+			dw p_guiscr_rect_c, var_guiscr_fill_xb, var_guiscr_fill_y, var_guiscr_fill_wb, 0, lit_0, 0, 0
 			dw p_guiscr_fill_r
 
 ; ============================================================
@@ -4703,51 +4758,51 @@ if288_1:
 
 p_guiscr_text:
 
-			; GuiScr.cls 158: If hl Then Exit Sub                      ' (headless: nothing to draw on)
+			; GuiScr.cls 159: If hl Then Exit Sub                      ' (headless: nothing to draw on)
 			dw kw_goto_ifzero, var_guiscr_hl, if289_1
 			dw p_guiscr_text_r
 if289_1:
 
-			; GuiScr.cls 159: Dim k As Integer, n As Integer
+			; GuiScr.cls 160: Dim k As Integer, n As Integer
 
-			; GuiScr.cls 160: n = Len(s)
+			; GuiScr.cls 161: n = Len(s)
 			dw kw_strlen, var_guiscr_text_s, var_guiscr_text_n
 
-			; GuiScr.cls 161: If xb + n > 80 Then n = 80 - xb
+			; GuiScr.cls 162: If xb + n > 80 Then n = 80 - xb
 			dw kw_add, var_guiscr_text_xb, var_guiscr_text_n, tmp0
 			dw kw_scpgtvl, tmp0, 80
 			dw kw_goto_iffalse, if290_1
 			dw kw_sublv, 80, var_guiscr_text_xb, var_guiscr_text_n
 if290_1:
 
-			; GuiScr.cls 162: If n <= 0 Then Exit Sub
+			; GuiScr.cls 163: If n <= 0 Then Exit Sub
 			dw kw_scplevl, var_guiscr_text_n, 0
 			dw kw_goto_iffalse, if291_1
 			dw p_guiscr_text_r
 if291_1:
 
-			; GuiScr.cls 163: For k = 1 To n
+			; GuiScr.cls 164: For k = 1 To n
 			dw kw_ltov, 1, var_guiscr_text_k
 			dw kw_vtov, var_guiscr_text_n, for292_l
 			dw kw_forupv, var_guiscr_text_k, for292_l, for292_e
 for292_t:
 
-			; GuiScr.cls 164: Poke &HE010 + k - 1, Asc(Mid$(s, k, 1))
+			; GuiScr.cls 165: Poke &HE010 + k - 1, Asc(Mid$(s, k, 1))
 			dw kw_addl, var_guiscr_text_k, -8176, tmp0
 			dw kw_dec, tmp0
 			dw kw_strmid, stmp1, var_guiscr_text_s, var_guiscr_text_k, lit_1
 			dw kw_strasc, stmp1, tmp1
 			dw kw_vtovptr8, tmp1, tmp0
 
-			; GuiScr.cls 165: Next
+			; GuiScr.cls 166: Next
 			dw kw_next1v, var_guiscr_text_k, for292_l, for292_t
 for292_e:
 
-			; GuiScr.cls 166: At xb, y
+			; GuiScr.cls 167: At xb, y
 			dw p_guiscr_at_c, var_guiscr_text_xb, var_guiscr_text_y
 
-			; GuiScr.cls 167: #asm
-			dw asm_1_167
+			; GuiScr.cls 168: #asm
+			dw asm_1_168
 			dw p_guiscr_text_r
 
 ; ============================================================
@@ -4756,44 +4811,46 @@ for292_e:
 
 p_guiscr_ptr:
 
-			; GuiScr.cls 183: If hl Then Exit Sub                      ' (headless: nothing to draw on)
+			; GuiScr.cls 184: If hl Then Exit Sub                      ' (headless: nothing to draw on)
 			dw kw_goto_ifzero, var_guiscr_hl, if293_1
 			dw p_guiscr_ptr_r
 if293_1:
 
-			; GuiScr.cls 184: Dim n As Integer, two As Integer
+			; GuiScr.cls 185: Dim n As Integer, two As Integer
 
-			; GuiScr.cls 185: n = 200 - y
-			dw kw_sublv, 200, var_guiscr_ptr_y, var_guiscr_ptr_n
+			; GuiScr.cls 186: n = 200 - y
+ntc_rf55:
+			dw kw_sublv, 200, 0, var_guiscr_ptr_n
 
-			; GuiScr.cls 186: If n > 11 Then n = 11
+			; GuiScr.cls 187: If n > 11 Then n = 11
 			dw kw_scpgtvl, var_guiscr_ptr_n, 11
 			dw kw_goto_iffalse, if294_1
 			dw kw_ltov, 11, var_guiscr_ptr_n
 if294_1:
 
-			; GuiScr.cls 187: If n <= 0 Then Exit Sub
+			; GuiScr.cls 188: If n <= 0 Then Exit Sub
 			dw kw_scplevl, var_guiscr_ptr_n, 0
 			dw kw_goto_iffalse, if295_1
 			dw p_guiscr_ptr_r
 if295_1:
 
-			; GuiScr.cls 188: two = 1
+			; GuiScr.cls 189: two = 1
 			dw kw_ltov, 1, var_guiscr_ptr_two
 
-			; GuiScr.cls 189: If x \ 8 >= 79 Then two = 0
+			; GuiScr.cls 190: If x \ 8 >= 79 Then two = 0
 			dw kw_divvl, var_guiscr_ptr_x, 8, tmp0
 			dw kw_scpgevl, tmp0, 79
 			dw kw_goto_iffalse, if296_1
 			dw kw_ztov, var_guiscr_ptr_two
 if296_1:
 
-			; GuiScr.cls 190: At x \ 8, y
+			; GuiScr.cls 191: At x \ 8, y
 			dw kw_divvl, var_guiscr_ptr_x, 8, tmp0
-			dw p_guiscr_at_c, tmp0, var_guiscr_ptr_y
+ntc_rf56:
+			dw p_guiscr_at_c, tmp0, 0
 
-			; GuiScr.cls 191: #asm
-			dw asm_1_191
+			; GuiScr.cls 192: #asm
+			dw asm_1_192
 			dw p_guiscr_ptr_r
 
 ; ============================================================
@@ -4802,11 +4859,11 @@ if296_1:
 
 p_http_present:
 
-			; Http.cls 41: b(0) = 20 : b(1) = 0
+			; Http.cls 42: b(0) = 20 : b(1) = 0
 			dw kw_ltolptr8, 20, arr_http_b
 			dw kw_ltolptr8, 0, arr_http_b+1
 
-			; Http.cls 42: Present = (Bdos(131, VarPtr(b)) <> 255)
+			; Http.cls 43: Present = (Bdos(131, VarPtr(b)) <> 255)
 			dw p_http_bdos_c, lit_131, vp_arr_http_b
 			dw kw_vtov, var_http_bdos_bdos, tmp0
 			dw kw_cpnevl, tmp0, 255
@@ -4819,13 +4876,13 @@ p_http_present:
 
 p_http_time:
 
-			; Http.cls 46: b(0) = 20 : b(1) = 3 : b(6) = 0 : b(7) = 0
+			; Http.cls 47: b(0) = 20 : b(1) = 3 : b(6) = 0 : b(7) = 0
 			dw kw_ltolptr8, 20, arr_http_b
 			dw kw_ltolptr8, 3, arr_http_b+1
 			dw kw_ltolptr8, 0, arr_http_b+6
 			dw kw_ltolptr8, 0, arr_http_b+7
 
-			; Http.cls 47: If Bdos(131, VarPtr(b)) <> 0 Then Time = 0 : Exit Function
+			; Http.cls 48: If Bdos(131, VarPtr(b)) <> 0 Then Time = 0 : Exit Function
 			dw p_http_bdos_c, lit_131, vp_arr_http_b
 			dw kw_vtov, var_http_bdos_bdos, tmp0
 			dw kw_cpnevl, tmp0, 0
@@ -4834,7 +4891,7 @@ p_http_time:
 			dw p_http_time_r
 if297_1:
 
-			; Http.cls 48: Time = b(6) + b(7) * 256
+			; Http.cls 49: Time = b(6) + b(7) * 256
 			dw kw_lptrtov8, arr_http_b+6, tmp0
 			dw kw_lptrtov8, arr_http_b+7, tmp1
 			dw kw_mulvl, tmp1, 256, tmp1
@@ -4847,26 +4904,26 @@ if297_1:
 
 p_http_get:
 
-			; Http.cls 64: Dim n As Integer, k As Integer
+			; Http.cls 65: Dim n As Integer, k As Integer
 
-			; Http.cls 65: cd = 0 : msg = "" : nxt = "" : ct = False
+			; Http.cls 66: cd = 0 : msg = "" : nxt = "" : ct = False
 			dw kw_ztov, var_http_cd
 			dw kw_strcpy, var_http_msg, str2
 			dw kw_strcpy, var_http_nxt, str2
 			dw kw_ztov, var_http_ct
 
-			; Http.cls 66: fin = u
+			; Http.cls 67: fin = u
 			dw kw_strcpy, var_http_fin, var_http_get_u
 
-			; Http.cls 71: For k = 0 To 3
+			; Http.cls 72: For k = 0 To 3
 			dw kw_ztov, var_http_get_k
 for298_t:
 
-			; Http.cls 72: n = Get1(buf, mx)
+			; Http.cls 73: n = Get1(buf, mx)
 			dw p_http_get1_c, var_http_get_buf, var_http_get_mx
 			dw kw_vtov, var_http_get1_get1, var_http_get_n
 
-			; Http.cls 73: If n < 0 Or cd < 300 Or cd > 308 Or nxt = "" Then Exit For
+			; Http.cls 74: If n < 0 Or cd < 300 Or cd > 308 Or nxt = "" Then Exit For
 			dw kw_scpltvl, var_http_get_n, 0
 			dw kw_ftov, tmp0
 			dw kw_scpltvl, var_http_cd, 300
@@ -4882,14 +4939,14 @@ for298_t:
 			dw for298_e_go
 if299_1:
 
-			; Http.cls 74: fin = nxt                                      ' (a redirect: Get1 left its address in nxt)
+			; Http.cls 75: fin = nxt                                      ' (a redirect: Get1 left its address in nxt)
 			dw kw_strcpy, var_http_fin, var_http_nxt
 
-			; Http.cls 75: Next
+			; Http.cls 76: Next
 			dw kw_next1l, var_http_get_k, 3, for298_t
 for298_e:
 
-			; Http.cls 76: Get = n
+			; Http.cls 77: Get = n
 			dw kw_vtov, var_http_get_n, var_http_get_get
 			dw p_http_get_r
 
@@ -4899,15 +4956,15 @@ for298_e:
 
 p_http_get1:
 
-			; Http.cls 82: Dim h As String Max 64, pj As Integer, pn As Integer, j As Integer, pt As Integer, n As Integer
+			; Http.cls 83: Dim h As String Max 64, pj As Integer, pn As Integer, j As Integer, pt As Integer, n As Integer
 
-			; Http.cls 83: Dim t0 As Integer, he As Integer, c As Integer, k As Integer, r As Integer
+			; Http.cls 84: Dim t0 As Integer, he As Integer, c As Integer, k As Integer, r As Integer
 
-			; Http.cls 84: Get1 = -1 : cd = 0
+			; Http.cls 85: Get1 = -1 : cd = 0
 			dw kw_ltov, -1, var_http_get1_get1
 			dw kw_ztov, var_http_cd
 
-			; Http.cls 85: If UCase$(Left$(fin, 7)) <> "HTTP://" Then msg = "Not an http address" : Exit Function
+			; Http.cls 86: If UCase$(Left$(fin, 7)) <> "HTTP://" Then msg = "Not an http address" : Exit Function
 			dw kw_strleft, stmp0, var_http_fin, lit_7
 			dw kw_strucase, stmp0, stmp0
 			dw kw_strcmpne, stmp0, str64
@@ -4916,20 +4973,20 @@ p_http_get1:
 			dw p_http_get1_r
 if300_1:
 
-			; Http.cls 86: j = 8
+			; Http.cls 87: j = 8
 			dw kw_ltov, 8, var_http_get1_j
 
-			; Http.cls 87: Do While j <= Len(fin)                           ' the host: up to the first / ? or #
+			; Http.cls 88: Do While j <= Len(fin)                           ' the host: up to the first / ? or #
 do301_t:
 			dw kw_strlen, var_http_fin, tmp1
 			dw kw_scplevv, var_http_get1_j, tmp1
 			dw kw_goto_iffalse, do301_e
 
-			; Http.cls 88: c = Asc(Mid$(fin, j, 1))
+			; Http.cls 89: c = Asc(Mid$(fin, j, 1))
 			dw kw_strmid, stmp0, var_http_fin, var_http_get1_j, lit_1
 			dw kw_strasc, stmp0, var_http_get1_c
 
-			; Http.cls 89: If c = 47 Or c = 63 Or c = 35 Then Exit Do
+			; Http.cls 90: If c = 47 Or c = 63 Or c = 35 Then Exit Do
 			dw kw_cpeqvl, var_http_get1_c, 47
 			dw kw_ftov, tmp0
 			dw kw_cpeqvl, var_http_get1_c, 63
@@ -4942,50 +4999,50 @@ do301_t:
 			dw do301_e_go
 if302_1:
 
-			; Http.cls 90: j = j + 1
+			; Http.cls 91: j = j + 1
 			dw kw_inc, var_http_get1_j
 
-			; Http.cls 91: Loop
+			; Http.cls 92: Loop
 			dw do301_t_go
 do301_e:
 
-			; Http.cls 92: h = Mid$(fin, 8, j - 8)
+			; Http.cls 93: h = Mid$(fin, 8, j - 8)
 			dw kw_addl, var_http_get1_j, -8, tmp2
 			dw kw_strmid, stmp0, var_http_fin, lit_8, tmp2
 			dw kw_strcpy, var_http_get1_h, stmp0
 
-			; Http.cls 93: pj = j : pn = 0                                  ' the path: from there to the # (if any)
+			; Http.cls 94: pj = j : pn = 0                                  ' the path: from there to the # (if any)
 			dw kw_vtov, var_http_get1_j, var_http_get1_pj
 			dw kw_ztov, var_http_get1_pn
 
-			; Http.cls 94: Do While j <= Len(fin)
+			; Http.cls 95: Do While j <= Len(fin)
 do303_t:
 			dw kw_strlen, var_http_fin, tmp1
 			dw kw_scplevv, var_http_get1_j, tmp1
 			dw kw_goto_iffalse, do303_e
 
-			; Http.cls 95: If Mid$(fin, j, 1) = "#" Then Exit Do
+			; Http.cls 96: If Mid$(fin, j, 1) = "#" Then Exit Do
 			dw kw_strmid, stmp0, var_http_fin, var_http_get1_j, lit_1
 			dw kw_strcmpeq, stmp0, str66
 			dw kw_goto_iffalse, if304_1
 			dw do303_e_go
 if304_1:
 
-			; Http.cls 96: j = j + 1 : pn = pn + 1
+			; Http.cls 97: j = j + 1 : pn = pn + 1
 			dw kw_inc, var_http_get1_j
 			dw kw_inc, var_http_get1_pn
 
-			; Http.cls 97: Loop
+			; Http.cls 98: Loop
 			dw do303_t_go
 do303_e:
 
-			; Http.cls 98: pt = 80
+			; Http.cls 99: pt = 80
 			dw kw_ltov, 80, var_http_get1_pt
 
-			; Http.cls 99: j = InStr(h, ":")
+			; Http.cls 100: j = InStr(h, ":")
 			dw kw_strinstr, lit_1, var_http_get1_h, str67, var_http_get1_j
 
-			; Http.cls 100: If j > 0 Then pt = Val(Mid$(h, j + 1)) : h = Left$(h, j - 1)
+			; Http.cls 101: If j > 0 Then pt = Val(Mid$(h, j + 1)) : h = Left$(h, j - 1)
 			dw kw_scpgtvl, var_http_get1_j, 0
 			dw kw_goto_iffalse, if305_1
 			dw kw_addl, var_http_get1_j, 1, tmp1
@@ -4996,18 +5053,18 @@ do303_e:
 			dw kw_strcpy, var_http_get1_h, stmp0
 if305_1:
 
-			; Http.cls 101: If h = "" Then msg = "No host" : Exit Function
+			; Http.cls 102: If h = "" Then msg = "No host" : Exit Function
 			dw kw_strcmpeq, var_http_get1_h, str2
 			dw kw_goto_iffalse, if306_1
 			dw kw_strcpy, var_http_msg, str68
 			dw p_http_get1_r
 if306_1:
 
-			; Http.cls 102: org = "http://" + h
+			; Http.cls 103: org = "http://" + h
 			dw kw_strcpy, var_http_org, str6
 			dw kw_strcat, var_http_org, var_http_get1_h
 
-			; Http.cls 103: If pt <> 80 Then org = org + ":" + Trim$(Str$(CLng(pt) And 65535))
+			; Http.cls 104: If pt <> 80 Then org = org + ":" + Trim$(Str$(CLng(pt) And 65535))
 			dw kw_cpnevl, var_http_get1_pt, 80
 			dw kw_goto_iffalse, if307_1
 			dw kw_strcpy, stmp0, var_http_org
@@ -5020,7 +5077,7 @@ if306_1:
 			dw kw_strcat, var_http_org, stmp1
 if307_1:
 
-			; Http.cls 104: If Not Present() Then msg = "No network (NET M4)" : Exit Function
+			; Http.cls 105: If Not Present() Then msg = "No network (NET M4)" : Exit Function
 			dw p_http_present_c
 			dw kw_vtov, var_http_present_present, tmp0
 			dw kw_notv, tmp0, tmp0
@@ -5029,7 +5086,7 @@ if307_1:
 			dw p_http_get1_r
 if308_1:
 
-			; Http.cls 105: If Not Lookup(h) Then Exit Function
+			; Http.cls 106: If Not Lookup(h) Then Exit Function
 			dw p_http_lookup_c, var_http_get1_h
 			dw kw_vtov, var_http_lookup_lookup, tmp0
 			dw kw_notv, tmp0, tmp0
@@ -5037,41 +5094,41 @@ if308_1:
 			dw p_http_get1_r
 if309_1:
 
-			; Http.cls 106: b(0) = 23                                        ' a socket, connected (each call here is a far
+			; Http.cls 107: b(0) = 23                                        ' a socket, connected (each call here is a far
 			dw kw_ltolptr8, 23, arr_http_b
 
-			; Http.cls 107: sk = Bdos(131, VarPtr(b))                        ' call into CyborgOS: as few as can be)
+			; Http.cls 108: sk = Bdos(131, VarPtr(b))                        ' call into CyborgOS: as few as can be)
 			dw p_http_bdos_c, lit_131, vp_arr_http_b
 			dw kw_vtov, var_http_bdos_bdos, var_http_sk
 
-			; Http.cls 108: If sk = 255 Then msg = "No socket free" : Exit Function
+			; Http.cls 109: If sk = 255 Then msg = "No socket free" : Exit Function
 			dw kw_cpeqvl, var_http_sk, 255
 			dw kw_goto_iffalse, if310_1
 			dw kw_strcpy, var_http_msg, str70
 			dw p_http_get1_r
 if310_1:
 
-			; Http.cls 109: b(0) = 24 : b(1) = sk
+			; Http.cls 110: b(0) = 24 : b(1) = sk
 			dw kw_ltolptr8, 24, arr_http_b
 			dw kw_vtolptr8, var_http_sk, arr_http_b+1
 
-			; Http.cls 110: For j = 0 To 3
+			; Http.cls 111: For j = 0 To 3
 			dw kw_ztov, var_http_get1_j
 for311_t:
 
-			; Http.cls 111: b(2 + j) = ip(j)
+			; Http.cls 112: b(2 + j) = ip(j)
 			dw kw_addl, var_http_get1_j, 2, tmp0
 			dw kw_aget8, arr_http_ip, var_http_get1_j, tmp1
 			dw kw_aset8, arr_http_b, tmp0, tmp1
 
-			; Http.cls 112: Next
+			; Http.cls 113: Next
 			dw kw_next1l, var_http_get1_j, 3, for311_t
 for311_e:
 
-			; Http.cls 113: Wd 6, pt
+			; Http.cls 114: Wd 6, pt
 			dw p_http_wd_c, lit_6, var_http_get1_pt
 
-			; Http.cls 114: If Bdos(131, VarPtr(b)) <> 0 Then msg = "Can't connect" : Shut : Exit Function
+			; Http.cls 115: If Bdos(131, VarPtr(b)) <> 0 Then msg = "Can't connect" : Shut : Exit Function
 			dw p_http_bdos_c, lit_131, vp_arr_http_b
 			dw kw_vtov, var_http_bdos_bdos, tmp0
 			dw kw_cpnevl, tmp0, 0
@@ -5081,24 +5138,24 @@ for311_e:
 			dw p_http_get1_r
 if312_1:
 
-			; Http.cls 115: t0 = Time()
+			; Http.cls 116: t0 = Time()
 			dw p_http_time_c
 			dw kw_vtov, var_http_time_time, var_http_get1_t0
 
-			; Http.cls 116: Do
+			; Http.cls 117: Do
 do313_t:
 
-			; Http.cls 117: r = State()
+			; Http.cls 118: r = State()
 			dw p_http_state_c
 			dw kw_vtov, var_http_state_state, var_http_get1_r
 
-			; Http.cls 118: If r <> 1 Then Exit Do
+			; Http.cls 119: If r <> 1 Then Exit Do
 			dw kw_cpnevl, var_http_get1_r, 1
 			dw kw_goto_iffalse, if314_1
 			dw do313_e_go
 if314_1:
 
-			; Http.cls 119: If Time() - t0 > 3000 Then Exit Do             ' (10 seconds)
+			; Http.cls 120: If Time() - t0 > 3000 Then Exit Do             ' (10 seconds)
 			dw p_http_time_c
 			dw kw_vtov, var_http_time_time, tmp0
 			dw kw_subvv, tmp0, var_http_get1_t0, tmp0
@@ -5107,11 +5164,11 @@ if314_1:
 			dw do313_e_go
 if315_1:
 
-			; Http.cls 120: Loop
+			; Http.cls 121: Loop
 			dw do313_t_go
 do313_e:
 
-			; Http.cls 121: If r <> 0 Then msg = "Can't connect to " + h + ":" + Trim$(Str$(CLng(pt) And 65535)) : Shut : Exit Function
+			; Http.cls 122: If r <> 0 Then msg = "Can't connect to " + h + ":" + Trim$(Str$(CLng(pt) And 65535)) : Shut : Exit Function
 			dw kw_cpnevl, var_http_get1_r, 0
 			dw kw_goto_iffalse, if316_1
 			dw kw_strcpy, stmp0, str72
@@ -5127,17 +5184,17 @@ do313_e:
 			dw p_http_get1_r
 if316_1:
 
-			; Http.cls 122: n = 0                                            ' the request, in buf: GET, its path ("/" when
+			; Http.cls 123: n = 0                                            ' the request, in buf: GET, its path ("/" when
 			dw kw_ztov, var_http_get1_n
 
-			; Http.cls 123: rq = "GET "                                      ' it has none), the rest - sent in one go
+			; Http.cls 124: rq = "GET "                                      ' it has none), the rest - sent in one go
 			dw kw_strcpy, var_http_rq, str73
 
-			; Http.cls 124: Move VarPtr(rq), buf, 4 : n = 4
+			; Http.cls 125: Move VarPtr(rq), buf, 4 : n = 4
 			dw p_http_move_c, vp_var_http_rq, var_http_get1_buf, lit_4
 			dw kw_ltov, 4, var_http_get1_n
 
-			; Http.cls 125: If pn = 0 Or Mid$(fin, pj, 1) <> "/" Then Poke buf + n, 47 : n = n + 1
+			; Http.cls 126: If pn = 0 Or Mid$(fin, pj, 1) <> "/" Then Poke buf + n, 47 : n = n + 1
 			dw kw_cpeqvl, var_http_get1_pn, 0
 			dw kw_ftov, tmp0
 			dw kw_strmid, stmp1, var_http_fin, var_http_get1_pj, lit_1
@@ -5150,14 +5207,14 @@ if316_1:
 			dw kw_inc, var_http_get1_n
 if317_1:
 
-			; Http.cls 126: Move VarPtr(fin) + pj - 1, buf + n, pn : n = n + pn
+			; Http.cls 127: Move VarPtr(fin) + pj - 1, buf + n, pn : n = n + pn
 			dw kw_add, vp_var_http_fin, var_http_get1_pj, tmp0
 			dw kw_dec, tmp0
 			dw kw_add, var_http_get1_buf, var_http_get1_n, tmp1
 			dw p_http_move_c, tmp0, tmp1, var_http_get1_pn
 			dw kw_add, var_http_get1_n, var_http_get1_pn, var_http_get1_n
 
-			; Http.cls 127: rq = " HTTP/1.0" + Chr$(13) + Chr$(10) + "Host: " + Mid$(org, 8) + Chr$(13) + Chr$(10)
+			; Http.cls 128: rq = " HTTP/1.0" + Chr$(13) + Chr$(10) + "Host: " + Mid$(org, 8) + Chr$(13) + Chr$(10)
 			dw kw_strcpy, stmp0, str75
 			dw kw_strcat, stmp0, str76
 			dw kw_strcat, stmp0, str77
@@ -5168,7 +5225,7 @@ if317_1:
 			dw kw_strcpy, var_http_rq, stmp0
 			dw kw_strcat, var_http_rq, str77
 
-			; Http.cls 128: rq = rq + "User-Agent: CyborgOS" + Chr$(13) + Chr$(10) + "Connection: close" + Chr$(13) + Chr$(10) + Chr$(13) + Chr$(10)
+			; Http.cls 129: rq = rq + "User-Agent: CyborgOS" + Chr$(13) + Chr$(10) + "Connection: close" + Chr$(13) + Chr$(10) + Chr$(13) + Chr$(10)
 			dw kw_strcpy, stmp0, var_http_rq
 			dw kw_strcat, stmp0, str79
 			dw kw_strcat, stmp0, str76
@@ -5180,46 +5237,47 @@ if317_1:
 			dw kw_strcpy, var_http_rq, stmp0
 			dw kw_strcat, var_http_rq, str77
 
-			; Http.cls 129: Move VarPtr(rq), buf + n, Len(rq) : n = n + Len(rq)
+			; Http.cls 130: Move VarPtr(rq), buf + n, Len(rq) : n = n + Len(rq)
 			dw kw_add, var_http_get1_buf, var_http_get1_n, tmp1
 			dw kw_strlen, var_http_rq, tmp2
 			dw p_http_move_c, vp_var_http_rq, tmp1, tmp2
 			dw kw_strlen, var_http_rq, tmp1
 			dw kw_add, var_http_get1_n, tmp1, var_http_get1_n
 
-			; Http.cls 130: SendA buf, n
+			; Http.cls 131: SendA buf, n
 			dw p_http_senda_c, var_http_get1_buf, var_http_get1_n
 
-			; Http.cls 131: If msg <> "" Then Shut : Exit Function
+			; Http.cls 132: If msg <> "" Then Shut : Exit Function
 			dw kw_strcmpne, var_http_msg, str2
 			dw kw_goto_iffalse, if318_1
 			dw p_http_shut_c
 			dw p_http_get1_r
 if318_1:
 
-			; Http.cls 132: n = 0 : he = -1 : cl = -1 : t0 = 0               ' the answer: until it closes (or its length)
+			; Http.cls 133: n = 0 : he = -1 : cl = -1 : t0 = 0               ' the answer: until it closes (or its length)
 			dw kw_ztov, var_http_get1_n
 			dw kw_ltov, -1, var_http_get1_he
 			dw kw_l_mov, llit_m1, var_http_cl
 			dw kw_ztov, var_http_get1_t0
 
-			; Http.cls 133: Do
+			; Http.cls 134: Do
 do319_t:
 
-			; Http.cls 134: k = mx - n
-			dw kw_subvv, var_http_get1_mx, var_http_get1_n, var_http_get1_k
+			; Http.cls 135: k = mx - n
+ntc_rf57:
+			dw kw_subvv, 0, var_http_get1_n, var_http_get1_k
 
-			; Http.cls 135: If k > 2048 Then k = 2048
+			; Http.cls 136: If k > 2048 Then k = 2048
 			dw kw_scpgtvl, var_http_get1_k, 2048
 			dw kw_goto_iffalse, if320_1
 			dw kw_ltov, 2048, var_http_get1_k
 if320_1:
 
-			; Http.cls 136: If k <= 0 Then                                 ' (full: cut, unless the length says it all came)
+			; Http.cls 137: If k <= 0 Then                                 ' (full: cut, unless the length says it all came)
 			dw kw_scplevl, var_http_get1_k, 0
 			dw kw_goto_iffalse, if321_1
 
-			; Http.cls 137: ct = (he < 0 Or cl < 0 Or CLng(n - he) < cl)
+			; Http.cls 138: ct = (he < 0 Or cl < 0 Or CLng(n - he) < cl)
 			dw kw_scpltvl, var_http_get1_he, 0
 			dw kw_ftov, tmp0
 			dw kw_l_cplt, var_http_cl, llit_0
@@ -5231,23 +5289,23 @@ if320_1:
 			dw kw_ftov, tmp1
 			dw kw_orvv, tmp0, tmp1, var_http_ct
 
-			; Http.cls 138: Exit Do
+			; Http.cls 139: Exit Do
 			dw do319_e_go
 
-			; Http.cls 139: End If
+			; Http.cls 140: End If
 if321_1:
 
-			; Http.cls 140: b(0) = 26 : b(1) = sk
+			; Http.cls 141: b(0) = 26 : b(1) = sk
 			dw kw_ltolptr8, 26, arr_http_b
 			dw kw_vtolptr8, var_http_sk, arr_http_b+1
 
-			; Http.cls 141: Wd 2, buf + n : Wd 4, k : Wd 6, 0
+			; Http.cls 142: Wd 2, buf + n : Wd 4, k : Wd 6, 0
 			dw kw_add, var_http_get1_buf, var_http_get1_n, tmp1
 			dw p_http_wd_c, lit_2, tmp1
 			dw p_http_wd_c, lit_4, var_http_get1_k
 			dw p_http_wd_c, lit_6, lit_0
 
-			; Http.cls 142: If Bdos(131, VarPtr(b)) <> 0 Then Exit Do
+			; Http.cls 143: If Bdos(131, VarPtr(b)) <> 0 Then Exit Do
 			dw p_http_bdos_c, lit_131, vp_arr_http_b
 			dw kw_vtov, var_http_bdos_bdos, tmp0
 			dw kw_cpnevl, tmp0, 0
@@ -5255,28 +5313,28 @@ if321_1:
 			dw do319_e_go
 if322_1:
 
-			; Http.cls 143: k = b(6) + b(7) * 256
+			; Http.cls 144: k = b(6) + b(7) * 256
 			dw kw_lptrtov8, arr_http_b+6, tmp0
 			dw kw_lptrtov8, arr_http_b+7, tmp1
 			dw kw_mulvl, tmp1, 256, tmp1
 			dw kw_add, tmp0, tmp1, var_http_get1_k
 
-			; Http.cls 144: If k > 0 Then
+			; Http.cls 145: If k > 0 Then
 			dw kw_scpgtvl, var_http_get1_k, 0
 			dw kw_goto_iffalse, if323_1
 
-			; Http.cls 145: n = n + k : t0 = 0
+			; Http.cls 146: n = n + k : t0 = 0
 			dw kw_add, var_http_get1_n, var_http_get1_k, var_http_get1_n
 			dw kw_ztov, var_http_get1_t0
 
-			; Http.cls 146: If he < 0 Then he = Heads(buf, n)
+			; Http.cls 147: If he < 0 Then he = Heads(buf, n)
 			dw kw_scpltvl, var_http_get1_he, 0
 			dw kw_goto_iffalse, if324_1
 			dw p_http_heads_c, var_http_get1_buf, var_http_get1_n
 			dw kw_vtov, var_http_heads_heads, var_http_get1_he
 if324_1:
 
-			; Http.cls 147: If he >= 0 And cl >= 0 Then
+			; Http.cls 148: If he >= 0 And cl >= 0 Then
 			dw kw_scpgevl, var_http_get1_he, 0
 			dw kw_ftov, tmp0
 			dw kw_l_cpge, var_http_cl, llit_0
@@ -5284,7 +5342,7 @@ if324_1:
 			dw kw_andvv, tmp0, tmp1, tmp0
 			dw kw_goto_ifzero, tmp0, do319_t
 
-			; Http.cls 148: If n - he >= cl Then Exit Do
+			; Http.cls 149: If n - he >= cl Then Exit Do
 			dw kw_subvv, var_http_get1_n, var_http_get1_he, tmp0
 			dw kw_l_itol, tmp0, ltmp0
 			dw kw_l_cpge, ltmp0, var_http_cl
@@ -5292,18 +5350,18 @@ if324_1:
 			dw do319_e_go
 if326_1:
 
-			; Http.cls 149: End If
+			; Http.cls 150: End If
 if325_1:
 
-			; Http.cls 150: Else
+			; Http.cls 151: Else
 			dw do319_t_go
 if323_1:
 
-			; Http.cls 151: r = State()                                  ' none: closed (and nothing left), or waited too long
+			; Http.cls 152: r = State()                                  ' none: closed (and nothing left), or waited too long
 			dw p_http_state_c
 			dw kw_vtov, var_http_state_state, var_http_get1_r
 
-			; Http.cls 152: If (r = 3 Or r > 5) And e(2) = 0 And e(3) = 0 Then Exit Do
+			; Http.cls 153: If (r = 3 Or r > 5) And e(2) = 0 And e(3) = 0 Then Exit Do
 			dw kw_cpeqvl, var_http_get1_r, 3
 			dw kw_ftov, tmp0
 			dw kw_scpgtvl, var_http_get1_r, 5
@@ -5321,15 +5379,15 @@ if323_1:
 			dw do319_e_go
 if327_1:
 
-			; Http.cls 153: If t0 = 0 Then
+			; Http.cls 154: If t0 = 0 Then
 			dw kw_cpeqvl, var_http_get1_t0, 0
 			dw kw_goto_iffalse, if328_1
 
-			; Http.cls 154: t0 = Time()
+			; Http.cls 155: t0 = Time()
 			dw p_http_time_c
 			dw kw_vtov, var_http_time_time, var_http_get1_t0
 
-			; Http.cls 155: ElseIf Time() - t0 > 3000 Then
+			; Http.cls 156: ElseIf Time() - t0 > 3000 Then
 			dw do319_t_go
 if328_1:
 			dw p_http_time_c
@@ -5338,41 +5396,41 @@ if328_1:
 			dw kw_scpgtvl, tmp0, 3000
 			dw kw_goto_iffalse, do319_t
 
-			; Http.cls 156: msg = "No answer (10 seconds)" : Exit Do
+			; Http.cls 157: msg = "No answer (10 seconds)" : Exit Do
 			dw kw_strcpy, var_http_msg, str81
 			dw do319_e_go
 
-			; Http.cls 157: End If
+			; Http.cls 158: End If
 if328_2:
 if328_e:
 
-			; Http.cls 158: End If
+			; Http.cls 159: End If
 if323_e:
 
-			; Http.cls 159: Loop
+			; Http.cls 160: Loop
 			dw do319_t_go
 do319_e:
 
-			; Http.cls 160: Shut
+			; Http.cls 161: Shut
 			dw p_http_shut_c
 
-			; Http.cls 165: If he < 0 Then
+			; Http.cls 166: If he < 0 Then
 			dw kw_scpltvl, var_http_get1_he, 0
 			dw kw_goto_iffalse, if329_1
 
-			; Http.cls 166: If msg = "" Then msg = "Not an HTTP answer"
+			; Http.cls 167: If msg = "" Then msg = "Not an HTTP answer"
 			dw kw_strcmpeq, var_http_msg, str2
 			dw kw_goto_iffalse, if330_1
 			dw kw_strcpy, var_http_msg, str82
 if330_1:
 
-			; Http.cls 167: Exit Function
+			; Http.cls 168: Exit Function
 			dw p_http_get1_r
 
-			; Http.cls 168: End If
+			; Http.cls 169: End If
 if329_1:
 
-			; Http.cls 169: If n - he > 0 Then Move buf + he, buf, n - he
+			; Http.cls 170: If n - he > 0 Then Move buf + he, buf, n - he
 			dw kw_subvv, var_http_get1_n, var_http_get1_he, tmp0
 			dw kw_scpgtvl, tmp0, 0
 			dw kw_goto_iffalse, if331_1
@@ -5381,7 +5439,7 @@ if329_1:
 			dw p_http_move_c, tmp0, var_http_get1_buf, tmp2
 if331_1:
 
-			; Http.cls 170: Get1 = n - he
+			; Http.cls 171: Get1 = n - he
 			dw kw_subvv, var_http_get1_n, var_http_get1_he, var_http_get1_get1
 			dw p_http_get1_r
 
@@ -5391,48 +5449,48 @@ if331_1:
 
 p_http_lookup:
 
-			; Http.cls 351: Dim j As Integer, k As Integer, v As Integer, c As Integer, t0 As Integer, r As Integer
+			; Http.cls 352: Dim j As Integer, k As Integer, v As Integer, c As Integer, t0 As Integer, r As Integer
 
-			; Http.cls 352: Lookup = -1
+			; Http.cls 353: Lookup = -1
 			dw kw_ltov, -1, var_http_lookup_lookup
 
-			; Http.cls 353: k = 0 : v = 0 : r = -1                           ' 1.2.3.4
+			; Http.cls 354: k = 0 : v = 0 : r = -1                           ' 1.2.3.4
 			dw kw_ztov, var_http_lookup_k
 			dw kw_ztov, var_http_lookup_v
 			dw kw_ltov, -1, var_http_lookup_r
 
-			; Http.cls 354: For j = 1 To Len(h)
+			; Http.cls 355: For j = 1 To Len(h)
 			dw kw_ltov, 1, var_http_lookup_j
 			dw kw_strlen, var_http_lookup_h, for332_l
 			dw kw_forupv, var_http_lookup_j, for332_l, for332_e
 for332_t:
 
-			; Http.cls 355: c = Asc(Mid$(h, j, 1))
+			; Http.cls 356: c = Asc(Mid$(h, j, 1))
 			dw kw_strmid, stmp0, var_http_lookup_h, var_http_lookup_j, lit_1
 			dw kw_strasc, stmp0, var_http_lookup_c
 
-			; Http.cls 356: If c = 46 Then
+			; Http.cls 357: If c = 46 Then
 			dw kw_cpeqvl, var_http_lookup_c, 46
 			dw kw_goto_iffalse, if333_1
 
-			; Http.cls 357: If k > 2 Then r = 0
+			; Http.cls 358: If k > 2 Then r = 0
 			dw kw_scpgtvl, var_http_lookup_k, 2
 			dw kw_goto_iffalse, if334_1
 			dw kw_ztov, var_http_lookup_r
 if334_1:
 
-			; Http.cls 358: If k <= 3 Then ip(k) = v And 255
+			; Http.cls 359: If k <= 3 Then ip(k) = v And 255
 			dw kw_scplevl, var_http_lookup_k, 3
 			dw kw_goto_iffalse, if335_1
 			dw kw_andvl, var_http_lookup_v, 255, tmp1
 			dw kw_aset8, arr_http_ip, var_http_lookup_k, tmp1
 if335_1:
 
-			; Http.cls 359: k = k + 1 : v = 0
+			; Http.cls 360: k = k + 1 : v = 0
 			dw kw_inc, var_http_lookup_k
 			dw kw_ztov, var_http_lookup_v
 
-			; Http.cls 360: ElseIf c >= 48 And c <= 57 Then
+			; Http.cls 361: ElseIf c >= 48 And c <= 57 Then
 			dw if333_e_go
 if333_1:
 			dw kw_scpgevl, var_http_lookup_c, 48
@@ -5442,27 +5500,27 @@ if333_1:
 			dw kw_andvv, tmp0, tmp1, tmp0
 			dw kw_goto_ifzero, tmp0, if333_2
 
-			; Http.cls 361: v = v * 10 + c - 48
+			; Http.cls 362: v = v * 10 + c - 48
 			dw kw_mulvl, var_http_lookup_v, 10, tmp0
 			dw kw_add, tmp0, var_http_lookup_c, tmp0
 			dw kw_addl, tmp0, -48, var_http_lookup_v
 
-			; Http.cls 362: Else
+			; Http.cls 363: Else
 			dw if333_e_go
 if333_2:
 
-			; Http.cls 363: r = 0 : Exit For
+			; Http.cls 364: r = 0 : Exit For
 			dw kw_ztov, var_http_lookup_r
 			dw for332_e_go
 
-			; Http.cls 364: End If
+			; Http.cls 365: End If
 if333_e:
 
-			; Http.cls 365: Next
+			; Http.cls 366: Next
 			dw kw_next1v, var_http_lookup_j, for332_l, for332_t
 for332_e:
 
-			; Http.cls 366: If r And k = 3 Then ip(3) = v And 255 : Exit Function
+			; Http.cls 367: If r And k = 3 Then ip(3) = v And 255 : Exit Function
 			dw kw_cpeqvl, var_http_lookup_k, 3
 			dw kw_ftov, tmp1
 			dw kw_andvv, var_http_lookup_r, tmp1, tmp0
@@ -5472,45 +5530,45 @@ for332_e:
 			dw p_http_lookup_r
 if336_1:
 
-			; Http.cls 367: If h = ch Then
+			; Http.cls 368: If h = ch Then
 			dw kw_strcmpeq, var_http_lookup_h, var_http_ch
 			dw kw_goto_iffalse, if337_1
 
-			; Http.cls 368: For j = 0 To 3
+			; Http.cls 369: For j = 0 To 3
 			dw kw_ztov, var_http_lookup_j
 for338_t:
 
-			; Http.cls 369: ip(j) = cip(j)
+			; Http.cls 370: ip(j) = cip(j)
 			dw kw_aget8, arr_http_cip, var_http_lookup_j, tmp1
 			dw kw_aset8, arr_http_ip, var_http_lookup_j, tmp1
 
-			; Http.cls 370: Next
+			; Http.cls 371: Next
 			dw kw_next1l, var_http_lookup_j, 3, for338_t
 for338_e:
 
-			; Http.cls 371: Exit Function
+			; Http.cls 372: Exit Function
 			dw p_http_lookup_r
 
-			; Http.cls 372: End If
+			; Http.cls 373: End If
 if337_1:
 
-			; Http.cls 373: b(0) = 21 : Wd 2, VarPtr(h) : b(4) = Len(h)
+			; Http.cls 374: b(0) = 21 : Wd 2, VarPtr(h) : b(4) = Len(h)
 			dw kw_ltolptr8, 21, arr_http_b
 			dw p_http_wd_c, lit_2, vp_var_http_lookup_h
 			dw kw_strlen, var_http_lookup_h, tmp1
 			dw kw_vtolptr8, tmp1, arr_http_b+4
 
-			; Http.cls 374: If Bdos(131, VarPtr(b)) <> 1 Then
+			; Http.cls 375: If Bdos(131, VarPtr(b)) <> 1 Then
 			dw p_http_bdos_c, lit_131, vp_arr_http_b
 			dw kw_vtov, var_http_bdos_bdos, tmp0
 			dw kw_cpnevl, tmp0, 1
 			dw kw_goto_iffalse, if339_1
 
-			; Http.cls 375: msg = "Can't look up " + h
+			; Http.cls 376: msg = "Can't look up " + h
 			dw kw_strcpy, var_http_msg, str83
 			dw kw_strcat, var_http_msg, var_http_lookup_h
 
-			; Http.cls 376: If Not Present() Then msg = "The network is off (NET M4 on the CPC, NET ESP on the Next)"
+			; Http.cls 377: If Not Present() Then msg = "The network is off (NET M4 on the CPC, NET ESP on the Next)"
 			dw p_http_present_c
 			dw kw_vtov, var_http_present_present, tmp0
 			dw kw_notv, tmp0, tmp0
@@ -5518,36 +5576,36 @@ if337_1:
 			dw kw_strcpy, var_http_msg, str84
 if340_1:
 
-			; Http.cls 377: Lookup = 0 : Exit Function
+			; Http.cls 378: Lookup = 0 : Exit Function
 			dw kw_ztov, var_http_lookup_lookup
 			dw p_http_lookup_r
 
-			; Http.cls 378: End If
+			; Http.cls 379: End If
 if339_1:
 
-			; Http.cls 379: t0 = Time()
+			; Http.cls 380: t0 = Time()
 			dw p_http_time_c
 			dw kw_vtov, var_http_time_time, var_http_lookup_t0
 
-			; Http.cls 380: Do
+			; Http.cls 381: Do
 do341_t:
 
-			; Http.cls 381: b(0) = 22 : b(1) = 255 : Wd 2, VarPtr(e)
+			; Http.cls 382: b(0) = 22 : b(1) = 255 : Wd 2, VarPtr(e)
 			dw kw_ltolptr8, 22, arr_http_b
 			dw kw_ltolptr8, 255, arr_http_b+1
 			dw p_http_wd_c, lit_2, vp_arr_http_e
 
-			; Http.cls 382: r = Bdos(131, VarPtr(b))
+			; Http.cls 383: r = Bdos(131, VarPtr(b))
 			dw p_http_bdos_c, lit_131, vp_arr_http_b
 			dw kw_vtov, var_http_bdos_bdos, var_http_lookup_r
 
-			; Http.cls 383: If r <> 5 Then Exit Do
+			; Http.cls 384: If r <> 5 Then Exit Do
 			dw kw_cpnevl, var_http_lookup_r, 5
 			dw kw_goto_iffalse, if342_1
 			dw do341_e_go
 if342_1:
 
-			; Http.cls 384: If Time() - t0 > 3000 Then Exit Do
+			; Http.cls 385: If Time() - t0 > 3000 Then Exit Do
 			dw p_http_time_c
 			dw kw_vtov, var_http_time_time, tmp0
 			dw kw_subvv, tmp0, var_http_lookup_t0, tmp0
@@ -5556,11 +5614,11 @@ if342_1:
 			dw do341_e_go
 if343_1:
 
-			; Http.cls 385: Loop
+			; Http.cls 386: Loop
 			dw do341_t_go
 do341_e:
 
-			; Http.cls 386: If r <> 0 Then msg = "No such host: " + h : Lookup = 0 : Exit Function
+			; Http.cls 387: If r <> 0 Then msg = "No such host: " + h : Lookup = 0 : Exit Function
 			dw kw_cpnevl, var_http_lookup_r, 0
 			dw kw_goto_iffalse, if344_1
 			dw kw_strcpy, var_http_msg, str85
@@ -5569,22 +5627,22 @@ do341_e:
 			dw p_http_lookup_r
 if344_1:
 
-			; Http.cls 387: For j = 0 To 3
+			; Http.cls 388: For j = 0 To 3
 			dw kw_ztov, var_http_lookup_j
 for345_t:
 
-			; Http.cls 388: ip(j) = e(4 + j) : cip(j) = ip(j)
+			; Http.cls 389: ip(j) = e(4 + j) : cip(j) = ip(j)
 			dw kw_addl, var_http_lookup_j, 4, tmp1
 			dw kw_aget8, arr_http_e, tmp1, tmp1
 			dw kw_aset8, arr_http_ip, var_http_lookup_j, tmp1
 			dw kw_aget8, arr_http_ip, var_http_lookup_j, tmp1
 			dw kw_aset8, arr_http_cip, var_http_lookup_j, tmp1
 
-			; Http.cls 389: Next
+			; Http.cls 390: Next
 			dw kw_next1l, var_http_lookup_j, 3, for345_t
 for345_e:
 
-			; Http.cls 390: ch = h
+			; Http.cls 391: ch = h
 			dw kw_strcpy, var_http_ch, var_http_lookup_h
 			dw p_http_lookup_r
 
@@ -5594,12 +5652,12 @@ for345_e:
 
 p_http_state:
 
-			; Http.cls 395: b(0) = 22 : b(1) = sk : Wd 2, VarPtr(e)
+			; Http.cls 396: b(0) = 22 : b(1) = sk : Wd 2, VarPtr(e)
 			dw kw_ltolptr8, 22, arr_http_b
 			dw kw_vtolptr8, var_http_sk, arr_http_b+1
 			dw p_http_wd_c, lit_2, vp_arr_http_e
 
-			; Http.cls 396: State = Bdos(131, VarPtr(b))
+			; Http.cls 397: State = Bdos(131, VarPtr(b))
 			dw p_http_bdos_c, lit_131, vp_arr_http_b
 			dw kw_vtov, var_http_bdos_bdos, var_http_state_state
 			dw p_http_state_r
@@ -5610,45 +5668,45 @@ p_http_state:
 
 p_http_senda:
 
-			; Http.cls 402: Dim k As Integer, t0 As Integer, f As Integer
+			; Http.cls 403: Dim k As Integer, t0 As Integer, f As Integer
 
-			; Http.cls 403: If msg <> "" Then Exit Sub
+			; Http.cls 404: If msg <> "" Then Exit Sub
 			dw kw_strcmpne, var_http_msg, str2
 			dw kw_goto_iffalse, if346_1
 			dw p_http_senda_r
 if346_1:
 
-			; Http.cls 404: f = -1
+			; Http.cls 405: f = -1
 			dw kw_ltov, -1, var_http_senda_f
 
-			; Http.cls 405: Do While n > 0
+			; Http.cls 406: Do While n > 0
 do347_t:
 			dw kw_scpgtvl, var_http_senda_n, 0
 			dw kw_goto_iffalse, do347_e
 
-			; Http.cls 406: k = n : If k > 240 Then k = 240
+			; Http.cls 407: k = n : If k > 240 Then k = 240
 			dw kw_vtov, var_http_senda_n, var_http_senda_k
 			dw kw_scpgtvl, var_http_senda_k, 240
 			dw kw_goto_iffalse, if348_1
 			dw kw_ltov, 240, var_http_senda_k
 if348_1:
 
-			; Http.cls 407: If Not f Then
+			; Http.cls 408: If Not f Then
 			dw kw_notv, var_http_senda_f, tmp0
 			dw kw_goto_ifzero, tmp0, if349_1
 
-			; Http.cls 408: t0 = Time()
+			; Http.cls 409: t0 = Time()
 			dw p_http_time_c
 			dw kw_vtov, var_http_time_time, var_http_senda_t0
 
-			; Http.cls 409: Do While State() = 2                         ' (the one before still going)
+			; Http.cls 410: Do While State() = 2                         ' (the one before still going)
 do350_t:
 			dw p_http_state_c
 			dw kw_vtov, var_http_state_state, tmp0
 			dw kw_cpeqvl, tmp0, 2
 			dw kw_goto_iffalse, do350_e
 
-			; Http.cls 410: If Time() - t0 > 3000 Then msg = "Can't send" : Exit Sub
+			; Http.cls 411: If Time() - t0 > 3000 Then msg = "Can't send" : Exit Sub
 			dw p_http_time_c
 			dw kw_vtov, var_http_time_time, tmp0
 			dw kw_subvv, tmp0, var_http_senda_t0, tmp0
@@ -5658,25 +5716,25 @@ do350_t:
 			dw p_http_senda_r
 if351_1:
 
-			; Http.cls 411: Loop
+			; Http.cls 412: Loop
 			dw do350_t_go
 do350_e:
 
-			; Http.cls 412: End If
+			; Http.cls 413: End If
 if349_1:
 
-			; Http.cls 413: f = 0
+			; Http.cls 414: f = 0
 			dw kw_ztov, var_http_senda_f
 
-			; Http.cls 414: b(0) = 25 : b(1) = sk
+			; Http.cls 415: b(0) = 25 : b(1) = sk
 			dw kw_ltolptr8, 25, arr_http_b
 			dw kw_vtolptr8, var_http_sk, arr_http_b+1
 
-			; Http.cls 415: Wd 2, a : Wd 4, k
+			; Http.cls 416: Wd 2, a : Wd 4, k
 			dw p_http_wd_c, lit_2, var_http_senda_a
 			dw p_http_wd_c, lit_4, var_http_senda_k
 
-			; Http.cls 416: If Bdos(131, VarPtr(b)) <> 0 Then msg = "Can't send" : Exit Sub
+			; Http.cls 417: If Bdos(131, VarPtr(b)) <> 0 Then msg = "Can't send" : Exit Sub
 			dw p_http_bdos_c, lit_131, vp_arr_http_b
 			dw kw_vtov, var_http_bdos_bdos, tmp0
 			dw kw_cpnevl, tmp0, 0
@@ -5685,11 +5743,11 @@ if349_1:
 			dw p_http_senda_r
 if352_1:
 
-			; Http.cls 417: a = a + k : n = n - k
+			; Http.cls 418: a = a + k : n = n - k
 			dw kw_add, var_http_senda_a, var_http_senda_k, var_http_senda_a
 			dw kw_subvv, var_http_senda_n, var_http_senda_k, var_http_senda_n
 
-			; Http.cls 418: Loop
+			; Http.cls 419: Loop
 			dw do347_t_go
 do347_e:
 			dw p_http_senda_r
@@ -5700,13 +5758,13 @@ do347_e:
 
 p_http_shut:
 
-			; Http.cls 422: Dim r As Integer
+			; Http.cls 423: Dim r As Integer
 
-			; Http.cls 423: b(0) = 27 : b(1) = sk
+			; Http.cls 424: b(0) = 27 : b(1) = sk
 			dw kw_ltolptr8, 27, arr_http_b
 			dw kw_vtolptr8, var_http_sk, arr_http_b+1
 
-			; Http.cls 424: r = Bdos(131, VarPtr(b))
+			; Http.cls 425: r = Bdos(131, VarPtr(b))
 			dw p_http_bdos_c, lit_131, vp_arr_http_b
 			dw kw_vtov, var_http_bdos_bdos, var_http_shut_r
 			dw p_http_shut_r
@@ -5717,19 +5775,20 @@ p_http_shut:
 
 p_http_heads:
 
-			; Http.cls 435: Dim c As Integer, a As Integer
+			; Http.cls 436: Dim c As Integer, a As Integer
 
-			; Http.cls 436: Heads = Scan(buf, n)
-			dw p_http_scan_c, var_http_heads_buf, var_http_heads_n
+			; Http.cls 437: Heads = Scan(buf, n)
+ntc_rf58:
+			dw p_http_scan_c, var_http_heads_buf, 0
 			dw kw_vtov, var_http_scan_scan, var_http_heads_heads
 
-			; Http.cls 437: If Heads < 0 Then Exit Function
+			; Http.cls 438: If Heads < 0 Then Exit Function
 			dw kw_scpltvl, var_http_heads_heads, 0
 			dw kw_goto_iffalse, if353_1
 			dw p_http_heads_r
 if353_1:
 
-			; Http.cls 438: cd = (Peek(buf + 9) - 48) * 100 + (Peek(buf + 10) - 48) * 10 + Peek(buf + 11) - 48
+			; Http.cls 439: cd = (Peek(buf + 9) - 48) * 100 + (Peek(buf + 10) - 48) * 10 + Peek(buf + 11) - 48
 			dw kw_addl, var_http_heads_buf, 9, tmp0
 			dw kw_vptrtov8, tmp0, tmp0
 			dw kw_addl, tmp0, -48, tmp0
@@ -5744,25 +5803,25 @@ if353_1:
 			dw kw_add, tmp0, tmp1, tmp0
 			dw kw_addl, tmp0, -48, var_http_cd
 
-			; Http.cls 439: cl = -1 : nxt = ""
+			; Http.cls 440: cl = -1 : nxt = ""
 			dw kw_l_mov, llit_m1, var_http_cl
 			dw kw_strcpy, var_http_nxt, str2
 
-			; Http.cls 440: If ca <> 0 Then
+			; Http.cls 441: If ca <> 0 Then
 			dw kw_cpnevl, var_http_ca, 0
 			dw kw_goto_iffalse, if354_1
 
-			; Http.cls 441: cl = 0 : a = ca
+			; Http.cls 442: cl = 0 : a = ca
 			dw kw_l_mov, llit_0, var_http_cl
 			dw kw_vtov, var_http_ca, var_http_heads_a
 
-			; Http.cls 442: Do
+			; Http.cls 443: Do
 do355_t:
 
-			; Http.cls 443: c = Peek(a)
+			; Http.cls 444: c = Peek(a)
 			dw kw_vptrtov8, var_http_heads_a, var_http_heads_c
 
-			; Http.cls 444: If c < 48 Or c > 57 Then Exit Do
+			; Http.cls 445: If c < 48 Or c > 57 Then Exit Do
 			dw kw_scpltvl, var_http_heads_c, 48
 			dw kw_ftov, tmp0
 			dw kw_scpgtvl, var_http_heads_c, 57
@@ -5772,34 +5831,34 @@ do355_t:
 			dw do355_e_go
 if356_1:
 
-			; Http.cls 445: cl = cl * 10 + c - 48 : a = a + 1
+			; Http.cls 446: cl = cl * 10 + c - 48 : a = a + 1
 			dw kw_l_mul, var_http_cl, llit_10, ltmp0
 			dw kw_l_itol, var_http_heads_c, ltmp1
 			dw kw_l_add, ltmp0, ltmp1, ltmp0
 			dw kw_l_sub, ltmp0, llit_48, var_http_cl
 			dw kw_inc, var_http_heads_a
 
-			; Http.cls 446: Loop
+			; Http.cls 447: Loop
 			dw do355_t_go
 do355_e:
 
-			; Http.cls 447: End If
+			; Http.cls 448: End If
 if354_1:
 
-			; Http.cls 448: If la <> 0 Then
+			; Http.cls 449: If la <> 0 Then
 			dw kw_cpnevl, var_http_la, 0
 			dw kw_goto_iffalse, if357_1
 
-			; Http.cls 449: a = la
+			; Http.cls 450: a = la
 			dw kw_vtov, var_http_la, var_http_heads_a
 
-			; Http.cls 450: Do
+			; Http.cls 451: Do
 do358_t:
 
-			; Http.cls 451: c = Peek(a)
+			; Http.cls 452: c = Peek(a)
 			dw kw_vptrtov8, var_http_heads_a, var_http_heads_c
 
-			; Http.cls 452: If c < 33 Or Len(nxt) >= 255 Then Exit Do
+			; Http.cls 453: If c < 33 Or Len(nxt) >= 255 Then Exit Do
 			dw kw_scpltvl, var_http_heads_c, 33
 			dw kw_ftov, tmp0
 			dw kw_strlen, var_http_nxt, tmp1
@@ -5810,16 +5869,16 @@ do358_t:
 			dw do358_e_go
 if359_1:
 
-			; Http.cls 453: nxt = nxt + Chr$(c) : a = a + 1
+			; Http.cls 454: nxt = nxt + Chr$(c) : a = a + 1
 			dw kw_strchr, stmp1, var_http_heads_c
 			dw kw_strcat, var_http_nxt, stmp1
 			dw kw_inc, var_http_heads_a
 
-			; Http.cls 454: Loop
+			; Http.cls 455: Loop
 			dw do358_t_go
 do358_e:
 
-			; Http.cls 455: If Left$(nxt, 1) = "/" Then nxt = org + nxt     ' (a redirect to /path: this host's)
+			; Http.cls 456: If Left$(nxt, 1) = "/" Then nxt = org + nxt     ' (a redirect to /path: this host's)
 			dw kw_strleft, stmp0, var_http_nxt, lit_1
 			dw kw_strcmpeq, stmp0, str74
 			dw kw_goto_iffalse, if360_1
@@ -5828,7 +5887,7 @@ do358_e:
 			dw kw_strcpy, var_http_nxt, stmp0
 if360_1:
 
-			; Http.cls 456: End If
+			; Http.cls 457: End If
 if357_1:
 			dw p_http_heads_r
 
@@ -5838,8 +5897,8 @@ if357_1:
 
 p_http_scan:
 
-			; Http.cls 462: #asm
-			dw asm_2_462
+			; Http.cls 463: #asm
+			dw asm_2_463
 			dw p_http_scan_r
 
 ; ============================================================
@@ -5848,8 +5907,8 @@ p_http_scan:
 
 p_http_move:
 
-			; Http.cls 556: #asm
-			dw asm_2_556
+			; Http.cls 557: #asm
+			dw asm_2_557
 			dw p_http_move_r
 
 ; ============================================================
@@ -5858,10 +5917,12 @@ p_http_move:
 
 p_http_wd:
 
-			; Http.cls 570: b(i) = v And 255 : b(i + 1) = ((v And &HFF00) \ 256) And 255
+			; Http.cls 571: b(i) = v And 255 : b(i + 1) = ((v And &HFF00) \ 256) And 255
 			dw kw_andvl, var_http_wd_v, 255, tmp1
-			dw kw_aset8, arr_http_b, var_http_wd_i, tmp1
-			dw kw_addl, var_http_wd_i, 1, tmp0
+ntc_rf59:
+			dw kw_aset8, arr_http_b, 0, tmp1
+ntc_rf60:
+			dw kw_addl, 0, 1, tmp0
 			dw kw_andvl, var_http_wd_v, -256, tmp1
 			dw kw_divvl, tmp1, 256, tmp1
 			dw kw_andvl, tmp1, 255, tmp1
@@ -5874,8 +5935,8 @@ p_http_wd:
 
 p_http_bdos:
 
-			; Http.cls 575: #asm
-			dw asm_2_575
+			; Http.cls 576: #asm
+			dw asm_2_576
 			dw p_http_bdos_r
 
 ; ============================================================
@@ -5884,11 +5945,12 @@ p_http_bdos:
 
 p_cybsys_ask:
 
-			; CybSys.cls 19: b(0) = op : b(1) = v
-			dw kw_vtolptr8, var_cybsys_ask_op, arr_cybsys_b
+			; CybSys.cls 20: b(0) = op : b(1) = v
+ntc_rf61:
+			dw kw_vtolptr8, 0, arr_cybsys_b
 			dw kw_vtolptr8, var_cybsys_ask_v, arr_cybsys_b+1
 
-			; CybSys.cls 20: Ask = Bdos(131, VarPtr(b))
+			; CybSys.cls 21: Ask = Bdos(131, VarPtr(b))
 			dw p_cybsys_bdos_c, lit_131, vp_arr_cybsys_b
 			dw kw_vtov, var_cybsys_bdos_bdos, var_cybsys_ask_ask
 			dw p_cybsys_ask_r
@@ -5899,15 +5961,15 @@ p_cybsys_ask:
 
 p_cybsys_clock:
 
-			; CybSys.cls 91: b(6) = 0 : b(7) = 0
+			; CybSys.cls 92: b(6) = 0 : b(7) = 0
 			dw kw_ltolptr8, 0, arr_cybsys_b+6
 			dw kw_ltolptr8, 0, arr_cybsys_b+7
 
-			; CybSys.cls 92: Clock = Ask(20, 3)
+			; CybSys.cls 93: Clock = Ask(20, 3)
 			dw p_cybsys_ask_c, lit_20, lit_3
 			dw kw_vtov, var_cybsys_ask_ask, var_cybsys_clock_clock
 
-			; CybSys.cls 93: Clock = b(6) + b(7) * 256
+			; CybSys.cls 94: Clock = b(6) + b(7) * 256
 			dw kw_lptrtov8, arr_cybsys_b+6, tmp1
 			dw kw_lptrtov8, arr_cybsys_b+7, tmp2
 			dw kw_mulvl, tmp2, 256, tmp2
@@ -5920,7 +5982,7 @@ p_cybsys_clock:
 
 p_cybsys_host:
 
-			; CybSys.cls 144: Host = Ask(20, 5)
+			; CybSys.cls 145: Host = Ask(20, 5)
 			dw p_cybsys_ask_c, lit_20, lit_5
 			dw kw_vtov, var_cybsys_ask_ask, var_cybsys_host_host
 			dw p_cybsys_host_r
@@ -5931,8 +5993,9 @@ p_cybsys_host:
 
 p_cybsys_byteat:
 
-			; CybSys.cls 191: ByteAt = b(i)
-			dw kw_aget8, arr_cybsys_b, var_cybsys_byteat_i, var_cybsys_byteat_byteat
+			; CybSys.cls 192: ByteAt = b(i)
+ntc_rf62:
+			dw kw_aget8, arr_cybsys_b, 0, var_cybsys_byteat_byteat
 			dw p_cybsys_byteat_r
 
 ; ============================================================
@@ -5941,8 +6004,9 @@ p_cybsys_byteat:
 
 p_cybsys_portopen:
 
-			; CybSys.cls 254: PortOpen = Pt(28, nm, 0)
-			dw p_cybsys_pt_c, lit_28, var_cybsys_portopen_nm, lit_0
+			; CybSys.cls 255: PortOpen = Pt(28, nm, 0)
+ntc_rf63:
+			dw p_cybsys_pt_c, lit_28, 0, lit_0
 			dw kw_vtov, var_cybsys_pt_pt, var_cybsys_portopen_portopen
 			dw p_cybsys_portopen_r
 
@@ -5952,8 +6016,9 @@ p_cybsys_portopen:
 
 p_cybsys_portclose:
 
-			; CybSys.cls 257: PortClose = Pt(29, nm, 0)
-			dw p_cybsys_pt_c, lit_29, var_cybsys_portclose_nm, lit_0
+			; CybSys.cls 258: PortClose = Pt(29, nm, 0)
+ntc_rf64:
+			dw p_cybsys_pt_c, lit_29, 0, lit_0
 			dw kw_vtov, var_cybsys_pt_pt, var_cybsys_portclose_portclose
 			dw p_cybsys_portclose_r
 
@@ -5963,11 +6028,12 @@ p_cybsys_portclose:
 
 p_cybsys_portget:
 
-			; CybSys.cls 275: PortGet = Pt(32, nm, 0)
-			dw p_cybsys_pt_c, lit_32, var_cybsys_portget_nm, lit_0
+			; CybSys.cls 276: PortGet = Pt(32, nm, 0)
+ntc_rf65:
+			dw p_cybsys_pt_c, lit_32, 0, lit_0
 			dw kw_vtov, var_cybsys_pt_pt, var_cybsys_portget_portget
 
-			; CybSys.cls 276: If PortGet = 0 Then pc = b(13)
+			; CybSys.cls 277: If PortGet = 0 Then pc = b(13)
 			dw kw_cpeqvl, var_cybsys_portget_portget, 0
 			dw kw_goto_iffalse, if374_1
 			dw kw_lptrtov8, arr_cybsys_b+13, var_cybsys_pc
@@ -5980,7 +6046,7 @@ if374_1:
 
 p_cybsys_portmessage:
 
-			; CybSys.cls 279: PortMessage = GetMsg()
+			; CybSys.cls 280: PortMessage = GetMsg()
 			dw p_cybsys_getmsg_c
 			dw kw_strcpy, var_cybsys_portmessage_portmessage, var_cybsys_getmsg_getmsg
 			dw p_cybsys_portmessage_r
@@ -5991,7 +6057,7 @@ p_cybsys_portmessage:
 
 p_cybsys_portcaller:
 
-			; CybSys.cls 282: PortCaller = pc
+			; CybSys.cls 283: PortCaller = pc
 			dw kw_vtov, var_cybsys_pc, var_cybsys_portcaller_portcaller
 			dw p_cybsys_portcaller_r
 
@@ -6001,11 +6067,12 @@ p_cybsys_portcaller:
 
 p_cybsys_portreply:
 
-			; CybSys.cls 285: PutMsg msg
+			; CybSys.cls 286: PutMsg msg
 			dw p_cybsys_putmsg_c, var_cybsys_portreply_msg
 
-			; CybSys.cls 286: PortReply = Pt(33, nm, pn)
-			dw p_cybsys_pt_c, lit_33, var_cybsys_portreply_nm, var_cybsys_pn
+			; CybSys.cls 287: PortReply = Pt(33, nm, pn)
+ntc_rf66:
+			dw p_cybsys_pt_c, lit_33, 0, var_cybsys_pn
 			dw kw_vtov, var_cybsys_pt_pt, var_cybsys_portreply_portreply
 			dw p_cybsys_portreply_r
 
@@ -6015,19 +6082,20 @@ p_cybsys_portreply:
 
 p_cybsys_pt:
 
-			; CybSys.cls 307: Dim k As Integer, a As Integer
+			; CybSys.cls 308: Dim k As Integer, a As Integer
 
-			; CybSys.cls 308: nm = UCase$(nm)
+			; CybSys.cls 309: nm = UCase$(nm)
 			dw kw_strucase, var_cybsys_pt_nm, var_cybsys_pt_nm
 
-			; CybSys.cls 309: b(0) = op
-			dw kw_vtolptr8, var_cybsys_pt_op, arr_cybsys_b
+			; CybSys.cls 310: b(0) = op
+ntc_rf67:
+			dw kw_vtolptr8, 0, arr_cybsys_b
 
-			; CybSys.cls 310: For k = 1 To 8
+			; CybSys.cls 311: For k = 1 To 8
 			dw kw_ltov, 1, var_cybsys_pt_k
 for378_t:
 
-			; CybSys.cls 311: If k <= Len(nm) Then b(k + 1) = Asc(Mid$(nm, k, 1)) Else b(k + 1) = 32
+			; CybSys.cls 312: If k <= Len(nm) Then b(k + 1) = Asc(Mid$(nm, k, 1)) Else b(k + 1) = 32
 			dw kw_strlen, var_cybsys_pt_nm, tmp1
 			dw kw_scplevv, var_cybsys_pt_k, tmp1
 			dw kw_goto_iffalse, if379_1
@@ -6041,14 +6109,14 @@ if379_1:
 			dw kw_aset8, arr_cybsys_b, tmp0, lit_32
 if379_e:
 
-			; CybSys.cls 312: Next
+			; CybSys.cls 313: Next
 			dw kw_next1l, var_cybsys_pt_k, 8, for378_t
 for378_e:
 
-			; CybSys.cls 313: a = VarPtr(pm)
+			; CybSys.cls 314: a = VarPtr(pm)
 			dw kw_vtov, vp_arr_cybsys_pm, var_cybsys_pt_a
 
-			; CybSys.cls 314: b(10) = a And 255 : b(11) = ((a And &HFF00) \ 256) And 255
+			; CybSys.cls 315: b(10) = a And 255 : b(11) = ((a And &HFF00) \ 256) And 255
 			dw kw_andvl, var_cybsys_pt_a, 255, tmp1
 			dw kw_vtolptr8, tmp1, arr_cybsys_b+10
 			dw kw_andvl, var_cybsys_pt_a, -256, tmp1
@@ -6056,14 +6124,15 @@ for378_e:
 			dw kw_andvl, tmp1, 255, tmp1
 			dw kw_vtolptr8, tmp1, arr_cybsys_b+11
 
-			; CybSys.cls 315: b(12) = n
-			dw kw_vtolptr8, var_cybsys_pt_n, arr_cybsys_b+12
+			; CybSys.cls 316: b(12) = n
+ntc_rf68:
+			dw kw_vtolptr8, 0, arr_cybsys_b+12
 
-			; CybSys.cls 316: Pt = Bdos(131, VarPtr(b))
+			; CybSys.cls 317: Pt = Bdos(131, VarPtr(b))
 			dw p_cybsys_bdos_c, lit_131, vp_arr_cybsys_b
 			dw kw_vtov, var_cybsys_bdos_bdos, var_cybsys_pt_pt
 
-			; CybSys.cls 317: pn = b(12)
+			; CybSys.cls 318: pn = b(12)
 			dw kw_lptrtov8, arr_cybsys_b+12, var_cybsys_pn
 			dw p_cybsys_pt_r
 
@@ -6073,30 +6142,32 @@ for378_e:
 
 p_cybsys_putmsg:
 
-			; CybSys.cls 320: Dim k As Integer
+			; CybSys.cls 321: Dim k As Integer
 
-			; CybSys.cls 321: pn = Len(msg)
-			dw kw_strlen, var_cybsys_putmsg_msg, var_cybsys_pn
+			; CybSys.cls 322: pn = Len(msg)
+ntc_rf69:
+			dw kw_strlen, 0, var_cybsys_pn
 
-			; CybSys.cls 322: If pn > 128 Then pn = 128
+			; CybSys.cls 323: If pn > 128 Then pn = 128
 			dw kw_scpgtvl, var_cybsys_pn, 128
 			dw kw_goto_iffalse, if380_1
 			dw kw_ltov, 128, var_cybsys_pn
 if380_1:
 
-			; CybSys.cls 323: For k = 1 To pn
+			; CybSys.cls 324: For k = 1 To pn
 			dw kw_ltov, 1, var_cybsys_putmsg_k
 			dw kw_vtov, var_cybsys_pn, for381_l
 			dw kw_forupv, var_cybsys_putmsg_k, for381_l, for381_e
 for381_t:
 
-			; CybSys.cls 324: pm(k - 1) = Asc(Mid$(msg, k, 1))
+			; CybSys.cls 325: pm(k - 1) = Asc(Mid$(msg, k, 1))
 			dw kw_addl, var_cybsys_putmsg_k, -1, tmp0
-			dw kw_strmid, stmp1, var_cybsys_putmsg_msg, var_cybsys_putmsg_k, lit_1
+ntc_rf70:
+			dw kw_strmid, stmp1, 0, var_cybsys_putmsg_k, lit_1
 			dw kw_strasc, stmp1, tmp1
 			dw kw_aset8, arr_cybsys_pm, tmp0, tmp1
 
-			; CybSys.cls 325: Next
+			; CybSys.cls 326: Next
 			dw kw_next1v, var_cybsys_putmsg_k, for381_l, for381_t
 for381_e:
 			dw p_cybsys_putmsg_r
@@ -6107,23 +6178,23 @@ for381_e:
 
 p_cybsys_getmsg:
 
-			; CybSys.cls 328: Dim k As Integer
+			; CybSys.cls 329: Dim k As Integer
 
-			; CybSys.cls 329: GetMsg = ""
+			; CybSys.cls 330: GetMsg = ""
 			dw kw_strcpy, var_cybsys_getmsg_getmsg, str2
 
-			; CybSys.cls 330: For k = 0 To pn - 1
+			; CybSys.cls 331: For k = 0 To pn - 1
 			dw kw_ztov, var_cybsys_getmsg_k
 			dw kw_addl, var_cybsys_pn, -1, for382_l
 			dw kw_forupv, var_cybsys_getmsg_k, for382_l, for382_e
 for382_t:
 
-			; CybSys.cls 331: GetMsg = GetMsg + Chr$(pm(k))
+			; CybSys.cls 332: GetMsg = GetMsg + Chr$(pm(k))
 			dw kw_aget8, arr_cybsys_pm, var_cybsys_getmsg_k, tmp1
 			dw kw_strchr, stmp1, tmp1
 			dw kw_strcat, var_cybsys_getmsg_getmsg, stmp1
 
-			; CybSys.cls 332: Next
+			; CybSys.cls 333: Next
 			dw kw_next1v, var_cybsys_getmsg_k, for382_l, for382_t
 for382_e:
 			dw p_cybsys_getmsg_r
@@ -6134,32 +6205,32 @@ for382_e:
 
 p_cybsys_tail:
 
-			; CybSys.cls 340: Dim k As Integer, n As Integer, m As Integer, c As Integer
+			; CybSys.cls 341: Dim k As Integer, n As Integer, m As Integer, c As Integer
 
-			; CybSys.cls 341: Tail = Trim$(System.CommandLine())
+			; CybSys.cls 342: Tail = Trim$(System.CommandLine())
 			dw fn_system_commandline, var_system_commandline_commandline
 			dw kw_strcpy, stmp0, var_system_commandline_commandline
 			dw kw_strtrim, stmp0, stmp0
 			dw kw_strcpy, var_cybsys_tail_tail, stmp0
 
-			; CybSys.cls 342: m = Len(Tail)
+			; CybSys.cls 343: m = Len(Tail)
 			dw kw_strlen, var_cybsys_tail_tail, var_cybsys_tail_m
 
-			; CybSys.cls 343: n = Peek(&HF68F)
+			; CybSys.cls 344: n = Peek(&HF68F)
 			dw kw_lptrtov8, -2417, var_cybsys_tail_n
 
-			; CybSys.cls 344: If n > 70 Then n = 70
+			; CybSys.cls 345: If n > 70 Then n = 70
 			dw kw_scpgtvl, var_cybsys_tail_n, 70
 			dw kw_goto_iffalse, if383_1
 			dw kw_ltov, 70, var_cybsys_tail_n
 if383_1:
 
-			; CybSys.cls 345: Do While n > 0                                 ' (the line's end: spaces after it left out)
+			; CybSys.cls 346: Do While n > 0                                 ' (the line's end: spaces after it left out)
 do384_t:
 			dw kw_scpgtvl, var_cybsys_tail_n, 0
 			dw kw_goto_iffalse, do384_e
 
-			; CybSys.cls 346: If Peek(&HF68F + n) <> 32 Then Exit Do
+			; CybSys.cls 347: If Peek(&HF68F + n) <> 32 Then Exit Do
 			dw kw_addl, var_cybsys_tail_n, -2417, tmp0
 			dw kw_vptrtov8, tmp0, tmp0
 			dw kw_cpnevl, tmp0, 32
@@ -6167,14 +6238,14 @@ do384_t:
 			dw do384_e_go
 if385_1:
 
-			; CybSys.cls 347: n = n - 1
+			; CybSys.cls 348: n = n - 1
 			dw kw_dec, var_cybsys_tail_n
 
-			; CybSys.cls 348: Loop
+			; CybSys.cls 349: Loop
 			dw do384_t_go
 do384_e:
 
-			; CybSys.cls 349: If n < m Or m = 0 Then Exit Function
+			; CybSys.cls 350: If n < m Or m = 0 Then Exit Function
 			dw kw_scpltvv, var_cybsys_tail_n, var_cybsys_tail_m
 			dw kw_ftov, tmp0
 			dw kw_cpeqvl, var_cybsys_tail_m, 0
@@ -6184,19 +6255,19 @@ do384_e:
 			dw p_cybsys_tail_r
 if386_1:
 
-			; CybSys.cls 350: For k = 1 To m                                 ' its last m characters: the tail, in capitals?
+			; CybSys.cls 351: For k = 1 To m                                 ' its last m characters: the tail, in capitals?
 			dw kw_ltov, 1, var_cybsys_tail_k
 			dw kw_vtov, var_cybsys_tail_m, for387_l
 			dw kw_forupv, var_cybsys_tail_k, for387_l, for387_e
 for387_t:
 
-			; CybSys.cls 351: c = Peek(&HF68F + n - m + k)
+			; CybSys.cls 352: c = Peek(&HF68F + n - m + k)
 			dw kw_addl, var_cybsys_tail_n, -2417, tmp0
 			dw kw_subvv, tmp0, var_cybsys_tail_m, tmp0
 			dw kw_add, tmp0, var_cybsys_tail_k, tmp0
 			dw kw_vptrtov8, tmp0, var_cybsys_tail_c
 
-			; CybSys.cls 352: If c >= 97 And c <= 122 Then c = c - 32
+			; CybSys.cls 353: If c >= 97 And c <= 122 Then c = c - 32
 			dw kw_scpgevl, var_cybsys_tail_c, 97
 			dw kw_ftov, tmp0
 			dw kw_scplevl, var_cybsys_tail_c, 122
@@ -6206,7 +6277,7 @@ for387_t:
 			dw kw_addl, var_cybsys_tail_c, -32, var_cybsys_tail_c
 if388_1:
 
-			; CybSys.cls 353: If c <> Asc(Mid$(Tail, k, 1)) Then Exit Function
+			; CybSys.cls 354: If c <> Asc(Mid$(Tail, k, 1)) Then Exit Function
 			dw kw_strmid, stmp1, var_cybsys_tail_tail, var_cybsys_tail_k, lit_1
 			dw kw_strasc, stmp1, tmp1
 			dw kw_cpnevv, var_cybsys_tail_c, tmp1
@@ -6214,20 +6285,20 @@ if388_1:
 			dw p_cybsys_tail_r
 if389_1:
 
-			; CybSys.cls 354: Next
+			; CybSys.cls 355: Next
 			dw kw_next1v, var_cybsys_tail_k, for387_l, for387_t
 for387_e:
 
-			; CybSys.cls 355: Tail = ""
+			; CybSys.cls 356: Tail = ""
 			dw kw_strcpy, var_cybsys_tail_tail, str2
 
-			; CybSys.cls 356: For k = 1 To m
+			; CybSys.cls 357: For k = 1 To m
 			dw kw_ltov, 1, var_cybsys_tail_k
 			dw kw_vtov, var_cybsys_tail_m, for390_l
 			dw kw_forupv, var_cybsys_tail_k, for390_l, for390_e
 for390_t:
 
-			; CybSys.cls 357: Tail = Tail + Chr$(Peek(&HF68F + n - m + k))
+			; CybSys.cls 358: Tail = Tail + Chr$(Peek(&HF68F + n - m + k))
 			dw kw_addl, var_cybsys_tail_n, -2417, tmp1
 			dw kw_subvv, tmp1, var_cybsys_tail_m, tmp1
 			dw kw_add, tmp1, var_cybsys_tail_k, tmp1
@@ -6235,7 +6306,7 @@ for390_t:
 			dw kw_strchr, stmp1, tmp1
 			dw kw_strcat, var_cybsys_tail_tail, stmp1
 
-			; CybSys.cls 358: Next
+			; CybSys.cls 359: Next
 			dw kw_next1v, var_cybsys_tail_k, for390_l, for390_t
 for390_e:
 			dw p_cybsys_tail_r
@@ -6246,8 +6317,8 @@ for390_e:
 
 p_cybsys_bdos:
 
-			; CybSys.cls 363: #asm
-			dw asm_3_363
+			; CybSys.cls 364: #asm
+			dw asm_3_364
 			dw p_cybsys_bdos_r
 
 ; ============================================================
@@ -6378,19 +6449,33 @@ do384_t_go:			ld sp, do384_t
 
 p_handle_c:		; call handle (turbo)
 			pop hl			; m
-			ld de, var_handle_m
-			ld b, 255
-p_handle_si0:
-			ld a, (hl)
-			ld (de), a
-			or a
-			jr z, p_handle_si0_e
-			inc hl
-			inc de
-			djnz p_handle_si0
-			xor a
-			ld (de), a
-p_handle_si0_e:
+			ld (ntc_rf1 + 4), hl		; (by reference: var_handle_m)
+			ld (ntc_rf2 + 2), hl		; (by reference: var_handle_m)
+			ld (ntc_rf3 + 2), hl		; (by reference: var_handle_m)
+			ld (ntc_rf4 + 2), hl		; (by reference: var_handle_m)
+			ld (ntc_rf5 + 2), hl		; (by reference: var_handle_m)
+			ld (ntc_rf6 + 2), hl		; (by reference: var_handle_m)
+			ld (ntc_rf7 + 2), hl		; (by reference: var_handle_m)
+			ld (ntc_rf8 + 2), hl		; (by reference: var_handle_m)
+			ld (ntc_rf9 + 2), hl		; (by reference: var_handle_m)
+			ld (ntc_rf10 + 2), hl		; (by reference: var_handle_m)
+			ld (ntc_rf11 + 2), hl		; (by reference: var_handle_m)
+			ld (ntc_rf12 + 2), hl		; (by reference: var_handle_m)
+			ld (ntc_rf13 + 2), hl		; (by reference: var_handle_m)
+			ld (ntc_rf14 + 2), hl		; (by reference: var_handle_m)
+			ld (ntc_rf15 + 2), hl		; (by reference: var_handle_m)
+			ld (ntc_rf16 + 2), hl		; (by reference: var_handle_m)
+			ld (ntc_rf17 + 2), hl		; (by reference: var_handle_m)
+			ld (ntc_rf18 + 2), hl		; (by reference: var_handle_m)
+			ld (ntc_rf19 + 2), hl		; (by reference: var_handle_m)
+			ld (ntc_rf20 + 2), hl		; (by reference: var_handle_m)
+			ld (ntc_rf21 + 2), hl		; (by reference: var_handle_m)
+			ld (ntc_rf22 + 2), hl		; (by reference: var_handle_m)
+			ld (ntc_rf23 + 2), hl		; (by reference: var_handle_m)
+			ld (ntc_rf24 + 2), hl		; (by reference: var_handle_m)
+			ld (ntc_rf25 + 2), hl		; (by reference: var_handle_m)
+			ld (ntc_rf26 + 2), hl		; (by reference: var_handle_m)
+			ld (ntc_rf27 + 2), hl		; (by reference: var_handle_m)
 			pop hl			; c
 			ld e, (hl)
 			inc hl
@@ -6414,19 +6499,12 @@ p_handle_r:		; end of handle
 			ret
 p_num_c:		; call num (turbo)
 			pop hl			; m
-			ld de, var_num_m
-			ld b, 255
-p_num_si0:
-			ld a, (hl)
-			ld (de), a
-			or a
-			jr z, p_num_si0_e
-			inc hl
-			inc de
-			djnz p_num_si0
-			xor a
-			ld (de), a
-p_num_si0_e:
+			ld (ntc_rf28 + 2), hl		; (by reference: var_num_m)
+			ld (ntc_rf29 + 4), hl		; (by reference: var_num_m)
+			ld (ntc_rf30 + 2), hl		; (by reference: var_num_m)
+			ld (ntc_rf31 + 4), hl		; (by reference: var_num_m)
+			ld (ntc_rf32 + 2), hl		; (by reference: var_num_m)
+			ld (ntc_rf33 + 4), hl		; (by reference: var_num_m)
 			ld hl, 0
 			ld (var_num_num), hl
 			ld (var_num_v), hl
@@ -6441,19 +6519,9 @@ p_num_r:		; end of num
 			ret
 p_rest_c:		; call rest (turbo)
 			pop hl			; m
-			ld de, var_rest_m
-			ld b, 255
-p_rest_si0:
-			ld a, (hl)
-			ld (de), a
-			or a
-			jr z, p_rest_si0_e
-			inc hl
-			inc de
-			djnz p_rest_si0
-			xor a
-			ld (de), a
-p_rest_si0_e:
+			ld (ntc_rf34 + 2), hl		; (by reference: var_rest_m)
+			ld (ntc_rf35 + 4), hl		; (by reference: var_rest_m)
+			ld (ntc_rf36 + 4), hl		; (by reference: var_rest_m)
 			xor a
 			ld (var_rest_rest), a
 			ld (p_rest_rs), sp
@@ -6543,12 +6611,12 @@ p_opt_r:		; end of opt
 			ret
 p_item_c:		; call item (turbo)
 			pop hl			; l
-			ld de, var_item_l		; (the block of 2 parameters)
-			ldi
-			ldi
+			ld (ntc_rf37 + 4), hl		; (by reference: var_item_l)
 			pop hl			; i
-			ldi
-			ldi
+			ld e, (hl)
+			inc hl
+			ld d, (hl)
+			ld (var_item_i), de
 			ld hl, 0
 			ld (var_item_item), hl
 			ld (var_item_k), hl
@@ -6614,15 +6682,14 @@ p_drawwin_r:		; end of drawwin
 			ret
 p_gadget_c:		; call gadget (turbo)
 			pop hl			; x
-			ld de, var_gadget_x		; (the block of 3 parameters)
+			ld de, var_gadget_x		; (the block of 2 parameters)
 			ldi
 			ldi
 			pop hl			; y
 			ldi
 			ldi
 			pop hl			; g
-			ldi
-			ldi
+			ld (ntc_rf38 + 2), hl		; (by reference: var_gadget_g)
 			ld (p_gadget_rs), sp
 			ld sp, p_gadget
 			ret
@@ -6716,12 +6783,12 @@ p_keys_r:		; end of keys
 			ret
 p_slide_c:		; call slide (turbo)
 			pop hl			; n
-			ld de, var_slide_n		; (the block of 2 parameters)
-			ldi
-			ldi
+			ld e, (hl)
+			inc hl
+			ld d, (hl)
+			ld (var_slide_n), de
 			pop hl			; d
-			ldi
-			ldi
+			ld (ntc_rf39 + 2), hl		; (by reference: var_slide_d)
 			ld hl, 0
 			ld (var_slide_st), hl
 			ld (p_slide_rs), sp
@@ -6813,10 +6880,9 @@ p_release_r:		; end of release
 			ret
 p_totop_c:		; call totop (turbo)
 			pop hl			; w
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_totop_w), de
+			ld (ntc_rf40 + 4), hl		; (by reference: var_totop_w)
+			ld (ntc_rf41 + 6), hl		; (by reference: var_totop_w)
+			ld (ntc_rf42 + 2), hl		; (by reference: var_totop_w)
 			ld hl, 0
 			ld (var_totop_k), hl
 			ld (var_totop_z), hl
@@ -6829,10 +6895,8 @@ p_totop_r:		; end of totop
 			ret
 p_toback_c:		; call toback (turbo)
 			pop hl			; w
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_toback_w), de
+			ld (ntc_rf43 + 2), hl		; (by reference: var_toback_w)
+			ld (ntc_rf44 + 4), hl		; (by reference: var_toback_w)
 			ld hl, arr_toback_t		; clear t()
 			ld (hl), 0
 			ld de, arr_toback_t+1
@@ -6930,12 +6994,12 @@ p_events_r:		; end of events
 			ret
 p_hline_c:		; call hline (turbo)
 			pop hl			; p
-			ld de, var_hline_p		; (the block of 2 parameters)
-			ldi
-			ldi
+			ld e, (hl)
+			inc hl
+			ld d, (hl)
+			ld (var_hline_p), de
 			pop hl			; n
-			ldi
-			ldi
+			ld (ntc_rf45 + 4), hl		; (by reference: var_hline_n)
 			ld hl, 0
 			ld (var_hline_hline), hl
 			ld (var_hline_c), hl
@@ -6947,19 +7011,12 @@ p_hline_r:		; end of hline
 			ret
 p_act_c:		; call act (turbo)
 			pop hl			; e
-			ld de, var_act_e
-			ld b, 255
-p_act_si0:
-			ld a, (hl)
-			ld (de), a
-			or a
-			jr z, p_act_si0_e
-			inc hl
-			inc de
-			djnz p_act_si0
-			xor a
-			ld (de), a
-p_act_si0_e:
+			ld (ntc_rf46 + 4), hl		; (by reference: var_act_e)
+			ld (ntc_rf47 + 2), hl		; (by reference: var_act_e)
+			ld (ntc_rf48 + 2), hl		; (by reference: var_act_e)
+			ld (ntc_rf49 + 2), hl		; (by reference: var_act_e)
+			ld (ntc_rf50 + 2), hl		; (by reference: var_act_e)
+			ld (ntc_rf51 + 2), hl		; (by reference: var_act_e)
 			xor a
 			ld (var_act_c), a
 			ld hl, 0
@@ -7039,12 +7096,13 @@ p_guiscr_done_r:		; end of done
 			ret
 p_guiscr_at_c:		; call at (turbo)
 			pop hl			; xb
-			ld de, var_guiscr_at_xb		; (the block of 2 parameters)
-			ldi
-			ldi
+			ld e, (hl)
+			inc hl
+			ld d, (hl)
+			ld (var_guiscr_at_xb), de
 			pop hl			; y
-			ldi
-			ldi
+			ld (ntc_rf52 + 2), hl		; (by reference: var_guiscr_at_y)
+			ld (ntc_rf53 + 2), hl		; (by reference: var_guiscr_at_y)
 			ld (p_guiscr_at_rs), sp
 			ld sp, p_guiscr_at
 			ret
@@ -7082,7 +7140,7 @@ p_guiscr_rect_r:		; end of rect
 			ret
 p_guiscr_fill_c:		; call fill (turbo)
 			pop hl			; xb
-			ld de, var_guiscr_fill_xb		; (the block of 5 parameters)
+			ld de, var_guiscr_fill_xb		; (the block of 3 parameters)
 			ldi
 			ldi
 			pop hl			; y
@@ -7092,11 +7150,10 @@ p_guiscr_fill_c:		; call fill (turbo)
 			ldi
 			ldi
 			pop hl			; h
-			ldi
-			ldi
+			ld (ntc_rf54 + 8), hl		; (by reference: var_guiscr_fill_h)
 			pop hl			; v
-			ldi
-			ldi
+			ld (ntc_rf54 + 12), hl		; (by reference: var_guiscr_fill_v)
+			ld (ntc_rf54 + 14), hl		; (by reference: var_guiscr_fill_v)
 			ld (p_guiscr_fill_rs), sp
 			ld sp, p_guiscr_fill
 			ret
@@ -7141,12 +7198,13 @@ p_guiscr_text_r:		; end of text
 			ret
 p_guiscr_ptr_c:		; call ptr (turbo)
 			pop hl			; x
-			ld de, var_guiscr_ptr_x		; (the block of 2 parameters)
-			ldi
-			ldi
+			ld e, (hl)
+			inc hl
+			ld d, (hl)
+			ld (var_guiscr_ptr_x), de
 			pop hl			; y
-			ldi
-			ldi
+			ld (ntc_rf55 + 4), hl		; (by reference: var_guiscr_ptr_y)
+			ld (ntc_rf56 + 4), hl		; (by reference: var_guiscr_ptr_y)
 			ld hl, 0
 			ld (var_guiscr_ptr_n), hl
 			ld (var_guiscr_ptr_two), hl
@@ -7208,12 +7266,12 @@ p_http_get_r:		; end of get
 			ret
 p_http_get1_c:		; call get1 (turbo)
 			pop hl			; buf
-			ld de, var_http_get1_buf		; (the block of 2 parameters)
-			ldi
-			ldi
+			ld e, (hl)
+			inc hl
+			ld d, (hl)
+			ld (var_http_get1_buf), de
 			pop hl			; mx
-			ldi
-			ldi
+			ld (ntc_rf57 + 2), hl		; (by reference: var_http_get1_mx)
 			ld hl, 0
 			ld (var_http_get1_get1), hl
 			xor a
@@ -7301,12 +7359,12 @@ p_http_shut_r:		; end of shut
 			ret
 p_http_heads_c:		; call heads (turbo)
 			pop hl			; buf
-			ld de, var_http_heads_buf		; (the block of 2 parameters)
-			ldi
-			ldi
+			ld e, (hl)
+			inc hl
+			ld d, (hl)
+			ld (var_http_heads_buf), de
 			pop hl			; n
-			ldi
-			ldi
+			ld (ntc_rf58 + 4), hl		; (by reference: var_http_heads_n)
 			ld hl, 0
 			ld (var_http_heads_heads), hl
 			ld (var_http_heads_c), hl
@@ -7352,12 +7410,13 @@ p_http_move_r:		; end of move
 			ret
 p_http_wd_c:		; call wd (turbo)
 			pop hl			; i
-			ld de, var_http_wd_i		; (the block of 2 parameters)
-			ldi
-			ldi
+			ld (ntc_rf59 + 4), hl		; (by reference: var_http_wd_i)
+			ld (ntc_rf60 + 2), hl		; (by reference: var_http_wd_i)
 			pop hl			; v
-			ldi
-			ldi
+			ld e, (hl)
+			inc hl
+			ld d, (hl)
+			ld (var_http_wd_v), de
 			ld (p_http_wd_rs), sp
 			ld sp, p_http_wd
 			ret
@@ -7382,12 +7441,12 @@ p_http_bdos_r:		; end of bdos
 			ret
 p_cybsys_ask_c:		; call ask (turbo)
 			pop hl			; op
-			ld de, var_cybsys_ask_op		; (the block of 2 parameters)
-			ldi
-			ldi
+			ld (ntc_rf61 + 2), hl		; (by reference: var_cybsys_ask_op)
 			pop hl			; v
-			ldi
-			ldi
+			ld e, (hl)
+			inc hl
+			ld d, (hl)
+			ld (var_cybsys_ask_v), de
 			ld hl, 0
 			ld (var_cybsys_ask_ask), hl
 			ld (p_cybsys_ask_rs), sp
@@ -7416,10 +7475,7 @@ p_cybsys_host_r:		; end of host
 			ret
 p_cybsys_byteat_c:		; call byteat (turbo)
 			pop hl			; i
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_cybsys_byteat_i), de
+			ld (ntc_rf62 + 4), hl		; (by reference: var_cybsys_byteat_i)
 			ld hl, 0
 			ld (var_cybsys_byteat_byteat), hl
 			ld (p_cybsys_byteat_rs), sp
@@ -7430,19 +7486,7 @@ p_cybsys_byteat_r:		; end of byteat
 			ret
 p_cybsys_portopen_c:		; call portopen (turbo)
 			pop hl			; nm
-			ld de, var_cybsys_portopen_nm
-			ld b, 255
-p_cybsys_portopen_si0:
-			ld a, (hl)
-			ld (de), a
-			or a
-			jr z, p_cybsys_portopen_si0_e
-			inc hl
-			inc de
-			djnz p_cybsys_portopen_si0
-			xor a
-			ld (de), a
-p_cybsys_portopen_si0_e:
+			ld (ntc_rf63 + 4), hl		; (by reference: var_cybsys_portopen_nm)
 			ld hl, 0
 			ld (var_cybsys_portopen_portopen), hl
 			ld (p_cybsys_portopen_rs), sp
@@ -7453,19 +7497,7 @@ p_cybsys_portopen_r:		; end of portopen
 			ret
 p_cybsys_portclose_c:		; call portclose (turbo)
 			pop hl			; nm
-			ld de, var_cybsys_portclose_nm
-			ld b, 255
-p_cybsys_portclose_si0:
-			ld a, (hl)
-			ld (de), a
-			or a
-			jr z, p_cybsys_portclose_si0_e
-			inc hl
-			inc de
-			djnz p_cybsys_portclose_si0
-			xor a
-			ld (de), a
-p_cybsys_portclose_si0_e:
+			ld (ntc_rf64 + 4), hl		; (by reference: var_cybsys_portclose_nm)
 			ld hl, 0
 			ld (var_cybsys_portclose_portclose), hl
 			ld (p_cybsys_portclose_rs), sp
@@ -7476,19 +7508,7 @@ p_cybsys_portclose_r:		; end of portclose
 			ret
 p_cybsys_portget_c:		; call portget (turbo)
 			pop hl			; nm
-			ld de, var_cybsys_portget_nm
-			ld b, 255
-p_cybsys_portget_si0:
-			ld a, (hl)
-			ld (de), a
-			or a
-			jr z, p_cybsys_portget_si0_e
-			inc hl
-			inc de
-			djnz p_cybsys_portget_si0
-			xor a
-			ld (de), a
-p_cybsys_portget_si0_e:
+			ld (ntc_rf65 + 4), hl		; (by reference: var_cybsys_portget_nm)
 			ld hl, 0
 			ld (var_cybsys_portget_portget), hl
 			ld (p_cybsys_portget_rs), sp
@@ -7517,20 +7537,9 @@ p_cybsys_portcaller_r:		; end of portcaller
 			ret
 p_cybsys_portreply_c:		; call portreply (turbo)
 			pop hl			; nm
-			ld de, var_cybsys_portreply_nm
-			ld b, 255
-p_cybsys_portreply_si0:
-			ld a, (hl)
-			ld (de), a
-			or a
-			jr z, p_cybsys_portreply_si0_e
-			inc hl
-			inc de
-			djnz p_cybsys_portreply_si0
-			xor a
-			ld (de), a
-p_cybsys_portreply_si0_e:
+			ld (ntc_rf66 + 4), hl		; (by reference: var_cybsys_portreply_nm)
 			pop hl			; msg
+			ld (p_cybsys_portreply_a1), hl
 			ld de, var_cybsys_portreply_msg
 			ld b, 255
 p_cybsys_portreply_si1:
@@ -7550,14 +7559,28 @@ p_cybsys_portreply_si1_e:
 			ld sp, p_cybsys_portreply
 			ret
 p_cybsys_portreply_r:		; end of portreply
+			ld de, (p_cybsys_portreply_a1)
+			ld hl, var_cybsys_portreply_msg
+			dec de
+			ld a, (de)		; the destination's capacity
+			ld b, a
+			inc de
+p_cybsys_portreply_so1:
+			ld a, (hl)
+			ld (de), a
+			or a
+			jr z, p_cybsys_portreply_so1_e
+			inc hl
+			inc de
+			djnz p_cybsys_portreply_so1
+			xor a
+			ld (de), a
+p_cybsys_portreply_so1_e:
 			ld sp, (p_cybsys_portreply_rs)
 			ret
 p_cybsys_pt_c:		; call pt (turbo)
 			pop hl			; op
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_cybsys_pt_op), de
+			ld (ntc_rf67 + 2), hl		; (by reference: var_cybsys_pt_op)
 			pop hl			; nm
 			ld de, var_cybsys_pt_nm
 			ld b, 255
@@ -7573,10 +7596,7 @@ p_cybsys_pt_si1:
 			ld (de), a
 p_cybsys_pt_si1_e:
 			pop hl			; n
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_cybsys_pt_n), de
+			ld (ntc_rf68 + 2), hl		; (by reference: var_cybsys_pt_n)
 			ld hl, 0
 			ld (var_cybsys_pt_pt), hl
 			ld (var_cybsys_pt_k), hl
@@ -7589,19 +7609,8 @@ p_cybsys_pt_r:		; end of pt
 			ret
 p_cybsys_putmsg_c:		; call putmsg (turbo)
 			pop hl			; msg
-			ld de, var_cybsys_putmsg_msg
-			ld b, 255
-p_cybsys_putmsg_si0:
-			ld a, (hl)
-			ld (de), a
-			or a
-			jr z, p_cybsys_putmsg_si0_e
-			inc hl
-			inc de
-			djnz p_cybsys_putmsg_si0
-			xor a
-			ld (de), a
-p_cybsys_putmsg_si0_e:
+			ld (ntc_rf69 + 2), hl		; (by reference: var_cybsys_putmsg_msg)
+			ld (ntc_rf70 + 4), hl		; (by reference: var_cybsys_putmsg_msg)
 			ld hl, 0
 			ld (var_cybsys_putmsg_k), hl
 			ld (p_cybsys_putmsg_rs), sp
@@ -7656,448 +7665,448 @@ p_cybsys_bdos_r:		; end of bdos
 ; Inline assembly (#asm ... #endasm)
 ; ============================================================
 
-fn_guiscr_bank:		; sub bank (asm keyword), GuiScr.cls line 72
-            ld (var_guiscr_hsp), sp		; GuiScr.cls 73
-            ld sp, (ntc_csp)		; GuiScr.cls 74
-            ld c, 12		; GuiScr.cls 75
-            ei		; GuiScr.cls 76
-            call 5		; GuiScr.cls 77
-            di		; GuiScr.cls 78
-            ld (var_guiscr_own), bc		; GuiScr.cls 79
-            ld sp, (var_guiscr_hsp)		; GuiScr.cls 80
+fn_guiscr_bank:		; sub bank (asm keyword), GuiScr.cls line 73
+            ld (var_guiscr_hsp), sp		; GuiScr.cls 74
+            ld sp, (ntc_csp)		; GuiScr.cls 75
+            ld c, 12		; GuiScr.cls 76
+            ei		; GuiScr.cls 77
+            call 5		; GuiScr.cls 78
+            di		; GuiScr.cls 79
+            ld (var_guiscr_own), bc		; GuiScr.cls 80
+            ld sp, (var_guiscr_hsp)		; GuiScr.cls 81
 			ret			; end of #asm
 
-fn_guiscr_joy:		; function joy (asm keyword), GuiScr.cls line 90
-            ld bc, #F40E            ; the PSG's register 14 (the keyboard) [91]
-            out (c), c		; GuiScr.cls 92
-            ld bc, #F600		; GuiScr.cls 93
-            ld a, #C0               ; PSG: select the register [94]
-            out (c), a		; GuiScr.cls 95
-            xor a		; GuiScr.cls 96
-            out (c), a		; GuiScr.cls 97
-            ld bc, #F700		; GuiScr.cls 98
-            ld a, #92               ; the PPI's port A in [99]
-            out (c), a		; GuiScr.cls 100
-            ld bc, #F600		; GuiScr.cls 101
-            ld a, #49               ; PSG: read, keyboard line 9 [102]
-            out (c), a		; GuiScr.cls 103
-            ld b, #F4		; GuiScr.cls 104
-            in e, (c)		; GuiScr.cls 105
-            ld bc, #F700		; GuiScr.cls 106
-            ld a, #82               ; port A out again [107]
-            out (c), a		; GuiScr.cls 108
-            ld bc, #F600		; GuiScr.cls 109
-            xor a		; GuiScr.cls 110
-            out (c), a		; GuiScr.cls 111
-            ld a, e		; GuiScr.cls 112
-            cpl		; GuiScr.cls 113
-            pop hl		; GuiScr.cls 114
-            ld (hl), a		; GuiScr.cls 115
-            inc hl		; GuiScr.cls 116
-            ld (hl), 0		; GuiScr.cls 117
+fn_guiscr_joy:		; function joy (asm keyword), GuiScr.cls line 91
+            ld bc, #F40E            ; the PSG's register 14 (the keyboard) [92]
+            out (c), c		; GuiScr.cls 93
+            ld bc, #F600		; GuiScr.cls 94
+            ld a, #C0               ; PSG: select the register [95]
+            out (c), a		; GuiScr.cls 96
+            xor a		; GuiScr.cls 97
+            out (c), a		; GuiScr.cls 98
+            ld bc, #F700		; GuiScr.cls 99
+            ld a, #92               ; the PPI's port A in [100]
+            out (c), a		; GuiScr.cls 101
+            ld bc, #F600		; GuiScr.cls 102
+            ld a, #49               ; PSG: read, keyboard line 9 [103]
+            out (c), a		; GuiScr.cls 104
+            ld b, #F4		; GuiScr.cls 105
+            in e, (c)		; GuiScr.cls 106
+            ld bc, #F700		; GuiScr.cls 107
+            ld a, #82               ; port A out again [108]
+            out (c), a		; GuiScr.cls 109
+            ld bc, #F600		; GuiScr.cls 110
+            xor a		; GuiScr.cls 111
+            out (c), a		; GuiScr.cls 112
+            ld a, e		; GuiScr.cls 113
+            cpl		; GuiScr.cls 114
+            pop hl		; GuiScr.cls 115
+            ld (hl), a		; GuiScr.cls 116
+            inc hl		; GuiScr.cls 117
+            ld (hl), 0		; GuiScr.cls 118
 			ret			; end of #asm
 
-asm_1_131:		; #asm, GuiScr.cls line 131
-            ld hl, (var_guiscr_adr)		; GuiScr.cls 132
-            ld (gp_adr), hl		; GuiScr.cls 133
-            ld a, (var_guiscr_rect_wb)		; GuiScr.cls 134
-            ld (gp_w), a		; GuiScr.cls 135
-            ld a, (var_guiscr_rect_h)		; GuiScr.cls 136
-            ld (gp_h), a		; GuiScr.cls 137
-            ld a, (var_guiscr_rect_m)		; GuiScr.cls 138
-            ld (gp_and), a		; GuiScr.cls 139
-            ld a, (var_guiscr_rect_p0)		; GuiScr.cls 140
-            ld (gp_or0), a		; GuiScr.cls 141
-            ld a, (var_guiscr_rect_p1)		; GuiScr.cls 142
-            ld (gp_or1), a		; GuiScr.cls 143
-            ld (var_guiscr_hsp), sp		; GuiScr.cls 144
-            ld sp, (ntc_csp)		; GuiScr.cls 145
-            call gp_rect		; GuiScr.cls 146
-            ld sp, (var_guiscr_hsp)		; GuiScr.cls 147
+asm_1_132:		; #asm, GuiScr.cls line 132
+            ld hl, (var_guiscr_adr)		; GuiScr.cls 133
+            ld (gp_adr), hl		; GuiScr.cls 134
+            ld a, (var_guiscr_rect_wb)		; GuiScr.cls 135
+            ld (gp_w), a		; GuiScr.cls 136
+            ld a, (var_guiscr_rect_h)		; GuiScr.cls 137
+            ld (gp_h), a		; GuiScr.cls 138
+            ld a, (var_guiscr_rect_m)		; GuiScr.cls 139
+            ld (gp_and), a		; GuiScr.cls 140
+            ld a, (var_guiscr_rect_p0)		; GuiScr.cls 141
+            ld (gp_or0), a		; GuiScr.cls 142
+            ld a, (var_guiscr_rect_p1)		; GuiScr.cls 143
+            ld (gp_or1), a		; GuiScr.cls 144
+            ld (var_guiscr_hsp), sp		; GuiScr.cls 145
+            ld sp, (ntc_csp)		; GuiScr.cls 146
+            call gp_rect		; GuiScr.cls 147
+            ld sp, (var_guiscr_hsp)		; GuiScr.cls 148
 			ret			; end of #asm
 
-asm_1_167:		; #asm, GuiScr.cls line 167
-            ld hl, (var_guiscr_adr)		; GuiScr.cls 168
-            ld (gp_adr), hl		; GuiScr.cls 169
-            ld a, (var_guiscr_text_n)		; GuiScr.cls 170
-            ld (gp_n), a		; GuiScr.cls 171
-            ld a, (var_guiscr_text_inv)		; GuiScr.cls 172
-            ld (gp_inv), a		; GuiScr.cls 173
-            ld (var_guiscr_hsp), sp		; GuiScr.cls 174
-            ld sp, (ntc_csp)		; GuiScr.cls 175
-            call gp_text		; GuiScr.cls 176
-            ld sp, (var_guiscr_hsp)		; GuiScr.cls 177
+asm_1_168:		; #asm, GuiScr.cls line 168
+            ld hl, (var_guiscr_adr)		; GuiScr.cls 169
+            ld (gp_adr), hl		; GuiScr.cls 170
+            ld a, (var_guiscr_text_n)		; GuiScr.cls 171
+            ld (gp_n), a		; GuiScr.cls 172
+            ld a, (var_guiscr_text_inv)		; GuiScr.cls 173
+            ld (gp_inv), a		; GuiScr.cls 174
+            ld (var_guiscr_hsp), sp		; GuiScr.cls 175
+            ld sp, (ntc_csp)		; GuiScr.cls 176
+            call gp_text		; GuiScr.cls 177
+            ld sp, (var_guiscr_hsp)		; GuiScr.cls 178
 			ret			; end of #asm
 
-asm_1_191:		; #asm, GuiScr.cls line 191
-            ld hl, (var_guiscr_adr)		; GuiScr.cls 192
-            ld (gp_adr), hl		; GuiScr.cls 193
-            ld a, (var_guiscr_ptr_n)		; GuiScr.cls 194
-            ld (gp_h), a		; GuiScr.cls 195
-            ld a, (var_guiscr_ptr_two)		; GuiScr.cls 196
-            ld (gp_two), a		; GuiScr.cls 197
-            ld a, (var_guiscr_ptr_x)		; GuiScr.cls 198
-            and 7		; GuiScr.cls 199
-            ld (gp_sh), a		; GuiScr.cls 200
-            ld (var_guiscr_hsp), sp		; GuiScr.cls 201
-            ld sp, (ntc_csp)		; GuiScr.cls 202
-            call gp_ptr		; GuiScr.cls 203
-            ld sp, (var_guiscr_hsp)		; GuiScr.cls 204
+asm_1_192:		; #asm, GuiScr.cls line 192
+            ld hl, (var_guiscr_adr)		; GuiScr.cls 193
+            ld (gp_adr), hl		; GuiScr.cls 194
+            ld a, (var_guiscr_ptr_n)		; GuiScr.cls 195
+            ld (gp_h), a		; GuiScr.cls 196
+            ld a, (var_guiscr_ptr_two)		; GuiScr.cls 197
+            ld (gp_two), a		; GuiScr.cls 198
+            ld a, (var_guiscr_ptr_x)		; GuiScr.cls 199
+            and 7		; GuiScr.cls 200
+            ld (gp_sh), a		; GuiScr.cls 201
+            ld (var_guiscr_hsp), sp		; GuiScr.cls 202
+            ld sp, (ntc_csp)		; GuiScr.cls 203
+            call gp_ptr		; GuiScr.cls 204
+            ld sp, (var_guiscr_hsp)		; GuiScr.cls 205
 			ret			; end of #asm
 
-fn_guiscr_install:		; sub install (asm keyword), GuiScr.cls line 210
-            ld hl, gp_src		; GuiScr.cls 211
-            ld de, #E000		; GuiScr.cls 212
-            ld bc, gp_after - gp_src		; GuiScr.cls 213
-            ldir		; GuiScr.cls 214
-            jp gp_end		; GuiScr.cls 215
-@gp_src:		; GuiScr.cls 216
-            DISP #E000		; GuiScr.cls 217
-@gp_own:    dw 0                    ; #E000 the slot's own RAM setting (B port, C value) [218]
-@gp_win:    dw 0                    ; #E002 C3: the #C000 screen at #4000 [219]
-@gp_adr:    dw 0                    ; #E004 the rectangle's / text's first byte (in the window) [220]
-@gp_w:      db 0                    ; #E006 bytes across [221]
-@gp_h:      db 0                    ; #E007 lines [222]
-@gp_and:    db 0                    ; #E008 [223]
-@gp_or0:    db 0                    ; #E009 even lines [224]
-@gp_or1:    db 0                    ; #E00A odd lines [225]
-@gp_inv:    db 0                    ; #E00B text: XORed into each byte [226]
-@gp_n:      db 0                    ; #E00C characters [227]
-@gp_sh:     db 0                    ; #E00D the pointer: bits right [228]
-@gp_two:    db 0                    ; #E00E the pointer: 1 two bytes a line, 0 one (the right edge) [229]
-@gp_lin:    db 0                    ; #E00F (a line's start: the low byte here, the high in gp_buf - 1) [230]
-@gp_buf:    ds 80                   ; #E010 the text [231]
-@gp_lin2:   dw 0		; GuiScr.cls 232
-@gp_shape:  db #80, #C0, #E0, #F0, #F8, #FC, #FE, #F8, #D8, #8C, #0C   ; the pointer, 11 lines [233]
+fn_guiscr_install:		; sub install (asm keyword), GuiScr.cls line 211
+            ld hl, gp_src		; GuiScr.cls 212
+            ld de, #E000		; GuiScr.cls 213
+            ld bc, gp_after - gp_src		; GuiScr.cls 214
+            ldir		; GuiScr.cls 215
+            jp gp_end		; GuiScr.cls 216
+@gp_src:		; GuiScr.cls 217
+            DISP #E000		; GuiScr.cls 218
+@gp_own:    dw 0                    ; #E000 the slot's own RAM setting (B port, C value) [219]
+@gp_win:    dw 0                    ; #E002 C3: the #C000 screen at #4000 [220]
+@gp_adr:    dw 0                    ; #E004 the rectangle's / text's first byte (in the window) [221]
+@gp_w:      db 0                    ; #E006 bytes across [222]
+@gp_h:      db 0                    ; #E007 lines [223]
+@gp_and:    db 0                    ; #E008 [224]
+@gp_or0:    db 0                    ; #E009 even lines [225]
+@gp_or1:    db 0                    ; #E00A odd lines [226]
+@gp_inv:    db 0                    ; #E00B text: XORed into each byte [227]
+@gp_n:      db 0                    ; #E00C characters [228]
+@gp_sh:     db 0                    ; #E00D the pointer: bits right [229]
+@gp_two:    db 0                    ; #E00E the pointer: 1 two bytes a line, 0 one (the right edge) [230]
+@gp_lin:    db 0                    ; #E00F (a line's start: the low byte here, the high in gp_buf - 1) [231]
+@gp_buf:    ds 80                   ; #E010 the text [232]
+@gp_lin2:   dw 0		; GuiScr.cls 233
+@gp_shape:  db #80, #C0, #E0, #F0, #F8, #FC, #FE, #F8, #D8, #8C, #0C   ; the pointer, 11 lines [234]
 ; gp_rect: gp_adr, gp_w, gp_h, gp_and, gp_or0 / gp_or1
-@gp_rect:		; GuiScr.cls 235
-            ld bc, (gp_win)		; GuiScr.cls 236
-            out (c), c		; GuiScr.cls 237
-            ld hl, (gp_adr)		; GuiScr.cls 238
-            ld a, (gp_and)          ; a plain fill (m 0, the same value on every line): LDIR, [239]
-            or a                    ; about 21 T a byte instead of 41 [240]
-            jr nz, fn_guiscr_install_gr_slow		; GuiScr.cls 241
-            ld a, (gp_or1)		; GuiScr.cls 242
-            ld d, a		; GuiScr.cls 243
-            ld a, (gp_or0)		; GuiScr.cls 244
-            cp d		; GuiScr.cls 245
-            jr nz, fn_guiscr_install_gr_slow		; GuiScr.cls 246
-fn_guiscr_install_gr_fl:		; GuiScr.cls 247
-            ld (gp_lin2), hl		; GuiScr.cls 248
-            ld a, (gp_or0)		; GuiScr.cls 249
-            ld (hl), a		; GuiScr.cls 250
-            ld a, (gp_w)		; GuiScr.cls 251
-            dec a		; GuiScr.cls 252
-            jr z, fn_guiscr_install_gr_fn		; GuiScr.cls 253
-            ld c, a		; GuiScr.cls 254
-            ld b, 0		; GuiScr.cls 255
-            ld d, h		; GuiScr.cls 256
-            ld e, l		; GuiScr.cls 257
-            inc de		; GuiScr.cls 258
-            ldir		; GuiScr.cls 259
-fn_guiscr_install_gr_fn:		; GuiScr.cls 260
-            ld hl, (gp_lin2)		; GuiScr.cls 261
-            ld a, h		; GuiScr.cls 262
-            add a, 8		; GuiScr.cls 263
-            ld h, a		; GuiScr.cls 264
-            and #38		; GuiScr.cls 265
-            jr nz, fn_guiscr_install_gr_fok		; GuiScr.cls 266
-            ld a, l		; GuiScr.cls 267
-            add a, #50		; GuiScr.cls 268
-            ld l, a		; GuiScr.cls 269
-            ld a, h		; GuiScr.cls 270
-            adc a, #C0		; GuiScr.cls 271
-            ld h, a		; GuiScr.cls 272
-fn_guiscr_install_gr_fok:		; GuiScr.cls 273
-            ld a, (gp_h)		; GuiScr.cls 274
-            dec a		; GuiScr.cls 275
-            ld (gp_h), a		; GuiScr.cls 276
-            jr nz, fn_guiscr_install_gr_fl		; GuiScr.cls 277
-            ld bc, (gp_own)		; GuiScr.cls 278
-            out (c), c		; GuiScr.cls 279
-            ret		; GuiScr.cls 280
-fn_guiscr_install_gr_slow:		; GuiScr.cls 281
-            ld a, (gp_or0)		; GuiScr.cls 282
-            ld d, a		; GuiScr.cls 283
-            ld a, (gp_or1)		; GuiScr.cls 284
-            ld e, a		; GuiScr.cls 285
-            ld a, (gp_and)		; GuiScr.cls 286
-            ld c, a		; GuiScr.cls 287
-fn_guiscr_install_gr_line:		; GuiScr.cls 288
-            ld (gp_lin2), hl		; GuiScr.cls 289
-            ld a, (gp_w)		; GuiScr.cls 290
-            ld b, a		; GuiScr.cls 291
-fn_guiscr_install_gr_byte:		; GuiScr.cls 292
-            ld a, (hl)		; GuiScr.cls 293
-            and c		; GuiScr.cls 294
-            or d		; GuiScr.cls 295
-            ld (hl), a		; GuiScr.cls 296
-            inc hl		; GuiScr.cls 297
-            djnz fn_guiscr_install_gr_byte		; GuiScr.cls 298
-            ld a, d                 ; the other line's value next [299]
-            ld d, e		; GuiScr.cls 300
-            ld e, a		; GuiScr.cls 301
-            ld hl, (gp_lin2)		; GuiScr.cls 302
-            ld a, h                 ; the next pixel line: #800 on; past a character row's [303]
-            add a, 8                ; 8th line back #4000 and on #50 [304]
-            ld h, a		; GuiScr.cls 305
-            and #38		; GuiScr.cls 306
-            jr nz, fn_guiscr_install_gr_ok		; GuiScr.cls 307
-            ld a, l		; GuiScr.cls 308
-            add a, #50		; GuiScr.cls 309
-            ld l, a		; GuiScr.cls 310
-            ld a, h		; GuiScr.cls 311
-            adc a, #C0		; GuiScr.cls 312
-            ld h, a		; GuiScr.cls 313
-fn_guiscr_install_gr_ok:		; GuiScr.cls 314
-            ld a, (gp_h)		; GuiScr.cls 315
-            dec a		; GuiScr.cls 316
-            ld (gp_h), a		; GuiScr.cls 317
-            jr nz, fn_guiscr_install_gr_line		; GuiScr.cls 318
-            ld bc, (gp_own)		; GuiScr.cls 319
-            out (c), c		; GuiScr.cls 320
-            ret		; GuiScr.cls 321
+@gp_rect:		; GuiScr.cls 236
+            ld bc, (gp_win)		; GuiScr.cls 237
+            out (c), c		; GuiScr.cls 238
+            ld hl, (gp_adr)		; GuiScr.cls 239
+            ld a, (gp_and)          ; a plain fill (m 0, the same value on every line): LDIR, [240]
+            or a                    ; about 21 T a byte instead of 41 [241]
+            jr nz, fn_guiscr_install_gr_slow		; GuiScr.cls 242
+            ld a, (gp_or1)		; GuiScr.cls 243
+            ld d, a		; GuiScr.cls 244
+            ld a, (gp_or0)		; GuiScr.cls 245
+            cp d		; GuiScr.cls 246
+            jr nz, fn_guiscr_install_gr_slow		; GuiScr.cls 247
+fn_guiscr_install_gr_fl:		; GuiScr.cls 248
+            ld (gp_lin2), hl		; GuiScr.cls 249
+            ld a, (gp_or0)		; GuiScr.cls 250
+            ld (hl), a		; GuiScr.cls 251
+            ld a, (gp_w)		; GuiScr.cls 252
+            dec a		; GuiScr.cls 253
+            jr z, fn_guiscr_install_gr_fn		; GuiScr.cls 254
+            ld c, a		; GuiScr.cls 255
+            ld b, 0		; GuiScr.cls 256
+            ld d, h		; GuiScr.cls 257
+            ld e, l		; GuiScr.cls 258
+            inc de		; GuiScr.cls 259
+            ldir		; GuiScr.cls 260
+fn_guiscr_install_gr_fn:		; GuiScr.cls 261
+            ld hl, (gp_lin2)		; GuiScr.cls 262
+            ld a, h		; GuiScr.cls 263
+            add a, 8		; GuiScr.cls 264
+            ld h, a		; GuiScr.cls 265
+            and #38		; GuiScr.cls 266
+            jr nz, fn_guiscr_install_gr_fok		; GuiScr.cls 267
+            ld a, l		; GuiScr.cls 268
+            add a, #50		; GuiScr.cls 269
+            ld l, a		; GuiScr.cls 270
+            ld a, h		; GuiScr.cls 271
+            adc a, #C0		; GuiScr.cls 272
+            ld h, a		; GuiScr.cls 273
+fn_guiscr_install_gr_fok:		; GuiScr.cls 274
+            ld a, (gp_h)		; GuiScr.cls 275
+            dec a		; GuiScr.cls 276
+            ld (gp_h), a		; GuiScr.cls 277
+            jr nz, fn_guiscr_install_gr_fl		; GuiScr.cls 278
+            ld bc, (gp_own)		; GuiScr.cls 279
+            out (c), c		; GuiScr.cls 280
+            ret		; GuiScr.cls 281
+fn_guiscr_install_gr_slow:		; GuiScr.cls 282
+            ld a, (gp_or0)		; GuiScr.cls 283
+            ld d, a		; GuiScr.cls 284
+            ld a, (gp_or1)		; GuiScr.cls 285
+            ld e, a		; GuiScr.cls 286
+            ld a, (gp_and)		; GuiScr.cls 287
+            ld c, a		; GuiScr.cls 288
+fn_guiscr_install_gr_line:		; GuiScr.cls 289
+            ld (gp_lin2), hl		; GuiScr.cls 290
+            ld a, (gp_w)		; GuiScr.cls 291
+            ld b, a		; GuiScr.cls 292
+fn_guiscr_install_gr_byte:		; GuiScr.cls 293
+            ld a, (hl)		; GuiScr.cls 294
+            and c		; GuiScr.cls 295
+            or d		; GuiScr.cls 296
+            ld (hl), a		; GuiScr.cls 297
+            inc hl		; GuiScr.cls 298
+            djnz fn_guiscr_install_gr_byte		; GuiScr.cls 299
+            ld a, d                 ; the other line's value next [300]
+            ld d, e		; GuiScr.cls 301
+            ld e, a		; GuiScr.cls 302
+            ld hl, (gp_lin2)		; GuiScr.cls 303
+            ld a, h                 ; the next pixel line: #800 on; past a character row's [304]
+            add a, 8                ; 8th line back #4000 and on #50 [305]
+            ld h, a		; GuiScr.cls 306
+            and #38		; GuiScr.cls 307
+            jr nz, fn_guiscr_install_gr_ok		; GuiScr.cls 308
+            ld a, l		; GuiScr.cls 309
+            add a, #50		; GuiScr.cls 310
+            ld l, a		; GuiScr.cls 311
+            ld a, h		; GuiScr.cls 312
+            adc a, #C0		; GuiScr.cls 313
+            ld h, a		; GuiScr.cls 314
+fn_guiscr_install_gr_ok:		; GuiScr.cls 315
+            ld a, (gp_h)		; GuiScr.cls 316
+            dec a		; GuiScr.cls 317
+            ld (gp_h), a		; GuiScr.cls 318
+            jr nz, fn_guiscr_install_gr_line		; GuiScr.cls 319
+            ld bc, (gp_own)		; GuiScr.cls 320
+            out (c), c		; GuiScr.cls 321
+            ret		; GuiScr.cls 322
 ; gp_text: gp_n characters from gp_buf at gp_adr, each byte XOR gp_inv
-@gp_text:		; GuiScr.cls 323
-            ld bc, (gp_win)		; GuiScr.cls 324
-            out (c), c		; GuiScr.cls 325
-            ld hl, (gp_adr)		; GuiScr.cls 326
-            ld ix, gp_buf		; GuiScr.cls 327
-fn_guiscr_install_gt_char:		; GuiScr.cls 328
-            ld (gp_lin2), hl		; GuiScr.cls 329
-            ld a, (ix + 0)		; GuiScr.cls 330
-            sub 32		; GuiScr.cls 331
-            cp 96		; GuiScr.cls 332
-            jr c, fn_guiscr_install_gt_ok		; GuiScr.cls 333
-            ld a, '?' - 32		; GuiScr.cls 334
-fn_guiscr_install_gt_ok:		; GuiScr.cls 335
-            ld e, a                 ; DE = the font: #F300 + (c - 32) * 8 [336]
-            ld d, 0		; GuiScr.cls 337
-            ex de, hl		; GuiScr.cls 338
-            add hl, hl		; GuiScr.cls 339
+@gp_text:		; GuiScr.cls 324
+            ld bc, (gp_win)		; GuiScr.cls 325
+            out (c), c		; GuiScr.cls 326
+            ld hl, (gp_adr)		; GuiScr.cls 327
+            ld ix, gp_buf		; GuiScr.cls 328
+fn_guiscr_install_gt_char:		; GuiScr.cls 329
+            ld (gp_lin2), hl		; GuiScr.cls 330
+            ld a, (ix + 0)		; GuiScr.cls 331
+            sub 32		; GuiScr.cls 332
+            cp 96		; GuiScr.cls 333
+            jr c, fn_guiscr_install_gt_ok		; GuiScr.cls 334
+            ld a, '?' - 32		; GuiScr.cls 335
+fn_guiscr_install_gt_ok:		; GuiScr.cls 336
+            ld e, a                 ; DE = the font: #F300 + (c - 32) * 8 [337]
+            ld d, 0		; GuiScr.cls 338
+            ex de, hl		; GuiScr.cls 339
             add hl, hl		; GuiScr.cls 340
             add hl, hl		; GuiScr.cls 341
-            ld bc, #F300		; GuiScr.cls 342
-            add hl, bc		; GuiScr.cls 343
-            ex de, hl		; GuiScr.cls 344
-            ld a, (gp_inv)		; GuiScr.cls 345
-            ld c, a		; GuiScr.cls 346
-            ld b, 8		; GuiScr.cls 347
-fn_guiscr_install_gt_line:		; GuiScr.cls 348
-            ld a, (de)		; GuiScr.cls 349
-            xor c		; GuiScr.cls 350
-            ld (hl), a		; GuiScr.cls 351
-            inc de		; GuiScr.cls 352
-            ld a, h		; GuiScr.cls 353
-            add a, 8		; GuiScr.cls 354
-            ld h, a		; GuiScr.cls 355
-            and #38		; GuiScr.cls 356
-            jr nz, fn_guiscr_install_gt_lok		; GuiScr.cls 357
-            ld a, l		; GuiScr.cls 358
-            add a, #50		; GuiScr.cls 359
-            ld l, a		; GuiScr.cls 360
-            ld a, h		; GuiScr.cls 361
-            adc a, #C0		; GuiScr.cls 362
-            ld h, a		; GuiScr.cls 363
-fn_guiscr_install_gt_lok:		; GuiScr.cls 364
-            djnz fn_guiscr_install_gt_line		; GuiScr.cls 365
-            ld hl, (gp_lin2)		; GuiScr.cls 366
-            inc hl		; GuiScr.cls 367
-            inc ix		; GuiScr.cls 368
-            ld a, (gp_n)		; GuiScr.cls 369
-            dec a		; GuiScr.cls 370
-            ld (gp_n), a		; GuiScr.cls 371
-            jr nz, fn_guiscr_install_gt_char		; GuiScr.cls 372
-            ld bc, (gp_own)		; GuiScr.cls 373
-            out (c), c		; GuiScr.cls 374
-            ret		; GuiScr.cls 375
+            add hl, hl		; GuiScr.cls 342
+            ld bc, #F300		; GuiScr.cls 343
+            add hl, bc		; GuiScr.cls 344
+            ex de, hl		; GuiScr.cls 345
+            ld a, (gp_inv)		; GuiScr.cls 346
+            ld c, a		; GuiScr.cls 347
+            ld b, 8		; GuiScr.cls 348
+fn_guiscr_install_gt_line:		; GuiScr.cls 349
+            ld a, (de)		; GuiScr.cls 350
+            xor c		; GuiScr.cls 351
+            ld (hl), a		; GuiScr.cls 352
+            inc de		; GuiScr.cls 353
+            ld a, h		; GuiScr.cls 354
+            add a, 8		; GuiScr.cls 355
+            ld h, a		; GuiScr.cls 356
+            and #38		; GuiScr.cls 357
+            jr nz, fn_guiscr_install_gt_lok		; GuiScr.cls 358
+            ld a, l		; GuiScr.cls 359
+            add a, #50		; GuiScr.cls 360
+            ld l, a		; GuiScr.cls 361
+            ld a, h		; GuiScr.cls 362
+            adc a, #C0		; GuiScr.cls 363
+            ld h, a		; GuiScr.cls 364
+fn_guiscr_install_gt_lok:		; GuiScr.cls 365
+            djnz fn_guiscr_install_gt_line		; GuiScr.cls 366
+            ld hl, (gp_lin2)		; GuiScr.cls 367
+            inc hl		; GuiScr.cls 368
+            inc ix		; GuiScr.cls 369
+            ld a, (gp_n)		; GuiScr.cls 370
+            dec a		; GuiScr.cls 371
+            ld (gp_n), a		; GuiScr.cls 372
+            jr nz, fn_guiscr_install_gt_char		; GuiScr.cls 373
+            ld bc, (gp_own)		; GuiScr.cls 374
+            out (c), c		; GuiScr.cls 375
+            ret		; GuiScr.cls 376
 ; gp_ptr: the pointer XORed: gp_h lines from gp_adr, gp_sh bits right, gp_two
-@gp_ptr:		; GuiScr.cls 377
-            ld bc, (gp_win)		; GuiScr.cls 378
-            out (c), c		; GuiScr.cls 379
-            ld hl, (gp_adr)		; GuiScr.cls 380
-            ld ix, gp_shape		; GuiScr.cls 381
-fn_guiscr_install_gp_pl:		; GuiScr.cls 382
-            ld a, (gp_sh)		; GuiScr.cls 383
-            ld b, a		; GuiScr.cls 384
-            ld a, (ix + 0)		; GuiScr.cls 385
-            ld e, 0		; GuiScr.cls 386
-            inc b		; GuiScr.cls 387
-            dec b		; GuiScr.cls 388
-            jr z, fn_guiscr_install_gp_p0		; GuiScr.cls 389
-fn_guiscr_install_gp_ps:		; GuiScr.cls 390
-            srl a		; GuiScr.cls 391
-            rr e		; GuiScr.cls 392
-            djnz fn_guiscr_install_gp_ps		; GuiScr.cls 393
-fn_guiscr_install_gp_p0:		; GuiScr.cls 394
-            xor (hl)		; GuiScr.cls 395
-            ld (hl), a		; GuiScr.cls 396
-            ld a, (gp_two)		; GuiScr.cls 397
-            or a		; GuiScr.cls 398
-            jr z, fn_guiscr_install_gp_p1		; GuiScr.cls 399
-            inc hl		; GuiScr.cls 400
-            ld a, e		; GuiScr.cls 401
-            xor (hl)		; GuiScr.cls 402
-            ld (hl), a		; GuiScr.cls 403
-            dec hl		; GuiScr.cls 404
-fn_guiscr_install_gp_p1:		; GuiScr.cls 405
-            ld a, h		; GuiScr.cls 406
-            add a, 8		; GuiScr.cls 407
-            ld h, a		; GuiScr.cls 408
-            and #38		; GuiScr.cls 409
-            jr nz, fn_guiscr_install_gp_pok		; GuiScr.cls 410
-            ld a, l		; GuiScr.cls 411
-            add a, #50		; GuiScr.cls 412
-            ld l, a		; GuiScr.cls 413
-            ld a, h		; GuiScr.cls 414
-            adc a, #C0		; GuiScr.cls 415
-            ld h, a		; GuiScr.cls 416
-fn_guiscr_install_gp_pok:		; GuiScr.cls 417
-            inc ix		; GuiScr.cls 418
-            ld a, (gp_h)		; GuiScr.cls 419
-            dec a		; GuiScr.cls 420
-            ld (gp_h), a		; GuiScr.cls 421
-            jr nz, fn_guiscr_install_gp_pl		; GuiScr.cls 422
-            ld bc, (gp_own)		; GuiScr.cls 423
-            out (c), c		; GuiScr.cls 424
-            ret		; GuiScr.cls 425
-            ENT		; GuiScr.cls 426
-@gp_after:		; GuiScr.cls 427
-            ASSERT ntc_free <= #E000, "GUI's program and arrays must end below #E000 (the drawing code's place)"		; GuiScr.cls 428
-            ASSERT gp_after - gp_src <= #EF00 - #E000, "GUI's drawing code must end below the stub (#EF00)"		; GuiScr.cls 429
-@gp_end:		; GuiScr.cls 430
+@gp_ptr:		; GuiScr.cls 378
+            ld bc, (gp_win)		; GuiScr.cls 379
+            out (c), c		; GuiScr.cls 380
+            ld hl, (gp_adr)		; GuiScr.cls 381
+            ld ix, gp_shape		; GuiScr.cls 382
+fn_guiscr_install_gp_pl:		; GuiScr.cls 383
+            ld a, (gp_sh)		; GuiScr.cls 384
+            ld b, a		; GuiScr.cls 385
+            ld a, (ix + 0)		; GuiScr.cls 386
+            ld e, 0		; GuiScr.cls 387
+            inc b		; GuiScr.cls 388
+            dec b		; GuiScr.cls 389
+            jr z, fn_guiscr_install_gp_p0		; GuiScr.cls 390
+fn_guiscr_install_gp_ps:		; GuiScr.cls 391
+            srl a		; GuiScr.cls 392
+            rr e		; GuiScr.cls 393
+            djnz fn_guiscr_install_gp_ps		; GuiScr.cls 394
+fn_guiscr_install_gp_p0:		; GuiScr.cls 395
+            xor (hl)		; GuiScr.cls 396
+            ld (hl), a		; GuiScr.cls 397
+            ld a, (gp_two)		; GuiScr.cls 398
+            or a		; GuiScr.cls 399
+            jr z, fn_guiscr_install_gp_p1		; GuiScr.cls 400
+            inc hl		; GuiScr.cls 401
+            ld a, e		; GuiScr.cls 402
+            xor (hl)		; GuiScr.cls 403
+            ld (hl), a		; GuiScr.cls 404
+            dec hl		; GuiScr.cls 405
+fn_guiscr_install_gp_p1:		; GuiScr.cls 406
+            ld a, h		; GuiScr.cls 407
+            add a, 8		; GuiScr.cls 408
+            ld h, a		; GuiScr.cls 409
+            and #38		; GuiScr.cls 410
+            jr nz, fn_guiscr_install_gp_pok		; GuiScr.cls 411
+            ld a, l		; GuiScr.cls 412
+            add a, #50		; GuiScr.cls 413
+            ld l, a		; GuiScr.cls 414
+            ld a, h		; GuiScr.cls 415
+            adc a, #C0		; GuiScr.cls 416
+            ld h, a		; GuiScr.cls 417
+fn_guiscr_install_gp_pok:		; GuiScr.cls 418
+            inc ix		; GuiScr.cls 419
+            ld a, (gp_h)		; GuiScr.cls 420
+            dec a		; GuiScr.cls 421
+            ld (gp_h), a		; GuiScr.cls 422
+            jr nz, fn_guiscr_install_gp_pl		; GuiScr.cls 423
+            ld bc, (gp_own)		; GuiScr.cls 424
+            out (c), c		; GuiScr.cls 425
+            ret		; GuiScr.cls 426
+            ENT		; GuiScr.cls 427
+@gp_after:		; GuiScr.cls 428
+            ASSERT ntc_free <= #E000, "GUI's program and arrays must end below #E000 (the drawing code's place)"		; GuiScr.cls 429
+            ASSERT gp_after - gp_src <= #EF00 - #E000, "GUI's drawing code must end below the stub (#EF00)"		; GuiScr.cls 430
+@gp_end:		; GuiScr.cls 431
 			ret			; end of #asm
 
-asm_2_462:		; #asm, Http.cls line 462
-            ld (var_http_hsp), sp          ; (a stack for its calls: SP is the threaded code's) [463]
-            ld sp, (ntc_csp)		; Http.cls 464
-            ld hl, 0		; Http.cls 465
-            ld (var_http_ca), hl		; Http.cls 466
-            ld (var_http_la), hl		; Http.cls 467
-            dec hl		; Http.cls 468
-            ld (var_http_scan_scan), hl		; Http.cls 469
-            ld hl, (var_http_scan_a)		; Http.cls 470
-            ld bc, (var_http_scan_n)		; Http.cls 471
-asm_2_462_hs_line:                            ; HL a line's start, BC the bytes left [472]
-            push hl		; Http.cls 473
-            push bc		; Http.cls 474
-            ld de, asm_2_462_hs_p1		; Http.cls 475
-            call asm_2_462_hs_cmp		; Http.cls 476
-            jr nz, asm_2_462_hs_l1		; Http.cls 477
-            ld (var_http_ca), hl		; Http.cls 478
-asm_2_462_hs_l1:		; Http.cls 479
-            pop bc		; Http.cls 480
-            pop hl		; Http.cls 481
-            push hl		; Http.cls 482
-            push bc		; Http.cls 483
-            ld de, asm_2_462_hs_p2		; Http.cls 484
-            call asm_2_462_hs_cmp		; Http.cls 485
-            jr nz, asm_2_462_hs_l2		; Http.cls 486
-            ld (var_http_la), hl		; Http.cls 487
-asm_2_462_hs_l2:		; Http.cls 488
-            pop bc		; Http.cls 489
-            pop hl		; Http.cls 490
-asm_2_462_hs_eol:                             ; to the line's end: past its LF [491]
-            ld a, b		; Http.cls 492
-            or c		; Http.cls 493
-            jr z, asm_2_462_hs_done           ; (not all there yet) [494]
-            ld a, (hl)		; Http.cls 495
-            inc hl		; Http.cls 496
-            dec bc		; Http.cls 497
-            cp 10		; Http.cls 498
-            jr nz, asm_2_462_hs_eol		; Http.cls 499
-            ld a, b                 ; the next line: CR LF - the headers' end? [500]
-            or a		; Http.cls 501
-            jr nz, asm_2_462_hs_two		; Http.cls 502
-            ld a, c		; Http.cls 503
-            cp 2		; Http.cls 504
-            jr c, asm_2_462_hs_done		; Http.cls 505
-asm_2_462_hs_two:		; Http.cls 506
-            ld a, (hl)		; Http.cls 507
-            cp 13		; Http.cls 508
-            jr nz, asm_2_462_hs_line		; Http.cls 509
-            inc hl		; Http.cls 510
-            ld a, (hl)		; Http.cls 511
-            dec hl		; Http.cls 512
-            cp 10		; Http.cls 513
-            jr nz, asm_2_462_hs_line		; Http.cls 514
-            inc hl		; Http.cls 515
+asm_2_463:		; #asm, Http.cls line 463
+            ld (var_http_hsp), sp          ; (a stack for its calls: SP is the threaded code's) [464]
+            ld sp, (ntc_csp)		; Http.cls 465
+            ld hl, 0		; Http.cls 466
+            ld (var_http_ca), hl		; Http.cls 467
+            ld (var_http_la), hl		; Http.cls 468
+            dec hl		; Http.cls 469
+            ld (var_http_scan_scan), hl		; Http.cls 470
+            ld hl, (var_http_scan_a)		; Http.cls 471
+            ld bc, (var_http_scan_n)		; Http.cls 472
+asm_2_463_hs_line:                            ; HL a line's start, BC the bytes left [473]
+            push hl		; Http.cls 474
+            push bc		; Http.cls 475
+            ld de, asm_2_463_hs_p1		; Http.cls 476
+            call asm_2_463_hs_cmp		; Http.cls 477
+            jr nz, asm_2_463_hs_l1		; Http.cls 478
+            ld (var_http_ca), hl		; Http.cls 479
+asm_2_463_hs_l1:		; Http.cls 480
+            pop bc		; Http.cls 481
+            pop hl		; Http.cls 482
+            push hl		; Http.cls 483
+            push bc		; Http.cls 484
+            ld de, asm_2_463_hs_p2		; Http.cls 485
+            call asm_2_463_hs_cmp		; Http.cls 486
+            jr nz, asm_2_463_hs_l2		; Http.cls 487
+            ld (var_http_la), hl		; Http.cls 488
+asm_2_463_hs_l2:		; Http.cls 489
+            pop bc		; Http.cls 490
+            pop hl		; Http.cls 491
+asm_2_463_hs_eol:                             ; to the line's end: past its LF [492]
+            ld a, b		; Http.cls 493
+            or c		; Http.cls 494
+            jr z, asm_2_463_hs_done           ; (not all there yet) [495]
+            ld a, (hl)		; Http.cls 496
+            inc hl		; Http.cls 497
+            dec bc		; Http.cls 498
+            cp 10		; Http.cls 499
+            jr nz, asm_2_463_hs_eol		; Http.cls 500
+            ld a, b                 ; the next line: CR LF - the headers' end? [501]
+            or a		; Http.cls 502
+            jr nz, asm_2_463_hs_two		; Http.cls 503
+            ld a, c		; Http.cls 504
+            cp 2		; Http.cls 505
+            jr c, asm_2_463_hs_done		; Http.cls 506
+asm_2_463_hs_two:		; Http.cls 507
+            ld a, (hl)		; Http.cls 508
+            cp 13		; Http.cls 509
+            jr nz, asm_2_463_hs_line		; Http.cls 510
+            inc hl		; Http.cls 511
+            ld a, (hl)		; Http.cls 512
+            dec hl		; Http.cls 513
+            cp 10		; Http.cls 514
+            jr nz, asm_2_463_hs_line		; Http.cls 515
             inc hl		; Http.cls 516
-            ld de, (var_http_scan_a)		; Http.cls 517
-            or a		; Http.cls 518
-            sbc hl, de		; Http.cls 519
-            ld (var_http_scan_scan), hl		; Http.cls 520
-            jr asm_2_462_hs_done		; Http.cls 521
+            inc hl		; Http.cls 517
+            ld de, (var_http_scan_a)		; Http.cls 518
+            or a		; Http.cls 519
+            sbc hl, de		; Http.cls 520
+            ld (var_http_scan_scan), hl		; Http.cls 521
+            jr asm_2_463_hs_done		; Http.cls 522
 ; hs_cmp - Z when the text at HL starts with DE's word (its length first; the text's letters
 ; made small: OR #20), HL then past it and the spaces after it
-asm_2_462_hs_cmp:		; Http.cls 524
-            ld a, (de)		; Http.cls 525
-            ld b, a		; Http.cls 526
-            inc de		; Http.cls 527
-asm_2_462_hs_c1:		; Http.cls 528
-            ld a, (hl)		; Http.cls 529
-            or #20		; Http.cls 530
-            ex de, hl		; Http.cls 531
-            cp (hl)		; Http.cls 532
-            ex de, hl		; Http.cls 533
-            ret nz		; Http.cls 534
-            inc hl		; Http.cls 535
-            inc de		; Http.cls 536
-            djnz asm_2_462_hs_c1		; Http.cls 537
-asm_2_462_hs_c2:		; Http.cls 538
-            ld a, (hl)		; Http.cls 539
-            cp 32		; Http.cls 540
-            jr nz, asm_2_462_hs_c3		; Http.cls 541
-            inc hl		; Http.cls 542
-            jr asm_2_462_hs_c2		; Http.cls 543
-asm_2_462_hs_c3:		; Http.cls 544
-            xor a		; Http.cls 545
-            ret		; Http.cls 546
-asm_2_462_hs_p1:      db 15, "content-length:"		; Http.cls 547
-asm_2_462_hs_p2:      db 9, "location:"		; Http.cls 548
-asm_2_462_hs_done:		; Http.cls 549
-            ld sp, (var_http_hsp)		; Http.cls 550
+asm_2_463_hs_cmp:		; Http.cls 525
+            ld a, (de)		; Http.cls 526
+            ld b, a		; Http.cls 527
+            inc de		; Http.cls 528
+asm_2_463_hs_c1:		; Http.cls 529
+            ld a, (hl)		; Http.cls 530
+            or #20		; Http.cls 531
+            ex de, hl		; Http.cls 532
+            cp (hl)		; Http.cls 533
+            ex de, hl		; Http.cls 534
+            ret nz		; Http.cls 535
+            inc hl		; Http.cls 536
+            inc de		; Http.cls 537
+            djnz asm_2_463_hs_c1		; Http.cls 538
+asm_2_463_hs_c2:		; Http.cls 539
+            ld a, (hl)		; Http.cls 540
+            cp 32		; Http.cls 541
+            jr nz, asm_2_463_hs_c3		; Http.cls 542
+            inc hl		; Http.cls 543
+            jr asm_2_463_hs_c2		; Http.cls 544
+asm_2_463_hs_c3:		; Http.cls 545
+            xor a		; Http.cls 546
+            ret		; Http.cls 547
+asm_2_463_hs_p1:      db 15, "content-length:"		; Http.cls 548
+asm_2_463_hs_p2:      db 9, "location:"		; Http.cls 549
+asm_2_463_hs_done:		; Http.cls 550
+            ld sp, (var_http_hsp)		; Http.cls 551
 			ret			; end of #asm
 
-asm_2_556:		; #asm, Http.cls line 556
-            ld hl, (var_http_move_a)		; Http.cls 557
-            ld de, (var_http_move_d)		; Http.cls 558
-            ld bc, (var_http_move_n)		; Http.cls 559
-            ld a, b		; Http.cls 560
-            or c		; Http.cls 561
-            jr z, asm_2_556_nm_none		; Http.cls 562
-            ldir		; Http.cls 563
-asm_2_556_nm_none:		; Http.cls 564
+asm_2_557:		; #asm, Http.cls line 557
+            ld hl, (var_http_move_a)		; Http.cls 558
+            ld de, (var_http_move_d)		; Http.cls 559
+            ld bc, (var_http_move_n)		; Http.cls 560
+            ld a, b		; Http.cls 561
+            or c		; Http.cls 562
+            jr z, asm_2_557_nm_none		; Http.cls 563
+            ldir		; Http.cls 564
+asm_2_557_nm_none:		; Http.cls 565
 			ret			; end of #asm
 
-asm_2_575:		; #asm, Http.cls line 575
-            ld (var_http_hsp), sp		; Http.cls 576
-            ld sp, (ntc_csp)		; Http.cls 577
-            ld a, (var_http_bdos_f)		; Http.cls 578
-            ld c, a		; Http.cls 579
-            ld de, (var_http_bdos_d)		; Http.cls 580
-            ei                      ; (CP/M's BDOS: interrupts on) [581]
-            call 5		; Http.cls 582
-            di                      ; (off before SP is the threaded code again: it comes back with them on) [583]
-            ld l, a		; Http.cls 584
-            ld h, 0		; Http.cls 585
-            ld (var_http_bdos_bdos), hl		; Http.cls 586
-            ld sp, (var_http_hsp)		; Http.cls 587
+asm_2_576:		; #asm, Http.cls line 576
+            ld (var_http_hsp), sp		; Http.cls 577
+            ld sp, (ntc_csp)		; Http.cls 578
+            ld a, (var_http_bdos_f)		; Http.cls 579
+            ld c, a		; Http.cls 580
+            ld de, (var_http_bdos_d)		; Http.cls 581
+            ei                      ; (CP/M's BDOS: interrupts on) [582]
+            call 5		; Http.cls 583
+            di                      ; (off before SP is the threaded code again: it comes back with them on) [584]
+            ld l, a		; Http.cls 585
+            ld h, 0		; Http.cls 586
+            ld (var_http_bdos_bdos), hl		; Http.cls 587
+            ld sp, (var_http_hsp)		; Http.cls 588
 			ret			; end of #asm
 
-asm_3_363:		; #asm, CybSys.cls line 363
-            ld (var_cybsys_hsp), sp		; CybSys.cls 364
-            ld sp, (ntc_csp)		; CybSys.cls 365
-            ld a, (var_cybsys_bdos_f)		; CybSys.cls 366
-            ld c, a		; CybSys.cls 367
-            ld de, (var_cybsys_bdos_d)		; CybSys.cls 368
-            ei                      ; (CP/M's BDOS: interrupts on) [369]
-            call 5		; CybSys.cls 370
-            di                      ; (off before SP is the threaded code again: it comes back with them on) [371]
-            ld l, a		; CybSys.cls 372
-            ld h, 0		; CybSys.cls 373
-            ld (var_cybsys_bdos_bdos), hl		; CybSys.cls 374
-            ld sp, (var_cybsys_hsp)		; CybSys.cls 375
+asm_3_364:		; #asm, CybSys.cls line 364
+            ld (var_cybsys_hsp), sp		; CybSys.cls 365
+            ld sp, (ntc_csp)		; CybSys.cls 366
+            ld a, (var_cybsys_bdos_f)		; CybSys.cls 367
+            ld c, a		; CybSys.cls 368
+            ld de, (var_cybsys_bdos_d)		; CybSys.cls 369
+            ei                      ; (CP/M's BDOS: interrupts on) [370]
+            call 5		; CybSys.cls 371
+            di                      ; (off before SP is the threaded code again: it comes back with them on) [372]
+            ld l, a		; CybSys.cls 373
+            ld h, 0		; CybSys.cls 374
+            ld (var_cybsys_bdos_bdos), hl		; CybSys.cls 375
+            ld sp, (var_cybsys_hsp)		; CybSys.cls 376
 			ret			; end of #asm
 
 fn_system_commandline:		; function commandline (asm keyword), System.cls line 68
@@ -8161,8 +8170,6 @@ var_quit:			dw 0
 var_cybsys_portclose_portclose:			dw 0
 p_handle_rs:			dw 0
 var_handle_c:			dw 0
-			db 255			; capacity
-var_handle_m:			ds 256
 			db 1			; capacity
 var_handle_cmd:			ds 2
 var_handle_w:			dw 0
@@ -8180,15 +8187,11 @@ for49_l:			dw 0
 			db 255			; capacity
 var_opt_opt:			ds 256
 p_num_rs:			dw 0
-			db 255			; capacity
-var_num_m:			ds 256
 var_num_v:			dw 0
 var_num_ngv:			dw 0
 var_num_ch:			dw 0
 var_num_got:			dw 0
 p_rest_rs:			dw 0
-			db 255			; capacity
-var_rest_m:			ds 256
 p_free_rs:			dw 0
 var_free_n:			dw 0
 p_close_rs:			dw 0
@@ -8208,8 +8211,7 @@ var_opt_s:			ds 256
 var_opt_k:			dw 0
 for99_l:			dw 0
 p_item_rs:			dw 0
-var_item_l:			dw 0, 0		; parameters, one block
-var_item_i		equ var_item_l + 2
+var_item_i:			dw 0
 var_item_item:			dw 0
 var_item_k:			dw 0
 p_purge_rs:			dw 0
@@ -8237,9 +8239,8 @@ var_drawwin_ch:			dw 0
 var_drawwin_k:			dw 0
 var_drawwin_act:			dw 0
 p_gadget_rs:			dw 0
-var_gadget_x:			dw 0, 0, 0		; parameters, one block
+var_gadget_x:			dw 0, 0		; parameters, one block
 var_gadget_y		equ var_gadget_x + 2
-var_gadget_g		equ var_gadget_x + 4
 p_drawobj_rs:			dw 0
 var_drawobj_n:			dw 0
 var_drawobj_w:			dw 0
@@ -8271,8 +8272,7 @@ var_amx:			dw 0
 p_keys_rs:			dw 0
 var_keys_c:			dw 0
 p_slide_rs:			dw 0
-var_slide_n:			dw 0, 0		; parameters, one block
-var_slide_d		equ var_slide_n + 2
+var_slide_n:			dw 0
 var_slide_st:			dw 0
 p_slideto_rs:			dw 0
 var_slideto_n:			dw 0
@@ -8303,13 +8303,11 @@ p_release_rs:			dw 0
 var_release_nx:			dw 0
 var_release_ny:			dw 0
 p_totop_rs:			dw 0
-var_totop_w:			dw 0
 var_totop_k:			dw 0
 var_totop_z:			dw 0
 var_totop_old:			dw 0
 for234_l:			dw 0
 p_toback_rs:			dw 0
-var_toback_w:			dw 0
 var_toback_k:			dw 0
 var_toback_z:			dw 0
 for238_l:			dw 0
@@ -8349,12 +8347,9 @@ var_events_p:			dw 0
 var_events_q:			dw 0
 var_events_nx:			dw 0
 p_hline_rs:			dw 0
-var_hline_p:			dw 0, 0		; parameters, one block
-var_hline_n		equ var_hline_p + 2
+var_hline_p:			dw 0
 var_hline_c:			dw 0
 p_act_rs:			dw 0
-			db 255			; capacity
-var_act_e:			ds 256
 			db 1			; capacity
 var_act_c:			ds 2
 var_act_n:			dw 0
@@ -8374,8 +8369,7 @@ p_guiscr_reset_rs:			dw 0
 p_guiscr_done_rs:			dw 0
 var_guiscr_hsp:			dw 0
 p_guiscr_at_rs:			dw 0
-var_guiscr_at_xb:			dw 0, 0		; parameters, one block
-var_guiscr_at_y		equ var_guiscr_at_xb + 2
+var_guiscr_at_xb:			dw 0
 var_guiscr_adr:			dw 0
 p_guiscr_rect_rs:			dw 0
 var_guiscr_rect_xb:			dw 0, 0, 0, 0, 0, 0, 0		; parameters, one block
@@ -8386,11 +8380,9 @@ var_guiscr_rect_m		equ var_guiscr_rect_xb + 8
 var_guiscr_rect_p0		equ var_guiscr_rect_xb + 10
 var_guiscr_rect_p1		equ var_guiscr_rect_xb + 12
 p_guiscr_fill_rs:			dw 0
-var_guiscr_fill_xb:			dw 0, 0, 0, 0, 0		; parameters, one block
+var_guiscr_fill_xb:			dw 0, 0, 0		; parameters, one block
 var_guiscr_fill_y		equ var_guiscr_fill_xb + 2
 var_guiscr_fill_wb		equ var_guiscr_fill_xb + 4
-var_guiscr_fill_h		equ var_guiscr_fill_xb + 6
-var_guiscr_fill_v		equ var_guiscr_fill_xb + 8
 p_guiscr_text_rs:			dw 0
 var_guiscr_text_xb:			dw 0, 0		; parameters, one block
 var_guiscr_text_y		equ var_guiscr_text_xb + 2
@@ -8401,8 +8393,7 @@ var_guiscr_text_k:			dw 0
 var_guiscr_text_n:			dw 0
 for292_l:			dw 0
 p_guiscr_ptr_rs:			dw 0
-var_guiscr_ptr_x:			dw 0, 0		; parameters, one block
-var_guiscr_ptr_y		equ var_guiscr_ptr_x + 2
+var_guiscr_ptr_x:			dw 0
 var_guiscr_ptr_n:			dw 0
 var_guiscr_ptr_two:			dw 0
 p_http_present_rs:			dw 0
@@ -8427,8 +8418,7 @@ var_http_ct:			dw 0
 var_http_fin:			ds 256
 var_http_get1_get1:			dw 0
 p_http_get1_rs:			dw 0
-var_http_get1_buf:			dw 0, 0		; parameters, one block
-var_http_get1_mx		equ var_http_get1_buf + 2
+var_http_get1_buf:			dw 0
 			db 64			; capacity
 var_http_get1_h:			ds 65
 var_http_get1_pj:			dw 0
@@ -8472,8 +8462,7 @@ var_http_senda_f:			dw 0
 p_http_shut_rs:			dw 0
 var_http_shut_r:			dw 0
 p_http_heads_rs:			dw 0
-var_http_heads_buf:			dw 0, 0		; parameters, one block
-var_http_heads_n		equ var_http_heads_buf + 2
+var_http_heads_buf:			dw 0
 var_http_heads_c:			dw 0
 var_http_heads_a:			dw 0
 var_http_scan_scan:			dw 0
@@ -8488,29 +8477,20 @@ var_http_move_a:			dw 0, 0, 0		; parameters, one block
 var_http_move_d		equ var_http_move_a + 2
 var_http_move_n		equ var_http_move_a + 4
 p_http_wd_rs:			dw 0
-var_http_wd_i:			dw 0, 0		; parameters, one block
-var_http_wd_v		equ var_http_wd_i + 2
+var_http_wd_v:			dw 0
 p_http_bdos_rs:			dw 0
 var_http_bdos_f:			dw 0, 0		; parameters, one block
 var_http_bdos_d		equ var_http_bdos_f + 2
 p_cybsys_ask_rs:			dw 0
-var_cybsys_ask_op:			dw 0, 0		; parameters, one block
-var_cybsys_ask_v		equ var_cybsys_ask_op + 2
+var_cybsys_ask_v:			dw 0
 var_cybsys_bdos_bdos:			dw 0
 p_cybsys_clock_rs:			dw 0
 p_cybsys_host_rs:			dw 0
 p_cybsys_byteat_rs:			dw 0
-var_cybsys_byteat_i:			dw 0
 p_cybsys_portopen_rs:			dw 0
-			db 255			; capacity
-var_cybsys_portopen_nm:			ds 256
 var_cybsys_pt_pt:			dw 0
 p_cybsys_portclose_rs:			dw 0
-			db 255			; capacity
-var_cybsys_portclose_nm:			ds 256
 p_cybsys_portget_rs:			dw 0
-			db 255			; capacity
-var_cybsys_portget_nm:			ds 256
 var_cybsys_pc:			dw 0
 p_cybsys_portmessage_rs:			dw 0
 			db 128			; capacity
@@ -8518,20 +8498,15 @@ var_cybsys_getmsg_getmsg:			ds 129
 p_cybsys_portcaller_rs:			dw 0
 p_cybsys_portreply_rs:			dw 0
 			db 255			; capacity
-var_cybsys_portreply_nm:			ds 256
-			db 255			; capacity
 var_cybsys_portreply_msg:			ds 256
+p_cybsys_portreply_a1:			dw 0
 var_cybsys_pn:			dw 0
 p_cybsys_pt_rs:			dw 0
-var_cybsys_pt_op:			dw 0
-var_cybsys_pt_n:			dw 0
 			db 255			; capacity
 var_cybsys_pt_nm:			ds 256
 var_cybsys_pt_k:			dw 0
 var_cybsys_pt_a:			dw 0
 p_cybsys_putmsg_rs:			dw 0
-			db 255			; capacity
-var_cybsys_putmsg_msg:			ds 256
 var_cybsys_putmsg_k:			dw 0
 for381_l:			dw 0
 p_cybsys_getmsg_rs:			dw 0
@@ -11070,7 +11045,7 @@ ntc_nl_done:
 ntc_pclink:		dw 0
 
 ;## ntc_plat_cls @unit ntc_plat_screen ntc_plat_bdos ntc_plat_data ntc_data
-	IF NTC_TERM = 0
+	IF (NTC_TERM = 0) && (NTC_TERM_RT = 0)
 ; ntc_plat_cls - a stream can't be cleared: a new line (unless at the start)
 ntc_plat_cls:
 			ld a, (ntc_curx)
@@ -11082,15 +11057,41 @@ ntc_plat_cls:
 ntc_plat_locate:
 			jp (ix)
 	ELSE
-; ntc_plat_cls - clear and home with the terminal's codes
+; The terminal is a number in RAM (ntc_termno: 0 none - a stream, 1 VT52, 2 ANSI, 3 ADM-3A,
+; 4 Televideo), set by Option Terminal at the start and by StdIO.SetTerminal while the program
+; runs (20261116-4), so one .COM serves any of them.
+; ntc_plat_cls - clear and home with the terminal's codes (none: a new line, as a stream)
 ntc_plat_cls:
+			ld a, (ntc_termno)
+			or a
+			jr nz, ntc_cl_term
+			ld a, (ntc_curx)
+			or a
+			jp nz, ntc_plat_newline
+			jp (ix)
+ntc_cl_term:
+			ld hl, ntc_term_cls1
+			dec a
+			jr z, ntc_cl_go
+			ld hl, ntc_term_cls2
+			dec a
+			jr z, ntc_cl_go
+			ld hl, ntc_term_cls3
+			dec a
+			jr z, ntc_cl_go
+			ld hl, ntc_term_cls4
+ntc_cl_go:
 			xor a
 			ld (ntc_curx), a
-			ld hl, ntc_term_cls
 			jp ntc_cpm_puts
 
-; ntc_plat_locate - H = column, L = row, 1 based (kept on an 80 x 24 screen)
+; ntc_plat_locate - H = column, L = row, 1 based (kept on an 80 x 24 screen); nothing on a stream
 ntc_plat_locate:
+			ld a, (ntc_termno)
+			or a
+			jr nz, ntc_lc_term
+			jp (ix)
+ntc_lc_term:
 			ld a, h
 			or a
 			jr nz, ntc_lc_x
@@ -11114,12 +11115,18 @@ ntc_lc_y:
 ntc_lc_yok:
 			ld l, a
 			ld de, ntc_term_buf
-		IF NTC_TERM = 1
-			; VT52: ESC Y row+31 column+31
 			ld a, 27
 			ld (de), a
 			inc de
+			ld a, (ntc_termno)
+			cp 2
+			jr z, ntc_lc_ansi
+			; VT52: ESC Y row+31 column+31. ADM-3A and Televideo: ESC = row+31 column+31
+			cp 1
 			ld a, 'Y'
+			jr z, ntc_lc_lead
+			ld a, '='
+ntc_lc_lead:
 			ld (de), a
 			inc de
 			ld a, l
@@ -11130,11 +11137,9 @@ ntc_lc_yok:
 			add a, 31
 			ld (de), a
 			inc de
-		ELSE
+			jr ntc_lc_send
+ntc_lc_ansi:
 			; ANSI: ESC [ row ; column H
-			ld a, 27
-			ld (de), a
-			inc de
 			ld a, '['
 			ld (de), a
 			inc de
@@ -11178,7 +11183,7 @@ ntc_lc_c1:
 			ld a, 'H'
 			ld (de), a
 			inc de
-		ENDIF
+ntc_lc_send:
 			xor a
 			ld (de), a
 			ld hl, ntc_term_buf
@@ -11206,11 +11211,11 @@ ntc_cps_done:
 ntc_cplink:		dw 0
 ntc_cpsp:		dw 0
 ntc_term_buf:	ds 10
-		IF NTC_TERM = 1
-ntc_term_cls:	db 27, "E", 27, "H", 0		; VT52: clear, home
-		ELSE
-ntc_term_cls:	db 27, "[2J", 27, "[H", 0	; ANSI: clear, home
-		ENDIF
+ntc_termno:		db NTC_TERM					; the terminal in use (StdIO.SetTerminal changes it)
+ntc_term_cls1:	db 27, "E", 27, "H", 0		; VT52: clear, home
+ntc_term_cls2:	db 27, "[2J", 27, "[H", 0	; ANSI: clear, home
+ntc_term_cls3:	db 26, 0					; ADM-3A: Ctrl-Z clears and homes
+ntc_term_cls4:	db 27, "*", 0				; Televideo: ESC * clears and homes
 	ENDIF
 
 ;## ntc_plat_key ntc_plat_bdos ntc_data

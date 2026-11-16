@@ -4,6 +4,7 @@
 ' Only an empty one: UniDOS's |ERA on a folder takes all it holds too, so RMDIR looks first. The
 ' folder goes through a drive letter with no path (C-P, not a RAM disc): its path for a moment the
 ' folder's parent, then the folder deleted there (BDOS 19), then no path again
+Option ByRef
 Option Explicit
 Dim a As String Max 60, p As String Max 60, pa As String Max 60, nm As String Max 12, v As String Max 2
 Dim r As Integer, j As Integer, k As Integer, hsp As Integer
@@ -51,7 +52,7 @@ If r = 0 Or r = 1 Then Print p; "/: not removed" Else Print p; "/ removed"
 End
 
 ' s into b at i: its length, then its characters
-Sub SetStr(ByVal i As Integer, ByVal s As String)
+Sub SetStr(i As Integer, ByVal s As String)
   Dim n As Integer
   b(i) = Len(s)
   For n = 1 To Len(s)

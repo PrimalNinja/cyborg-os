@@ -11,6 +11,7 @@
 '   TASKMAN VDU id key    and on VDU screen id too (its key writes to it: RVDU NEW makes one)
 ' Keys: Up / Down or 1-9 (0: 10) pick a slot, K kill, P pause / go on, F to the front, R reset,
 ' Q or ESC quit
+Option ByRef
 Option Explicit
 Option Terminal VT52
 Const BUF = &H9000                          ' 2K: the VDU server's answer
@@ -258,7 +259,7 @@ Function MemPct() As Integer
 End Function
 
 ' p% of w cells, at least one for anything above 0
-Function Cells(ByVal intP_a As Integer, ByVal intW_a As Integer) As Integer
+Function Cells(ByVal intP_a As Integer, intW_a As Integer) As Integer
   Dim intN As Integer
   intN = (intP_a * intW_a + 50) \ 100
   If intN = 0 And intP_a > 0 Then intN = 1
@@ -268,7 +269,7 @@ End Function
 
 ' ---- the console: green while TASKMAN is in front (the slot's own colours), MODE 2
 
-Sub Screen(ByVal intOn_a As Integer)
+Sub Screen(intOn_a As Integer)
   If intOn_a Then
     g_intOldMode = CybSys.Ask(9, 255)
     Poke &HF6E5, 1 : Poke &HF6E6, 19 : Poke &HF6E7, 1   ' (paper black 0, pen bright green 18, border black)
@@ -293,7 +294,7 @@ Sub RemoteStart()
 End Sub
 
 ' row r for the VDU screen: its text (the picked slot's row inverse), its bar filled in
-Sub RemoteRow(ByVal intR_a As Integer, ByVal strT_a As String)
+Sub RemoteRow(ByVal intR_a As Integer, strT_a As String)
   Dim strL As String Max 255, intY As Integer, intX As Integer, intW As Integer
   g_arrStrRem(intR_a) = strT_a
   strL = "l1," + CStr(intR_a) + ":"
@@ -480,7 +481,7 @@ Function HostName() As String Max 12
 End Function
 
 ' clock ticks (300 a second) since t, the clock's wrap allowed for
-Function Elapsed(ByVal intT_a As Integer) As Integer
+Function Elapsed(intT_a As Integer) As Integer
   Dim lngD As Long
   lngD = CLng(CybSys.Clock()) - CLng(intT_a)
   If lngD < 0 Then lngD = lngD + 65536
@@ -488,11 +489,11 @@ Function Elapsed(ByVal intT_a As Integer) As Integer
   Elapsed = CInt(lngD)
 End Function
 
-Function Pad(ByVal strT_a As String, ByVal intW_a As Integer) As String Max 80
+Function Pad(ByVal strT_a As String, intW_a As Integer) As String Max 80
   Pad = Left$(strT_a + Space$(80), intW_a)
 End Function
 
-Function Rep(ByVal strC_a As String, ByVal intN_a As Integer) As String Max 80
+Function Rep(strC_a As String, ByVal intN_a As Integer) As String Max 80
   Dim strR As String Max 80, intI As Integer
   strR = ""
   For intI = 1 To intN_a
@@ -502,7 +503,7 @@ Function Rep(ByVal strC_a As String, ByVal intN_a As Integer) As String Max 80
 End Function
 
 ' the number after a label in a line ("Free memory: 304 KB" -> 304)
-Function ValAfter(ByVal strL_a As String, ByVal strK_a As String) As Integer
+Function ValAfter(strL_a As String, strK_a As String) As Integer
   Dim intP As Integer, intV As Integer
   intV = 0
   intP = InStr(strL_a, strK_a)
@@ -511,7 +512,7 @@ Function ValAfter(ByVal strL_a As String, ByVal strK_a As String) As Integer
 End Function
 
 ' word n of a line (spaces between)
-Function WordOf(ByVal strL_a As String, ByVal intN_a As Integer) As String Max 72
+Function WordOf(strL_a As String, intN_a As Integer) As String Max 72
   Dim intI As Integer, intW As Integer, strW As String Max 72, strC As String Max 1, intIn As Integer
   strW = "" : intW = -1 : intIn = 0
   For intI = 1 To Len(strL_a)
@@ -527,7 +528,7 @@ Function WordOf(ByVal strL_a As String, ByVal intN_a As Integer) As String Max 7
 End Function
 
 ' text for the 8BML dialect: a quote or a backslash escaped
-Function Esc(ByVal strT_a As String) As String Max 160
+Function Esc(strT_a As String) As String Max 160
   Dim strR As String Max 160, strC As String Max 1, intI As Integer
   strR = ""
   For intI = 1 To Len(strT_a)

@@ -1,5 +1,6 @@
 ' CKEY - a KEYMAN client (a test program, build for cyborgos with CybSys.cls): a message encoded by KEYMAN
 ' through the kernel (KEYMAN reads and writes this slot), read back, decoded, the round trip checked. Key TK (KEYS/TK.KEY).
+Option ByRef
 Option Explicit
 Dim msg(63) As Byte, enc(2047) As Byte, dec(63) As Byte
 Dim i As Integer, el As Integer, dl As Integer, ok As Integer

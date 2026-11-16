@@ -6,7 +6,8 @@
 			DEVICE AMSTRADCPC6128		; for SAVEAMSDOS at the end
 			org #0100
 
-NTC_TERM	equ 1		; Option Terminal: 0 none, 1 VT52, 2 ANSI (CP/M)
+NTC_TERM	equ 1		; Option Terminal: 0 none, 1 VT52, 2 ANSI, 3 ADM-3A, 4 Televideo (CP/M)
+NTC_TERM_RT	equ 0		; 1: the program calls StdIO.SetTerminal (the terminal is chosen while it runs)
 NTC_STRMAX	equ 128		; the longest string (library buffers, temps)
 NTC_MEMBANKS	equ 64		; Option Memory: the most 64K banks the Memory class looks for
 NTC_ROMENABLE	equ 0		; Option RomEnable (cpcfw, cpcmin): the start code starts the ROMs
@@ -36,40 +37,40 @@ ntc_start:
 main_thread:
 			dw kw_bssinit, ntc_bss, ntc_bss_size		; the arrays: do they fit, clear them
 
-			; PET.bas 31: cn(0) = "BED" : cx(0) = 2 : cy(0) = 4
+			; PET.bas 32: cn(0) = "BED" : cx(0) = 2 : cy(0) = 4
 			dw kw_strcpyn, arr_cn, str0, 5
 			dw kw_ltov, 2, arr_cx
 			dw kw_ltov, 4, arr_cy
 
-			; PET.bas 32: cn(1) = "FOOD" : cx(1) = W - 7 : cy(1) = 4
+			; PET.bas 33: cn(1) = "FOOD" : cx(1) = W - 7 : cy(1) = 4
 			dw kw_strcpyn, arr_cn+6, str1, 5
 			dw kw_ltov, 53, arr_cx+2
 			dw kw_ltov, 4, arr_cy+2
 
-			; PET.bas 33: cn(2) = "PLAY" : cx(2) = 2 : cy(2) = H - 1
+			; PET.bas 34: cn(2) = "PLAY" : cx(2) = 2 : cy(2) = H - 1
 			dw kw_strcpyn, arr_cn+12, str2, 5
 			dw kw_ltov, 2, arr_cx+4
 			dw kw_ltov, 17, arr_cy+4
 
-			; PET.bas 34: cn(3) = "TV" : cx(3) = W - 7 : cy(3) = H - 1
+			; PET.bas 35: cn(3) = "TV" : cx(3) = W - 7 : cy(3) = H - 1
 			dw kw_strcpyn, arr_cn+18, str3, 5
 			dw kw_ltov, 53, arr_cx+6
 			dw kw_ltov, 17, arr_cy+6
 
-			; PET.bas 35: Randomize CybSys.Clock()
+			; PET.bas 36: Randomize CybSys.Clock()
 			dw p_cybsys_clock_c
 			dw kw_seedv, var_cybsys_clock_clock
 
-			; PET.bas 36: a = Trim$(CybSys.Tail())
+			; PET.bas 37: a = Trim$(CybSys.Tail())
 			dw p_cybsys_tail_c
 			dw kw_strcpy, stmp0, var_cybsys_tail_tail
 			dw kw_strtrim, stmp0, stmp0
 			dw kw_strcpy, var_a, stmp0
 
-			; PET.bas 37: j = 0
+			; PET.bas 38: j = 0
 			dw kw_ztov, var_j
 
-			; PET.bas 38: If UCase$(Left$(a, 4)) = "NEW " Then a = Trim$(Mid$(a, 5)) : j = 1
+			; PET.bas 39: If UCase$(Left$(a, 4)) = "NEW " Then a = Trim$(Mid$(a, 5)) : j = 1
 			dw kw_strleft, stmp0, var_a, lit_4
 			dw kw_strucase, stmp0, stmp0
 			dw kw_strcmpeq, stmp0, str4
@@ -80,10 +81,10 @@ main_thread:
 			dw kw_ltov, 1, var_j
 if1_1:
 
-			; PET.bas 39: k = InStr(a, " ")
+			; PET.bas 40: k = InStr(a, " ")
 			dw kw_strinstr, lit_1, var_a, str5, var_k
 
-			; PET.bas 40: If k > 0 Then mx = Val(Mid$(a, k + 1)) : a = Left$(a, k - 1)
+			; PET.bas 41: If k > 0 Then mx = Val(Mid$(a, k + 1)) : a = Left$(a, k - 1)
 			dw kw_scpgtvl, var_k, 0
 			dw kw_goto_iffalse_n, if2_1
 			dw kw_addl, var_k, 1, tmp1
@@ -94,7 +95,7 @@ if1_1:
 			dw kw_strcpy, var_a, stmp0
 if2_1:
 
-			; PET.bas 41: If k = 0 And Val(a) > 0 Then mx = Val(a) : a = ""           ' (PET n: the pet as saved, n tenths)
+			; PET.bas 42: If k = 0 And Val(a) > 0 Then mx = Val(a) : a = ""           ' (PET n: the pet as saved, n tenths)
 			dw kw_cpeqvl, var_k, 0
 			dw kw_ftov, tmp0
 			dw kw_strval, var_a, tmp1
@@ -106,7 +107,7 @@ if2_1:
 			dw kw_strcpy, var_a, str6
 if3_1:
 
-			; PET.bas 42: If j = 1 Or Load() = 0 Then
+			; PET.bas 43: If j = 1 Or Load() = 0 Then
 			dw kw_cpeqvl, var_j, 1
 			dw kw_ftov, tmp0
 			dw p_load_c
@@ -116,14 +117,14 @@ if3_1:
 			dw kw_orvv, tmp0, tmp1, tmp0
 			dw kw_goto_ifzero_n, tmp0, if4_1
 
-			; PET.bas 43: nm = a : If nm = "" Then nm = "Pet"
+			; PET.bas 44: nm = a : If nm = "" Then nm = "Pet"
 			dw kw_strcpy, var_nm, var_a
 			dw kw_strcmpeq, var_nm, str6
 			dw kw_goto_iffalse_n, if5_1
 			dw kw_strcpy, var_nm, str7
 if5_1:
 
-			; PET.bas 44: age = 0 : ad = 0 : food = 70 : energy = 80 : fun = 60 : clean = 100 : health = 100
+			; PET.bas 45: age = 0 : ad = 0 : food = 70 : energy = 80 : fun = 60 : clean = 100 : health = 100
 			dw kw_ztov, var_age
 			dw kw_ztov, var_ad
 			dw kw_ltov, 70, var_food
@@ -132,86 +133,86 @@ if5_1:
 			dw kw_ltov, 100, var_clean
 			dw kw_ltov, 100, var_health
 
-			; PET.bas 45: bowl = 3 : tvon = 0 : sick = 0 : np = 0
+			; PET.bas 46: bowl = 3 : tvon = 0 : sick = 0 : np = 0
 			dw kw_ltov, 3, var_bowl
 			dw kw_ztov, var_tvon
 			dw kw_ztov, var_sick
 			dw kw_ztov, var_np
 
-			; PET.bas 46: ms = nm + " is born!"
+			; PET.bas 47: ms = nm + " is born!"
 			dw kw_strcpy, var_ms, var_nm
 			dw kw_strcat, var_ms, str8
 
-			; PET.bas 47: Else
+			; PET.bas 48: Else
 			dw if4_e_go
 if4_1:
 
-			; PET.bas 48: ms = nm + " is back."
+			; PET.bas 49: ms = nm + " is back."
 			dw kw_strcpy, var_ms, var_nm
 			dw kw_strcat, var_ms, str9
 
-			; PET.bas 49: End If
+			; PET.bas 50: End If
 if4_e:
 
-			; PET.bas 50: rx = W \ 2 : ry = (H + 3) \ 2 : st = 0 : pt = -1
+			; PET.bas 51: rx = W \ 2 : ry = (H + 3) \ 2 : st = 0 : pt = -1
 			dw kw_ltov, 30, var_rx
 			dw kw_ltov, 10, var_ry
 			dw kw_ztov, var_st
 			dw kw_ltov, -1, var_pt
 
-			; PET.bas 51: Room
+			; PET.bas 52: Room
 			dw p_room_c
 
-			; PET.bas 52: Do
+			; PET.bas 53: Do
 do6_t:
 
-			; PET.bas 53: t0 = CybSys.Clock()
+			; PET.bas 54: t0 = CybSys.Clock()
 			dw p_cybsys_clock_c
 			dw kw_vtov, var_cybsys_clock_clock, var_t0
 
-			; PET.bas 54: tk = tk + 1
+			; PET.bas 55: tk = tk + 1
 			dw kw_inc, var_tk
 
-			; PET.bas 55: Live
+			; PET.bas 56: Live
 			dw p_live_c
 
-			; PET.bas 56: If dead Then Exit Do
+			; PET.bas 57: If dead Then Exit Do
 			dw kw_goto_ifzero_n, var_dead, if7_1
 			dw do6_e_go
 if7_1:
 
-			; PET.bas 57: If st = 0 Then Decide
+			; PET.bas 58: If st = 0 Then Decide
 			dw kw_cpeqvl, var_st, 0
 			dw kw_goto_iffalse_n, if8_1
 			dw p_decide_c
 if8_1:
 
-			; PET.bas 58: If st < 0 Then Exit Do
+			; PET.bas 59: If st < 0 Then Exit Do
 			dw kw_scpltvl, var_st, 0
 			dw kw_goto_iffalse_n, if9_1
 			dw do6_e_go
 if9_1:
 
-			; PET.bas 59: Act
+			; PET.bas 60: Act
 			dw p_act_c
 
-			; PET.bas 60: Show
+			; PET.bas 61: Show
 			dw p_show_c
 
-			; PET.bas 61: Do                                          ' a tenth of a second, the keys looked at
+			; PET.bas 62: Do                                          ' a tenth of a second, the keys looked at
 do10_t:
 
-			; PET.bas 62: ch = Inkey
+			; PET.bas 63: ch = Inkey
 			dw kw_inkey, tmp0
 			dw kw_vtov, tmp0, var_ch
 
-			; PET.bas 63: If ch <> 0 Then Keys
+			; PET.bas 64: If ch <> 0 Then Keys
 			dw kw_cpnevl, var_ch, 0
 			dw kw_goto_iffalse_n, if11_1
 			dw p_keys_c
 if11_1:
 
-			; PET.bas 64: Loop While CybSys.Clock() - t0 < 30 And ch <> 81 And ch <> 113
+			; PET.bas 65: Loop While CybSys.Clock() - t0 < 30 And ch <> 81 And ch <> 113
 			dw p_cybsys_clock_c
 			dw kw_vtov, var_cybsys_clock_clock, tmp0
 			dw kw_subvv, tmp0, var_t0, tmp0
@@ -226,7 +227,7 @@ if11_1:
 			dw kw_goto_ifnzero_n, tmp0, do10_t
 do10_e:
 
-			; PET.bas 65: If ch = 81 Or ch = 113 Then Exit Do
+			; PET.bas 66: If ch = 81 Or ch = 113 Then Exit Do
 			dw kw_cpeqvl, var_ch, 81
 			dw kw_ftov, tmp0
 			dw kw_cpeqvl, var_ch, 113
@@ -236,7 +237,7 @@ do10_e:
 			dw do6_e_go
 if12_1:
 
-			; PET.bas 66: If mx > 0 And tk >= mx Then Exit Do
+			; PET.bas 67: If mx > 0 And tk >= mx Then Exit Do
 			dw kw_scpgtvl, var_mx, 0
 			dw kw_ftov, tmp0
 			dw kw_scpgevv, var_tk, var_mx
@@ -246,47 +247,47 @@ if12_1:
 			dw do6_e_go
 if13_1:
 
-			; PET.bas 67: Loop
+			; PET.bas 68: Loop
 			dw do6_t_go
 do6_e:
 
-			; PET.bas 68: Locate 1, H + 4
+			; PET.bas 69: Locate 1, H + 4
 			dw kw_locatell, 1, 22
 
-			; PET.bas 69: If dead Then
+			; PET.bas 70: If dead Then
 			dw kw_goto_ifzero_n, var_dead, if14_1
 
-			; PET.bas 70: Print nm; " has died, aged "; age; " days. Rest in peace."
+			; PET.bas 71: Print nm; " has died, aged "; age; " days. Rest in peace."
 			dw kw_printstrvar, var_nm
 			dw kw_printstrvar, str10
 			dw kw_printint, var_age
 			dw kw_printstrvar, str11
 			dw kw_printnl
 
-			; PET.bas 71: r = FileSystem.Delete("PET.SAV")
+			; PET.bas 72: r = FileSystem.Delete("PET.SAV")
 			dw fn_filesystem_delete, str12, var_r
 
-			; PET.bas 72: ElseIf st >= 0 Then
+			; PET.bas 73: ElseIf st >= 0 Then
 			dw if14_e_go
 if14_1:
 			dw kw_scpgevl, var_st, 0
 			dw kw_goto_iffalse_n, if14_2
 
-			; PET.bas 73: Save
+			; PET.bas 74: Save
 			dw p_save_c
 
-			; PET.bas 74: Print nm; " is saved (PET.SAV), aged "; age; " days."
+			; PET.bas 75: Print nm; " is saved (PET.SAV), aged "; age; " days."
 			dw kw_printstrvar, var_nm
 			dw kw_printstrvar, str13
 			dw kw_printint, var_age
 			dw kw_printstrvar, str14
 			dw kw_printnl
 
-			; PET.bas 75: End If
+			; PET.bas 76: End If
 if14_2:
 if14_e:
 
-			; PET.bas 76: End
+			; PET.bas 77: End
 			dw kw_stop
 
 ; ============================================================
@@ -295,10 +296,10 @@ if14_e:
 
 p_live:
 
-			; PET.bas 80: ad = ad + 1
+			; PET.bas 81: ad = ad + 1
 			dw kw_inc, var_ad
 
-			; PET.bas 81: If ad >= DAY Then ad = 0 : age = age + 1 : ms = nm + " is" + Str$(age) + " days old."
+			; PET.bas 82: If ad >= DAY Then ad = 0 : age = age + 1 : ms = nm + " is" + Str$(age) + " days old."
 			dw kw_scpgevl, var_ad, 600
 			dw kw_goto_iffalse_n, if15_1
 			dw kw_ztov, var_ad
@@ -311,53 +312,53 @@ p_live:
 			dw kw_strcat, var_ms, str16
 if15_1:
 
-			; PET.bas 82: If st = 3 Then                              ' asleep: slower
+			; PET.bas 83: If st = 3 Then                              ' asleep: slower
 			dw kw_cpeqvl, var_st, 3
 			dw kw_goto_iffalse_n, if16_1
 
-			; PET.bas 83: If tk Mod 120 = 0 Then food = food - 1
+			; PET.bas 84: If tk Mod 120 = 0 Then food = food - 1
 			dw kw_modvl, var_tk, 120, tmp0
 			dw kw_cpeqvl, tmp0, 0
 			dw kw_goto_iffalse_n, if17_1
 			dw kw_dec, var_food
 if17_1:
 
-			; PET.bas 84: If tk Mod 150 = 0 Then fun = fun - 1
+			; PET.bas 85: If tk Mod 150 = 0 Then fun = fun - 1
 			dw kw_modvl, var_tk, 150, tmp0
 			dw kw_cpeqvl, tmp0, 0
 			dw kw_goto_iffalse_n, if16_e
 			dw kw_dec, var_fun
 if18_1:
 
-			; PET.bas 85: Else
+			; PET.bas 86: Else
 			dw if16_e_go
 if16_1:
 
-			; PET.bas 86: If tk Mod 60 = 0 Then food = food - 1
+			; PET.bas 87: If tk Mod 60 = 0 Then food = food - 1
 			dw kw_modvl, var_tk, 60, tmp0
 			dw kw_cpeqvl, tmp0, 0
 			dw kw_goto_iffalse_n, if19_1
 			dw kw_dec, var_food
 if19_1:
 
-			; PET.bas 87: If tk Mod 80 = 0 Then energy = energy - 1
+			; PET.bas 88: If tk Mod 80 = 0 Then energy = energy - 1
 			dw kw_modvl, var_tk, 80, tmp0
 			dw kw_cpeqvl, tmp0, 0
 			dw kw_goto_iffalse_n, if20_1
 			dw kw_dec, var_energy
 if20_1:
 
-			; PET.bas 88: If tk Mod 50 = 0 Then fun = fun - 1
+			; PET.bas 89: If tk Mod 50 = 0 Then fun = fun - 1
 			dw kw_modvl, var_tk, 50, tmp0
 			dw kw_cpeqvl, tmp0, 0
 			dw kw_goto_iffalse_n, if21_1
 			dw kw_dec, var_fun
 if21_1:
 
-			; PET.bas 89: End If
+			; PET.bas 90: End If
 if16_e:
 
-			; PET.bas 90: If tk Mod 100 = 0 Then clean = clean - np * 3
+			; PET.bas 91: If tk Mod 100 = 0 Then clean = clean - np * 3
 			dw kw_modvl, var_tk, 100, tmp0
 			dw kw_cpeqvl, tmp0, 0
 			dw kw_goto_iffalse_n, if22_1
@@ -365,7 +366,7 @@ if16_e:
 			dw kw_subvv, var_clean, tmp1, var_clean
 if22_1:
 
-			; PET.bas 91: If tk Mod 50 = 0 And sick = 0 And (clean < 40 Or food = 0) Then
+			; PET.bas 92: If tk Mod 50 = 0 And sick = 0 And (clean < 40 Or food = 0) Then
 			dw kw_modvl, var_tk, 50, tmp0
 			dw kw_cpeqvl, tmp0, 0
 			dw kw_ftov, tmp0
@@ -380,7 +381,7 @@ if22_1:
 			dw kw_andvv, tmp0, tmp1, tmp0
 			dw kw_goto_ifzero_n, tmp0, if23_1
 
-			; PET.bas 92: If Rnd(4) = 0 Then sick = 1 : ms = nm + " is ill! (M: medicine)"
+			; PET.bas 93: If Rnd(4) = 0 Then sick = 1 : ms = nm + " is ill! (M: medicine)"
 			dw kw_rndl, 4, tmp0
 			dw kw_cpeqvl, tmp0, 0
 			dw kw_goto_iffalse_n, if24_1
@@ -389,10 +390,10 @@ if22_1:
 			dw kw_strcat, var_ms, str17
 if24_1:
 
-			; PET.bas 93: End If
+			; PET.bas 94: End If
 if23_1:
 
-			; PET.bas 94: If sick And tk Mod 20 = 0 Then health = health - 1
+			; PET.bas 95: If sick And tk Mod 20 = 0 Then health = health - 1
 			dw kw_modvl, var_tk, 20, tmp1
 			dw kw_cpeqvl, tmp1, 0
 			dw kw_ftov, tmp1
@@ -401,7 +402,7 @@ if23_1:
 			dw kw_dec, var_health
 if25_1:
 
-			; PET.bas 95: If (food = 0 Or energy = 0) And tk Mod 30 = 0 Then health = health - 1
+			; PET.bas 96: If (food = 0 Or energy = 0) And tk Mod 30 = 0 Then health = health - 1
 			dw kw_cpeqvl, var_food, 0
 			dw kw_ftov, tmp0
 			dw kw_cpeqvl, var_energy, 0
@@ -415,7 +416,7 @@ if25_1:
 			dw kw_dec, var_health
 if26_1:
 
-			; PET.bas 96: If sick = 0 And food > 50 And energy > 50 And fun > 50 And tk Mod 60 = 0 Then health = health + 1
+			; PET.bas 97: If sick = 0 And food > 50 And energy > 50 And fun > 50 And tk Mod 60 = 0 Then health = health + 1
 			dw kw_cpeqvl, var_sick, 0
 			dw kw_ftov, tmp0
 			dw kw_scpgtvl, var_food, 50
@@ -435,7 +436,7 @@ if26_1:
 			dw kw_inc, var_health
 if27_1:
 
-			; PET.bas 97: If age >= 30 And tk Mod 100 = 0 Then health = health - 1   ' (old age)
+			; PET.bas 98: If age >= 30 And tk Mod 100 = 0 Then health = health - 1   ' (old age)
 			dw kw_scpgevl, var_age, 30
 			dw kw_ftov, tmp0
 			dw kw_modvl, var_tk, 100, tmp1
@@ -446,14 +447,14 @@ if27_1:
 			dw kw_dec, var_health
 if28_1:
 
-			; PET.bas 98: If pt > 0 Then                              ' after eating: a mess
+			; PET.bas 99: If pt > 0 Then                              ' after eating: a mess
 			dw kw_scpgtvl, var_pt, 0
 			dw kw_goto_iffalse_n, if29_1
 
-			; PET.bas 99: pt = pt - 1
+			; PET.bas 100: pt = pt - 1
 			dw kw_dec, var_pt
 
-			; PET.bas 100: If pt = 0 And np < 8 Then
+			; PET.bas 101: If pt = 0 And np < 8 Then
 			dw kw_cpeqvl, var_pt, 0
 			dw kw_ftov, tmp0
 			dw kw_scpltvl, var_np, 8
@@ -461,7 +462,7 @@ if28_1:
 			dw kw_andvv, tmp0, tmp1, tmp0
 			dw kw_goto_ifzero_n, tmp0, if30_1
 
-			; PET.bas 101: ppx(np) = 3 + Rnd(W - 6) : ppy(np) = 6 + Rnd(H - 9) : np = np + 1
+			; PET.bas 102: ppx(np) = 3 + Rnd(W - 6) : ppy(np) = 6 + Rnd(H - 9) : np = np + 1
 			dw kw_rndl, 54, tmp2
 			dw kw_addl, tmp2, 3, tmp1
 			dw kw_aset, arr_ppx, var_np, tmp1
@@ -470,7 +471,7 @@ if28_1:
 			dw kw_aset, arr_ppy, var_np, tmp1
 			dw kw_inc, var_np
 
-			; PET.bas 102: Locate ppx(np - 1), ppy(np - 1) : Print "%";
+			; PET.bas 103: Locate ppx(np - 1), ppy(np - 1) : Print "%";
 			dw kw_addl, var_np, -1, tmp0
 			dw kw_aget, arr_ppx, tmp0, tmp0
 			dw kw_addl, var_np, -1, tmp1
@@ -478,17 +479,17 @@ if28_1:
 			dw kw_locatevv, tmp0, tmp1
 			dw kw_printstrvar, str18
 
-			; PET.bas 103: ms = nm + " made a mess. (C: clean)"
+			; PET.bas 104: ms = nm + " made a mess. (C: clean)"
 			dw kw_strcpy, var_ms, var_nm
 			dw kw_strcat, var_ms, str19
 
-			; PET.bas 104: End If
+			; PET.bas 105: End If
 if30_1:
 
-			; PET.bas 105: End If
+			; PET.bas 106: End If
 if29_1:
 
-			; PET.bas 106: food = Lim(food) : energy = Lim(energy) : fun = Lim(fun) : clean = Lim(clean) : health = Lim(health)
+			; PET.bas 107: food = Lim(food) : energy = Lim(energy) : fun = Lim(fun) : clean = Lim(clean) : health = Lim(health)
 			dw p_lim_c, var_food
 			dw kw_vtov, var_lim_lim, var_food
 			dw p_lim_c, var_energy
@@ -500,7 +501,7 @@ if29_1:
 			dw p_lim_c, var_health
 			dw kw_vtov, var_lim_lim, var_health
 
-			; PET.bas 107: If energy = 0 And st <> 3 Then st = 3 : g = 0 : ms = nm + " fell asleep where it was."
+			; PET.bas 108: If energy = 0 And st <> 3 Then st = 3 : g = 0 : ms = nm + " fell asleep where it was."
 			dw kw_cpeqvl, var_energy, 0
 			dw kw_ftov, tmp0
 			dw kw_cpnevl, var_st, 3
@@ -513,7 +514,7 @@ if29_1:
 			dw kw_strcat, var_ms, str20
 if31_1:
 
-			; PET.bas 108: If health = 0 Then dead = 1
+			; PET.bas 109: If health = 0 Then dead = 1
 			dw kw_cpeqvl, var_health, 0
 			dw kw_goto_iffalse_n, if32_1
 			dw kw_ltov, 1, var_dead
@@ -526,19 +527,19 @@ if32_1:
 
 p_lim:
 
-			; PET.bas 112: If v < 0 Then v = 0
+			; PET.bas 113: If v < 0 Then v = 0
 			dw kw_scpltvl, var_lim_v, 0
 			dw kw_goto_iffalse_n, if33_1
 			dw kw_ztov, var_lim_v
 if33_1:
 
-			; PET.bas 113: If v > 100 Then v = 100
+			; PET.bas 114: If v > 100 Then v = 100
 			dw kw_scpgtvl, var_lim_v, 100
 			dw kw_goto_iffalse_n, if34_1
 			dw kw_ltov, 100, var_lim_v
 if34_1:
 
-			; PET.bas 114: Lim = v
+			; PET.bas 115: Lim = v
 			dw kw_vtov, var_lim_v, var_lim_lim
 			dw p_lim_r
 
@@ -548,7 +549,7 @@ if34_1:
 
 p_decide:
 
-			; PET.bas 119: a = "PET bed:" + Trim$(Str$(energy)) + " play:" + Trim$(Str$(fun)) + " wander"
+			; PET.bas 120: a = "PET bed:" + Trim$(Str$(energy)) + " play:" + Trim$(Str$(fun)) + " wander"
 			dw kw_strstr, stmp1, var_energy
 			dw kw_strtrim, stmp1, stmp1
 			dw kw_strcpy, stmp0, str21
@@ -560,7 +561,7 @@ p_decide:
 			dw kw_strcpy, var_a, stmp0
 			dw kw_strcat, var_a, str23
 
-			; PET.bas 120: If bowl > 0 Then a = a + " food:" + Trim$(Str$(food))
+			; PET.bas 121: If bowl > 0 Then a = a + " food:" + Trim$(Str$(food))
 			dw kw_scpgtvl, var_bowl, 0
 			dw kw_goto_iffalse_n, if35_1
 			dw kw_strcpy, stmp0, var_a
@@ -571,41 +572,41 @@ p_decide:
 			dw kw_strcat, var_a, stmp1
 if35_1:
 
-			; PET.bas 121: If tvon Then a = a + " tv"
+			; PET.bas 122: If tvon Then a = a + " tv"
 			dw kw_goto_ifzero_n, var_tvon, if36_1
 			dw kw_strcat, var_a, str25
 if36_1:
 
-			; PET.bas 122: rp = CybSys.PortCall("RAT", a)
+			; PET.bas 123: rp = CybSys.PortCall("RAT", a)
 			dw p_cybsys_portcall_c, str26, var_a
 			dw kw_strcpy, var_rp, var_cybsys_portcall_portcall
 
-			; PET.bas 123: If CybSys.PortStatus() <> 0 Then
+			; PET.bas 124: If CybSys.PortStatus() <> 0 Then
 			dw p_cybsys_portstatus_c
 			dw kw_vtov, var_cybsys_portstatus_portstatus, tmp0
 			dw kw_cpnevl, tmp0, 0
 			dw kw_goto_iffalse_n, if37_1
 
-			; PET.bas 124: Locate 1, H + 4
+			; PET.bas 125: Locate 1, H + 4
 			dw kw_locatell, 1, 22
 
-			; PET.bas 125: Print "No RAT service (RUN 2 MODEL PET, RUN 3 RAT)"
+			; PET.bas 126: Print "No RAT service (RUN 2 MODEL PET, RUN 3 RAT)"
 			dw kw_printstrvar, str27
 			dw kw_printnl
 
-			; PET.bas 126: st = -1
+			; PET.bas 127: st = -1
 			dw kw_ltov, -1, var_st
 
-			; PET.bas 127: Exit Sub
+			; PET.bas 128: Exit Sub
 			dw p_decide_r
 
-			; PET.bas 128: End If
+			; PET.bas 129: End If
 if37_1:
 
-			; PET.bas 129: j = InStr(rp, " ")
+			; PET.bas 130: j = InStr(rp, " ")
 			dw kw_strinstr, lit_1, var_rp, str5, var_j
 
-			; PET.bas 130: If j > 0 Then gn = Left$(rp, j - 1) Else gn = rp
+			; PET.bas 131: If j > 0 Then gn = Left$(rp, j - 1) Else gn = rp
 			dw kw_scpgtvl, var_j, 0
 			dw kw_goto_iffalse_n, if38_1
 			dw kw_addl, var_j, -1, tmp1
@@ -616,11 +617,11 @@ if38_1:
 			dw kw_strcpy, var_gn, var_rp
 if38_e:
 
-			; PET.bas 131: gn = LCase$(gn)
+			; PET.bas 132: gn = LCase$(gn)
 			dw kw_strlcase, stmp0, var_gn
 			dw kw_strcpy, var_gn, stmp0
 
-			; PET.bas 132: If gn = last Then rep = rep + 1 Else rep = 0
+			; PET.bas 133: If gn = last Then rep = rep + 1 Else rep = 0
 			dw kw_strcmpeq, var_gn, var_last
 			dw kw_goto_iffalse_n, if39_1
 			dw kw_inc, var_rep
@@ -629,10 +630,10 @@ if39_1:
 			dw kw_ztov, var_rep
 if39_e:
 
-			; PET.bas 133: last = gn
+			; PET.bas 134: last = gn
 			dw kw_strcpy, var_last, var_gn
 
-			; PET.bas 134: If rep >= 2 Then rp = CybSys.PortCall("PET", "X " + gn + " 2")   ' (the same again: bored of it)
+			; PET.bas 135: If rep >= 2 Then rp = CybSys.PortCall("PET", "X " + gn + " 2")   ' (the same again: bored of it)
 			dw kw_scpgevl, var_rep, 2
 			dw kw_goto_iffalse_n, if40_1
 			dw kw_strcpy, stmp1, str29
@@ -642,14 +643,14 @@ if39_e:
 			dw kw_strcpy, var_rp, var_cybsys_portcall_portcall
 if40_1:
 
-			; PET.bas 135: g = -1
+			; PET.bas 136: g = -1
 			dw kw_ltov, -1, var_g
 
-			; PET.bas 136: For i = 0 To 3
+			; PET.bas 137: For i = 0 To 3
 			dw kw_ztov, var_i
 for41_t:
 
-			; PET.bas 137: If gn = LCase$(cn(i)) Then g = i
+			; PET.bas 138: If gn = LCase$(cn(i)) Then g = i
 			dw kw_sget, arr_cn, var_i, stmp1, 6
 			dw kw_strlcase, stmp1, stmp1
 			dw kw_strcmpeq, var_gn, stmp1
@@ -657,47 +658,47 @@ for41_t:
 			dw kw_vtov, var_i, var_g
 if42_1:
 
-			; PET.bas 138: Next
+			; PET.bas 139: Next
 			dw kw_next1l_n, var_i, 3, for41_t
 for41_e:
 
-			; PET.bas 139: If gn = "wander" Then
+			; PET.bas 140: If gn = "wander" Then
 			dw kw_strcmpeq, var_gn, str31
 			dw kw_goto_iffalse_n, if43_1
 
-			; PET.bas 140: tx = 4 + Rnd(W - 8) : ty = 6 + Rnd(H - 9) : g = 4
+			; PET.bas 141: tx = 4 + Rnd(W - 8) : ty = 6 + Rnd(H - 9) : g = 4
 			dw kw_rndl, 52, tmp1
 			dw kw_addl, tmp1, 4, var_tx
 			dw kw_rndl, 9, tmp1
 			dw kw_addl, tmp1, 6, var_ty
 			dw kw_ltov, 4, var_g
 
-			; PET.bas 141: ElseIf g >= 0 Then
+			; PET.bas 142: ElseIf g >= 0 Then
 			dw if43_e_go
 if43_1:
 			dw kw_scpgevl, var_g, 0
 			dw kw_goto_iffalse_n, if43_2
 
-			; PET.bas 142: tx = cx(g) + 1 : ty = cy(g) + 1
+			; PET.bas 143: tx = cx(g) + 1 : ty = cy(g) + 1
 			dw kw_aget, arr_cx, var_g, tmp0
 			dw kw_addl, tmp0, 1, var_tx
 			dw kw_aget, arr_cy, var_g, tmp0
 			dw kw_addl, tmp0, 1, var_ty
 
-			; PET.bas 143: Else
+			; PET.bas 144: Else
 			dw if43_e_go
 if43_2:
 
-			; PET.bas 144: Exit Sub                                  ' ("?": the model is not there - asked again)
+			; PET.bas 145: Exit Sub                                  ' ("?": the model is not there - asked again)
 			dw p_decide_r
 
-			; PET.bas 145: End If
+			; PET.bas 146: End If
 if43_e:
 
-			; PET.bas 146: st = 1
+			; PET.bas 147: st = 1
 			dw kw_ltov, 1, var_st
 
-			; PET.bas 147: If food < 30 And bowl = 0 Then ms = nm + " is hungry and the bowl is empty! (F)"
+			; PET.bas 148: If food < 30 And bowl = 0 Then ms = nm + " is hungry and the bowl is empty! (F)"
 			dw kw_scpltvl, var_food, 30
 			dw kw_ftov, tmp0
 			dw kw_cpeqvl, var_bowl, 0
@@ -715,43 +716,43 @@ if44_1:
 
 p_act:
 
-			; PET.bas 152: If st = 1 Then
+			; PET.bas 153: If st = 1 Then
 			dw kw_cpeqvl, var_st, 1
 			dw kw_goto_iffalse_n, if45_1
 
-			; PET.bas 153: If tk Mod 2 = 0 Then
+			; PET.bas 154: If tk Mod 2 = 0 Then
 			dw kw_modvl, var_tk, 2, tmp0
 			dw kw_cpeqvl, tmp0, 0
 			dw kw_goto_iffalse_n, if46_1
 
-			; PET.bas 154: If rx < tx Then rx = rx + 1
+			; PET.bas 155: If rx < tx Then rx = rx + 1
 			dw kw_scpltvv, var_rx, var_tx
 			dw kw_goto_iffalse_n, if47_1
 			dw kw_inc, var_rx
 if47_1:
 
-			; PET.bas 155: If rx > tx Then rx = rx - 1
+			; PET.bas 156: If rx > tx Then rx = rx - 1
 			dw kw_scpgtvv, var_rx, var_tx
 			dw kw_goto_iffalse_n, if48_1
 			dw kw_dec, var_rx
 if48_1:
 
-			; PET.bas 156: If ry < ty Then ry = ry + 1
+			; PET.bas 157: If ry < ty Then ry = ry + 1
 			dw kw_scpltvv, var_ry, var_ty
 			dw kw_goto_iffalse_n, if49_1
 			dw kw_inc, var_ry
 if49_1:
 
-			; PET.bas 157: If ry > ty Then ry = ry - 1
+			; PET.bas 158: If ry > ty Then ry = ry - 1
 			dw kw_scpgtvv, var_ry, var_ty
 			dw kw_goto_iffalse_n, if50_1
 			dw kw_dec, var_ry
 if50_1:
 
-			; PET.bas 158: End If
+			; PET.bas 159: End If
 if46_1:
 
-			; PET.bas 159: If rx = tx And ry = ty Then
+			; PET.bas 160: If rx = tx And ry = ty Then
 			dw kw_cpeqvv, var_rx, var_tx
 			dw kw_ftov, tmp0
 			dw kw_cpeqvv, var_ry, var_ty
@@ -759,11 +760,11 @@ if46_1:
 			dw kw_andvv, tmp0, tmp1, tmp0
 			dw kw_goto_ifzero_n, tmp0, if45_e
 
-			; PET.bas 160: st = 2 : dt = 40
+			; PET.bas 161: st = 2 : dt = 40
 			dw kw_ltov, 2, var_st
 			dw kw_ltov, 40, var_dt
 
-			; PET.bas 161: If g = 0 Then st = 3 : ms = nm + " goes to bed."
+			; PET.bas 162: If g = 0 Then st = 3 : ms = nm + " goes to bed."
 			dw kw_cpeqvl, var_g, 0
 			dw kw_goto_iffalse_n, if52_1
 			dw kw_ltov, 3, var_st
@@ -771,46 +772,46 @@ if46_1:
 			dw kw_strcat, var_ms, str33
 if52_1:
 
-			; PET.bas 162: If g = 1 Then ms = nm + " eats."
+			; PET.bas 163: If g = 1 Then ms = nm + " eats."
 			dw kw_cpeqvl, var_g, 1
 			dw kw_goto_iffalse_n, if53_1
 			dw kw_strcpy, var_ms, var_nm
 			dw kw_strcat, var_ms, str34
 if53_1:
 
-			; PET.bas 163: If g = 2 Then ms = nm + " plays."
+			; PET.bas 164: If g = 2 Then ms = nm + " plays."
 			dw kw_cpeqvl, var_g, 2
 			dw kw_goto_iffalse_n, if54_1
 			dw kw_strcpy, var_ms, var_nm
 			dw kw_strcat, var_ms, str35
 if54_1:
 
-			; PET.bas 164: If g = 3 Then ms = nm + " watches TV."
+			; PET.bas 165: If g = 3 Then ms = nm + " watches TV."
 			dw kw_cpeqvl, var_g, 3
 			dw kw_goto_iffalse_n, if55_1
 			dw kw_strcpy, var_ms, var_nm
 			dw kw_strcat, var_ms, str36
 if55_1:
 
-			; PET.bas 165: If g = 4 Then dt = 20                   ' (wandering: it looks around a while)
+			; PET.bas 166: If g = 4 Then dt = 20                   ' (wandering: it looks around a while)
 			dw kw_cpeqvl, var_g, 4
 			dw kw_goto_iffalse_n, if45_e
 			dw kw_ltov, 20, var_dt
 if56_1:
 
-			; PET.bas 166: End If
+			; PET.bas 167: End If
 if51_1:
 
-			; PET.bas 167: ElseIf st = 2 Then
+			; PET.bas 168: ElseIf st = 2 Then
 			dw if45_e_go
 if45_1:
 			dw kw_cpeqvl, var_st, 2
 			dw kw_goto_iffalse_n, if45_2
 
-			; PET.bas 168: dt = dt - 1
+			; PET.bas 169: dt = dt - 1
 			dw kw_dec, var_dt
 
-			; PET.bas 169: If g = 1 And dt Mod 10 = 0 Then
+			; PET.bas 170: If g = 1 And dt Mod 10 = 0 Then
 			dw kw_cpeqvl, var_g, 1
 			dw kw_ftov, tmp0
 			dw kw_modvl, var_dt, 10, tmp1
@@ -819,7 +820,7 @@ if45_1:
 			dw kw_andvv, tmp0, tmp1, tmp0
 			dw kw_goto_ifzero_n, tmp0, if57_1
 
-			; PET.bas 170: If bowl > 0 Then bowl = bowl - 1 : food = food + 25 : pt = 100
+			; PET.bas 171: If bowl > 0 Then bowl = bowl - 1 : food = food + 25 : pt = 100
 			dw kw_scpgtvl, var_bowl, 0
 			dw kw_goto_iffalse_n, if58_1
 			dw kw_dec, var_bowl
@@ -827,7 +828,7 @@ if45_1:
 			dw kw_ltov, 100, var_pt
 if58_1:
 
-			; PET.bas 171: If bowl = 0 Or food >= 95 Then dt = 0
+			; PET.bas 172: If bowl = 0 Or food >= 95 Then dt = 0
 			dw kw_cpeqvl, var_bowl, 0
 			dw kw_ftov, tmp0
 			dw kw_scpgevl, var_food, 95
@@ -837,10 +838,10 @@ if58_1:
 			dw kw_ztov, var_dt
 if59_1:
 
-			; PET.bas 172: End If
+			; PET.bas 173: End If
 if57_1:
 
-			; PET.bas 173: If g = 2 Then fun = fun + 1 : If dt Mod 8 = 0 Then energy = energy - 1
+			; PET.bas 174: If g = 2 Then fun = fun + 1 : If dt Mod 8 = 0 Then energy = energy - 1
 			dw kw_cpeqvl, var_g, 2
 			dw kw_goto_iffalse_n, if60_1
 			dw kw_inc, var_fun
@@ -851,27 +852,27 @@ if57_1:
 if61_1:
 if60_1:
 
-			; PET.bas 174: If g = 3 Then
+			; PET.bas 175: If g = 3 Then
 			dw kw_cpeqvl, var_g, 3
 			dw kw_goto_iffalse_n, if62_1
 
-			; PET.bas 175: If dt Mod 2 = 0 Then fun = fun + 1
+			; PET.bas 176: If dt Mod 2 = 0 Then fun = fun + 1
 			dw kw_modvl, var_dt, 2, tmp0
 			dw kw_cpeqvl, tmp0, 0
 			dw kw_goto_iffalse_n, if63_1
 			dw kw_inc, var_fun
 if63_1:
 
-			; PET.bas 176: If tvon = 0 Then dt = 0
+			; PET.bas 177: If tvon = 0 Then dt = 0
 			dw kw_cpeqvl, var_tvon, 0
 			dw kw_goto_iffalse_n, if64_1
 			dw kw_ztov, var_dt
 if64_1:
 
-			; PET.bas 177: End If
+			; PET.bas 178: End If
 if62_1:
 
-			; PET.bas 178: fun = Lim(fun) : food = Lim(food) : energy = Lim(energy)
+			; PET.bas 179: fun = Lim(fun) : food = Lim(food) : energy = Lim(energy)
 			dw p_lim_c, var_fun
 			dw kw_vtov, var_lim_lim, var_fun
 			dw p_lim_c, var_food
@@ -879,26 +880,26 @@ if62_1:
 			dw p_lim_c, var_energy
 			dw kw_vtov, var_lim_lim, var_energy
 
-			; PET.bas 179: If dt <= 0 Then st = 0
+			; PET.bas 180: If dt <= 0 Then st = 0
 			dw kw_scplevl, var_dt, 0
 			dw kw_goto_iffalse_n, if45_e
 			dw kw_ztov, var_st
 if65_1:
 
-			; PET.bas 180: ElseIf st = 3 Then
+			; PET.bas 181: ElseIf st = 3 Then
 			dw if45_e_go
 if45_2:
 			dw kw_cpeqvl, var_st, 3
 			dw kw_goto_iffalse_n, if45_3
 
-			; PET.bas 181: If tk Mod 2 = 0 Then energy = energy + 1
+			; PET.bas 182: If tk Mod 2 = 0 Then energy = energy + 1
 			dw kw_modvl, var_tk, 2, tmp0
 			dw kw_cpeqvl, tmp0, 0
 			dw kw_goto_iffalse_n, if66_1
 			dw kw_inc, var_energy
 if66_1:
 
-			; PET.bas 182: If energy >= 100 Then energy = 100 : st = 0 : ms = nm + " wakes up."
+			; PET.bas 183: If energy >= 100 Then energy = 100 : st = 0 : ms = nm + " wakes up."
 			dw kw_scpgevl, var_energy, 100
 			dw kw_goto_iffalse_n, if67_1
 			dw kw_ltov, 100, var_energy
@@ -907,7 +908,7 @@ if66_1:
 			dw kw_strcat, var_ms, str37
 if67_1:
 
-			; PET.bas 183: End If
+			; PET.bas 184: End If
 if45_3:
 if45_e:
 			dw p_act_r
@@ -918,21 +919,21 @@ if45_e:
 
 p_keys:
 
-			; PET.bas 188: Select Case ch
+			; PET.bas 189: Select Case ch
 			dw kw_vtov, var_ch, var_keys___sel68
 
-			; PET.bas 189: Case 70, 102                              ' F
+			; PET.bas 190: Case 70, 102                              ' F
 			dw kw_cpeqvl, var_keys___sel68, 70
 			dw kw_goto_iftrue_n, sel68_b1
 			dw kw_cpeqvl, var_keys___sel68, 102
 			dw kw_goto_iffalse_n, sel68_1
 sel68_b1:
 
-			; PET.bas 190: bowl = 5 : ms = "You fill the bowl."
+			; PET.bas 191: bowl = 5 : ms = "You fill the bowl."
 			dw kw_ltov, 5, var_bowl
 			dw kw_strcpy, var_ms, str38
 
-			; PET.bas 191: Case 84, 116                              ' T
+			; PET.bas 192: Case 84, 116                              ' T
 			dw sel68_e_go
 sel68_1:
 			dw kw_cpeqvl, var_keys___sel68, 84
@@ -941,10 +942,10 @@ sel68_1:
 			dw kw_goto_iffalse_n, sel68_2
 sel68_b2:
 
-			; PET.bas 192: tvon = 1 - tvon
+			; PET.bas 193: tvon = 1 - tvon
 			dw kw_sublv, 1, var_tvon, var_tvon
 
-			; PET.bas 193: If tvon Then ms = "The TV is on." Else ms = "The TV is off."
+			; PET.bas 194: If tvon Then ms = "The TV is on." Else ms = "The TV is off."
 			dw kw_goto_ifzero_n, var_tvon, if69_1
 			dw kw_strcpy, var_ms, str39
 			dw sel68_e_go
@@ -952,7 +953,7 @@ if69_1:
 			dw kw_strcpy, var_ms, str40
 if69_e:
 
-			; PET.bas 194: Case 67, 99                               ' C
+			; PET.bas 195: Case 67, 99                               ' C
 			dw sel68_e_go
 sel68_2:
 			dw kw_cpeqvl, var_keys___sel68, 67
@@ -961,28 +962,28 @@ sel68_2:
 			dw kw_goto_iffalse_n, sel68_3
 sel68_b3:
 
-			; PET.bas 195: For i = 0 To np - 1
+			; PET.bas 196: For i = 0 To np - 1
 			dw kw_ztov, var_i
 			dw kw_addl, var_np, -1, for70_l
 			dw kw_forupv_n, var_i, for70_l, for70_e
 for70_t:
 
-			; PET.bas 196: Locate ppx(i), ppy(i) : Print " ";
+			; PET.bas 197: Locate ppx(i), ppy(i) : Print " ";
 			dw kw_aget, arr_ppx, var_i, tmp0
 			dw kw_aget, arr_ppy, var_i, tmp1
 			dw kw_locatevv, tmp0, tmp1
 			dw kw_printstrvar, str5
 
-			; PET.bas 197: Next
+			; PET.bas 198: Next
 			dw kw_next1v_n, var_i, for70_l, for70_t
 for70_e:
 
-			; PET.bas 198: np = 0 : clean = 100 : ms = "You clean up."
+			; PET.bas 199: np = 0 : clean = 100 : ms = "You clean up."
 			dw kw_ztov, var_np
 			dw kw_ltov, 100, var_clean
 			dw kw_strcpy, var_ms, str41
 
-			; PET.bas 199: Case 77, 109                              ' M
+			; PET.bas 200: Case 77, 109                              ' M
 			dw sel68_e_go
 sel68_3:
 			dw kw_cpeqvl, var_keys___sel68, 77
@@ -991,10 +992,10 @@ sel68_3:
 			dw kw_goto_iffalse_n, sel68_4
 sel68_b4:
 
-			; PET.bas 200: If sick Then
+			; PET.bas 201: If sick Then
 			dw kw_goto_ifzero_n, var_sick, if71_1
 
-			; PET.bas 201: sick = 0 : health = Lim(health + 10) : ms = nm + " is well again."
+			; PET.bas 202: sick = 0 : health = Lim(health + 10) : ms = nm + " is well again."
 			dw kw_ztov, var_sick
 			dw kw_addl, var_health, 10, tmp0
 			dw p_lim_c, tmp0
@@ -1002,74 +1003,74 @@ sel68_b4:
 			dw kw_strcpy, var_ms, var_nm
 			dw kw_strcat, var_ms, str42
 
-			; PET.bas 202: Else
+			; PET.bas 203: Else
 			dw sel68_e_go
 if71_1:
 
-			; PET.bas 203: health = Lim(health - 5) : ms = nm + " didn't need medicine."
+			; PET.bas 204: health = Lim(health - 5) : ms = nm + " didn't need medicine."
 			dw kw_addl, var_health, -5, tmp0
 			dw p_lim_c, tmp0
 			dw kw_vtov, var_lim_lim, var_health
 			dw kw_strcpy, var_ms, var_nm
 			dw kw_strcat, var_ms, str43
 
-			; PET.bas 204: End If
+			; PET.bas 205: End If
 if71_e:
 
-			; PET.bas 205: Case 43                                   ' +
+			; PET.bas 206: Case 43                                   ' +
 			dw sel68_e_go
 sel68_4:
 			dw kw_cpeqvl, var_keys___sel68, 43
 			dw kw_goto_iffalse_n, sel68_5
 sel68_b5:
 
-			; PET.bas 206: If last <> "" Then
+			; PET.bas 207: If last <> "" Then
 			dw kw_strcmpne, var_last, str6
 			dw kw_goto_iffalse_n, sel68_e
 
-			; PET.bas 207: rp = CybSys.PortCall("PET", "P " + last + " 3")
+			; PET.bas 208: rp = CybSys.PortCall("PET", "P " + last + " 3")
 			dw kw_strcpy, stmp1, str44
 			dw kw_strcat, stmp1, var_last
 			dw kw_strcat, stmp1, str45
 			dw p_cybsys_portcall_c, str28, stmp1
 			dw kw_strcpy, var_rp, var_cybsys_portcall_portcall
 
-			; PET.bas 208: ms = nm + " loves the praise: more " + last + "."
+			; PET.bas 209: ms = nm + " loves the praise: more " + last + "."
 			dw kw_strcpy, stmp0, var_nm
 			dw kw_strcat, stmp0, str46
 			dw kw_strcat, stmp0, var_last
 			dw kw_strcpy, var_ms, stmp0
 			dw kw_strcat, var_ms, str47
 
-			; PET.bas 209: End If
+			; PET.bas 210: End If
 if72_1:
 
-			; PET.bas 210: Case 45                                   ' -
+			; PET.bas 211: Case 45                                   ' -
 			dw sel68_e_go
 sel68_5:
 			dw kw_cpeqvl, var_keys___sel68, 45
 			dw kw_goto_iffalse_n, sel68_6
 sel68_b6:
 
-			; PET.bas 211: If last <> "" Then
+			; PET.bas 212: If last <> "" Then
 			dw kw_strcmpne, var_last, str6
 			dw kw_goto_iffalse_n, if73_1
 
-			; PET.bas 212: rp = CybSys.PortCall("PET", "X " + last + " 3")
+			; PET.bas 213: rp = CybSys.PortCall("PET", "X " + last + " 3")
 			dw kw_strcpy, stmp1, str29
 			dw kw_strcat, stmp1, var_last
 			dw kw_strcat, stmp1, str45
 			dw p_cybsys_portcall_c, str28, stmp1
 			dw kw_strcpy, var_rp, var_cybsys_portcall_portcall
 
-			; PET.bas 213: ms = nm + " sulks: less " + last + "."
+			; PET.bas 214: ms = nm + " sulks: less " + last + "."
 			dw kw_strcpy, stmp0, var_nm
 			dw kw_strcat, stmp0, str48
 			dw kw_strcat, stmp0, var_last
 			dw kw_strcpy, var_ms, stmp0
 			dw kw_strcat, var_ms, str47
 
-			; PET.bas 214: If st = 1 Or st = 2 Then st = 0
+			; PET.bas 215: If st = 1 Or st = 2 Then st = 0
 			dw kw_cpeqvl, var_st, 1
 			dw kw_ftov, tmp0
 			dw kw_cpeqvl, var_st, 2
@@ -1079,10 +1080,10 @@ sel68_b6:
 			dw kw_ztov, var_st
 if74_1:
 
-			; PET.bas 215: End If
+			; PET.bas 216: End If
 if73_1:
 
-			; PET.bas 216: End Select
+			; PET.bas 217: End Select
 sel68_6:
 sel68_e:
 			dw p_keys_r
@@ -1093,9 +1094,9 @@ sel68_e:
 
 p_show:
 
-			; PET.bas 221: Dim f As String Max 7
+			; PET.bas 222: Dim f As String Max 7
 
-			; PET.bas 222: If ox <> rx Or oy <> ry Then
+			; PET.bas 223: If ox <> rx Or oy <> ry Then
 			dw kw_cpnevv, var_ox, var_rx
 			dw kw_ftov, tmp0
 			dw kw_cpnevv, var_oy, var_ry
@@ -1103,17 +1104,17 @@ p_show:
 			dw kw_orvv, tmp0, tmp1, tmp0
 			dw kw_goto_ifzero_n, tmp0, if75_1
 
-			; PET.bas 223: Locate ox, oy : Print " ";
+			; PET.bas 224: Locate ox, oy : Print " ";
 			dw kw_locatevv, var_ox, var_oy
 			dw kw_printstrvar, str5
 
-			; PET.bas 224: For i = 0 To np - 1                       ' (a mess it walked over)
+			; PET.bas 225: For i = 0 To np - 1                       ' (a mess it walked over)
 			dw kw_ztov, var_i
 			dw kw_addl, var_np, -1, for76_l
 			dw kw_forupv_n, var_i, for76_l, for76_e
 for76_t:
 
-			; PET.bas 225: If ppx(i) = ox And ppy(i) = oy Then Locate ox, oy : Print "%";
+			; PET.bas 226: If ppx(i) = ox And ppy(i) = oy Then Locate ox, oy : Print "%";
 			dw kw_aget, arr_ppx, var_i, tmp0
 			dw kw_cpeqvv, tmp0, var_ox
 			dw kw_ftov, tmp0
@@ -1126,14 +1127,14 @@ for76_t:
 			dw kw_printstrvar, str18
 if77_1:
 
-			; PET.bas 226: Next
+			; PET.bas 227: Next
 			dw kw_next1v_n, var_i, for76_l, for76_t
 for76_e:
 
-			; PET.bas 227: End If
+			; PET.bas 228: End If
 if75_1:
 
-			; PET.bas 228: Locate ox + 1, oy : If st = 3 Or ox <> rx Or oy <> ry Then Print " ";
+			; PET.bas 229: Locate ox + 1, oy : If st = 3 Or ox <> rx Or oy <> ry Then Print " ";
 			dw kw_addl, var_ox, 1, tmp0
 			dw kw_locatevv, tmp0, var_oy
 			dw kw_cpeqvl, var_st, 3
@@ -1148,22 +1149,22 @@ if75_1:
 			dw kw_printstrvar, str5
 if78_1:
 
-			; PET.bas 229: Locate cx(0), cy(0) : Print "BED";          ' (the corners again: it may have walked over them)
+			; PET.bas 230: Locate cx(0), cy(0) : Print "BED";          ' (the corners again: it may have walked over them)
 			dw kw_locatevv, arr_cx, arr_cy
 			dw kw_printstrvar, str0
 
-			; PET.bas 230: Locate cx(1), cy(1) : Print "FOOD"; Trim$(Str$(bowl));
+			; PET.bas 231: Locate cx(1), cy(1) : Print "FOOD"; Trim$(Str$(bowl));
 			dw kw_locatevv, arr_cx+2, arr_cy+2
 			dw kw_strstr, stmp0, var_bowl
 			dw kw_strtrim, stmp0, stmp0
 			dw kw_printstrvar, str1
 			dw kw_printstrvar, stmp0
 
-			; PET.bas 231: Locate cx(2), cy(2) : Print "PLAY";
+			; PET.bas 232: Locate cx(2), cy(2) : Print "PLAY";
 			dw kw_locatevv, arr_cx+4, arr_cy+4
 			dw kw_printstrvar, str2
 
-			; PET.bas 232: Locate cx(3), cy(3) : If tvon Then Print "TV*"; Else Print "TV ";
+			; PET.bas 233: Locate cx(3), cy(3) : If tvon Then Print "TV*"; Else Print "TV ";
 			dw kw_locatevv, arr_cx+6, arr_cy+6
 			dw kw_goto_ifzero_n, var_tvon, if79_1
 			dw kw_printstrvar, str49
@@ -1172,10 +1173,10 @@ if79_1:
 			dw kw_printstrvar, str50
 if79_e:
 
-			; PET.bas 233: Locate rx, ry
+			; PET.bas 234: Locate rx, ry
 			dw kw_locatevv, var_rx, var_ry
 
-			; PET.bas 234: If age < 2 Then Print "o"; Else If age < 5 Then Print "r"; Else If age < 30 Then Print "R"; Else Print "&";
+			; PET.bas 235: If age < 2 Then Print "o"; Else If age < 5 Then Print "r"; Else If age < 30 Then Print "R"; Else Print "&";
 			dw kw_scpltvl, var_age, 2
 			dw kw_goto_iffalse_n, if80_1
 			dw kw_printstrvar, str51
@@ -1196,46 +1197,46 @@ if82_e:
 if81_e:
 if80_e:
 
-			; PET.bas 235: If st = 3 Then Print "z";
+			; PET.bas 236: If st = 3 Then Print "z";
 			dw kw_cpeqvl, var_st, 3
 			dw kw_goto_iffalse_n, if83_1
 			dw kw_printstrvar, str55
 if83_1:
 
-			; PET.bas 236: ox = rx : oy = ry
+			; PET.bas 237: ox = rx : oy = ry
 			dw kw_vtov, var_rx, var_ox
 			dw kw_vtov, var_ry, var_oy
 
-			; PET.bas 237: f = "(^.^)"
+			; PET.bas 238: f = "(^.^)"
 			dw kw_strcpy, var_show_f, str56
 
-			; PET.bas 238: If fun < 30 Then f = "(-_-)"
+			; PET.bas 239: If fun < 30 Then f = "(-_-)"
 			dw kw_scpltvl, var_fun, 30
 			dw kw_goto_iffalse_n, if84_1
 			dw kw_strcpy, var_show_f, str57
 if84_1:
 
-			; PET.bas 239: If food < 30 Then f = "(o.O)"
+			; PET.bas 240: If food < 30 Then f = "(o.O)"
 			dw kw_scpltvl, var_food, 30
 			dw kw_goto_iffalse_n, if85_1
 			dw kw_strcpy, var_show_f, str58
 if85_1:
 
-			; PET.bas 240: If st = 3 Then f = "(-.-)"
+			; PET.bas 241: If st = 3 Then f = "(-.-)"
 			dw kw_cpeqvl, var_st, 3
 			dw kw_goto_iffalse_n, if86_1
 			dw kw_strcpy, var_show_f, str59
 if86_1:
 
-			; PET.bas 241: If sick Then f = "(x.x)"
+			; PET.bas 242: If sick Then f = "(x.x)"
 			dw kw_goto_ifzero_n, var_sick, if87_1
 			dw kw_strcpy, var_show_f, str60
 if87_1:
 
-			; PET.bas 242: Locate 1, 1
+			; PET.bas 243: Locate 1, 1
 			dw kw_locatell, 1, 1
 
-			; PET.bas 243: Print nm; "  "; f; "  day "; age; "   bowl "; bowl; "  TV "; : If tvon Then Print "on "; Else Print "off";
+			; PET.bas 244: Print nm; "  "; f; "  day "; age; "   bowl "; bowl; "  TV "; : If tvon Then Print "on "; Else Print "off";
 			dw kw_printstrvar, var_nm
 			dw kw_printstrvar, str61
 			dw kw_printstrvar, var_show_f
@@ -1251,14 +1252,14 @@ if88_1:
 			dw kw_printstrvar, str66
 if88_e:
 
-			; PET.bas 244: Print "    "
+			; PET.bas 245: Print "    "
 			dw kw_printstrvar, str67
 			dw kw_printnl
 
-			; PET.bas 245: Locate 1, 2
+			; PET.bas 246: Locate 1, 2
 			dw kw_locatell, 1, 2
 
-			; PET.bas 246: Print "Fd "; Bar(food); "  En "; Bar(energy); "  Fn "; Bar(fun); "  Cl "; Bar(clean); "  Hp "; Bar(health)
+			; PET.bas 247: Print "Fd "; Bar(food); "  En "; Bar(energy); "  Fn "; Bar(fun); "  Cl "; Bar(clean); "  Hp "; Bar(health)
 			dw p_bar_c, var_food
 			dw kw_printstrvar, str68
 			dw kw_printstrvar, var_bar_bar
@@ -1276,7 +1277,7 @@ if88_e:
 			dw kw_printstrvar, var_bar_bar
 			dw kw_printnl
 
-			; PET.bas 247: Locate 1, H + 2 : Print Left$(ms + Space$(58), 58);
+			; PET.bas 248: Locate 1, H + 2 : Print Left$(ms + Space$(58), 58);
 			dw kw_locatell, 1, 20
 			dw kw_strspace, stmp1, lit_58
 			dw kw_strcpy, stmp0, var_ms
@@ -1291,11 +1292,13 @@ if88_e:
 
 p_bar:
 
-			; PET.bas 251: Bar = String$(v \ 10, "#") + String$(10 - v \ 10, ".")
-			dw kw_divvl, var_bar_v, 10, tmp0
+			; PET.bas 252: Bar = String$(v \ 10, "#") + String$(10 - v \ 10, ".")
+ntc_rf1:
+			dw kw_divvl, 0, 10, tmp0
 			dw kw_strasc, str73, tmp1
 			dw kw_strstring, stmp0, tmp0, tmp1
-			dw kw_divvl, var_bar_v, 10, tmp2
+ntc_rf2:
+			dw kw_divvl, 0, 10, tmp2
 			dw kw_sublv, 10, tmp2, tmp1
 			dw kw_strasc, str47, tmp2
 			dw kw_strstring, stmp1, tmp1, tmp2
@@ -1309,12 +1312,12 @@ p_bar:
 
 p_room:
 
-			; PET.bas 256: Dim y As Integer
+			; PET.bas 257: Dim y As Integer
 
-			; PET.bas 257: Cls
+			; PET.bas 258: Cls
 			dw kw_cls
 
-			; PET.bas 258: Locate 1, 3 : Print "+"; String$(W - 2, "-"); "+"
+			; PET.bas 259: Locate 1, 3 : Print "+"; String$(W - 2, "-"); "+"
 			dw kw_locatell, 1, 3
 			dw kw_strasc, str74, tmp1
 			dw kw_strstring, stmp0, lit_58, tmp1
@@ -1323,11 +1326,11 @@ p_room:
 			dw kw_printstrvar, str75
 			dw kw_printnl
 
-			; PET.bas 259: For y = 4 To H
+			; PET.bas 260: For y = 4 To H
 			dw kw_ltov, 4, var_room_y
 for89_t:
 
-			; PET.bas 260: Locate 1, y : Print "|"; : Locate W, y : Print "|"
+			; PET.bas 261: Locate 1, y : Print "|"; : Locate W, y : Print "|"
 			dw kw_ltov, 1, tmp0
 			dw kw_locatevv, tmp0, var_room_y
 			dw kw_printstrvar, str76
@@ -1336,11 +1339,11 @@ for89_t:
 			dw kw_printstrvar, str76
 			dw kw_printnl
 
-			; PET.bas 261: Next
+			; PET.bas 262: Next
 			dw kw_next1l_n, var_room_y, 18, for89_t
 for89_e:
 
-			; PET.bas 262: Locate 1, H + 1 : Print "+"; String$(W - 2, "-"); "+"
+			; PET.bas 263: Locate 1, H + 1 : Print "+"; String$(W - 2, "-"); "+"
 			dw kw_locatell, 1, 19
 			dw kw_strasc, str74, tmp1
 			dw kw_strstring, stmp0, lit_58, tmp1
@@ -1349,42 +1352,42 @@ for89_e:
 			dw kw_printstrvar, str75
 			dw kw_printnl
 
-			; PET.bas 263: For y = 0 To 3
+			; PET.bas 264: For y = 0 To 3
 			dw kw_ztov, var_room_y
 for90_t:
 
-			; PET.bas 264: Locate cx(y), cy(y) : Print cn(y);
+			; PET.bas 265: Locate cx(y), cy(y) : Print cn(y);
 			dw kw_aget, arr_cx, var_room_y, tmp0
 			dw kw_aget, arr_cy, var_room_y, tmp1
 			dw kw_locatevv, tmp0, tmp1
 			dw kw_sget, arr_cn, var_room_y, stmp0, 6
 			dw kw_printstrvar, stmp0
 
-			; PET.bas 265: Next
+			; PET.bas 266: Next
 			dw kw_next1l_n, var_room_y, 3, for90_t
 for90_e:
 
-			; PET.bas 266: For y = 0 To np - 1
+			; PET.bas 267: For y = 0 To np - 1
 			dw kw_ztov, var_room_y
 			dw kw_addl, var_np, -1, for91_l
 			dw kw_forupv_n, var_room_y, for91_l, for91_e
 for91_t:
 
-			; PET.bas 267: Locate ppx(y), ppy(y) : Print "%";
+			; PET.bas 268: Locate ppx(y), ppy(y) : Print "%";
 			dw kw_aget, arr_ppx, var_room_y, tmp0
 			dw kw_aget, arr_ppy, var_room_y, tmp1
 			dw kw_locatevv, tmp0, tmp1
 			dw kw_printstrvar, str18
 
-			; PET.bas 268: Next
+			; PET.bas 269: Next
 			dw kw_next1v_n, var_room_y, for91_l, for91_t
 for91_e:
 
-			; PET.bas 269: Locate 1, H + 3 : Print "F food  T TV  C clean  M medicine  + praise  - scold  Q quit";
+			; PET.bas 270: Locate 1, H + 3 : Print "F food  T TV  C clean  M medicine  + praise  - scold  Q quit";
 			dw kw_locatell, 1, 21
 			dw kw_printstrvar, str77
 
-			; PET.bas 270: ox = rx : oy = ry
+			; PET.bas 271: ox = rx : oy = ry
 			dw kw_vtov, var_rx, var_ox
 			dw kw_vtov, var_ry, var_oy
 			dw p_room_r
@@ -1395,25 +1398,25 @@ for91_e:
 
 p_load:
 
-			; PET.bas 275: Dim h As Integer
+			; PET.bas 276: Dim h As Integer
 
-			; PET.bas 276: Load = 0
+			; PET.bas 277: Load = 0
 			dw kw_ztov, var_load_load
 
-			; PET.bas 277: h = FileSystem.Open("PET.SAV", FileSystem.ForRead)
+			; PET.bas 278: h = FileSystem.Open("PET.SAV", FileSystem.ForRead)
 			dw fn_filesystem_open, str12, lit_1, var_load_h
 
-			; PET.bas 278: If h < 0 Then Exit Function
+			; PET.bas 279: If h < 0 Then Exit Function
 			dw kw_scpltvl, var_load_h, 0
 			dw kw_goto_iffalse_n, if92_1
 			dw p_load_r
 if92_1:
 
-			; PET.bas 279: nm = FileSystem.ReadLine(h)
+			; PET.bas 280: nm = FileSystem.ReadLine(h)
 			dw fn_filesystem_readline, var_load_h, var_filesystem_readline_readline
 			dw kw_strcpy, var_nm, var_filesystem_readline_readline
 
-			; PET.bas 280: age = Val(FileSystem.ReadLine(h)) : ad = Val(FileSystem.ReadLine(h))
+			; PET.bas 281: age = Val(FileSystem.ReadLine(h)) : ad = Val(FileSystem.ReadLine(h))
 			dw fn_filesystem_readline, var_load_h, var_filesystem_readline_readline
 			dw kw_strcpy, stmp1, var_filesystem_readline_readline
 			dw kw_strval, stmp1, var_age
@@ -1421,7 +1424,7 @@ if92_1:
 			dw kw_strcpy, stmp1, var_filesystem_readline_readline
 			dw kw_strval, stmp1, var_ad
 
-			; PET.bas 281: food = Val(FileSystem.ReadLine(h)) : energy = Val(FileSystem.ReadLine(h)) : fun = Val(FileSystem.ReadLine(h))
+			; PET.bas 282: food = Val(FileSystem.ReadLine(h)) : energy = Val(FileSystem.ReadLine(h)) : fun = Val(FileSystem.ReadLine(h))
 			dw fn_filesystem_readline, var_load_h, var_filesystem_readline_readline
 			dw kw_strcpy, stmp1, var_filesystem_readline_readline
 			dw kw_strval, stmp1, var_food
@@ -1432,7 +1435,7 @@ if92_1:
 			dw kw_strcpy, stmp1, var_filesystem_readline_readline
 			dw kw_strval, stmp1, var_fun
 
-			; PET.bas 282: clean = Val(FileSystem.ReadLine(h)) : health = Val(FileSystem.ReadLine(h))
+			; PET.bas 283: clean = Val(FileSystem.ReadLine(h)) : health = Val(FileSystem.ReadLine(h))
 			dw fn_filesystem_readline, var_load_h, var_filesystem_readline_readline
 			dw kw_strcpy, stmp1, var_filesystem_readline_readline
 			dw kw_strval, stmp1, var_clean
@@ -1440,7 +1443,7 @@ if92_1:
 			dw kw_strcpy, stmp1, var_filesystem_readline_readline
 			dw kw_strval, stmp1, var_health
 
-			; PET.bas 283: bowl = Val(FileSystem.ReadLine(h)) : tvon = Val(FileSystem.ReadLine(h)) : sick = Val(FileSystem.ReadLine(h))
+			; PET.bas 284: bowl = Val(FileSystem.ReadLine(h)) : tvon = Val(FileSystem.ReadLine(h)) : sick = Val(FileSystem.ReadLine(h))
 			dw fn_filesystem_readline, var_load_h, var_filesystem_readline_readline
 			dw kw_strcpy, stmp1, var_filesystem_readline_readline
 			dw kw_strval, stmp1, var_bowl
@@ -1452,30 +1455,30 @@ if92_1:
 			dw kw_irq		; let interrupts in
 			dw kw_strval, stmp1, var_sick
 
-			; PET.bas 284: np = Val(FileSystem.ReadLine(h))
+			; PET.bas 285: np = Val(FileSystem.ReadLine(h))
 			dw fn_filesystem_readline, var_load_h, var_filesystem_readline_readline
 			dw kw_strcpy, stmp1, var_filesystem_readline_readline
 			dw kw_strval, stmp1, var_np
 
-			; PET.bas 285: If np > 8 Then np = 8
+			; PET.bas 286: If np > 8 Then np = 8
 			dw kw_scpgtvl, var_np, 8
 			dw kw_goto_iffalse_n, if93_1
 			dw kw_ltov, 8, var_np
 if93_1:
 
-			; PET.bas 286: If np < 0 Then np = 0
+			; PET.bas 287: If np < 0 Then np = 0
 			dw kw_scpltvl, var_np, 0
 			dw kw_goto_iffalse_n, if94_1
 			dw kw_ztov, var_np
 if94_1:
 
-			; PET.bas 287: For i = 0 To np - 1
+			; PET.bas 288: For i = 0 To np - 1
 			dw kw_ztov, var_i
 			dw kw_addl, var_np, -1, for95_l
 			dw kw_forupv_n, var_i, for95_l, for95_e
 for95_t:
 
-			; PET.bas 288: ppx(i) = Val(FileSystem.ReadLine(h)) : ppy(i) = Val(FileSystem.ReadLine(h))
+			; PET.bas 289: ppx(i) = Val(FileSystem.ReadLine(h)) : ppy(i) = Val(FileSystem.ReadLine(h))
 			dw fn_filesystem_readline, var_load_h, var_filesystem_readline_readline
 			dw kw_strcpy, stmp2, var_filesystem_readline_readline
 			dw kw_strval, stmp2, tmp2
@@ -1485,7 +1488,7 @@ for95_t:
 			dw kw_strval, stmp2, tmp2
 			dw kw_aset, arr_ppy, var_i, tmp2
 
-			; PET.bas 289: If ppx(i) < 2 Or ppx(i) > W - 1 Or ppy(i) < 4 Or ppy(i) > H Then ppx(i) = 2 : ppy(i) = 4   ' (a bad file: in the room)
+			; PET.bas 290: If ppx(i) < 2 Or ppx(i) > W - 1 Or ppy(i) < 4 Or ppy(i) > H Then ppx(i) = 2 : ppy(i) = 4   ' (a bad file: in the room)
 			dw kw_aget, arr_ppx, var_i, tmp1
 			dw kw_scpltvl, tmp1, 2
 			dw kw_ftov, tmp1
@@ -1506,14 +1509,14 @@ for95_t:
 			dw kw_asetl, arr_ppy, var_i, 4
 if96_1:
 
-			; PET.bas 290: Next
+			; PET.bas 291: Next
 			dw kw_next1v_n, var_i, for95_l, for95_t
 for95_e:
 
-			; PET.bas 291: r = FileSystem.Close(h)
+			; PET.bas 292: r = FileSystem.Close(h)
 			dw fn_filesystem_close, var_load_h, var_r
 
-			; PET.bas 292: food = Lim(food) : energy = Lim(energy) : fun = Lim(fun) : clean = Lim(clean) : health = Lim(health)   ' (a bad file: 0-100, as play keeps them)
+			; PET.bas 293: food = Lim(food) : energy = Lim(energy) : fun = Lim(fun) : clean = Lim(clean) : health = Lim(health)   ' (a bad file: 0-100, as play keeps them)
 			dw p_lim_c, var_food
 			dw kw_vtov, var_lim_lim, var_food
 			dw p_lim_c, var_energy
@@ -1525,7 +1528,7 @@ for95_e:
 			dw p_lim_c, var_health
 			dw kw_vtov, var_lim_lim, var_health
 
-			; PET.bas 293: If nm <> "" Then Load = 1
+			; PET.bas 294: If nm <> "" Then Load = 1
 			dw kw_strcmpne, var_nm, str6
 			dw kw_goto_iffalse_n, if97_1
 			dw kw_ltov, 1, var_load_load
@@ -1538,27 +1541,27 @@ if97_1:
 
 p_save:
 
-			; PET.bas 297: Dim h As Integer
+			; PET.bas 298: Dim h As Integer
 
-			; PET.bas 298: h = FileSystem.Open("PET.SAV", FileSystem.ForWrite)
+			; PET.bas 299: h = FileSystem.Open("PET.SAV", FileSystem.ForWrite)
 			dw fn_filesystem_open, str12, lit_2, var_save_h
 
-			; PET.bas 299: If h < 0 Then Exit Sub
+			; PET.bas 300: If h < 0 Then Exit Sub
 			dw kw_scpltvl, var_save_h, 0
 			dw kw_goto_iffalse_n, if98_1
 			dw p_save_r
 if98_1:
 
-			; PET.bas 300: r = FileSystem.WriteLine(h, nm)
+			; PET.bas 301: r = FileSystem.WriteLine(h, nm)
 			dw fn_filesystem_writeline, var_save_h, var_nm, var_r
 
-			; PET.bas 301: r = FileSystem.WriteLine(h, Str$(age)) : r = FileSystem.WriteLine(h, Str$(ad))
+			; PET.bas 302: r = FileSystem.WriteLine(h, Str$(age)) : r = FileSystem.WriteLine(h, Str$(ad))
 			dw kw_strstr, stmp1, var_age
 			dw fn_filesystem_writeline, var_save_h, stmp1, var_r
 			dw kw_strstr, stmp1, var_ad
 			dw fn_filesystem_writeline, var_save_h, stmp1, var_r
 
-			; PET.bas 302: r = FileSystem.WriteLine(h, Str$(food)) : r = FileSystem.WriteLine(h, Str$(energy)) : r = FileSystem.WriteLine(h, Str$(fun))
+			; PET.bas 303: r = FileSystem.WriteLine(h, Str$(food)) : r = FileSystem.WriteLine(h, Str$(energy)) : r = FileSystem.WriteLine(h, Str$(fun))
 			dw kw_strstr, stmp1, var_food
 			dw fn_filesystem_writeline, var_save_h, stmp1, var_r
 			dw kw_strstr, stmp1, var_energy
@@ -1566,13 +1569,13 @@ if98_1:
 			dw kw_strstr, stmp1, var_fun
 			dw fn_filesystem_writeline, var_save_h, stmp1, var_r
 
-			; PET.bas 303: r = FileSystem.WriteLine(h, Str$(clean)) : r = FileSystem.WriteLine(h, Str$(health))
+			; PET.bas 304: r = FileSystem.WriteLine(h, Str$(clean)) : r = FileSystem.WriteLine(h, Str$(health))
 			dw kw_strstr, stmp1, var_clean
 			dw fn_filesystem_writeline, var_save_h, stmp1, var_r
 			dw kw_strstr, stmp1, var_health
 			dw fn_filesystem_writeline, var_save_h, stmp1, var_r
 
-			; PET.bas 304: r = FileSystem.WriteLine(h, Str$(bowl)) : r = FileSystem.WriteLine(h, Str$(tvon)) : r = FileSystem.WriteLine(h, Str$(sick))
+			; PET.bas 305: r = FileSystem.WriteLine(h, Str$(bowl)) : r = FileSystem.WriteLine(h, Str$(tvon)) : r = FileSystem.WriteLine(h, Str$(sick))
 			dw kw_strstr, stmp1, var_bowl
 			dw fn_filesystem_writeline, var_save_h, stmp1, var_r
 			dw kw_strstr, stmp1, var_tvon
@@ -1580,17 +1583,17 @@ if98_1:
 			dw kw_strstr, stmp1, var_sick
 			dw fn_filesystem_writeline, var_save_h, stmp1, var_r
 
-			; PET.bas 305: r = FileSystem.WriteLine(h, Str$(np))
+			; PET.bas 306: r = FileSystem.WriteLine(h, Str$(np))
 			dw kw_strstr, stmp1, var_np
 			dw fn_filesystem_writeline, var_save_h, stmp1, var_r
 
-			; PET.bas 306: For i = 0 To np - 1
+			; PET.bas 307: For i = 0 To np - 1
 			dw kw_ztov, var_i
 			dw kw_addl, var_np, -1, for99_l
 			dw kw_forupv_n, var_i, for99_l, for99_e
 for99_t:
 
-			; PET.bas 307: r = FileSystem.WriteLine(h, Str$(ppx(i))) : r = FileSystem.WriteLine(h, Str$(ppy(i)))
+			; PET.bas 308: r = FileSystem.WriteLine(h, Str$(ppx(i))) : r = FileSystem.WriteLine(h, Str$(ppy(i)))
 			dw kw_aget, arr_ppx, var_i, tmp1
 			dw kw_strstr, stmp1, tmp1
 			dw fn_filesystem_writeline, var_save_h, stmp1, var_r
@@ -1598,11 +1601,11 @@ for99_t:
 			dw kw_strstr, stmp1, tmp1
 			dw fn_filesystem_writeline, var_save_h, stmp1, var_r
 
-			; PET.bas 308: Next
+			; PET.bas 309: Next
 			dw kw_next1v_n, var_i, for99_l, for99_t
 for99_e:
 
-			; PET.bas 309: r = FileSystem.Close(h)
+			; PET.bas 310: r = FileSystem.Close(h)
 			dw fn_filesystem_close, var_save_h, var_r
 			dw p_save_r
 
@@ -1612,11 +1615,12 @@ for99_e:
 
 p_cybsys_ask:
 
-			; CybSys.cls 19: b(0) = op : b(1) = v
-			dw kw_vtolptr8, var_cybsys_ask_op, arr_cybsys_b
+			; CybSys.cls 20: b(0) = op : b(1) = v
+ntc_rf3:
+			dw kw_vtolptr8, 0, arr_cybsys_b
 			dw kw_vtolptr8, var_cybsys_ask_v, arr_cybsys_b+1
 
-			; CybSys.cls 20: Ask = Bdos(131, VarPtr(b))
+			; CybSys.cls 21: Ask = Bdos(131, VarPtr(b))
 			dw p_cybsys_bdos_c, lit_131, vp_arr_cybsys_b
 			dw kw_vtov, var_cybsys_bdos_bdos, var_cybsys_ask_ask
 			dw p_cybsys_ask_r
@@ -1627,15 +1631,15 @@ p_cybsys_ask:
 
 p_cybsys_clock:
 
-			; CybSys.cls 91: b(6) = 0 : b(7) = 0
+			; CybSys.cls 92: b(6) = 0 : b(7) = 0
 			dw kw_ltolptr8, 0, arr_cybsys_b+6
 			dw kw_ltolptr8, 0, arr_cybsys_b+7
 
-			; CybSys.cls 92: Clock = Ask(20, 3)
+			; CybSys.cls 93: Clock = Ask(20, 3)
 			dw p_cybsys_ask_c, lit_20, lit_3
 			dw kw_vtov, var_cybsys_ask_ask, var_cybsys_clock_clock
 
-			; CybSys.cls 93: Clock = b(6) + b(7) * 256
+			; CybSys.cls 94: Clock = b(6) + b(7) * 256
 			dw kw_lptrtov8, arr_cybsys_b+6, tmp0
 			dw kw_lptrtov8, arr_cybsys_b+7, tmp1
 			dw kw_mulvl, tmp1, 256, tmp1
@@ -1648,51 +1652,51 @@ p_cybsys_clock:
 
 p_cybsys_portcall:
 
-			; CybSys.cls 260: Dim r As Integer
+			; CybSys.cls 261: Dim r As Integer
 
-			; CybSys.cls 261: PortCall = ""
+			; CybSys.cls 262: PortCall = ""
 			dw kw_strcpy, var_cybsys_portcall_portcall, str6
 
-			; CybSys.cls 262: PutMsg msg
+			; CybSys.cls 263: PutMsg msg
 			dw p_cybsys_putmsg_c, var_cybsys_portcall_msg
 
-			; CybSys.cls 263: Do
+			; CybSys.cls 264: Do
 do109_t:
 
-			; CybSys.cls 264: r = Pt(30, nm, pn)                           ' (1: another call in the box - its turn first)
+			; CybSys.cls 265: r = Pt(30, nm, pn)                           ' (1: another call in the box - its turn first)
 			dw p_cybsys_pt_c, lit_30, var_cybsys_portcall_nm, var_cybsys_pn
 			dw kw_vtov, var_cybsys_pt_pt, var_cybsys_portcall_r
 
-			; CybSys.cls 265: Loop While r = 1
+			; CybSys.cls 266: Loop While r = 1
 			dw kw_cpeqvl, var_cybsys_portcall_r, 1
 			dw kw_goto_iftrue_n, do109_t
 do109_e:
 
-			; CybSys.cls 266: ps = r
+			; CybSys.cls 267: ps = r
 			dw kw_vtov, var_cybsys_portcall_r, var_cybsys_ps
 
-			; CybSys.cls 267: If r <> 0 Then Exit Function
+			; CybSys.cls 268: If r <> 0 Then Exit Function
 			dw kw_cpnevl, var_cybsys_portcall_r, 0
 			dw kw_goto_iffalse_n, if110_1
 			dw p_cybsys_portcall_r
 if110_1:
 
-			; CybSys.cls 268: Do
+			; CybSys.cls 269: Do
 do111_t:
 
-			; CybSys.cls 269: r = Pt(31, nm, 0)                            ' (1: not answered yet)
+			; CybSys.cls 270: r = Pt(31, nm, 0)                            ' (1: not answered yet)
 			dw p_cybsys_pt_c, lit_31, var_cybsys_portcall_nm, lit_0
 			dw kw_vtov, var_cybsys_pt_pt, var_cybsys_portcall_r
 
-			; CybSys.cls 270: Loop While r = 1
+			; CybSys.cls 271: Loop While r = 1
 			dw kw_cpeqvl, var_cybsys_portcall_r, 1
 			dw kw_goto_iftrue_n, do111_t
 do111_e:
 
-			; CybSys.cls 271: ps = r
+			; CybSys.cls 272: ps = r
 			dw kw_vtov, var_cybsys_portcall_r, var_cybsys_ps
 
-			; CybSys.cls 272: If r = 0 Then PortCall = GetMsg()
+			; CybSys.cls 273: If r = 0 Then PortCall = GetMsg()
 			dw kw_cpeqvl, var_cybsys_portcall_r, 0
 			dw kw_goto_iffalse_n, if112_1
 			dw p_cybsys_getmsg_c
@@ -1706,7 +1710,7 @@ if112_1:
 
 p_cybsys_portstatus:
 
-			; CybSys.cls 304: PortStatus = ps
+			; CybSys.cls 305: PortStatus = ps
 			dw kw_vtov, var_cybsys_ps, var_cybsys_portstatus_portstatus
 			dw p_cybsys_portstatus_r
 
@@ -1716,19 +1720,20 @@ p_cybsys_portstatus:
 
 p_cybsys_pt:
 
-			; CybSys.cls 307: Dim k As Integer, a As Integer
+			; CybSys.cls 308: Dim k As Integer, a As Integer
 
-			; CybSys.cls 308: nm = UCase$(nm)
+			; CybSys.cls 309: nm = UCase$(nm)
 			dw kw_strucase, var_cybsys_pt_nm, var_cybsys_pt_nm
 
-			; CybSys.cls 309: b(0) = op
-			dw kw_vtolptr8, var_cybsys_pt_op, arr_cybsys_b
+			; CybSys.cls 310: b(0) = op
+ntc_rf4:
+			dw kw_vtolptr8, 0, arr_cybsys_b
 
-			; CybSys.cls 310: For k = 1 To 8
+			; CybSys.cls 311: For k = 1 To 8
 			dw kw_ltov, 1, var_cybsys_pt_k
 for117_t:
 
-			; CybSys.cls 311: If k <= Len(nm) Then b(k + 1) = Asc(Mid$(nm, k, 1)) Else b(k + 1) = 32
+			; CybSys.cls 312: If k <= Len(nm) Then b(k + 1) = Asc(Mid$(nm, k, 1)) Else b(k + 1) = 32
 			dw kw_strlen, var_cybsys_pt_nm, tmp1
 			dw kw_scplevv, var_cybsys_pt_k, tmp1
 			dw kw_goto_iffalse_n, if118_1
@@ -1742,14 +1747,14 @@ if118_1:
 			dw kw_aset8, arr_cybsys_b, tmp0, lit_32
 if118_e:
 
-			; CybSys.cls 312: Next
+			; CybSys.cls 313: Next
 			dw kw_next1l_n, var_cybsys_pt_k, 8, for117_t
 for117_e:
 
-			; CybSys.cls 313: a = VarPtr(pm)
+			; CybSys.cls 314: a = VarPtr(pm)
 			dw kw_vtov, vp_arr_cybsys_pm, var_cybsys_pt_a
 
-			; CybSys.cls 314: b(10) = a And 255 : b(11) = ((a And &HFF00) \ 256) And 255
+			; CybSys.cls 315: b(10) = a And 255 : b(11) = ((a And &HFF00) \ 256) And 255
 			dw kw_andvl, var_cybsys_pt_a, 255, tmp1
 			dw kw_vtolptr8, tmp1, arr_cybsys_b+10
 			dw kw_andvl, var_cybsys_pt_a, -256, tmp1
@@ -1757,14 +1762,15 @@ for117_e:
 			dw kw_andvl, tmp1, 255, tmp1
 			dw kw_vtolptr8, tmp1, arr_cybsys_b+11
 
-			; CybSys.cls 315: b(12) = n
-			dw kw_vtolptr8, var_cybsys_pt_n, arr_cybsys_b+12
+			; CybSys.cls 316: b(12) = n
+ntc_rf5:
+			dw kw_vtolptr8, 0, arr_cybsys_b+12
 
-			; CybSys.cls 316: Pt = Bdos(131, VarPtr(b))
+			; CybSys.cls 317: Pt = Bdos(131, VarPtr(b))
 			dw p_cybsys_bdos_c, lit_131, vp_arr_cybsys_b
 			dw kw_vtov, var_cybsys_bdos_bdos, var_cybsys_pt_pt
 
-			; CybSys.cls 317: pn = b(12)
+			; CybSys.cls 318: pn = b(12)
 			dw kw_lptrtov8, arr_cybsys_b+12, var_cybsys_pn
 			dw p_cybsys_pt_r
 
@@ -1774,30 +1780,32 @@ for117_e:
 
 p_cybsys_putmsg:
 
-			; CybSys.cls 320: Dim k As Integer
+			; CybSys.cls 321: Dim k As Integer
 
-			; CybSys.cls 321: pn = Len(msg)
-			dw kw_strlen, var_cybsys_putmsg_msg, var_cybsys_pn
+			; CybSys.cls 322: pn = Len(msg)
+ntc_rf6:
+			dw kw_strlen, 0, var_cybsys_pn
 
-			; CybSys.cls 322: If pn > 128 Then pn = 128
+			; CybSys.cls 323: If pn > 128 Then pn = 128
 			dw kw_scpgtvl, var_cybsys_pn, 128
 			dw kw_goto_iffalse_n, if119_1
 			dw kw_ltov, 128, var_cybsys_pn
 if119_1:
 
-			; CybSys.cls 323: For k = 1 To pn
+			; CybSys.cls 324: For k = 1 To pn
 			dw kw_ltov, 1, var_cybsys_putmsg_k
 			dw kw_vtov, var_cybsys_pn, for120_l
 			dw kw_forupv_n, var_cybsys_putmsg_k, for120_l, for120_e
 for120_t:
 
-			; CybSys.cls 324: pm(k - 1) = Asc(Mid$(msg, k, 1))
+			; CybSys.cls 325: pm(k - 1) = Asc(Mid$(msg, k, 1))
 			dw kw_addl, var_cybsys_putmsg_k, -1, tmp0
-			dw kw_strmid, stmp1, var_cybsys_putmsg_msg, var_cybsys_putmsg_k, lit_1
+ntc_rf7:
+			dw kw_strmid, stmp1, 0, var_cybsys_putmsg_k, lit_1
 			dw kw_strasc, stmp1, tmp1
 			dw kw_aset8, arr_cybsys_pm, tmp0, tmp1
 
-			; CybSys.cls 325: Next
+			; CybSys.cls 326: Next
 			dw kw_next1v_n, var_cybsys_putmsg_k, for120_l, for120_t
 for120_e:
 			dw p_cybsys_putmsg_r
@@ -1808,23 +1816,23 @@ for120_e:
 
 p_cybsys_getmsg:
 
-			; CybSys.cls 328: Dim k As Integer
+			; CybSys.cls 329: Dim k As Integer
 
-			; CybSys.cls 329: GetMsg = ""
+			; CybSys.cls 330: GetMsg = ""
 			dw kw_strcpy, var_cybsys_getmsg_getmsg, str6
 
-			; CybSys.cls 330: For k = 0 To pn - 1
+			; CybSys.cls 331: For k = 0 To pn - 1
 			dw kw_ztov, var_cybsys_getmsg_k
 			dw kw_addl, var_cybsys_pn, -1, for121_l
 			dw kw_forupv_n, var_cybsys_getmsg_k, for121_l, for121_e
 for121_t:
 
-			; CybSys.cls 331: GetMsg = GetMsg + Chr$(pm(k))
+			; CybSys.cls 332: GetMsg = GetMsg + Chr$(pm(k))
 			dw kw_aget8, arr_cybsys_pm, var_cybsys_getmsg_k, tmp1
 			dw kw_strchr, stmp1, tmp1
 			dw kw_strcat, var_cybsys_getmsg_getmsg, stmp1
 
-			; CybSys.cls 332: Next
+			; CybSys.cls 333: Next
 			dw kw_next1v_n, var_cybsys_getmsg_k, for121_l, for121_t
 for121_e:
 			dw p_cybsys_getmsg_r
@@ -1835,32 +1843,32 @@ for121_e:
 
 p_cybsys_tail:
 
-			; CybSys.cls 340: Dim k As Integer, n As Integer, m As Integer, c As Integer
+			; CybSys.cls 341: Dim k As Integer, n As Integer, m As Integer, c As Integer
 
-			; CybSys.cls 341: Tail = Trim$(System.CommandLine())
+			; CybSys.cls 342: Tail = Trim$(System.CommandLine())
 			dw fn_system_commandline, var_system_commandline_commandline
 			dw kw_strcpy, stmp0, var_system_commandline_commandline
 			dw kw_strtrim, stmp0, stmp0
 			dw kw_strcpy, var_cybsys_tail_tail, stmp0
 
-			; CybSys.cls 342: m = Len(Tail)
+			; CybSys.cls 343: m = Len(Tail)
 			dw kw_strlen, var_cybsys_tail_tail, var_cybsys_tail_m
 
-			; CybSys.cls 343: n = Peek(&HF68F)
+			; CybSys.cls 344: n = Peek(&HF68F)
 			dw kw_lptrtov8, -2417, var_cybsys_tail_n
 
-			; CybSys.cls 344: If n > 70 Then n = 70
+			; CybSys.cls 345: If n > 70 Then n = 70
 			dw kw_scpgtvl, var_cybsys_tail_n, 70
 			dw kw_goto_iffalse_n, if122_1
 			dw kw_ltov, 70, var_cybsys_tail_n
 if122_1:
 
-			; CybSys.cls 345: Do While n > 0                                 ' (the line's end: spaces after it left out)
+			; CybSys.cls 346: Do While n > 0                                 ' (the line's end: spaces after it left out)
 do123_t:
 			dw kw_scpgtvl, var_cybsys_tail_n, 0
 			dw kw_goto_iffalse_n, do123_e
 
-			; CybSys.cls 346: If Peek(&HF68F + n) <> 32 Then Exit Do
+			; CybSys.cls 347: If Peek(&HF68F + n) <> 32 Then Exit Do
 			dw kw_addl, var_cybsys_tail_n, -2417, tmp0
 			dw kw_vptrtov8, tmp0, tmp0
 			dw kw_cpnevl, tmp0, 32
@@ -1868,14 +1876,14 @@ do123_t:
 			dw do123_e_go
 if124_1:
 
-			; CybSys.cls 347: n = n - 1
+			; CybSys.cls 348: n = n - 1
 			dw kw_dec, var_cybsys_tail_n
 
-			; CybSys.cls 348: Loop
+			; CybSys.cls 349: Loop
 			dw do123_t_go
 do123_e:
 
-			; CybSys.cls 349: If n < m Or m = 0 Then Exit Function
+			; CybSys.cls 350: If n < m Or m = 0 Then Exit Function
 			dw kw_scpltvv, var_cybsys_tail_n, var_cybsys_tail_m
 			dw kw_ftov, tmp0
 			dw kw_cpeqvl, var_cybsys_tail_m, 0
@@ -1885,19 +1893,19 @@ do123_e:
 			dw p_cybsys_tail_r
 if125_1:
 
-			; CybSys.cls 350: For k = 1 To m                                 ' its last m characters: the tail, in capitals?
+			; CybSys.cls 351: For k = 1 To m                                 ' its last m characters: the tail, in capitals?
 			dw kw_ltov, 1, var_cybsys_tail_k
 			dw kw_vtov, var_cybsys_tail_m, for126_l
 			dw kw_forupv_n, var_cybsys_tail_k, for126_l, for126_e
 for126_t:
 
-			; CybSys.cls 351: c = Peek(&HF68F + n - m + k)
+			; CybSys.cls 352: c = Peek(&HF68F + n - m + k)
 			dw kw_addl, var_cybsys_tail_n, -2417, tmp0
 			dw kw_subvv, tmp0, var_cybsys_tail_m, tmp0
 			dw kw_add, tmp0, var_cybsys_tail_k, tmp0
 			dw kw_vptrtov8, tmp0, var_cybsys_tail_c
 
-			; CybSys.cls 352: If c >= 97 And c <= 122 Then c = c - 32
+			; CybSys.cls 353: If c >= 97 And c <= 122 Then c = c - 32
 			dw kw_scpgevl, var_cybsys_tail_c, 97
 			dw kw_ftov, tmp0
 			dw kw_scplevl, var_cybsys_tail_c, 122
@@ -1907,7 +1915,7 @@ for126_t:
 			dw kw_addl, var_cybsys_tail_c, -32, var_cybsys_tail_c
 if127_1:
 
-			; CybSys.cls 353: If c <> Asc(Mid$(Tail, k, 1)) Then Exit Function
+			; CybSys.cls 354: If c <> Asc(Mid$(Tail, k, 1)) Then Exit Function
 			dw kw_strmid, stmp1, var_cybsys_tail_tail, var_cybsys_tail_k, lit_1
 			dw kw_strasc, stmp1, tmp1
 			dw kw_cpnevv, var_cybsys_tail_c, tmp1
@@ -1915,20 +1923,20 @@ if127_1:
 			dw p_cybsys_tail_r
 if128_1:
 
-			; CybSys.cls 354: Next
+			; CybSys.cls 355: Next
 			dw kw_next1v_n, var_cybsys_tail_k, for126_l, for126_t
 for126_e:
 
-			; CybSys.cls 355: Tail = ""
+			; CybSys.cls 356: Tail = ""
 			dw kw_strcpy, var_cybsys_tail_tail, str6
 
-			; CybSys.cls 356: For k = 1 To m
+			; CybSys.cls 357: For k = 1 To m
 			dw kw_ltov, 1, var_cybsys_tail_k
 			dw kw_vtov, var_cybsys_tail_m, for129_l
 			dw kw_forupv_n, var_cybsys_tail_k, for129_l, for129_e
 for129_t:
 
-			; CybSys.cls 357: Tail = Tail + Chr$(Peek(&HF68F + n - m + k))
+			; CybSys.cls 358: Tail = Tail + Chr$(Peek(&HF68F + n - m + k))
 			dw kw_addl, var_cybsys_tail_n, -2417, tmp1
 			dw kw_subvv, tmp1, var_cybsys_tail_m, tmp1
 			dw kw_add, tmp1, var_cybsys_tail_k, tmp1
@@ -1936,7 +1944,7 @@ for129_t:
 			dw kw_strchr, stmp1, tmp1
 			dw kw_strcat, var_cybsys_tail_tail, stmp1
 
-			; CybSys.cls 358: Next
+			; CybSys.cls 359: Next
 			dw kw_next1v_n, var_cybsys_tail_k, for129_l, for129_t
 for129_e:
 			dw p_cybsys_tail_r
@@ -1947,8 +1955,8 @@ for129_e:
 
 p_cybsys_bdos:
 
-			; CybSys.cls 363: #asm
-			dw asm_1_363_n
+			; CybSys.cls 364: #asm
+			dw asm_1_364_n
 			dw p_cybsys_bdos_r
 
 ; ============================================================
@@ -2050,10 +2058,8 @@ p_show_r:		; end of show
 			jp ntc_xn
 p_bar_c:		; call bar (normal)
 			pop hl			; v
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_bar_v), de
+			ld (ntc_rf1 + 2), hl		; (by reference: var_bar_v)
+			ld (ntc_rf2 + 2), hl		; (by reference: var_bar_v)
 			xor a
 			ld (var_bar_bar), a
 			ld (p_bar_rs), sp
@@ -2092,12 +2098,12 @@ p_save_r:		; end of save
 			jp ntc_xn
 p_cybsys_ask_c:		; call ask (normal)
 			pop hl			; op
-			ld de, var_cybsys_ask_op		; (the block of 2 parameters)
-			ldi
-			ldi
+			ld (ntc_rf3 + 2), hl		; (by reference: var_cybsys_ask_op)
 			pop hl			; v
-			ldi
-			ldi
+			ld e, (hl)
+			inc hl
+			ld d, (hl)
+			ld (var_cybsys_ask_v), de
 			ld hl, 0
 			ld (var_cybsys_ask_ask), hl
 			ld (p_cybsys_ask_rs), sp
@@ -2165,10 +2171,7 @@ p_cybsys_portstatus_r:		; end of portstatus
 			jp ntc_xn
 p_cybsys_pt_c:		; call pt (normal)
 			pop hl			; op
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_cybsys_pt_op), de
+			ld (ntc_rf4 + 2), hl		; (by reference: var_cybsys_pt_op)
 			pop hl			; nm
 			ld de, var_cybsys_pt_nm
 			ld b, 128
@@ -2184,10 +2187,7 @@ p_cybsys_pt_si1:
 			ld (de), a
 p_cybsys_pt_si1_e:
 			pop hl			; n
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_cybsys_pt_n), de
+			ld (ntc_rf5 + 2), hl		; (by reference: var_cybsys_pt_n)
 			ld hl, 0
 			ld (var_cybsys_pt_pt), hl
 			ld (var_cybsys_pt_k), hl
@@ -2200,19 +2200,8 @@ p_cybsys_pt_r:		; end of pt
 			jp ntc_xn
 p_cybsys_putmsg_c:		; call putmsg (normal)
 			pop hl			; msg
-			ld de, var_cybsys_putmsg_msg
-			ld b, 128
-p_cybsys_putmsg_si0:
-			ld a, (hl)
-			ld (de), a
-			or a
-			jr z, p_cybsys_putmsg_si0_e
-			inc hl
-			inc de
-			djnz p_cybsys_putmsg_si0
-			xor a
-			ld (de), a
-p_cybsys_putmsg_si0_e:
+			ld (ntc_rf6 + 2), hl		; (by reference: var_cybsys_putmsg_msg)
+			ld (ntc_rf7 + 4), hl		; (by reference: var_cybsys_putmsg_msg)
 			ld hl, 0
 			ld (var_cybsys_putmsg_k), hl
 			ld (p_cybsys_putmsg_rs), sp
@@ -2267,19 +2256,19 @@ p_cybsys_bdos_r:		; end of bdos
 ; Inline assembly (#asm ... #endasm)
 ; ============================================================
 
-asm_1_363_n:		; #asm, CybSys.cls line 363 (normal)
-            ld (var_cybsys_hsp), sp		; CybSys.cls 364
-            ld sp, (ntc_csp)		; CybSys.cls 365
-            ld a, (var_cybsys_bdos_f)		; CybSys.cls 366
-            ld c, a		; CybSys.cls 367
-            ld de, (var_cybsys_bdos_d)		; CybSys.cls 368
-            ei                      ; (CP/M's BDOS: interrupts on) [369]
-            call 5		; CybSys.cls 370
-            di                      ; (off before SP is the threaded code again: it comes back with them on) [371]
-            ld l, a		; CybSys.cls 372
-            ld h, 0		; CybSys.cls 373
-            ld (var_cybsys_bdos_bdos), hl		; CybSys.cls 374
-            ld sp, (var_cybsys_hsp)		; CybSys.cls 375
+asm_1_364_n:		; #asm, CybSys.cls line 364 (normal)
+            ld (var_cybsys_hsp), sp		; CybSys.cls 365
+            ld sp, (ntc_csp)		; CybSys.cls 366
+            ld a, (var_cybsys_bdos_f)		; CybSys.cls 367
+            ld c, a		; CybSys.cls 368
+            ld de, (var_cybsys_bdos_d)		; CybSys.cls 369
+            ei                      ; (CP/M's BDOS: interrupts on) [370]
+            call 5		; CybSys.cls 371
+            di                      ; (off before SP is the threaded code again: it comes back with them on) [372]
+            ld l, a		; CybSys.cls 373
+            ld h, 0		; CybSys.cls 374
+            ld (var_cybsys_bdos_bdos), hl		; CybSys.cls 375
+            ld sp, (var_cybsys_hsp)		; CybSys.cls 376
 			ret			; end of #asm
 
 fn_system_commandline:		; function commandline (asm keyword), System.cls line 68
@@ -2419,7 +2408,6 @@ for76_l:			dw 0
 			db 128			; capacity
 var_bar_bar:			ds 129
 p_bar_rs:			dw 0
-var_bar_v:			dw 0
 p_room_rs:			dw 0
 var_room_y:			dw 0
 for91_l:			dw 0
@@ -2432,8 +2420,7 @@ p_save_rs:			dw 0
 var_save_h:			dw 0
 for99_l:			dw 0
 p_cybsys_ask_rs:			dw 0
-var_cybsys_ask_op:			dw 0, 0		; parameters, one block
-var_cybsys_ask_v		equ var_cybsys_ask_op + 2
+var_cybsys_ask_v:			dw 0
 var_cybsys_ask_ask:			dw 0
 var_cybsys_bdos_bdos:			dw 0
 p_cybsys_clock_rs:			dw 0
@@ -2450,15 +2437,11 @@ var_cybsys_ps:			dw 0
 var_cybsys_getmsg_getmsg:			ds 129
 p_cybsys_portstatus_rs:			dw 0
 p_cybsys_pt_rs:			dw 0
-var_cybsys_pt_op:			dw 0
-var_cybsys_pt_n:			dw 0
 			db 128			; capacity
 var_cybsys_pt_nm:			ds 129
 var_cybsys_pt_k:			dw 0
 var_cybsys_pt_a:			dw 0
 p_cybsys_putmsg_rs:			dw 0
-			db 128			; capacity
-var_cybsys_putmsg_msg:			ds 129
 var_cybsys_putmsg_k:			dw 0
 for120_l:			dw 0
 p_cybsys_getmsg_rs:			dw 0
@@ -4525,7 +4508,7 @@ ntc_nl_done:
 ntc_pclink:		dw 0
 
 ;## ntc_plat_cls @unit ntc_plat_screen ntc_plat_bdos ntc_plat_data ntc_data
-	IF NTC_TERM = 0
+	IF (NTC_TERM = 0) && (NTC_TERM_RT = 0)
 ; ntc_plat_cls - a stream can't be cleared: a new line (unless at the start)
 ntc_plat_cls:
 			ld a, (ntc_curx)
@@ -4537,15 +4520,41 @@ ntc_plat_cls:
 ntc_plat_locate:
 			jp (ix)
 	ELSE
-; ntc_plat_cls - clear and home with the terminal's codes
+; The terminal is a number in RAM (ntc_termno: 0 none - a stream, 1 VT52, 2 ANSI, 3 ADM-3A,
+; 4 Televideo), set by Option Terminal at the start and by StdIO.SetTerminal while the program
+; runs (20261116-4), so one .COM serves any of them.
+; ntc_plat_cls - clear and home with the terminal's codes (none: a new line, as a stream)
 ntc_plat_cls:
+			ld a, (ntc_termno)
+			or a
+			jr nz, ntc_cl_term
+			ld a, (ntc_curx)
+			or a
+			jp nz, ntc_plat_newline
+			jp (ix)
+ntc_cl_term:
+			ld hl, ntc_term_cls1
+			dec a
+			jr z, ntc_cl_go
+			ld hl, ntc_term_cls2
+			dec a
+			jr z, ntc_cl_go
+			ld hl, ntc_term_cls3
+			dec a
+			jr z, ntc_cl_go
+			ld hl, ntc_term_cls4
+ntc_cl_go:
 			xor a
 			ld (ntc_curx), a
-			ld hl, ntc_term_cls
 			jp ntc_cpm_puts
 
-; ntc_plat_locate - H = column, L = row, 1 based (kept on an 80 x 24 screen)
+; ntc_plat_locate - H = column, L = row, 1 based (kept on an 80 x 24 screen); nothing on a stream
 ntc_plat_locate:
+			ld a, (ntc_termno)
+			or a
+			jr nz, ntc_lc_term
+			jp (ix)
+ntc_lc_term:
 			ld a, h
 			or a
 			jr nz, ntc_lc_x
@@ -4569,12 +4578,18 @@ ntc_lc_y:
 ntc_lc_yok:
 			ld l, a
 			ld de, ntc_term_buf
-		IF NTC_TERM = 1
-			; VT52: ESC Y row+31 column+31
 			ld a, 27
 			ld (de), a
 			inc de
+			ld a, (ntc_termno)
+			cp 2
+			jr z, ntc_lc_ansi
+			; VT52: ESC Y row+31 column+31. ADM-3A and Televideo: ESC = row+31 column+31
+			cp 1
 			ld a, 'Y'
+			jr z, ntc_lc_lead
+			ld a, '='
+ntc_lc_lead:
 			ld (de), a
 			inc de
 			ld a, l
@@ -4585,11 +4600,9 @@ ntc_lc_yok:
 			add a, 31
 			ld (de), a
 			inc de
-		ELSE
+			jr ntc_lc_send
+ntc_lc_ansi:
 			; ANSI: ESC [ row ; column H
-			ld a, 27
-			ld (de), a
-			inc de
 			ld a, '['
 			ld (de), a
 			inc de
@@ -4633,7 +4646,7 @@ ntc_lc_c1:
 			ld a, 'H'
 			ld (de), a
 			inc de
-		ENDIF
+ntc_lc_send:
 			xor a
 			ld (de), a
 			ld hl, ntc_term_buf
@@ -4661,11 +4674,11 @@ ntc_cps_done:
 ntc_cplink:		dw 0
 ntc_cpsp:		dw 0
 ntc_term_buf:	ds 10
-		IF NTC_TERM = 1
-ntc_term_cls:	db 27, "E", 27, "H", 0		; VT52: clear, home
-		ELSE
-ntc_term_cls:	db 27, "[2J", 27, "[H", 0	; ANSI: clear, home
-		ENDIF
+ntc_termno:		db NTC_TERM					; the terminal in use (StdIO.SetTerminal changes it)
+ntc_term_cls1:	db 27, "E", 27, "H", 0		; VT52: clear, home
+ntc_term_cls2:	db 27, "[2J", 27, "[H", 0	; ANSI: clear, home
+ntc_term_cls3:	db 26, 0					; ADM-3A: Ctrl-Z clears and homes
+ntc_term_cls4:	db 27, "*", 0				; Televideo: ESC * clears and homes
 	ENDIF
 
 ;## ntc_plat_key ntc_plat_bdos ntc_data

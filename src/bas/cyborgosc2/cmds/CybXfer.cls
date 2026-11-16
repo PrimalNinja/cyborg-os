@@ -4,6 +4,7 @@
 ' (the slot is closed here once the other end has it; it goes on here if that fails). No self-name trick:
 ' the command is fixed by which front-end built it, so a renamed .CYB still does its one job.
 ' Build for cyborgos with CybSys.cls, SlotFrame.cls.
+Option ByRef
 Option Explicit
 Private a As String Max 72, wh As String Max 20, ad As String Max 64, w As String Max 16
 Private tk As String Max 64, why As String Max 60, pt As String Max 64
@@ -15,7 +16,7 @@ Private rq(63) As Byte, hd(127) As Byte, buf(2047) As Byte, sb(11) As Byte, nb(1
 Private ip(3) As Byte, e(15) As Byte, b0(1) As Byte
 
 ' Run(mv): mv -1 move (close the source after), 0 copy (leave it running)
-Public Sub Run(ByVal mv_a As Integer)
+Public Sub Run(mv_a As Integer)
   mv = mv_a
   force = 0
   a = Trim$(System.CommandLine()) + " "
@@ -349,7 +350,7 @@ Private Sub Shut()
 End Sub
 
 ' the text t into rq from byte at
-Private Sub Put(ByVal at As Integer, ByVal t As String)
+Private Sub Put(at As Integer, t As String)
   Dim q As Integer
   For q = 1 To Len(t)
     rq(at + q - 1) = Asc(Mid$(t, q, 1))
@@ -362,7 +363,7 @@ Private Function W16(ByVal v As Long) As Integer
 End Function
 
 ' n bytes of slot t's memory from address am to the address dst (BDOS 131 op 10, kind 3)
-Private Sub Mem(ByVal t As Integer, ByVal am As Integer, ByVal dst As Integer, ByVal cnt As Integer)
+Private Sub Mem(t As Integer, ByVal am As Integer, ByVal dst As Integer, ByVal cnt As Integer)
   CybSys.SetWord 2, t : CybSys.SetWord 4, am : CybSys.SetWord 6, dst : CybSys.SetWord 8, cnt
   r = CybSys.Ask(10, 3)
 End Sub

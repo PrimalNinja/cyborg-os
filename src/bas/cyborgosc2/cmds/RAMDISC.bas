@@ -14,6 +14,7 @@
 ' whose drive is Z (BDOS 14) can't use it as its own drive
 ' The driver (Driver below) goes into a page of its own the first time (BDOS 130: the hypervisor
 ' puts it there and offers it every file call); it runs there, at #4000.
+Option ByRef
 Option Explicit
 Dim a As String Max 40, v As String Max 4, s As String Max 48
 Dim p(5) As Byte                  ' BDOS 130: op, letter, the driver's address, length (words)
@@ -165,7 +166,7 @@ Sub Folder(ByVal q As String)
 End Sub
 
 ' True when drive letter c is a RAM disc (the RAM discs' list: "F: ...")
-Function Bdos130Ram(ByVal c As Integer) As Integer
+Function Bdos130Ram(c As Integer) As Integer
   Dim j As Integer
   Bdos130Ram = False
   For j = 0 To 7

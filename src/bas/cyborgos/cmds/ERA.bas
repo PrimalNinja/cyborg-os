@@ -2,6 +2,7 @@
 '   ERA [v:]name                      a name with no volume: this slot's drive
 ' Only a file in the volume's FILES.DIR is deleted (only files added there are touched): the
 ' file on the disc and its entry both go.
+Option ByRef
 Option Explicit
 Dim a As String Max 40, v As String Max 2, f As String Max 40, sn As String Max 12
 Dim o As Integer, r As Integer

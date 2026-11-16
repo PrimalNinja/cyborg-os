@@ -2,6 +2,7 @@
 ' CD IDE:GAMES/ ...) typed into this slot's command line, a line as each prompt comes back, as if
 ' you had typed them. The kernel runs it in slot 1 at boot, after RAMDISC; holding Shift at boot
 ' skips it. No file: nothing. Build for cpm with cmds/CybSys.cls; a .CYB
+Option ByRef
 Option Explicit
 Dim m_byT(249) As Byte, m_strL As String Max 250
 Dim intN As Integer, intI As Integer, intK As Integer

@@ -6,7 +6,8 @@
 			DEVICE AMSTRADCPC6128		; for SAVEAMSDOS at the end
 			org #0100
 
-NTC_TERM	equ 1		; Option Terminal: 0 none, 1 VT52, 2 ANSI (CP/M)
+NTC_TERM	equ 1		; Option Terminal: 0 none, 1 VT52, 2 ANSI, 3 ADM-3A, 4 Televideo (CP/M)
+NTC_TERM_RT	equ 0		; 1: the program calls StdIO.SetTerminal (the terminal is chosen while it runs)
 NTC_STRMAX	equ 40		; the longest string (library buffers, temps)
 NTC_MEMBANKS	equ 64		; Option Memory: the most 64K banks the Memory class looks for
 NTC_ROMENABLE	equ 0		; Option RomEnable (cpcfw, cpcmin): the start code starts the ROMs
@@ -36,31 +37,31 @@ ntc_start:
 main_thread:
 			dw kw_bssinit, ntc_bss, ntc_bss_size		; the arrays: do they fit, clear them
 
-			; LSTTEST.bas 12: a = Trim$(System.CommandLine())
+			; LSTTEST.bas 13: a = Trim$(System.CommandLine())
 			dw fn_system_commandline, var_system_commandline_commandline
 			dw kw_strcpy, stmp0, var_system_commandline_commandline
 			dw kw_strtrim, var_a, stmp0
 
-			; LSTTEST.bas 13: n = 4000
+			; LSTTEST.bas 14: n = 4000
 			dw kw_ltov, 4000, var_n
 
-			; LSTTEST.bas 14: If a <> "" Then n = Val(a)
+			; LSTTEST.bas 15: If a <> "" Then n = Val(a)
 			dw kw_strcmpne, var_a, str0
 			dw kw_goto_iffalse_n, if1_1
 			dw kw_strval, var_a, var_n
 if1_1:
 
-			; LSTTEST.bas 15: If n < 8 Then n = 8
+			; LSTTEST.bas 16: If n < 8 Then n = 8
 			dw kw_scpltvl, var_n, 8
 			dw kw_goto_iffalse_n, if2_1
 			dw kw_ltov, 8, var_n
 if2_1:
 
-			; LSTTEST.bas 17: h = COSList.Create(6)
+			; LSTTEST.bas 18: h = COSList.Create(6)
 			dw p_coslist_create_c, lit_6
 			dw kw_l_mov, var_coslist_create_create, var_h
 
-			; LSTTEST.bas 18: If h = 0 Then Print "LST no list (no room?)" : End
+			; LSTTEST.bas 19: If h = 0 Then Print "LST no list (no room?)" : End
 			dw kw_l_cpeq, var_h, llit_0
 			dw kw_goto_iffalse_n, if3_1
 			dw kw_printstrvar, str1
@@ -68,26 +69,26 @@ if2_1:
 			dw kw_stop
 if3_1:
 
-			; LSTTEST.bas 19: Print "list "; Hex4Lo(h)
+			; LSTTEST.bas 20: Print "list "; Hex4Lo(h)
 			dw p_hex4lo_c, var_h
 			dw kw_printstrvar, str2
 			dw kw_printstrvar, var_hex4lo_hex4lo
 			dw kw_printnl
 
-			; LSTTEST.bas 22: want = 0
+			; LSTTEST.bas 23: want = 0
 			dw kw_l_mov, llit_0, var_want
 
-			; LSTTEST.bas 23: For i = 1 To n
+			; LSTTEST.bas 24: For i = 1 To n
 			dw kw_ltov, 1, var_i
 			dw kw_vtov, var_n, for4_l
 			dw kw_forupv_n, var_i, for4_l, for4_e
 for4_t:
 
-			; LSTTEST.bas 24: node = COSList.Append(h)
+			; LSTTEST.bas 25: node = COSList.Append(h)
 			dw p_coslist_append_c, var_h
 			dw kw_l_mov, var_coslist_append_append, var_node
 
-			; LSTTEST.bas 25: If node = 0 Then Print "LST no room at "; i; " of "; n : Exit For
+			; LSTTEST.bas 26: If node = 0 Then Print "LST no room at "; i; " of "; n : Exit For
 			dw kw_l_cpeq, var_node, llit_0
 			dw kw_goto_iffalse_n, if5_1
 			dw kw_printstrvar, str3
@@ -98,35 +99,35 @@ for4_t:
 			dw for4_e_go
 if5_1:
 
-			; LSTTEST.bas 26: COSList.SetWord node, 0, i And &HFFFF
+			; LSTTEST.bas 27: COSList.SetWord node, 0, i And &HFFFF
 			dw p_coslist_setword_c, var_node, lit_0, var_i
 
-			; LSTTEST.bas 27: COSList.SetWord node, 2, (i * 3) And &HFFFF
+			; LSTTEST.bas 28: COSList.SetWord node, 2, (i * 3) And &HFFFF
 			dw kw_mulvl, var_i, 3, tmp2
 			dw p_coslist_setword_c, var_node, lit_2, tmp2
 
-			; LSTTEST.bas 28: COSList.SetByte node, 4, i And 255
+			; LSTTEST.bas 29: COSList.SetByte node, 4, i And 255
 			dw kw_andvl, var_i, 255, tmp2
 			dw p_coslist_setbyte_c, var_node, lit_4, tmp2
 
-			; LSTTEST.bas 29: want = want + (i And 255)
+			; LSTTEST.bas 30: want = want + (i And 255)
 			dw kw_andvl, var_i, 255, tmp1
 			dw kw_l_itol, tmp1, ltmp1
 			dw kw_l_add, var_want, ltmp1, var_want
 
-			; LSTTEST.bas 30: Next
+			; LSTTEST.bas 31: Next
 			dw kw_next1v_n, var_i, for4_l, for4_t
 for4_e:
 
-			; LSTTEST.bas 31: n = i - 1
+			; LSTTEST.bas 32: n = i - 1
 			dw kw_addl, var_i, -1, var_n
 
-			; LSTTEST.bas 32: Print "appended "; n
+			; LSTTEST.bas 33: Print "appended "; n
 			dw kw_printstrvar, str5
 			dw kw_printint, var_n
 			dw kw_printnl
 
-			; LSTTEST.bas 33: If COSList.Count(h) <> n Then Print "FAIL count "; COSList.Count(h) : bad = bad + 1
+			; LSTTEST.bas 34: If COSList.Count(h) <> n Then Print "FAIL count "; COSList.Count(h) : bad = bad + 1
 			dw p_coslist_count_c, var_h
 			dw kw_vtov, var_coslist_count_count, tmp0
 			dw kw_cpnevv, tmp0, var_n
@@ -138,37 +139,37 @@ for4_e:
 			dw kw_inc, var_bad
 if6_1:
 
-			; LSTTEST.bas 36: got = 0 : c = 0
+			; LSTTEST.bas 37: got = 0 : c = 0
 			dw kw_l_mov, llit_0, var_got
 			dw kw_ztov, var_c
 
-			; LSTTEST.bas 37: node = COSList.First(h)
+			; LSTTEST.bas 38: node = COSList.First(h)
 			dw p_coslist_first_c, var_h
 			dw kw_l_mov, var_coslist_first_first, var_node
 
-			; LSTTEST.bas 38: Do While node <> 0
+			; LSTTEST.bas 39: Do While node <> 0
 do7_t:
 			dw kw_l_cpne, var_node, llit_0
 			dw kw_goto_iffalse_n, do7_e
 
-			; LSTTEST.bas 39: got = got + COSList.GetByte(node, 4)
+			; LSTTEST.bas 40: got = got + COSList.GetByte(node, 4)
 			dw p_coslist_getbyte_c, var_node, lit_4
 			dw kw_vtov, var_coslist_getbyte_getbyte, tmp1
 			dw kw_l_itol, tmp1, ltmp1
 			dw kw_l_add, var_got, ltmp1, var_got
 
-			; LSTTEST.bas 40: c = c + 1
+			; LSTTEST.bas 41: c = c + 1
 			dw kw_inc, var_c
 
-			; LSTTEST.bas 41: node = COSList.NextOf(node)
+			; LSTTEST.bas 42: node = COSList.NextOf(node)
 			dw p_coslist_nextof_c, var_node
 			dw kw_l_mov, var_coslist_nextof_nextof, var_node
 
-			; LSTTEST.bas 42: Loop
+			; LSTTEST.bas 43: Loop
 			dw do7_t_go
 do7_e:
 
-			; LSTTEST.bas 43: If c <> n Then Print "FAIL walked "; c : bad = bad + 1
+			; LSTTEST.bas 44: If c <> n Then Print "FAIL walked "; c : bad = bad + 1
 			dw kw_cpnevv, var_c, var_n
 			dw kw_goto_iffalse_n, if8_1
 			dw kw_printstrvar, str7
@@ -177,7 +178,7 @@ do7_e:
 			dw kw_inc, var_bad
 if8_1:
 
-			; LSTTEST.bas 44: If got <> want Then Print "FAIL sum "; : PrintL got : Print " want " : PrintL want : bad = bad + 1
+			; LSTTEST.bas 45: If got <> want Then Print "FAIL sum "; : PrintL got : Print " want " : PrintL want : bad = bad + 1
 			dw kw_l_cpne, var_got, var_want
 			dw kw_goto_iffalse_n, if9_1
 			dw kw_printstrvar, str8
@@ -188,34 +189,34 @@ if8_1:
 			dw kw_inc, var_bad
 if9_1:
 
-			; LSTTEST.bas 45: Print "sum ok ("; c; " nodes)"
+			; LSTTEST.bas 46: Print "sum ok ("; c; " nodes)"
 			dw kw_printstrvar, str10
 			dw kw_printint, var_c
 			dw kw_printstrvar, str11
 			dw kw_printnl
 
-			; LSTTEST.bas 49: k = n \ 2
+			; LSTTEST.bas 50: k = n \ 2
 			dw kw_divvl, var_n, 2, var_k
 
-			; LSTTEST.bas 50: node = COSList.First(h)
+			; LSTTEST.bas 51: node = COSList.First(h)
 			dw p_coslist_first_c, var_h
 			dw kw_l_mov, var_coslist_first_first, var_node
 
-			; LSTTEST.bas 51: For i = 1 To k - 1
+			; LSTTEST.bas 52: For i = 1 To k - 1
 			dw kw_ltov, 1, var_i
 			dw kw_addl, var_k, -1, for10_l
 			dw kw_forupv_n, var_i, for10_l, for10_e
 for10_t:
 
-			; LSTTEST.bas 52: node = COSList.NextOf(node)
+			; LSTTEST.bas 53: node = COSList.NextOf(node)
 			dw p_coslist_nextof_c, var_node
 			dw kw_l_mov, var_coslist_nextof_nextof, var_node
 
-			; LSTTEST.bas 53: Next
+			; LSTTEST.bas 54: Next
 			dw kw_next1v_n, var_i, for10_l, for10_t
 for10_e:
 
-			; LSTTEST.bas 54: If COSList.GetWord(node, 0) <> k Then Print "FAIL nodek w0 "; COSList.GetWord(node, 0) : bad = bad + 1
+			; LSTTEST.bas 55: If COSList.GetWord(node, 0) <> k Then Print "FAIL nodek w0 "; COSList.GetWord(node, 0) : bad = bad + 1
 			dw p_coslist_getword_c, var_node, lit_0
 			dw kw_vtov, var_coslist_getword_getword, tmp0
 			dw kw_cpnevv, tmp0, var_k
@@ -227,7 +228,7 @@ for10_e:
 			dw kw_inc, var_bad
 if11_1:
 
-			; LSTTEST.bas 55: If COSList.GetWord(node, 2) <> k * 3 Then Print "FAIL nodek w2 "; COSList.GetWord(node, 2) : bad = bad + 1
+			; LSTTEST.bas 56: If COSList.GetWord(node, 2) <> k * 3 Then Print "FAIL nodek w2 "; COSList.GetWord(node, 2) : bad = bad + 1
 			dw p_coslist_getword_c, var_node, lit_2
 			dw kw_vtov, var_coslist_getword_getword, tmp0
 			dw kw_mulvl, var_k, 3, tmp1
@@ -240,20 +241,20 @@ if11_1:
 			dw kw_inc, var_bad
 if12_1:
 
-			; LSTTEST.bas 58: node = COSList.Search(h, 0, k)
+			; LSTTEST.bas 59: node = COSList.Search(h, 0, k)
 			dw p_coslist_search_c, var_h, lit_0, var_k
 			dw kw_l_mov, var_coslist_search_search, var_node
 
-			; LSTTEST.bas 59: If node = 0 Then
+			; LSTTEST.bas 60: If node = 0 Then
 			dw kw_l_cpeq, var_node, llit_0
 			dw kw_goto_iffalse_n, if13_1
 
-			; LSTTEST.bas 60: Print "FAIL search" : bad = bad + 1
+			; LSTTEST.bas 61: Print "FAIL search" : bad = bad + 1
 			dw kw_printstrvar, str14
 			dw kw_printnl
 			dw kw_inc, var_bad
 
-			; LSTTEST.bas 61: ElseIf COSList.GetWord(node, 2) <> k * 3 Then
+			; LSTTEST.bas 62: ElseIf COSList.GetWord(node, 2) <> k * 3 Then
 			dw if13_e_go
 if13_1:
 			dw p_coslist_getword_c, var_node, lit_2
@@ -262,34 +263,34 @@ if13_1:
 			dw kw_cpnevv, tmp0, tmp1
 			dw kw_goto_iffalse_n, if13_2
 
-			; LSTTEST.bas 62: Print "FAIL search w2 "; COSList.GetWord(node, 2) : bad = bad + 1
+			; LSTTEST.bas 63: Print "FAIL search w2 "; COSList.GetWord(node, 2) : bad = bad + 1
 			dw p_coslist_getword_c, var_node, lit_2
 			dw kw_printstrvar, str15
 			dw kw_printint, var_coslist_getword_getword
 			dw kw_printnl
 			dw kw_inc, var_bad
 
-			; LSTTEST.bas 63: End If
+			; LSTTEST.bas 64: End If
 if13_2:
 if13_e:
 
-			; LSTTEST.bas 66: For i = 1 To 10
+			; LSTTEST.bas 67: For i = 1 To 10
 			dw kw_ltov, 1, var_i
 for14_t:
 
-			; LSTTEST.bas 67: node = COSList.First(h)
+			; LSTTEST.bas 68: node = COSList.First(h)
 			dw p_coslist_first_c, var_h
 			dw kw_l_mov, var_coslist_first_first, var_node
 
-			; LSTTEST.bas 68: c = COSList.Delete(h, node)
+			; LSTTEST.bas 69: c = COSList.Delete(h, node)
 			dw p_coslist_delete_c, var_h, var_node
 			dw kw_vtov, var_coslist_delete_delete, var_c
 
-			; LSTTEST.bas 69: Next
+			; LSTTEST.bas 70: Next
 			dw kw_next1l_n, var_i, 10, for14_t
 for14_e:
 
-			; LSTTEST.bas 70: If COSList.Count(h) <> n - 10 Then Print "FAIL count after delete "; COSList.Count(h) : bad = bad + 1
+			; LSTTEST.bas 71: If COSList.Count(h) <> n - 10 Then Print "FAIL count after delete "; COSList.Count(h) : bad = bad + 1
 			dw p_coslist_count_c, var_h
 			dw kw_vtov, var_coslist_count_count, tmp0
 			dw kw_addl, var_n, -10, tmp1
@@ -302,11 +303,11 @@ for14_e:
 			dw kw_inc, var_bad
 if15_1:
 
-			; LSTTEST.bas 71: node = COSList.First(h)
+			; LSTTEST.bas 72: node = COSList.First(h)
 			dw p_coslist_first_c, var_h
 			dw kw_l_mov, var_coslist_first_first, var_node
 
-			; LSTTEST.bas 72: If COSList.GetWord(node, 0) <> 11 Then Print "FAIL first after delete "; COSList.GetWord(node, 0) : bad = bad + 1
+			; LSTTEST.bas 73: If COSList.GetWord(node, 0) <> 11 Then Print "FAIL first after delete "; COSList.GetWord(node, 0) : bad = bad + 1
 			dw p_coslist_getword_c, var_node, lit_0
 			dw kw_vtov, var_coslist_getword_getword, tmp0
 			dw kw_cpnevl, tmp0, 11
@@ -318,54 +319,54 @@ if15_1:
 			dw kw_inc, var_bad
 if16_1:
 
-			; LSTTEST.bas 73: Print "deleted 10, count "; COSList.Count(h)
+			; LSTTEST.bas 74: Print "deleted 10, count "; COSList.Count(h)
 			dw p_coslist_count_c, var_h
 			dw kw_printstrvar, str18
 			dw kw_printint, var_coslist_count_count
 			dw kw_printnl
 
-			; LSTTEST.bas 77: h2 = COSList.Create(2)
+			; LSTTEST.bas 78: h2 = COSList.Create(2)
 			dw p_coslist_create_c, lit_2
 			dw kw_l_mov, var_coslist_create_create, var_h2
 
-			; LSTTEST.bas 78: For i = 1 To 20
+			; LSTTEST.bas 79: For i = 1 To 20
 			dw kw_ltov, 1, var_i
 for17_t:
 
-			; LSTTEST.bas 79: node = COSList.Append(h2)
+			; LSTTEST.bas 80: node = COSList.Append(h2)
 			dw p_coslist_append_c, var_h2
 			dw kw_l_mov, var_coslist_append_append, var_node
 
-			; LSTTEST.bas 80: COSList.SetWord node, 0, (21 - i) * 5
+			; LSTTEST.bas 81: COSList.SetWord node, 0, (21 - i) * 5
 			dw kw_sublv, 21, var_i, tmp2
 			dw kw_mulvl, tmp2, 5, tmp2
 			dw p_coslist_setword_c, var_node, lit_0, tmp2
 
-			; LSTTEST.bas 81: Next
+			; LSTTEST.bas 82: Next
 			dw kw_next1l_n, var_i, 20, for17_t
 for17_e:
 
-			; LSTTEST.bas 82: c = COSList.Sort(h2, 0)
+			; LSTTEST.bas 83: c = COSList.Sort(h2, 0)
 			dw p_coslist_sort_c, var_h2, lit_0
 			dw kw_vtov, var_coslist_sort_sort, var_c
 
-			; LSTTEST.bas 83: node = COSList.First(h2)
+			; LSTTEST.bas 84: node = COSList.First(h2)
 			dw p_coslist_first_c, var_h2
 			dw kw_l_mov, var_coslist_first_first, var_node
 
-			; LSTTEST.bas 84: v = COSList.GetWord(node, 0)
+			; LSTTEST.bas 85: v = COSList.GetWord(node, 0)
 			dw p_coslist_getword_c, var_node, lit_0
 			dw kw_vtov, var_coslist_getword_getword, var_v
 
-			; LSTTEST.bas 85: c = 0
+			; LSTTEST.bas 86: c = 0
 			dw kw_ztov, var_c
 
-			; LSTTEST.bas 86: Do While node <> 0
+			; LSTTEST.bas 87: Do While node <> 0
 do18_t:
 			dw kw_l_cpne, var_node, llit_0
 			dw kw_goto_iffalse_n, do18_e
 
-			; LSTTEST.bas 87: If COSList.GetWord(node, 0) < v Then c = 1
+			; LSTTEST.bas 88: If COSList.GetWord(node, 0) < v Then c = 1
 			dw p_coslist_getword_c, var_node, lit_0
 			dw kw_vtov, var_coslist_getword_getword, tmp0
 			dw kw_scpltvv, tmp0, var_v
@@ -373,19 +374,19 @@ do18_t:
 			dw kw_ltov, 1, var_c
 if19_1:
 
-			; LSTTEST.bas 88: v = COSList.GetWord(node, 0)
+			; LSTTEST.bas 89: v = COSList.GetWord(node, 0)
 			dw p_coslist_getword_c, var_node, lit_0
 			dw kw_vtov, var_coslist_getword_getword, var_v
 
-			; LSTTEST.bas 89: node = COSList.NextOf(node)
+			; LSTTEST.bas 90: node = COSList.NextOf(node)
 			dw p_coslist_nextof_c, var_node
 			dw kw_l_mov, var_coslist_nextof_nextof, var_node
 
-			; LSTTEST.bas 90: Loop
+			; LSTTEST.bas 91: Loop
 			dw do18_t_go
 do18_e:
 
-			; LSTTEST.bas 91: If c <> 0 Then Print "FAIL sort not ascending" : bad = bad + 1 Else Print "sort ok"
+			; LSTTEST.bas 92: If c <> 0 Then Print "FAIL sort not ascending" : bad = bad + 1 Else Print "sort ok"
 			dw kw_cpnevl, var_c, 0
 			dw kw_goto_iffalse_n, if20_1
 			dw kw_printstrvar, str19
@@ -397,15 +398,15 @@ if20_1:
 			dw kw_printnl
 if20_e:
 
-			; LSTTEST.bas 92: c = COSList.Destroy(h2)
+			; LSTTEST.bas 93: c = COSList.Destroy(h2)
 			dw p_coslist_destroy_c, var_h2
 			dw kw_vtov, var_coslist_destroy_destroy, var_c
 
-			; LSTTEST.bas 94: c = COSList.Destroy(h)
+			; LSTTEST.bas 95: c = COSList.Destroy(h)
 			dw p_coslist_destroy_c, var_h
 			dw kw_vtov, var_coslist_destroy_destroy, var_c
 
-			; LSTTEST.bas 95: If bad = 0 Then Print "LST ok" Else Print "LST bad "; bad
+			; LSTTEST.bas 96: If bad = 0 Then Print "LST ok" Else Print "LST bad "; bad
 			dw kw_cpeqvl, var_bad, 0
 			dw kw_goto_iffalse_n, if21_1
 			dw kw_printstrvar, str21
@@ -417,7 +418,7 @@ if21_1:
 			dw kw_printnl
 if21_e:
 
-			; LSTTEST.bas 96: End
+			; LSTTEST.bas 97: End
 			dw kw_stop
 
 ; ============================================================
@@ -426,19 +427,20 @@ if21_e:
 
 p_hex4lo:
 
-			; LSTTEST.bas 100: Dim s As String Max 4, i As Integer, d As Integer, v As Long
+			; LSTTEST.bas 101: Dim s As String Max 4, i As Integer, d As Integer, v As Long
 
-			; LSTTEST.bas 101: v = x And &HFFFF
-			dw kw_l_and, var_hex4lo_x, llit_65535, var_hex4lo_v
+			; LSTTEST.bas 102: v = x And &HFFFF
+ntc_rf1:
+			dw kw_l_and, 0, llit_65535, var_hex4lo_v
 
-			; LSTTEST.bas 102: s = ""
+			; LSTTEST.bas 103: s = ""
 			dw kw_strcpy, var_hex4lo_s, str0
 
-			; LSTTEST.bas 103: For i = 0 To 3
+			; LSTTEST.bas 104: For i = 0 To 3
 			dw kw_ztov, var_hex4lo_i
 for22_t:
 
-			; LSTTEST.bas 104: d = (v \ (16 ^ (3 - i))) And 15
+			; LSTTEST.bas 105: d = (v \ (16 ^ (3 - i))) And 15
 			dw kw_sublv, 3, var_hex4lo_i, tmp2
 			dw kw_pow, lit_16, tmp2, tmp1
 			dw kw_l_itol, tmp1, ltmp1
@@ -446,16 +448,16 @@ for22_t:
 			dw kw_l_and, ltmp0, llit_15, ltmp0
 			dw kw_l_ltoi, ltmp0, var_hex4lo_d
 
-			; LSTTEST.bas 105: s = s + Mid$("0123456789ABCDEF", d + 1, 1)
+			; LSTTEST.bas 106: s = s + Mid$("0123456789ABCDEF", d + 1, 1)
 			dw kw_addl, var_hex4lo_d, 1, tmp2
 			dw kw_strmid, stmp1, str23, tmp2, lit_1
 			dw kw_strcat, var_hex4lo_s, stmp1
 
-			; LSTTEST.bas 106: Next
+			; LSTTEST.bas 107: Next
 			dw kw_next1l_n, var_hex4lo_i, 3, for22_t
 for22_e:
 
-			; LSTTEST.bas 107: Hex4Lo = s
+			; LSTTEST.bas 108: Hex4Lo = s
 			dw kw_strcpy, var_hex4lo_hex4lo, var_hex4lo_s
 			dw p_hex4lo_r
 
@@ -465,8 +467,9 @@ for22_e:
 
 p_printl:
 
-			; LSTTEST.bas 111: Print x;
-			dw kw_l_print, var_printl_x
+			; LSTTEST.bas 112: Print x;
+ntc_rf2:
+			dw kw_l_print, 0
 			dw p_printl_r
 
 ; ============================================================
@@ -946,9 +949,7 @@ if35_e_go:			ld sp, if35_e
 
 p_hex4lo_c:		; call hex4lo (normal)
 			pop hl			; x
-			ld de, var_hex4lo_x
-			ld bc, 4
-			ldir
+			ld (ntc_rf1 + 2), hl		; (by reference: var_hex4lo_x)
 			xor a
 			ld (var_hex4lo_hex4lo), a
 			xor a
@@ -966,9 +967,7 @@ p_hex4lo_r:		; end of hex4lo
 			jp ntc_xn
 p_printl_c:		; call printl (normal)
 			pop hl			; x
-			ld de, var_printl_x
-			ld bc, 4
-			ldir
+			ld (ntc_rf2 + 2), hl		; (by reference: var_printl_x)
 			ld (p_printl_rs), sp
 			ld sp, p_printl
 			jp ntc_xn
@@ -1396,14 +1395,12 @@ var_coslist_sort_sort:			dw 0
 var_v:			dw 0
 var_coslist_destroy_destroy:			dw 0
 p_hex4lo_rs:			dw 0
-var_hex4lo_x:			dw 0, 0
 			db 4			; capacity
 var_hex4lo_s:			ds 5
 var_hex4lo_i:			dw 0
 var_hex4lo_d:			dw 0
 var_hex4lo_v:			dw 0, 0
 p_printl_rs:			dw 0
-var_printl_x:			dw 0, 0
 p_coslist_w_rs:			dw 0
 var_coslist_w_i:			dw 0, 0		; parameters, one block
 var_coslist_w_v		equ var_coslist_w_i + 2

@@ -6,7 +6,8 @@
 			DEVICE AMSTRADCPC6128		; for SAVEAMSDOS at the end
 			org #0100
 
-NTC_TERM	equ 1		; Option Terminal: 0 none, 1 VT52, 2 ANSI (CP/M)
+NTC_TERM	equ 1		; Option Terminal: 0 none, 1 VT52, 2 ANSI, 3 ADM-3A, 4 Televideo (CP/M)
+NTC_TERM_RT	equ 0		; 1: the program calls StdIO.SetTerminal (the terminal is chosen while it runs)
 NTC_STRMAX	equ 128		; the longest string (library buffers, temps)
 NTC_MEMBANKS	equ 64		; Option Memory: the most 64K banks the Memory class looks for
 NTC_ROMENABLE	equ 0		; Option RomEnable (cpcfw, cpcmin): the start code starts the ROMs
@@ -36,7 +37,7 @@ ntc_start:
 main_thread:
 			dw kw_bssinit, ntc_bss, ntc_bss_size		; the arrays: do they fit, clear them
 
-			; GUIDEMO.bas 12: If System.CommandLine() = "?" Then Print "GUIDEMO: a window on GUI" : End   ' (CybSys needs it linked)
+			; GUIDEMO.bas 13: If System.CommandLine() = "?" Then Print "GUIDEMO: a window on GUI" : End   ' (CybSys needs it linked)
 			dw fn_system_commandline, var_system_commandline_commandline
 			dw kw_strcpy, stmp0, var_system_commandline_commandline
 			dw kw_strcmpeq, stmp0, str0
@@ -46,11 +47,11 @@ main_thread:
 			dw kw_stop
 if1_1:
 
-			; GUIDEMO.bas 13: w = GuiCli.Win(4, 3, 56, 16, "Pet - GUIDEMO")
+			; GUIDEMO.bas 14: w = GuiCli.Win(4, 3, 56, 16, "Pet - GUIDEMO")
 			dw p_guicli_win_c, lit_4, lit_3, lit_56, lit_16, str2
 			dw kw_vtov, var_guicli_win_win, var_w
 
-			; GUIDEMO.bas 14: If w < 0 Then Print "GUIDEMO: no GUI (RUN 2 GUI first)" : End
+			; GUIDEMO.bas 15: If w < 0 Then Print "GUIDEMO: no GUI (RUN 2 GUI first)" : End
 			dw kw_scpltvl, var_w, 0
 			dw kw_goto_iffalse_n, if2_1
 			dw kw_printstrvar, str3
@@ -58,97 +59,97 @@ if1_1:
 			dw kw_stop
 if2_1:
 
-			; GUIDEMO.bas 15: ln = GuiCli.Label(w, 2, 1, "Name")
+			; GUIDEMO.bas 16: ln = GuiCli.Label(w, 2, 1, "Name")
 			dw p_guicli_label_c, var_w, lit_2, lit_1, str4
 			dw kw_vtov, var_guicli_label_label, var_ln
 
-			; GUIDEMO.bas 16: fn = GuiCli.Field(w, 8, 1, 16, "Rex")
+			; GUIDEMO.bas 17: fn = GuiCli.Field(w, 8, 1, 16, "Rex")
 			dw p_guicli_field_c, var_w, lit_8, lit_1, lit_16, str5
 			dw kw_vtov, var_guicli_field_field, var_fn
 
-			; GUIDEMO.bas 17: lf = GuiCli.Label(w, 2, 3, "Food")
+			; GUIDEMO.bas 18: lf = GuiCli.Label(w, 2, 3, "Food")
 			dw p_guicli_label_c, var_w, lit_2, lit_3, str6
 			dw kw_vtov, var_guicli_label_label, var_lf
 
-			; GUIDEMO.bas 18: gf = GuiCli.Gauge(w, 8, 3, 20, 60)
+			; GUIDEMO.bas 19: gf = GuiCli.Gauge(w, 8, 3, 20, 60)
 			dw p_guicli_gauge_c, var_w, lit_8, lit_3, lit_20, lit_60
 			dw kw_vtov, var_guicli_gauge_gauge, var_gf
 
-			; GUIDEMO.bas 19: bf = GuiCli.Button(w, 2, 6, "Feed")
+			; GUIDEMO.bas 20: bf = GuiCli.Button(w, 2, 6, "Feed")
 			dw p_guicli_button_c, var_w, lit_2, lit_6, str7
 			dw kw_vtov, var_guicli_button_button, var_bf
 
-			; GUIDEMO.bas 20: bp = GuiCli.Button(w, 10, 6, "Play")
+			; GUIDEMO.bas 21: bp = GuiCli.Button(w, 10, 6, "Play")
 			dw p_guicli_button_c, var_w, lit_10, lit_6, str8
 			dw kw_vtov, var_guicli_button_button, var_bp
 
-			; GUIDEMO.bas 21: ct = GuiCli.Check(w, 18, 6, "TV on")
+			; GUIDEMO.bas 22: ct = GuiCli.Check(w, 18, 6, "TV on")
 			dw p_guicli_check_c, var_w, lit_18, lit_6, str9
 			dw kw_vtov, var_guicli_check_check, var_ct
 
-			; GUIDEMO.bas 22: id = GuiCli.Label(w, 2, 13, "Rex is fine.")
+			; GUIDEMO.bas 23: id = GuiCli.Label(w, 2, 13, "Rex is fine.")
 			dw p_guicli_label_c, var_w, lit_2, lit_13, str10
 			dw kw_vtov, var_guicli_label_label, var_id
 
-			; GUIDEMO.bas 23: k = GuiCli.Label(w, 2, 9, "Mood")
+			; GUIDEMO.bas 24: k = GuiCli.Label(w, 2, 9, "Mood")
 			dw p_guicli_label_c, var_w, lit_2, lit_9, str11
 			dw kw_vtov, var_guicli_label_label, var_k
 
-			; GUIDEMO.bas 24: cm = GuiCli.Cycle(w, 8, 9, "happy|sleepy|grumpy")
+			; GUIDEMO.bas 25: cm = GuiCli.Cycle(w, 8, 9, "happy|sleepy|grumpy")
 			dw p_guicli_cycle_c, var_w, lit_8, lit_9, str12
 			dw kw_vtov, var_guicli_cycle_cycle, var_cm
 
-			; GUIDEMO.bas 25: k = GuiCli.Label(w, 2, 11, "Play")
+			; GUIDEMO.bas 26: k = GuiCli.Label(w, 2, 11, "Play")
 			dw p_guicli_label_c, var_w, lit_2, lit_11, str8
 			dw kw_vtov, var_guicli_label_label, var_k
 
-			; GUIDEMO.bas 26: sp = GuiCli.Slider(w, 8, 11, 20, 10, 5)
+			; GUIDEMO.bas 27: sp = GuiCli.Slider(w, 8, 11, 20, 10, 5)
 			dw p_guicli_slider_c, var_w, lit_8, lit_11, lit_20, lit_10, lit_5
 			dw kw_vtov, var_guicli_slider_slider, var_sp
 
-			; GUIDEMO.bas 27: k = GuiCli.Label(w, 32, 1, "Treats")
+			; GUIDEMO.bas 28: k = GuiCli.Label(w, 32, 1, "Treats")
 			dw p_guicli_label_c, var_w, lit_32, lit_1, str13
 			dw kw_vtov, var_guicli_label_label, var_k
 
-			; GUIDEMO.bas 28: lt = GuiCli.List(w, 32, 3, 18, 5)
+			; GUIDEMO.bas 29: lt = GuiCli.List(w, 32, 3, 18, 5)
 			dw p_guicli_list_c, var_w, lit_32, lit_3, lit_18, lit_5
 			dw kw_vtov, var_guicli_list_list, var_lt
 
-			; GUIDEMO.bas 29: k = GuiCli.AddItem(lt, "Apple")
+			; GUIDEMO.bas 30: k = GuiCli.AddItem(lt, "Apple")
 			dw p_guicli_additem_c, var_lt, str14
 			dw kw_vtov, var_guicli_additem_additem, var_k
 
-			; GUIDEMO.bas 30: k = GuiCli.AddItem(lt, "Carrot")
+			; GUIDEMO.bas 31: k = GuiCli.AddItem(lt, "Carrot")
 			dw p_guicli_additem_c, var_lt, str15
 			dw kw_vtov, var_guicli_additem_additem, var_k
 
-			; GUIDEMO.bas 31: k = GuiCli.AddItem(lt, "Cheese")
+			; GUIDEMO.bas 32: k = GuiCli.AddItem(lt, "Cheese")
 			dw p_guicli_additem_c, var_lt, str16
 			dw kw_vtov, var_guicli_additem_additem, var_k
 
-			; GUIDEMO.bas 32: k = GuiCli.AddItem(lt, "Sunflower seeds")
+			; GUIDEMO.bas 33: k = GuiCli.AddItem(lt, "Sunflower seeds")
 			dw p_guicli_additem_c, var_lt, str17
 			dw kw_vtov, var_guicli_additem_additem, var_k
 
-			; GUIDEMO.bas 33: k = GuiCli.AddItem(lt, "Yoghurt drops")
+			; GUIDEMO.bas 34: k = GuiCli.AddItem(lt, "Yoghurt drops")
 			dw p_guicli_additem_c, var_lt, str18
 			dw kw_vtov, var_guicli_additem_additem, var_k
 
-			; GUIDEMO.bas 34: k = GuiCli.AddItem(lt, "Peas")
+			; GUIDEMO.bas 35: k = GuiCli.AddItem(lt, "Peas")
 			dw p_guicli_additem_c, var_lt, str19
 			dw kw_vtov, var_guicli_additem_additem, var_k
 
-			; GUIDEMO.bas 35: k = GuiCli.AddItem(lt, "Corn")
+			; GUIDEMO.bas 36: k = GuiCli.AddItem(lt, "Corn")
 			dw p_guicli_additem_c, var_lt, str20
 			dw kw_vtov, var_guicli_additem_additem, var_k
 
-			; GUIDEMO.bas 36: food = 60 : fun = 0 : t = CybSys.Clock()
+			; GUIDEMO.bas 37: food = 60 : fun = 0 : t = CybSys.Clock()
 			dw kw_ltov, 60, var_food
 			dw kw_ztov, var_fun
 			dw p_cybsys_clock_c
 			dw kw_vtov, var_cybsys_clock_clock, var_t
 
-			; GUIDEMO.bas 37: Print "GUIDEMO: window "; Trim$(Str$(w)); " on GUI"
+			; GUIDEMO.bas 38: Print "GUIDEMO: window "; Trim$(Str$(w)); " on GUI"
 			dw kw_strstr, stmp0, var_w
 			dw kw_strtrim, stmp0, stmp0
 			dw kw_printstrvar, str21
@@ -156,64 +157,64 @@ if2_1:
 			dw kw_printstrvar, str22
 			dw kw_printnl
 
-			; GUIDEMO.bas 39: Do
+			; GUIDEMO.bas 40: Do
 do3_t:
 
-			; GUIDEMO.bas 40: s = GuiCli.Changed()
+			; GUIDEMO.bas 41: s = GuiCli.Changed()
 			dw p_guicli_changed_c
 			dw kw_strcpy, var_s, var_guicli_changed_changed
 
-			; GUIDEMO.bas 41: Do While s <> ""
+			; GUIDEMO.bas 42: Do While s <> ""
 do4_t:
 			dw kw_strcmpne, var_s, str23
 			dw kw_goto_iffalse_n, do4_e
 
-			; GUIDEMO.bas 42: k = InStr(s + " ", " ")
+			; GUIDEMO.bas 43: k = InStr(s + " ", " ")
 			dw kw_strcpy, stmp0, var_s
 			dw kw_strcat, stmp0, str24
 			dw kw_strinstr, lit_1, stmp0, str24, var_k
 
-			; GUIDEMO.bas 43: Act Val(Left$(s, k - 1))
+			; GUIDEMO.bas 44: Act Val(Left$(s, k - 1))
 			dw kw_addl, var_k, -1, tmp1
 			dw kw_strleft, stmp0, var_s, tmp1
 			dw kw_strval, stmp0, tmp0
 			dw p_act_c, tmp0
 
-			; GUIDEMO.bas 44: s = Trim$(Mid$(s + " ", k + 1))
+			; GUIDEMO.bas 45: s = Trim$(Mid$(s + " ", k + 1))
 			dw kw_strcpy, stmp0, var_s
 			dw kw_strcat, stmp0, str24
 			dw kw_addl, var_k, 1, tmp1
 			dw kw_strmid, stmp0, stmp0, tmp1, lit_255
 			dw kw_strtrim, var_s, stmp0
 
-			; GUIDEMO.bas 45: Loop
+			; GUIDEMO.bas 46: Loop
 			dw do4_t_go
 do4_e:
 
-			; GUIDEMO.bas 46: If CybSys.Clock() - t >= 600 Then                ' every 2 s: a little hungrier
+			; GUIDEMO.bas 47: If CybSys.Clock() - t >= 600 Then                ' every 2 s: a little hungrier
 			dw p_cybsys_clock_c
 			dw kw_vtov, var_cybsys_clock_clock, tmp0
 			dw kw_subvv, tmp0, var_t, tmp0
 			dw kw_scpgevl, tmp0, 600
 			dw kw_goto_iffalse_n, if5_1
 
-			; GUIDEMO.bas 47: t = CybSys.Clock()
+			; GUIDEMO.bas 48: t = CybSys.Clock()
 			dw p_cybsys_clock_c
 			dw kw_vtov, var_cybsys_clock_clock, var_t
 
-			; GUIDEMO.bas 48: food = food - 5
+			; GUIDEMO.bas 49: food = food - 5
 			dw kw_addl, var_food, -5, var_food
 
-			; GUIDEMO.bas 49: If food < 0 Then food = 0
+			; GUIDEMO.bas 50: If food < 0 Then food = 0
 			dw kw_scpltvl, var_food, 0
 			dw kw_goto_iffalse_n, if6_1
 			dw kw_ztov, var_food
 if6_1:
 
-			; GUIDEMO.bas 50: GuiCli.SetVal gf, food
+			; GUIDEMO.bas 51: GuiCli.SetVal gf, food
 			dw p_guicli_setval_c, var_gf, var_food
 
-			; GUIDEMO.bas 51: If food = 0 Then GuiCli.SetText id, GuiCli.Text(fn) + " is starving!"
+			; GUIDEMO.bas 52: If food = 0 Then GuiCli.SetText id, GuiCli.Text(fn) + " is starving!"
 			dw kw_cpeqvl, var_food, 0
 			dw kw_goto_iffalse_n, if7_1
 			dw p_guicli_text_c, var_fn
@@ -222,30 +223,30 @@ if6_1:
 			dw p_guicli_settext_c, var_id, stmp1
 if7_1:
 
-			; GUIDEMO.bas 52: End If
+			; GUIDEMO.bas 53: End If
 if5_1:
 
-			; GUIDEMO.bas 53: If CybSys.Bdos(12, 0) = 0 Then                   ' (the CPU to the others meanwhile)
+			; GUIDEMO.bas 54: If CybSys.Bdos(12, 0) = 0 Then                   ' (the CPU to the others meanwhile)
 			dw p_cybsys_bdos_c, lit_12, lit_0
 			dw kw_vtov, var_cybsys_bdos_bdos, tmp0
 			dw kw_cpeqvl, tmp0, 0
 			dw kw_goto_iffalse_n, if8_1
 
-			; GUIDEMO.bas 54: End If
+			; GUIDEMO.bas 55: End If
 if8_1:
 
-			; GUIDEMO.bas 55: Loop Until done
+			; GUIDEMO.bas 56: Loop Until done
 			dw kw_goto_ifzero_n, var_done, do3_t
 do3_e:
 
-			; GUIDEMO.bas 57: GuiCli.Remove w
+			; GUIDEMO.bas 58: GuiCli.Remove w
 			dw p_guicli_remove_c, var_w
 
-			; GUIDEMO.bas 58: Print "GUIDEMO: done"
+			; GUIDEMO.bas 59: Print "GUIDEMO: done"
 			dw kw_printstrvar, str26
 			dw kw_printnl
 
-			; GUIDEMO.bas 59: End
+			; GUIDEMO.bas 60: End
 			dw kw_stop
 
 ; ============================================================
@@ -254,33 +255,33 @@ do3_e:
 
 p_act:
 
-			; GUIDEMO.bas 62: nm = GuiCli.Text(fn)
+			; GUIDEMO.bas 63: nm = GuiCli.Text(fn)
 			dw p_guicli_text_c, var_fn
 			dw kw_strcpy, var_nm, var_guicli_text_text
 
-			; GUIDEMO.bas 63: If n = w Then done = 1
+			; GUIDEMO.bas 64: If n = w Then done = 1
 			dw kw_cpeqvv, var_act_n, var_w
 			dw kw_goto_iffalse_n, if9_1
 			dw kw_ltov, 1, var_done
 if9_1:
 
-			; GUIDEMO.bas 64: If n = bf Then
+			; GUIDEMO.bas 65: If n = bf Then
 			dw kw_cpeqvv, var_act_n, var_bf
 			dw kw_goto_iffalse_n, if10_1
 
-			; GUIDEMO.bas 65: food = food + 20
+			; GUIDEMO.bas 66: food = food + 20
 			dw kw_addl, var_food, 20, var_food
 
-			; GUIDEMO.bas 66: If food > 100 Then food = 100
+			; GUIDEMO.bas 67: If food > 100 Then food = 100
 			dw kw_scpgtvl, var_food, 100
 			dw kw_goto_iffalse_n, if11_1
 			dw kw_ltov, 100, var_food
 if11_1:
 
-			; GUIDEMO.bas 67: GuiCli.SetVal gf, food
+			; GUIDEMO.bas 68: GuiCli.SetVal gf, food
 			dw p_guicli_setval_c, var_gf, var_food
 
-			; GUIDEMO.bas 68: GuiCli.SetText id, nm + " eats. Fed " + Trim$(Str$(GuiCli.Value(bf))) + " times."
+			; GUIDEMO.bas 69: GuiCli.SetText id, nm + " eats. Fed " + Trim$(Str$(GuiCli.Value(bf))) + " times."
 			dw kw_strcpy, stmp1, var_nm
 			dw kw_strcat, stmp1, str27
 			dw p_guicli_value_c, var_bf
@@ -291,17 +292,17 @@ if11_1:
 			dw kw_strcat, stmp1, str28
 			dw p_guicli_settext_c, var_id, stmp1
 
-			; GUIDEMO.bas 69: End If
+			; GUIDEMO.bas 70: End If
 if10_1:
 
-			; GUIDEMO.bas 70: If n = bp Then
+			; GUIDEMO.bas 71: If n = bp Then
 			dw kw_cpeqvv, var_act_n, var_bp
 			dw kw_goto_iffalse_n, if12_1
 
-			; GUIDEMO.bas 71: fun = fun + 1
+			; GUIDEMO.bas 72: fun = fun + 1
 			dw kw_inc, var_fun
 
-			; GUIDEMO.bas 72: GuiCli.SetText id, nm + " plays (" + Trim$(Str$(fun)) + ")."
+			; GUIDEMO.bas 73: GuiCli.SetText id, nm + " plays (" + Trim$(Str$(fun)) + ")."
 			dw kw_strcpy, stmp1, var_nm
 			dw kw_strcat, stmp1, str29
 			dw kw_strstr, stmp2, var_fun
@@ -310,14 +311,14 @@ if10_1:
 			dw kw_strcat, stmp1, str30
 			dw p_guicli_settext_c, var_id, stmp1
 
-			; GUIDEMO.bas 73: End If
+			; GUIDEMO.bas 74: End If
 if12_1:
 
-			; GUIDEMO.bas 74: If n = ct Then
+			; GUIDEMO.bas 75: If n = ct Then
 			dw kw_cpeqvv, var_act_n, var_ct
 			dw kw_goto_iffalse_n, if13_1
 
-			; GUIDEMO.bas 75: If GuiCli.Value(ct) Then GuiCli.SetText id, nm + " watches TV." Else GuiCli.SetText id, "TV off."
+			; GUIDEMO.bas 76: If GuiCli.Value(ct) Then GuiCli.SetText id, nm + " watches TV." Else GuiCli.SetText id, "TV off."
 			dw p_guicli_value_c, var_ct
 			dw kw_goto_ifzero_n, var_guicli_value_value, if14_1
 			dw kw_strcpy, stmp1, var_nm
@@ -328,10 +329,10 @@ if14_1:
 			dw p_guicli_settext_c, var_id, str32
 if14_e:
 
-			; GUIDEMO.bas 76: End If
+			; GUIDEMO.bas 77: End If
 if13_1:
 
-			; GUIDEMO.bas 77: If n = fn Then GuiCli.SetText id, "Hello, " + nm + "."
+			; GUIDEMO.bas 78: If n = fn Then GuiCli.SetText id, "Hello, " + nm + "."
 			dw kw_cpeqvv, var_act_n, var_fn
 			dw kw_goto_iffalse_n, if15_1
 			dw kw_strcpy, stmp1, str33
@@ -340,7 +341,7 @@ if13_1:
 			dw p_guicli_settext_c, var_id, stmp1
 if15_1:
 
-			; GUIDEMO.bas 78: If n = cm Then GuiCli.SetText id, nm + " is " + GuiCli.Text(cm) + "."
+			; GUIDEMO.bas 79: If n = cm Then GuiCli.SetText id, nm + " is " + GuiCli.Text(cm) + "."
 			dw kw_cpeqvv, var_act_n, var_cm
 			dw kw_goto_iffalse_n, if16_1
 			dw kw_strcpy, stmp1, var_nm
@@ -352,7 +353,7 @@ if15_1:
 			dw p_guicli_settext_c, var_id, stmp1
 if16_1:
 
-			; GUIDEMO.bas 79: If n = sp Then GuiCli.SetText id, nm + " plays at" + Str$(GuiCli.Value(sp)) + " / 10."
+			; GUIDEMO.bas 80: If n = sp Then GuiCli.SetText id, nm + " plays at" + Str$(GuiCli.Value(sp)) + " / 10."
 			dw kw_cpeqvv, var_act_n, var_sp
 			dw kw_goto_iffalse_n, if17_1
 			dw kw_strcpy, stmp1, var_nm
@@ -365,7 +366,7 @@ if16_1:
 			dw p_guicli_settext_c, var_id, stmp1
 if17_1:
 
-			; GUIDEMO.bas 80: If n = lt Then GuiCli.SetText id, nm + " gets " + GuiCli.Text(lt) + "."
+			; GUIDEMO.bas 81: If n = lt Then GuiCli.SetText id, nm + " gets " + GuiCli.Text(lt) + "."
 			dw kw_cpeqvv, var_act_n, var_lt
 			dw kw_goto_iffalse_n, if18_1
 			dw kw_strcpy, stmp1, var_nm
@@ -384,15 +385,15 @@ if18_1:
 
 p_guicli_send:
 
-			; GuiCli.cls 26: rp = CybSys.PortCall("GUI", m)
+			; GuiCli.cls 27: rp = CybSys.PortCall("GUI", m)
 			dw p_cybsys_portcall_c, str39, var_guicli_send_m
 			dw kw_strcpy, var_guicli_rp, var_cybsys_portcall_portcall
 
-			; GuiCli.cls 27: st = CybSys.PortStatus()
+			; GuiCli.cls 28: st = CybSys.PortStatus()
 			dw p_cybsys_portstatus_c
 			dw kw_vtov, var_cybsys_portstatus_portstatus, var_guicli_st
 
-			; GuiCli.cls 28: Send = rp
+			; GuiCli.cls 29: Send = rp
 			dw kw_strcpy, var_guicli_send_send, var_guicli_rp
 			dw p_guicli_send_r
 
@@ -402,13 +403,13 @@ p_guicli_send:
 
 p_guicli_id:
 
-			; GuiCli.cls 32: Dim s As String Max 128
+			; GuiCli.cls 33: Dim s As String Max 128
 
-			; GuiCli.cls 33: s = Send(m)
+			; GuiCli.cls 34: s = Send(m)
 			dw p_guicli_send_c, var_guicli_id_m
 			dw kw_strcpy, var_guicli_id_s, var_guicli_send_send
 
-			; GuiCli.cls 34: If st <> 0 Or s = "?" Or s = "" Then Id = -1 Else Id = Val(s)
+			; GuiCli.cls 35: If st <> 0 Or s = "?" Or s = "" Then Id = -1 Else Id = Val(s)
 			dw kw_cpnevl, var_guicli_st, 0
 			dw kw_ftov, tmp0
 			dw kw_strcmpeq, var_guicli_id_s, str0
@@ -431,18 +432,23 @@ if19_e:
 
 p_guicli_win:
 
-			; GuiCli.cls 42: Win = Id("W " + Str$(x) + Str$(y) + Str$(w) + Str$(h) + " " + t)
-			dw kw_strstr, stmp1, var_guicli_win_x
+			; GuiCli.cls 43: Win = Id("W " + Str$(x) + Str$(y) + Str$(w) + Str$(h) + " " + t)
+ntc_rf1:
+			dw kw_strstr, stmp1, 0
 			dw kw_strcpy, stmp0, str40
 			dw kw_strcat, stmp0, stmp1
-			dw kw_strstr, stmp1, var_guicli_win_y
+ntc_rf2:
+			dw kw_strstr, stmp1, 0
 			dw kw_strcat, stmp0, stmp1
-			dw kw_strstr, stmp1, var_guicli_win_w
+ntc_rf3:
+			dw kw_strstr, stmp1, 0
 			dw kw_strcat, stmp0, stmp1
-			dw kw_strstr, stmp1, var_guicli_win_h
+ntc_rf4:
+			dw kw_strstr, stmp1, 0
 			dw kw_strcat, stmp0, stmp1
 			dw kw_strcat, stmp0, str24
-			dw kw_strcat, stmp0, var_guicli_win_t
+ntc_rf5:
+			dw kw_strcat, stmp0, 0
 			dw p_guicli_id_c, stmp0
 			dw kw_vtov, var_guicli_id_id, var_guicli_win_win
 			dw p_guicli_win_r
@@ -453,16 +459,20 @@ p_guicli_win:
 
 p_guicli_button:
 
-			; GuiCli.cls 46: Button = Id("B " + Str$(w) + Str$(x) + Str$(y) + " " + t)
-			dw kw_strstr, stmp1, var_guicli_button_w
+			; GuiCli.cls 47: Button = Id("B " + Str$(w) + Str$(x) + Str$(y) + " " + t)
+ntc_rf6:
+			dw kw_strstr, stmp1, 0
 			dw kw_strcpy, stmp0, str41
 			dw kw_strcat, stmp0, stmp1
-			dw kw_strstr, stmp1, var_guicli_button_x
+ntc_rf7:
+			dw kw_strstr, stmp1, 0
 			dw kw_strcat, stmp0, stmp1
-			dw kw_strstr, stmp1, var_guicli_button_y
+ntc_rf8:
+			dw kw_strstr, stmp1, 0
 			dw kw_strcat, stmp0, stmp1
 			dw kw_strcat, stmp0, str24
-			dw kw_strcat, stmp0, var_guicli_button_t
+ntc_rf9:
+			dw kw_strcat, stmp0, 0
 			dw p_guicli_id_c, stmp0
 			dw kw_vtov, var_guicli_id_id, var_guicli_button_button
 			dw p_guicli_button_r
@@ -473,16 +483,20 @@ p_guicli_button:
 
 p_guicli_check:
 
-			; GuiCli.cls 50: Check = Id("C " + Str$(w) + Str$(x) + Str$(y) + " " + t)
-			dw kw_strstr, stmp1, var_guicli_check_w
+			; GuiCli.cls 51: Check = Id("C " + Str$(w) + Str$(x) + Str$(y) + " " + t)
+ntc_rf10:
+			dw kw_strstr, stmp1, 0
 			dw kw_strcpy, stmp0, str42
 			dw kw_strcat, stmp0, stmp1
-			dw kw_strstr, stmp1, var_guicli_check_x
+ntc_rf11:
+			dw kw_strstr, stmp1, 0
 			dw kw_strcat, stmp0, stmp1
-			dw kw_strstr, stmp1, var_guicli_check_y
+ntc_rf12:
+			dw kw_strstr, stmp1, 0
 			dw kw_strcat, stmp0, stmp1
 			dw kw_strcat, stmp0, str24
-			dw kw_strcat, stmp0, var_guicli_check_t
+ntc_rf13:
+			dw kw_strcat, stmp0, 0
 			dw p_guicli_id_c, stmp0
 			dw kw_vtov, var_guicli_id_id, var_guicli_check_check
 			dw p_guicli_check_r
@@ -493,16 +507,20 @@ p_guicli_check:
 
 p_guicli_label:
 
-			; GuiCli.cls 54: Label = Id("L " + Str$(w) + Str$(x) + Str$(y) + " " + t)
-			dw kw_strstr, stmp1, var_guicli_label_w
+			; GuiCli.cls 55: Label = Id("L " + Str$(w) + Str$(x) + Str$(y) + " " + t)
+ntc_rf14:
+			dw kw_strstr, stmp1, 0
 			dw kw_strcpy, stmp0, str43
 			dw kw_strcat, stmp0, stmp1
-			dw kw_strstr, stmp1, var_guicli_label_x
+ntc_rf15:
+			dw kw_strstr, stmp1, 0
 			dw kw_strcat, stmp0, stmp1
-			dw kw_strstr, stmp1, var_guicli_label_y
+ntc_rf16:
+			dw kw_strstr, stmp1, 0
 			dw kw_strcat, stmp0, stmp1
 			dw kw_strcat, stmp0, str24
-			dw kw_strcat, stmp0, var_guicli_label_t
+ntc_rf17:
+			dw kw_strcat, stmp0, 0
 			dw p_guicli_id_c, stmp0
 			dw kw_vtov, var_guicli_id_id, var_guicli_label_label
 			dw p_guicli_label_r
@@ -513,18 +531,23 @@ p_guicli_label:
 
 p_guicli_field:
 
-			; GuiCli.cls 58: Field = Id("T " + Str$(w) + Str$(x) + Str$(y) + Str$(n) + " " + t)
-			dw kw_strstr, stmp1, var_guicli_field_w
+			; GuiCli.cls 59: Field = Id("T " + Str$(w) + Str$(x) + Str$(y) + Str$(n) + " " + t)
+ntc_rf18:
+			dw kw_strstr, stmp1, 0
 			dw kw_strcpy, stmp0, str44
 			dw kw_strcat, stmp0, stmp1
-			dw kw_strstr, stmp1, var_guicli_field_x
+ntc_rf19:
+			dw kw_strstr, stmp1, 0
 			dw kw_strcat, stmp0, stmp1
-			dw kw_strstr, stmp1, var_guicli_field_y
+ntc_rf20:
+			dw kw_strstr, stmp1, 0
 			dw kw_strcat, stmp0, stmp1
-			dw kw_strstr, stmp1, var_guicli_field_n
+ntc_rf21:
+			dw kw_strstr, stmp1, 0
 			dw kw_strcat, stmp0, stmp1
 			dw kw_strcat, stmp0, str24
-			dw kw_strcat, stmp0, var_guicli_field_t
+ntc_rf22:
+			dw kw_strcat, stmp0, 0
 			dw p_guicli_id_c, stmp0
 			dw kw_vtov, var_guicli_id_id, var_guicli_field_field
 			dw p_guicli_field_r
@@ -535,17 +558,22 @@ p_guicli_field:
 
 p_guicli_gauge:
 
-			; GuiCli.cls 62: Gauge = Id("G " + Str$(w) + Str$(x) + Str$(y) + Str$(n) + Str$(v))
-			dw kw_strstr, stmp1, var_guicli_gauge_w
+			; GuiCli.cls 63: Gauge = Id("G " + Str$(w) + Str$(x) + Str$(y) + Str$(n) + Str$(v))
+ntc_rf23:
+			dw kw_strstr, stmp1, 0
 			dw kw_strcpy, stmp0, str45
 			dw kw_strcat, stmp0, stmp1
-			dw kw_strstr, stmp1, var_guicli_gauge_x
+ntc_rf24:
+			dw kw_strstr, stmp1, 0
 			dw kw_strcat, stmp0, stmp1
-			dw kw_strstr, stmp1, var_guicli_gauge_y
+ntc_rf25:
+			dw kw_strstr, stmp1, 0
 			dw kw_strcat, stmp0, stmp1
-			dw kw_strstr, stmp1, var_guicli_gauge_n
+ntc_rf26:
+			dw kw_strstr, stmp1, 0
 			dw kw_strcat, stmp0, stmp1
-			dw kw_strstr, stmp1, var_guicli_gauge_v
+ntc_rf27:
+			dw kw_strstr, stmp1, 0
 			dw kw_strcat, stmp0, stmp1
 			dw p_guicli_id_c, stmp0
 			dw kw_vtov, var_guicli_id_id, var_guicli_gauge_gauge
@@ -557,16 +585,20 @@ p_guicli_gauge:
 
 p_guicli_cycle:
 
-			; GuiCli.cls 66: Cycle = Id("R " + Str$(w) + Str$(x) + Str$(y) + " " + t)
-			dw kw_strstr, stmp1, var_guicli_cycle_w
+			; GuiCli.cls 67: Cycle = Id("R " + Str$(w) + Str$(x) + Str$(y) + " " + t)
+ntc_rf28:
+			dw kw_strstr, stmp1, 0
 			dw kw_strcpy, stmp0, str46
 			dw kw_strcat, stmp0, stmp1
-			dw kw_strstr, stmp1, var_guicli_cycle_x
+ntc_rf29:
+			dw kw_strstr, stmp1, 0
 			dw kw_strcat, stmp0, stmp1
-			dw kw_strstr, stmp1, var_guicli_cycle_y
+ntc_rf30:
+			dw kw_strstr, stmp1, 0
 			dw kw_strcat, stmp0, stmp1
 			dw kw_strcat, stmp0, str24
-			dw kw_strcat, stmp0, var_guicli_cycle_t
+ntc_rf31:
+			dw kw_strcat, stmp0, 0
 			dw p_guicli_id_c, stmp0
 			dw kw_vtov, var_guicli_id_id, var_guicli_cycle_cycle
 			dw p_guicli_cycle_r
@@ -577,19 +609,25 @@ p_guicli_cycle:
 
 p_guicli_slider:
 
-			; GuiCli.cls 70: Slider = Id("P " + Str$(w) + Str$(x) + Str$(y) + Str$(n) + Str$(mx) + Str$(v))
-			dw kw_strstr, stmp1, var_guicli_slider_w
+			; GuiCli.cls 71: Slider = Id("P " + Str$(w) + Str$(x) + Str$(y) + Str$(n) + Str$(mx) + Str$(v))
+ntc_rf32:
+			dw kw_strstr, stmp1, 0
 			dw kw_strcpy, stmp0, str47
 			dw kw_strcat, stmp0, stmp1
-			dw kw_strstr, stmp1, var_guicli_slider_x
+ntc_rf33:
+			dw kw_strstr, stmp1, 0
 			dw kw_strcat, stmp0, stmp1
-			dw kw_strstr, stmp1, var_guicli_slider_y
+ntc_rf34:
+			dw kw_strstr, stmp1, 0
 			dw kw_strcat, stmp0, stmp1
-			dw kw_strstr, stmp1, var_guicli_slider_n
+ntc_rf35:
+			dw kw_strstr, stmp1, 0
 			dw kw_strcat, stmp0, stmp1
-			dw kw_strstr, stmp1, var_guicli_slider_mx
+ntc_rf36:
+			dw kw_strstr, stmp1, 0
 			dw kw_strcat, stmp0, stmp1
-			dw kw_strstr, stmp1, var_guicli_slider_v
+ntc_rf37:
+			dw kw_strstr, stmp1, 0
 			dw kw_strcat, stmp0, stmp1
 			dw p_guicli_id_c, stmp0
 			dw kw_vtov, var_guicli_id_id, var_guicli_slider_slider
@@ -601,17 +639,22 @@ p_guicli_slider:
 
 p_guicli_list:
 
-			; GuiCli.cls 74: List = Id("V " + Str$(w) + Str$(x) + Str$(y) + Str$(n) + Str$(h))
-			dw kw_strstr, stmp1, var_guicli_list_w
+			; GuiCli.cls 75: List = Id("V " + Str$(w) + Str$(x) + Str$(y) + Str$(n) + Str$(h))
+ntc_rf38:
+			dw kw_strstr, stmp1, 0
 			dw kw_strcpy, stmp0, str48
 			dw kw_strcat, stmp0, stmp1
-			dw kw_strstr, stmp1, var_guicli_list_x
+ntc_rf39:
+			dw kw_strstr, stmp1, 0
 			dw kw_strcat, stmp0, stmp1
-			dw kw_strstr, stmp1, var_guicli_list_y
+ntc_rf40:
+			dw kw_strstr, stmp1, 0
 			dw kw_strcat, stmp0, stmp1
-			dw kw_strstr, stmp1, var_guicli_list_n
+ntc_rf41:
+			dw kw_strstr, stmp1, 0
 			dw kw_strcat, stmp0, stmp1
-			dw kw_strstr, stmp1, var_guicli_list_h
+ntc_rf42:
+			dw kw_strstr, stmp1, 0
 			dw kw_strcat, stmp0, stmp1
 			dw p_guicli_id_c, stmp0
 			dw kw_vtov, var_guicli_id_id, var_guicli_list_list
@@ -623,12 +666,14 @@ p_guicli_list:
 
 p_guicli_additem:
 
-			; GuiCli.cls 78: AddItem = Id("I " + Str$(l) + " " + t)
-			dw kw_strstr, stmp1, var_guicli_additem_l
+			; GuiCli.cls 79: AddItem = Id("I " + Str$(l) + " " + t)
+ntc_rf43:
+			dw kw_strstr, stmp1, 0
 			dw kw_strcpy, stmp0, str49
 			dw kw_strcat, stmp0, stmp1
 			dw kw_strcat, stmp0, str24
-			dw kw_strcat, stmp0, var_guicli_additem_t
+ntc_rf44:
+			dw kw_strcat, stmp0, 0
 			dw p_guicli_id_c, stmp0
 			dw kw_vtov, var_guicli_id_id, var_guicli_additem_additem
 			dw p_guicli_additem_r
@@ -639,8 +684,9 @@ p_guicli_additem:
 
 p_guicli_settext:
 
-			; GuiCli.cls 82: rp = Send("S " + Str$(i) + " " + t)
-			dw kw_strstr, stmp1, var_guicli_settext_i
+			; GuiCli.cls 83: rp = Send("S " + Str$(i) + " " + t)
+ntc_rf45:
+			dw kw_strstr, stmp1, 0
 			dw kw_strcpy, stmp0, str50
 			dw kw_strcat, stmp0, stmp1
 			dw kw_strcat, stmp0, str24
@@ -655,11 +701,13 @@ p_guicli_settext:
 
 p_guicli_setval:
 
-			; GuiCli.cls 86: rp = Send("V " + Str$(i) + Str$(v))
-			dw kw_strstr, stmp1, var_guicli_setval_i
+			; GuiCli.cls 87: rp = Send("V " + Str$(i) + Str$(v))
+ntc_rf46:
+			dw kw_strstr, stmp1, 0
 			dw kw_strcpy, stmp0, str48
 			dw kw_strcat, stmp0, stmp1
-			dw kw_strstr, stmp1, var_guicli_setval_v
+ntc_rf47:
+			dw kw_strstr, stmp1, 0
 			dw kw_strcat, stmp0, stmp1
 			dw p_guicli_send_c, stmp0
 			dw kw_strcpy, var_guicli_rp, var_guicli_send_send
@@ -671,8 +719,9 @@ p_guicli_setval:
 
 p_guicli_remove:
 
-			; GuiCli.cls 90: rp = Send("X " + Str$(i))
-			dw kw_strstr, stmp1, var_guicli_remove_i
+			; GuiCli.cls 91: rp = Send("X " + Str$(i))
+ntc_rf48:
+			dw kw_strstr, stmp1, 0
 			dw kw_strcpy, stmp0, str51
 			dw kw_strcat, stmp0, stmp1
 			dw p_guicli_send_c, stmp0
@@ -685,16 +734,17 @@ p_guicli_remove:
 
 p_guicli_value:
 
-			; GuiCli.cls 94: Dim s As String Max 128
+			; GuiCli.cls 95: Dim s As String Max 128
 
-			; GuiCli.cls 95: s = Send("? " + Str$(i))
-			dw kw_strstr, stmp3, var_guicli_value_i
+			; GuiCli.cls 96: s = Send("? " + Str$(i))
+ntc_rf49:
+			dw kw_strstr, stmp3, 0
 			dw kw_strcpy, stmp2, str52
 			dw kw_strcat, stmp2, stmp3
 			dw p_guicli_send_c, stmp2
 			dw kw_strcpy, var_guicli_value_s, var_guicli_send_send
 
-			; GuiCli.cls 96: Value = Val(s)
+			; GuiCli.cls 97: Value = Val(s)
 			dw kw_strval, var_guicli_value_s, var_guicli_value_value
 			dw p_guicli_value_r
 
@@ -704,19 +754,20 @@ p_guicli_value:
 
 p_guicli_text:
 
-			; GuiCli.cls 100: Dim s As String Max 128, k As Integer
+			; GuiCli.cls 101: Dim s As String Max 128, k As Integer
 
-			; GuiCli.cls 101: s = Send("? " + Str$(i))
-			dw kw_strstr, stmp3, var_guicli_text_i
+			; GuiCli.cls 102: s = Send("? " + Str$(i))
+ntc_rf50:
+			dw kw_strstr, stmp3, 0
 			dw kw_strcpy, stmp2, str52
 			dw kw_strcat, stmp2, stmp3
 			dw p_guicli_send_c, stmp2
 			dw kw_strcpy, var_guicli_text_s, var_guicli_send_send
 
-			; GuiCli.cls 102: k = InStr(s, " ")
+			; GuiCli.cls 103: k = InStr(s, " ")
 			dw kw_strinstr, lit_1, var_guicli_text_s, str24, var_guicli_text_k
 
-			; GuiCli.cls 103: If k = 0 Then Text = "" Else Text = Mid$(s, k + 1)
+			; GuiCli.cls 104: If k = 0 Then Text = "" Else Text = Mid$(s, k + 1)
 			dw kw_cpeqvl, var_guicli_text_k, 0
 			dw kw_goto_iffalse_n, if20_1
 			dw kw_strcpy, var_guicli_text_text, str23
@@ -734,7 +785,7 @@ if20_e:
 
 p_guicli_changed:
 
-			; GuiCli.cls 108: Changed = Send("Q")
+			; GuiCli.cls 109: Changed = Send("Q")
 			dw p_guicli_send_c, str53
 			dw kw_strcpy, var_guicli_changed_changed, var_guicli_send_send
 			dw p_guicli_changed_r
@@ -745,11 +796,12 @@ p_guicli_changed:
 
 p_cybsys_ask:
 
-			; CybSys.cls 19: b(0) = op : b(1) = v
-			dw kw_vtolptr8, var_cybsys_ask_op, arr_cybsys_b
+			; CybSys.cls 20: b(0) = op : b(1) = v
+ntc_rf51:
+			dw kw_vtolptr8, 0, arr_cybsys_b
 			dw kw_vtolptr8, var_cybsys_ask_v, arr_cybsys_b+1
 
-			; CybSys.cls 20: Ask = Bdos(131, VarPtr(b))
+			; CybSys.cls 21: Ask = Bdos(131, VarPtr(b))
 			dw p_cybsys_bdos_c, lit_131, vp_arr_cybsys_b
 			dw kw_vtov, var_cybsys_bdos_bdos, var_cybsys_ask_ask
 			dw p_cybsys_ask_r
@@ -760,15 +812,15 @@ p_cybsys_ask:
 
 p_cybsys_clock:
 
-			; CybSys.cls 91: b(6) = 0 : b(7) = 0
+			; CybSys.cls 92: b(6) = 0 : b(7) = 0
 			dw kw_ltolptr8, 0, arr_cybsys_b+6
 			dw kw_ltolptr8, 0, arr_cybsys_b+7
 
-			; CybSys.cls 92: Clock = Ask(20, 3)
+			; CybSys.cls 93: Clock = Ask(20, 3)
 			dw p_cybsys_ask_c, lit_20, lit_3
 			dw kw_vtov, var_cybsys_ask_ask, var_cybsys_clock_clock
 
-			; CybSys.cls 93: Clock = b(6) + b(7) * 256
+			; CybSys.cls 94: Clock = b(6) + b(7) * 256
 			dw kw_lptrtov8, arr_cybsys_b+6, tmp0
 			dw kw_lptrtov8, arr_cybsys_b+7, tmp1
 			dw kw_mulvl, tmp1, 256, tmp1
@@ -781,51 +833,51 @@ p_cybsys_clock:
 
 p_cybsys_portcall:
 
-			; CybSys.cls 260: Dim r As Integer
+			; CybSys.cls 261: Dim r As Integer
 
-			; CybSys.cls 261: PortCall = ""
+			; CybSys.cls 262: PortCall = ""
 			dw kw_strcpy, var_cybsys_portcall_portcall, str23
 
-			; CybSys.cls 262: PutMsg msg
+			; CybSys.cls 263: PutMsg msg
 			dw p_cybsys_putmsg_c, var_cybsys_portcall_msg
 
-			; CybSys.cls 263: Do
+			; CybSys.cls 264: Do
 do30_t:
 
-			; CybSys.cls 264: r = Pt(30, nm, pn)                           ' (1: another call in the box - its turn first)
+			; CybSys.cls 265: r = Pt(30, nm, pn)                           ' (1: another call in the box - its turn first)
 			dw p_cybsys_pt_c, lit_30, var_cybsys_portcall_nm, var_cybsys_pn
 			dw kw_vtov, var_cybsys_pt_pt, var_cybsys_portcall_r
 
-			; CybSys.cls 265: Loop While r = 1
+			; CybSys.cls 266: Loop While r = 1
 			dw kw_cpeqvl, var_cybsys_portcall_r, 1
 			dw kw_goto_iftrue_n, do30_t
 do30_e:
 
-			; CybSys.cls 266: ps = r
+			; CybSys.cls 267: ps = r
 			dw kw_vtov, var_cybsys_portcall_r, var_cybsys_ps
 
-			; CybSys.cls 267: If r <> 0 Then Exit Function
+			; CybSys.cls 268: If r <> 0 Then Exit Function
 			dw kw_cpnevl, var_cybsys_portcall_r, 0
 			dw kw_goto_iffalse_n, if31_1
 			dw p_cybsys_portcall_r
 if31_1:
 
-			; CybSys.cls 268: Do
+			; CybSys.cls 269: Do
 do32_t:
 
-			; CybSys.cls 269: r = Pt(31, nm, 0)                            ' (1: not answered yet)
+			; CybSys.cls 270: r = Pt(31, nm, 0)                            ' (1: not answered yet)
 			dw p_cybsys_pt_c, lit_31, var_cybsys_portcall_nm, lit_0
 			dw kw_vtov, var_cybsys_pt_pt, var_cybsys_portcall_r
 
-			; CybSys.cls 270: Loop While r = 1
+			; CybSys.cls 271: Loop While r = 1
 			dw kw_cpeqvl, var_cybsys_portcall_r, 1
 			dw kw_goto_iftrue_n, do32_t
 do32_e:
 
-			; CybSys.cls 271: ps = r
+			; CybSys.cls 272: ps = r
 			dw kw_vtov, var_cybsys_portcall_r, var_cybsys_ps
 
-			; CybSys.cls 272: If r = 0 Then PortCall = GetMsg()
+			; CybSys.cls 273: If r = 0 Then PortCall = GetMsg()
 			dw kw_cpeqvl, var_cybsys_portcall_r, 0
 			dw kw_goto_iffalse_n, if33_1
 			dw p_cybsys_getmsg_c
@@ -839,7 +891,7 @@ if33_1:
 
 p_cybsys_portstatus:
 
-			; CybSys.cls 304: PortStatus = ps
+			; CybSys.cls 305: PortStatus = ps
 			dw kw_vtov, var_cybsys_ps, var_cybsys_portstatus_portstatus
 			dw p_cybsys_portstatus_r
 
@@ -849,19 +901,20 @@ p_cybsys_portstatus:
 
 p_cybsys_pt:
 
-			; CybSys.cls 307: Dim k As Integer, a As Integer
+			; CybSys.cls 308: Dim k As Integer, a As Integer
 
-			; CybSys.cls 308: nm = UCase$(nm)
+			; CybSys.cls 309: nm = UCase$(nm)
 			dw kw_strucase, var_cybsys_pt_nm, var_cybsys_pt_nm
 
-			; CybSys.cls 309: b(0) = op
-			dw kw_vtolptr8, var_cybsys_pt_op, arr_cybsys_b
+			; CybSys.cls 310: b(0) = op
+ntc_rf52:
+			dw kw_vtolptr8, 0, arr_cybsys_b
 
-			; CybSys.cls 310: For k = 1 To 8
+			; CybSys.cls 311: For k = 1 To 8
 			dw kw_ltov, 1, var_cybsys_pt_k
 for38_t:
 
-			; CybSys.cls 311: If k <= Len(nm) Then b(k + 1) = Asc(Mid$(nm, k, 1)) Else b(k + 1) = 32
+			; CybSys.cls 312: If k <= Len(nm) Then b(k + 1) = Asc(Mid$(nm, k, 1)) Else b(k + 1) = 32
 			dw kw_strlen, var_cybsys_pt_nm, tmp3
 			dw kw_scplevv, var_cybsys_pt_k, tmp3
 			dw kw_goto_iffalse_n, if39_1
@@ -877,14 +930,14 @@ if39_1:
 			dw kw_aset8, arr_cybsys_b, tmp2, lit_32
 if39_e:
 
-			; CybSys.cls 312: Next
+			; CybSys.cls 313: Next
 			dw kw_next1l_n, var_cybsys_pt_k, 8, for38_t
 for38_e:
 
-			; CybSys.cls 313: a = VarPtr(pm)
+			; CybSys.cls 314: a = VarPtr(pm)
 			dw kw_vtov, vp_arr_cybsys_pm, var_cybsys_pt_a
 
-			; CybSys.cls 314: b(10) = a And 255 : b(11) = ((a And &HFF00) \ 256) And 255
+			; CybSys.cls 315: b(10) = a And 255 : b(11) = ((a And &HFF00) \ 256) And 255
 			dw kw_andvl, var_cybsys_pt_a, 255, tmp3
 			dw kw_vtolptr8, tmp3, arr_cybsys_b+10
 			dw kw_andvl, var_cybsys_pt_a, -256, tmp3
@@ -892,14 +945,15 @@ for38_e:
 			dw kw_andvl, tmp3, 255, tmp3
 			dw kw_vtolptr8, tmp3, arr_cybsys_b+11
 
-			; CybSys.cls 315: b(12) = n
-			dw kw_vtolptr8, var_cybsys_pt_n, arr_cybsys_b+12
+			; CybSys.cls 316: b(12) = n
+ntc_rf53:
+			dw kw_vtolptr8, 0, arr_cybsys_b+12
 
-			; CybSys.cls 316: Pt = Bdos(131, VarPtr(b))
+			; CybSys.cls 317: Pt = Bdos(131, VarPtr(b))
 			dw p_cybsys_bdos_c, lit_131, vp_arr_cybsys_b
 			dw kw_vtov, var_cybsys_bdos_bdos, var_cybsys_pt_pt
 
-			; CybSys.cls 317: pn = b(12)
+			; CybSys.cls 318: pn = b(12)
 			dw kw_lptrtov8, arr_cybsys_b+12, var_cybsys_pn
 			dw p_cybsys_pt_r
 
@@ -909,31 +963,33 @@ for38_e:
 
 p_cybsys_putmsg:
 
-			; CybSys.cls 320: Dim k As Integer
+			; CybSys.cls 321: Dim k As Integer
 
-			; CybSys.cls 321: pn = Len(msg)
-			dw kw_strlen, var_cybsys_putmsg_msg, var_cybsys_pn
+			; CybSys.cls 322: pn = Len(msg)
+ntc_rf54:
+			dw kw_strlen, 0, var_cybsys_pn
 
-			; CybSys.cls 322: If pn > 128 Then pn = 128
+			; CybSys.cls 323: If pn > 128 Then pn = 128
 			dw kw_scpgtvl, var_cybsys_pn, 128
 			dw kw_goto_iffalse_n, if40_1
 			dw kw_ltov, 128, var_cybsys_pn
 if40_1:
 
-			; CybSys.cls 323: For k = 1 To pn
+			; CybSys.cls 324: For k = 1 To pn
 			dw kw_ltov, 1, var_cybsys_putmsg_k
 			dw kw_vtov, var_cybsys_pn, for41_l
 			dw kw_forupv_n, var_cybsys_putmsg_k, for41_l, for41_e
 for41_t:
 
-			; CybSys.cls 324: pm(k - 1) = Asc(Mid$(msg, k, 1))
+			; CybSys.cls 325: pm(k - 1) = Asc(Mid$(msg, k, 1))
 			dw kw_addl, var_cybsys_putmsg_k, -1, tmp2
 			dw kw_vtov, tmp2, tmp2
-			dw kw_strmid, stmp3, var_cybsys_putmsg_msg, var_cybsys_putmsg_k, lit_1
+ntc_rf55:
+			dw kw_strmid, stmp3, 0, var_cybsys_putmsg_k, lit_1
 			dw kw_strasc, stmp3, tmp3
 			dw kw_aset8, arr_cybsys_pm, tmp2, tmp3
 
-			; CybSys.cls 325: Next
+			; CybSys.cls 326: Next
 			dw kw_next1v_n, var_cybsys_putmsg_k, for41_l, for41_t
 for41_e:
 			dw p_cybsys_putmsg_r
@@ -944,23 +1000,23 @@ for41_e:
 
 p_cybsys_getmsg:
 
-			; CybSys.cls 328: Dim k As Integer
+			; CybSys.cls 329: Dim k As Integer
 
-			; CybSys.cls 329: GetMsg = ""
+			; CybSys.cls 330: GetMsg = ""
 			dw kw_strcpy, var_cybsys_getmsg_getmsg, str23
 
-			; CybSys.cls 330: For k = 0 To pn - 1
+			; CybSys.cls 331: For k = 0 To pn - 1
 			dw kw_ztov, var_cybsys_getmsg_k
 			dw kw_addl, var_cybsys_pn, -1, for42_l
 			dw kw_forupv_n, var_cybsys_getmsg_k, for42_l, for42_e
 for42_t:
 
-			; CybSys.cls 331: GetMsg = GetMsg + Chr$(pm(k))
+			; CybSys.cls 332: GetMsg = GetMsg + Chr$(pm(k))
 			dw kw_aget8, arr_cybsys_pm, var_cybsys_getmsg_k, tmp3
 			dw kw_strchr, stmp3, tmp3
 			dw kw_strcat, var_cybsys_getmsg_getmsg, stmp3
 
-			; CybSys.cls 332: Next
+			; CybSys.cls 333: Next
 			dw kw_next1v_n, var_cybsys_getmsg_k, for42_l, for42_t
 for42_e:
 			dw p_cybsys_getmsg_r
@@ -971,8 +1027,8 @@ for42_e:
 
 p_cybsys_bdos:
 
-			; CybSys.cls 363: #asm
-			dw asm_2_363_n
+			; CybSys.cls 364: #asm
+			dw asm_2_364_n
 			dw p_cybsys_bdos_r
 
 ; ============================================================
@@ -1057,32 +1113,15 @@ p_guicli_id_r:		; end of id
 			jp ntc_xn
 p_guicli_win_c:		; call win (normal)
 			pop hl			; x
-			ld de, var_guicli_win_x		; (the block of 4 parameters)
-			ldi
-			ldi
+			ld (ntc_rf1 + 4), hl		; (by reference: var_guicli_win_x)
 			pop hl			; y
-			ldi
-			ldi
+			ld (ntc_rf2 + 4), hl		; (by reference: var_guicli_win_y)
 			pop hl			; w
-			ldi
-			ldi
+			ld (ntc_rf3 + 4), hl		; (by reference: var_guicli_win_w)
 			pop hl			; h
-			ldi
-			ldi
+			ld (ntc_rf4 + 4), hl		; (by reference: var_guicli_win_h)
 			pop hl			; t
-			ld de, var_guicli_win_t
-			ld b, 128
-p_guicli_win_si4:
-			ld a, (hl)
-			ld (de), a
-			or a
-			jr z, p_guicli_win_si4_e
-			inc hl
-			inc de
-			djnz p_guicli_win_si4
-			xor a
-			ld (de), a
-p_guicli_win_si4_e:
+			ld (ntc_rf5 + 4), hl		; (by reference: var_guicli_win_t)
 			ld hl, 0
 			ld (var_guicli_win_win), hl
 			ld (p_guicli_win_rs), sp
@@ -1093,29 +1132,13 @@ p_guicli_win_r:		; end of win
 			jp ntc_xn
 p_guicli_button_c:		; call button (normal)
 			pop hl			; w
-			ld de, var_guicli_button_w		; (the block of 3 parameters)
-			ldi
-			ldi
+			ld (ntc_rf6 + 4), hl		; (by reference: var_guicli_button_w)
 			pop hl			; x
-			ldi
-			ldi
+			ld (ntc_rf7 + 4), hl		; (by reference: var_guicli_button_x)
 			pop hl			; y
-			ldi
-			ldi
+			ld (ntc_rf8 + 4), hl		; (by reference: var_guicli_button_y)
 			pop hl			; t
-			ld de, var_guicli_button_t
-			ld b, 128
-p_guicli_button_si3:
-			ld a, (hl)
-			ld (de), a
-			or a
-			jr z, p_guicli_button_si3_e
-			inc hl
-			inc de
-			djnz p_guicli_button_si3
-			xor a
-			ld (de), a
-p_guicli_button_si3_e:
+			ld (ntc_rf9 + 4), hl		; (by reference: var_guicli_button_t)
 			ld hl, 0
 			ld (var_guicli_button_button), hl
 			ld (p_guicli_button_rs), sp
@@ -1126,29 +1149,13 @@ p_guicli_button_r:		; end of button
 			jp ntc_xn
 p_guicli_check_c:		; call check (normal)
 			pop hl			; w
-			ld de, var_guicli_check_w		; (the block of 3 parameters)
-			ldi
-			ldi
+			ld (ntc_rf10 + 4), hl		; (by reference: var_guicli_check_w)
 			pop hl			; x
-			ldi
-			ldi
+			ld (ntc_rf11 + 4), hl		; (by reference: var_guicli_check_x)
 			pop hl			; y
-			ldi
-			ldi
+			ld (ntc_rf12 + 4), hl		; (by reference: var_guicli_check_y)
 			pop hl			; t
-			ld de, var_guicli_check_t
-			ld b, 128
-p_guicli_check_si3:
-			ld a, (hl)
-			ld (de), a
-			or a
-			jr z, p_guicli_check_si3_e
-			inc hl
-			inc de
-			djnz p_guicli_check_si3
-			xor a
-			ld (de), a
-p_guicli_check_si3_e:
+			ld (ntc_rf13 + 4), hl		; (by reference: var_guicli_check_t)
 			ld hl, 0
 			ld (var_guicli_check_check), hl
 			ld (p_guicli_check_rs), sp
@@ -1159,29 +1166,13 @@ p_guicli_check_r:		; end of check
 			jp ntc_xn
 p_guicli_label_c:		; call label (normal)
 			pop hl			; w
-			ld de, var_guicli_label_w		; (the block of 3 parameters)
-			ldi
-			ldi
+			ld (ntc_rf14 + 4), hl		; (by reference: var_guicli_label_w)
 			pop hl			; x
-			ldi
-			ldi
+			ld (ntc_rf15 + 4), hl		; (by reference: var_guicli_label_x)
 			pop hl			; y
-			ldi
-			ldi
+			ld (ntc_rf16 + 4), hl		; (by reference: var_guicli_label_y)
 			pop hl			; t
-			ld de, var_guicli_label_t
-			ld b, 128
-p_guicli_label_si3:
-			ld a, (hl)
-			ld (de), a
-			or a
-			jr z, p_guicli_label_si3_e
-			inc hl
-			inc de
-			djnz p_guicli_label_si3
-			xor a
-			ld (de), a
-p_guicli_label_si3_e:
+			ld (ntc_rf17 + 4), hl		; (by reference: var_guicli_label_t)
 			ld hl, 0
 			ld (var_guicli_label_label), hl
 			ld (p_guicli_label_rs), sp
@@ -1192,32 +1183,15 @@ p_guicli_label_r:		; end of label
 			jp ntc_xn
 p_guicli_field_c:		; call field (normal)
 			pop hl			; w
-			ld de, var_guicli_field_w		; (the block of 4 parameters)
-			ldi
-			ldi
+			ld (ntc_rf18 + 4), hl		; (by reference: var_guicli_field_w)
 			pop hl			; x
-			ldi
-			ldi
+			ld (ntc_rf19 + 4), hl		; (by reference: var_guicli_field_x)
 			pop hl			; y
-			ldi
-			ldi
+			ld (ntc_rf20 + 4), hl		; (by reference: var_guicli_field_y)
 			pop hl			; n
-			ldi
-			ldi
+			ld (ntc_rf21 + 4), hl		; (by reference: var_guicli_field_n)
 			pop hl			; t
-			ld de, var_guicli_field_t
-			ld b, 128
-p_guicli_field_si4:
-			ld a, (hl)
-			ld (de), a
-			or a
-			jr z, p_guicli_field_si4_e
-			inc hl
-			inc de
-			djnz p_guicli_field_si4
-			xor a
-			ld (de), a
-p_guicli_field_si4_e:
+			ld (ntc_rf22 + 4), hl		; (by reference: var_guicli_field_t)
 			ld hl, 0
 			ld (var_guicli_field_field), hl
 			ld (p_guicli_field_rs), sp
@@ -1228,21 +1202,15 @@ p_guicli_field_r:		; end of field
 			jp ntc_xn
 p_guicli_gauge_c:		; call gauge (normal)
 			pop hl			; w
-			ld de, var_guicli_gauge_w		; (the block of 5 parameters)
-			ldi
-			ldi
+			ld (ntc_rf23 + 4), hl		; (by reference: var_guicli_gauge_w)
 			pop hl			; x
-			ldi
-			ldi
+			ld (ntc_rf24 + 4), hl		; (by reference: var_guicli_gauge_x)
 			pop hl			; y
-			ldi
-			ldi
+			ld (ntc_rf25 + 4), hl		; (by reference: var_guicli_gauge_y)
 			pop hl			; n
-			ldi
-			ldi
+			ld (ntc_rf26 + 4), hl		; (by reference: var_guicli_gauge_n)
 			pop hl			; v
-			ldi
-			ldi
+			ld (ntc_rf27 + 4), hl		; (by reference: var_guicli_gauge_v)
 			ld hl, 0
 			ld (var_guicli_gauge_gauge), hl
 			ld (p_guicli_gauge_rs), sp
@@ -1253,29 +1221,13 @@ p_guicli_gauge_r:		; end of gauge
 			jp ntc_xn
 p_guicli_cycle_c:		; call cycle (normal)
 			pop hl			; w
-			ld de, var_guicli_cycle_w		; (the block of 3 parameters)
-			ldi
-			ldi
+			ld (ntc_rf28 + 4), hl		; (by reference: var_guicli_cycle_w)
 			pop hl			; x
-			ldi
-			ldi
+			ld (ntc_rf29 + 4), hl		; (by reference: var_guicli_cycle_x)
 			pop hl			; y
-			ldi
-			ldi
+			ld (ntc_rf30 + 4), hl		; (by reference: var_guicli_cycle_y)
 			pop hl			; t
-			ld de, var_guicli_cycle_t
-			ld b, 128
-p_guicli_cycle_si3:
-			ld a, (hl)
-			ld (de), a
-			or a
-			jr z, p_guicli_cycle_si3_e
-			inc hl
-			inc de
-			djnz p_guicli_cycle_si3
-			xor a
-			ld (de), a
-p_guicli_cycle_si3_e:
+			ld (ntc_rf31 + 4), hl		; (by reference: var_guicli_cycle_t)
 			ld hl, 0
 			ld (var_guicli_cycle_cycle), hl
 			ld (p_guicli_cycle_rs), sp
@@ -1286,24 +1238,17 @@ p_guicli_cycle_r:		; end of cycle
 			jp ntc_xn
 p_guicli_slider_c:		; call slider (normal)
 			pop hl			; w
-			ld de, var_guicli_slider_w		; (the block of 6 parameters)
-			ldi
-			ldi
+			ld (ntc_rf32 + 4), hl		; (by reference: var_guicli_slider_w)
 			pop hl			; x
-			ldi
-			ldi
+			ld (ntc_rf33 + 4), hl		; (by reference: var_guicli_slider_x)
 			pop hl			; y
-			ldi
-			ldi
+			ld (ntc_rf34 + 4), hl		; (by reference: var_guicli_slider_y)
 			pop hl			; n
-			ldi
-			ldi
+			ld (ntc_rf35 + 4), hl		; (by reference: var_guicli_slider_n)
 			pop hl			; mx
-			ldi
-			ldi
+			ld (ntc_rf36 + 4), hl		; (by reference: var_guicli_slider_mx)
 			pop hl			; v
-			ldi
-			ldi
+			ld (ntc_rf37 + 4), hl		; (by reference: var_guicli_slider_v)
 			ld hl, 0
 			ld (var_guicli_slider_slider), hl
 			ld (p_guicli_slider_rs), sp
@@ -1314,21 +1259,15 @@ p_guicli_slider_r:		; end of slider
 			jp ntc_xn
 p_guicli_list_c:		; call list (normal)
 			pop hl			; w
-			ld de, var_guicli_list_w		; (the block of 5 parameters)
-			ldi
-			ldi
+			ld (ntc_rf38 + 4), hl		; (by reference: var_guicli_list_w)
 			pop hl			; x
-			ldi
-			ldi
+			ld (ntc_rf39 + 4), hl		; (by reference: var_guicli_list_x)
 			pop hl			; y
-			ldi
-			ldi
+			ld (ntc_rf40 + 4), hl		; (by reference: var_guicli_list_y)
 			pop hl			; n
-			ldi
-			ldi
+			ld (ntc_rf41 + 4), hl		; (by reference: var_guicli_list_n)
 			pop hl			; h
-			ldi
-			ldi
+			ld (ntc_rf42 + 4), hl		; (by reference: var_guicli_list_h)
 			ld hl, 0
 			ld (var_guicli_list_list), hl
 			ld (p_guicli_list_rs), sp
@@ -1339,24 +1278,9 @@ p_guicli_list_r:		; end of list
 			jp ntc_xn
 p_guicli_additem_c:		; call additem (normal)
 			pop hl			; l
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_guicli_additem_l), de
+			ld (ntc_rf43 + 4), hl		; (by reference: var_guicli_additem_l)
 			pop hl			; t
-			ld de, var_guicli_additem_t
-			ld b, 128
-p_guicli_additem_si1:
-			ld a, (hl)
-			ld (de), a
-			or a
-			jr z, p_guicli_additem_si1_e
-			inc hl
-			inc de
-			djnz p_guicli_additem_si1
-			xor a
-			ld (de), a
-p_guicli_additem_si1_e:
+			ld (ntc_rf44 + 4), hl		; (by reference: var_guicli_additem_t)
 			ld hl, 0
 			ld (var_guicli_additem_additem), hl
 			ld (p_guicli_additem_rs), sp
@@ -1367,10 +1291,7 @@ p_guicli_additem_r:		; end of additem
 			jp ntc_xn
 p_guicli_settext_c:		; call settext (normal)
 			pop hl			; i
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_guicli_settext_i), de
+			ld (ntc_rf45 + 4), hl		; (by reference: var_guicli_settext_i)
 			pop hl			; t
 			ld de, var_guicli_settext_t
 			ld b, 128
@@ -1393,12 +1314,9 @@ p_guicli_settext_r:		; end of settext
 			jp ntc_xn
 p_guicli_setval_c:		; call setval (normal)
 			pop hl			; i
-			ld de, var_guicli_setval_i		; (the block of 2 parameters)
-			ldi
-			ldi
+			ld (ntc_rf46 + 4), hl		; (by reference: var_guicli_setval_i)
 			pop hl			; v
-			ldi
-			ldi
+			ld (ntc_rf47 + 4), hl		; (by reference: var_guicli_setval_v)
 			ld (p_guicli_setval_rs), sp
 			ld sp, p_guicli_setval
 			jp ntc_xn
@@ -1407,10 +1325,7 @@ p_guicli_setval_r:		; end of setval
 			jp ntc_xn
 p_guicli_remove_c:		; call remove (normal)
 			pop hl			; i
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_guicli_remove_i), de
+			ld (ntc_rf48 + 4), hl		; (by reference: var_guicli_remove_i)
 			ld (p_guicli_remove_rs), sp
 			ld sp, p_guicli_remove
 			jp ntc_xn
@@ -1419,10 +1334,7 @@ p_guicli_remove_r:		; end of remove
 			jp ntc_xn
 p_guicli_value_c:		; call value (normal)
 			pop hl			; i
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_guicli_value_i), de
+			ld (ntc_rf49 + 4), hl		; (by reference: var_guicli_value_i)
 			ld hl, 0
 			ld (var_guicli_value_value), hl
 			xor a
@@ -1435,10 +1347,7 @@ p_guicli_value_r:		; end of value
 			jp ntc_xn
 p_guicli_text_c:		; call text (normal)
 			pop hl			; i
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_guicli_text_i), de
+			ld (ntc_rf50 + 4), hl		; (by reference: var_guicli_text_i)
 			xor a
 			ld (var_guicli_text_text), a
 			xor a
@@ -1462,12 +1371,12 @@ p_guicli_changed_r:		; end of changed
 			jp ntc_xn
 p_cybsys_ask_c:		; call ask (normal)
 			pop hl			; op
-			ld de, var_cybsys_ask_op		; (the block of 2 parameters)
-			ldi
-			ldi
+			ld (ntc_rf51 + 2), hl		; (by reference: var_cybsys_ask_op)
 			pop hl			; v
-			ldi
-			ldi
+			ld e, (hl)
+			inc hl
+			ld d, (hl)
+			ld (var_cybsys_ask_v), de
 			ld hl, 0
 			ld (var_cybsys_ask_ask), hl
 			ld (p_cybsys_ask_rs), sp
@@ -1535,10 +1444,7 @@ p_cybsys_portstatus_r:		; end of portstatus
 			jp ntc_xn
 p_cybsys_pt_c:		; call pt (normal)
 			pop hl			; op
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_cybsys_pt_op), de
+			ld (ntc_rf52 + 2), hl		; (by reference: var_cybsys_pt_op)
 			pop hl			; nm
 			ld de, var_cybsys_pt_nm
 			ld b, 128
@@ -1554,10 +1460,7 @@ p_cybsys_pt_si1:
 			ld (de), a
 p_cybsys_pt_si1_e:
 			pop hl			; n
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_cybsys_pt_n), de
+			ld (ntc_rf53 + 2), hl		; (by reference: var_cybsys_pt_n)
 			ld hl, 0
 			ld (var_cybsys_pt_pt), hl
 			ld (var_cybsys_pt_k), hl
@@ -1570,19 +1473,8 @@ p_cybsys_pt_r:		; end of pt
 			jp ntc_xn
 p_cybsys_putmsg_c:		; call putmsg (normal)
 			pop hl			; msg
-			ld de, var_cybsys_putmsg_msg
-			ld b, 128
-p_cybsys_putmsg_si0:
-			ld a, (hl)
-			ld (de), a
-			or a
-			jr z, p_cybsys_putmsg_si0_e
-			inc hl
-			inc de
-			djnz p_cybsys_putmsg_si0
-			xor a
-			ld (de), a
-p_cybsys_putmsg_si0_e:
+			ld (ntc_rf54 + 2), hl		; (by reference: var_cybsys_putmsg_msg)
+			ld (ntc_rf55 + 4), hl		; (by reference: var_cybsys_putmsg_msg)
 			ld hl, 0
 			ld (var_cybsys_putmsg_k), hl
 			ld (p_cybsys_putmsg_rs), sp
@@ -1623,19 +1515,19 @@ p_cybsys_bdos_r:		; end of bdos
 ; Inline assembly (#asm ... #endasm)
 ; ============================================================
 
-asm_2_363_n:		; #asm, CybSys.cls line 363 (normal)
-            ld (var_cybsys_hsp), sp		; CybSys.cls 364
-            ld sp, (ntc_csp)		; CybSys.cls 365
-            ld a, (var_cybsys_bdos_f)		; CybSys.cls 366
-            ld c, a		; CybSys.cls 367
-            ld de, (var_cybsys_bdos_d)		; CybSys.cls 368
-            ei                      ; (CP/M's BDOS: interrupts on) [369]
-            call 5		; CybSys.cls 370
-            di                      ; (off before SP is the threaded code again: it comes back with them on) [371]
-            ld l, a		; CybSys.cls 372
-            ld h, 0		; CybSys.cls 373
-            ld (var_cybsys_bdos_bdos), hl		; CybSys.cls 374
-            ld sp, (var_cybsys_hsp)		; CybSys.cls 375
+asm_2_364_n:		; #asm, CybSys.cls line 364 (normal)
+            ld (var_cybsys_hsp), sp		; CybSys.cls 365
+            ld sp, (ntc_csp)		; CybSys.cls 366
+            ld a, (var_cybsys_bdos_f)		; CybSys.cls 367
+            ld c, a		; CybSys.cls 368
+            ld de, (var_cybsys_bdos_d)		; CybSys.cls 369
+            ei                      ; (CP/M's BDOS: interrupts on) [370]
+            call 5		; CybSys.cls 371
+            di                      ; (off before SP is the threaded code again: it comes back with them on) [372]
+            ld l, a		; CybSys.cls 373
+            ld h, 0		; CybSys.cls 374
+            ld (var_cybsys_bdos_bdos), hl		; CybSys.cls 375
+            ld sp, (var_cybsys_hsp)		; CybSys.cls 376
 			ret			; end of #asm
 
 fn_system_commandline:		; function commandline (asm keyword), System.cls line 68
@@ -1708,88 +1600,30 @@ var_guicli_id_id:			dw 0
 			db 128			; capacity
 var_guicli_id_s:			ds 129
 p_guicli_win_rs:			dw 0
-var_guicli_win_x:			dw 0, 0, 0, 0		; parameters, one block
-var_guicli_win_y		equ var_guicli_win_x + 2
-var_guicli_win_w		equ var_guicli_win_x + 4
-var_guicli_win_h		equ var_guicli_win_x + 6
-			db 128			; capacity
-var_guicli_win_t:			ds 129
 p_guicli_button_rs:			dw 0
-var_guicli_button_w:			dw 0, 0, 0		; parameters, one block
-var_guicli_button_x		equ var_guicli_button_w + 2
-var_guicli_button_y		equ var_guicli_button_w + 4
-			db 128			; capacity
-var_guicli_button_t:			ds 129
 p_guicli_check_rs:			dw 0
-var_guicli_check_w:			dw 0, 0, 0		; parameters, one block
-var_guicli_check_x		equ var_guicli_check_w + 2
-var_guicli_check_y		equ var_guicli_check_w + 4
-			db 128			; capacity
-var_guicli_check_t:			ds 129
 p_guicli_label_rs:			dw 0
-var_guicli_label_w:			dw 0, 0, 0		; parameters, one block
-var_guicli_label_x		equ var_guicli_label_w + 2
-var_guicli_label_y		equ var_guicli_label_w + 4
-			db 128			; capacity
-var_guicli_label_t:			ds 129
 p_guicli_field_rs:			dw 0
-var_guicli_field_w:			dw 0, 0, 0, 0		; parameters, one block
-var_guicli_field_x		equ var_guicli_field_w + 2
-var_guicli_field_y		equ var_guicli_field_w + 4
-var_guicli_field_n		equ var_guicli_field_w + 6
-			db 128			; capacity
-var_guicli_field_t:			ds 129
 p_guicli_gauge_rs:			dw 0
-var_guicli_gauge_w:			dw 0, 0, 0, 0, 0		; parameters, one block
-var_guicli_gauge_x		equ var_guicli_gauge_w + 2
-var_guicli_gauge_y		equ var_guicli_gauge_w + 4
-var_guicli_gauge_n		equ var_guicli_gauge_w + 6
-var_guicli_gauge_v		equ var_guicli_gauge_w + 8
 p_guicli_cycle_rs:			dw 0
-var_guicli_cycle_w:			dw 0, 0, 0		; parameters, one block
-var_guicli_cycle_x		equ var_guicli_cycle_w + 2
-var_guicli_cycle_y		equ var_guicli_cycle_w + 4
-			db 128			; capacity
-var_guicli_cycle_t:			ds 129
 p_guicli_slider_rs:			dw 0
-var_guicli_slider_w:			dw 0, 0, 0, 0, 0, 0		; parameters, one block
-var_guicli_slider_x		equ var_guicli_slider_w + 2
-var_guicli_slider_y		equ var_guicli_slider_w + 4
-var_guicli_slider_n		equ var_guicli_slider_w + 6
-var_guicli_slider_mx		equ var_guicli_slider_w + 8
-var_guicli_slider_v		equ var_guicli_slider_w + 10
 p_guicli_list_rs:			dw 0
-var_guicli_list_w:			dw 0, 0, 0, 0, 0		; parameters, one block
-var_guicli_list_x		equ var_guicli_list_w + 2
-var_guicli_list_y		equ var_guicli_list_w + 4
-var_guicli_list_n		equ var_guicli_list_w + 6
-var_guicli_list_h		equ var_guicli_list_w + 8
 p_guicli_additem_rs:			dw 0
-var_guicli_additem_l:			dw 0
-			db 128			; capacity
-var_guicli_additem_t:			ds 129
 p_guicli_settext_rs:			dw 0
-var_guicli_settext_i:			dw 0
 			db 128			; capacity
 var_guicli_settext_t:			ds 129
 p_guicli_setval_rs:			dw 0
-var_guicli_setval_i:			dw 0, 0		; parameters, one block
-var_guicli_setval_v		equ var_guicli_setval_i + 2
 p_guicli_remove_rs:			dw 0
-var_guicli_remove_i:			dw 0
 p_guicli_value_rs:			dw 0
-var_guicli_value_i:			dw 0
 			db 128			; capacity
 var_guicli_value_s:			ds 129
 p_guicli_text_rs:			dw 0
-var_guicli_text_i:			dw 0
 			db 128			; capacity
 var_guicli_text_s:			ds 129
 var_guicli_text_k:			dw 0
 p_guicli_changed_rs:			dw 0
 p_cybsys_ask_rs:			dw 0
-var_cybsys_ask_op:			dw 0, 0		; parameters, one block
-var_cybsys_ask_v		equ var_cybsys_ask_op + 2
+var_cybsys_ask_v:			dw 0
 var_cybsys_ask_ask:			dw 0
 p_cybsys_clock_rs:			dw 0
 p_cybsys_portcall_rs:			dw 0
@@ -1805,15 +1639,11 @@ var_cybsys_ps:			dw 0
 var_cybsys_getmsg_getmsg:			ds 129
 p_cybsys_portstatus_rs:			dw 0
 p_cybsys_pt_rs:			dw 0
-var_cybsys_pt_op:			dw 0
-var_cybsys_pt_n:			dw 0
 			db 128			; capacity
 var_cybsys_pt_nm:			ds 129
 var_cybsys_pt_k:			dw 0
 var_cybsys_pt_a:			dw 0
 p_cybsys_putmsg_rs:			dw 0
-			db 128			; capacity
-var_cybsys_putmsg_msg:			ds 129
 var_cybsys_putmsg_k:			dw 0
 for41_l:			dw 0
 p_cybsys_getmsg_rs:			dw 0

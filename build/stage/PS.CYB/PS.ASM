@@ -6,7 +6,8 @@
 			DEVICE AMSTRADCPC6128		; for SAVEAMSDOS at the end
 			org #0100
 
-NTC_TERM	equ 1		; Option Terminal: 0 none, 1 VT52, 2 ANSI (CP/M)
+NTC_TERM	equ 1		; Option Terminal: 0 none, 1 VT52, 2 ANSI, 3 ADM-3A, 4 Televideo (CP/M)
+NTC_TERM_RT	equ 0		; 1: the program calls StdIO.SetTerminal (the terminal is chosen while it runs)
 NTC_STRMAX	equ 60		; the longest string (library buffers, temps)
 NTC_MEMBANKS	equ 64		; Option Memory: the most 64K banks the Memory class looks for
 NTC_ROMENABLE	equ 0		; Option RomEnable (cpcfw, cpcmin): the start code starts the ROMs
@@ -35,10 +36,10 @@ ntc_start:
 main_thread:
 			dw kw_bssinit, ntc_bss, ntc_bss_size		; the arrays: do they fit, clear them
 
-			; PS.bas 6: CybSys.SetWord 2, VarPtr(t)
+			; PS.bas 7: CybSys.SetWord 2, VarPtr(t)
 			dw p_cybsys_setword_c, lit_2, vp_arr_t
 
-			; PS.bas 7: If CybSys.Ask(15, 4) <> 0 Then Print "PS needs CyborgOS" : End
+			; PS.bas 8: If CybSys.Ask(15, 4) <> 0 Then Print "PS needs CyborgOS" : End
 			dw p_cybsys_ask_c, lit_15, lit_4
 			dw kw_vtov, var_cybsys_ask_ask, tmp0
 			dw kw_cpnevl, tmp0, 0
@@ -48,26 +49,26 @@ main_thread:
 			dw kw_stop
 if1_1:
 
-			; PS.bas 8: s = 1
+			; PS.bas 9: s = 1
 			dw kw_ltov, 1, var_s
 
-			; PS.bas 9: Do While CybSys.Ask(0, s) <> 255
+			; PS.bas 10: Do While CybSys.Ask(0, s) <> 255
 do2_t:
 			dw p_cybsys_ask_c, lit_0, var_s
 			dw kw_vtov, var_cybsys_ask_ask, tmp0
 			dw kw_cpnevl, tmp0, 255
 			dw kw_goto_iffalse_n, do2_e
 
-			; PS.bas 10: If CybSys.ByteAt(2) = 0 Then
+			; PS.bas 11: If CybSys.ByteAt(2) = 0 Then
 			dw p_cybsys_byteat_c, lit_2
 			dw kw_vtov, var_cybsys_byteat_byteat, tmp0
 			dw kw_cpeqvl, tmp0, 0
 			dw kw_goto_iffalse_n, if3_1
 
-			; PS.bas 11: a = "-"
+			; PS.bas 12: a = "-"
 			dw kw_strcpy, var_a, str1
 
-			; PS.bas 12: ElseIf CybSys.ByteAt(2) = 1 Then
+			; PS.bas 13: ElseIf CybSys.ByteAt(2) = 1 Then
 			dw if3_e_go
 if3_1:
 			dw p_cybsys_byteat_c, lit_2
@@ -75,18 +76,18 @@ if3_1:
 			dw kw_cpeqvl, tmp0, 1
 			dw kw_goto_iffalse_n, if3_2
 
-			; PS.bas 13: a = "command line"
+			; PS.bas 14: a = "command line"
 			dw kw_strcpy, var_a, str2
 
-			; PS.bas 14: Else
+			; PS.bas 15: Else
 			dw if3_e_go
 if3_2:
 
-			; PS.bas 15: a = CybSys.TextAt(4)
+			; PS.bas 16: a = CybSys.TextAt(4)
 			dw p_cybsys_textat_c, lit_4
 			dw kw_strcpy, var_a, var_cybsys_textat_textat
 
-			; PS.bas 16: If CybSys.ByteAt(2) = 3 Then a = a + " (paused)"
+			; PS.bas 17: If CybSys.ByteAt(2) = 3 Then a = a + " (paused)"
 			dw p_cybsys_byteat_c, lit_2
 			dw kw_vtov, var_cybsys_byteat_byteat, tmp0
 			dw kw_cpeqvl, tmp0, 3
@@ -94,17 +95,17 @@ if3_2:
 			dw kw_strcat, var_a, str3
 if4_1:
 
-			; PS.bas 17: End If
+			; PS.bas 18: End If
 if3_e:
 
-			; PS.bas 18: c = ""
+			; PS.bas 19: c = ""
 			dw kw_strcpy, var_c, str4
 
-			; PS.bas 19: For i = 0 To 15
+			; PS.bas 20: For i = 0 To 15
 			dw kw_ztov, var_i
 for5_t:
 
-			; PS.bas 20: If t(i * 10) = s And Len(c) < 30 Then
+			; PS.bas 21: If t(i * 10) = s And Len(c) < 30 Then
 			dw kw_mulvl, var_i, 10, tmp0
 			dw kw_aget8, arr_t, tmp0, tmp0
 			dw kw_cpeqvv, tmp0, var_s
@@ -115,17 +116,17 @@ for5_t:
 			dw kw_andvv, tmp0, tmp1, tmp0
 			dw kw_goto_ifzero_n, tmp0, if6_1
 
-			; PS.bas 21: If c <> "" Then c = c + ", "
+			; PS.bas 22: If c <> "" Then c = c + ", "
 			dw kw_strcmpne, var_c, str4
 			dw kw_goto_iffalse_n, if7_1
 			dw kw_strcat, var_c, str5
 if7_1:
 
-			; PS.bas 22: For j = 2 To 9
+			; PS.bas 23: For j = 2 To 9
 			dw kw_ltov, 2, var_j
 for8_t:
 
-			; PS.bas 23: If t(i * 10 + j) > 32 Then c = c + Chr$(t(i * 10 + j))
+			; PS.bas 24: If t(i * 10 + j) > 32 Then c = c + Chr$(t(i * 10 + j))
 			dw kw_mulvl, var_i, 10, tmp0
 			dw kw_add, tmp0, var_j, tmp0
 			dw kw_aget8, arr_t, tmp0, tmp0
@@ -138,11 +139,11 @@ for8_t:
 			dw kw_strcat, var_c, stmp1
 if9_1:
 
-			; PS.bas 24: Next
+			; PS.bas 25: Next
 			dw kw_next1l_n, var_j, 9, for8_t
 for8_e:
 
-			; PS.bas 25: c = c + " " + Trim$(Str$(t(i * 10 + 1)))
+			; PS.bas 26: c = c + " " + Trim$(Str$(t(i * 10 + 1)))
 			dw kw_strcpy, stmp0, var_c
 			dw kw_strcat, stmp0, str6
 			dw kw_mulvl, var_i, 10, tmp1
@@ -153,14 +154,14 @@ for8_e:
 			dw kw_strcpy, var_c, stmp0
 			dw kw_strcat, var_c, stmp1
 
-			; PS.bas 26: End If
+			; PS.bas 27: End If
 if6_1:
 
-			; PS.bas 27: Next
+			; PS.bas 28: Next
 			dw kw_next1l_n, var_i, 15, for5_t
 for5_e:
 
-			; PS.bas 28: If c <> "" Then a = a + "  [" + c + "]"
+			; PS.bas 29: If c <> "" Then a = a + "  [" + c + "]"
 			dw kw_strcmpne, var_c, str4
 			dw kw_goto_iffalse_n, if10_1
 			dw kw_strcpy, stmp0, var_a
@@ -170,7 +171,7 @@ for5_e:
 			dw kw_strcat, var_a, str8
 if10_1:
 
-			; PS.bas 29: If CybSys.ByteAt(3) Then Print Right$("  " + Trim$(Str$(s)), 3); " * "; a Else Print Right$("  " + Trim$(Str$(s)), 3); "   "; a
+			; PS.bas 30: If CybSys.ByteAt(3) Then Print Right$("  " + Trim$(Str$(s)), 3); " * "; a Else Print Right$("  " + Trim$(Str$(s)), 3); "   "; a
 			dw p_cybsys_byteat_c, lit_3
 			dw kw_goto_ifzero_n, var_cybsys_byteat_byteat, if11_1
 			dw kw_strstr, stmp1, var_s
@@ -195,14 +196,14 @@ if11_1:
 			dw kw_printnl
 if11_e:
 
-			; PS.bas 30: s = s + 1
+			; PS.bas 31: s = s + 1
 			dw kw_inc, var_s
 
-			; PS.bas 31: Loop
+			; PS.bas 32: Loop
 			dw do2_t_go
 do2_e:
 
-			; PS.bas 32: If s = 1 Then Print "PS needs CyborgOS"
+			; PS.bas 33: If s = 1 Then Print "PS needs CyborgOS"
 			dw kw_cpeqvl, var_s, 1
 			dw kw_goto_iffalse_n, if12_1
 			dw kw_printstrvar, str0
@@ -216,11 +217,12 @@ if12_1:
 
 p_cybsys_ask:
 
-			; CybSys.cls 19: b(0) = op : b(1) = v
-			dw kw_vtolptr8, var_cybsys_ask_op, arr_cybsys_b
+			; CybSys.cls 20: b(0) = op : b(1) = v
+ntc_rf1:
+			dw kw_vtolptr8, 0, arr_cybsys_b
 			dw kw_vtolptr8, var_cybsys_ask_v, arr_cybsys_b+1
 
-			; CybSys.cls 20: Ask = Bdos(131, VarPtr(b))
+			; CybSys.cls 21: Ask = Bdos(131, VarPtr(b))
 			dw p_cybsys_bdos_c, lit_131, vp_arr_cybsys_b
 			dw kw_vtov, var_cybsys_bdos_bdos, var_cybsys_ask_ask
 			dw p_cybsys_ask_r
@@ -231,8 +233,9 @@ p_cybsys_ask:
 
 p_cybsys_byteat:
 
-			; CybSys.cls 191: ByteAt = b(i)
-			dw kw_aget8, arr_cybsys_b, var_cybsys_byteat_i, var_cybsys_byteat_byteat
+			; CybSys.cls 192: ByteAt = b(i)
+ntc_rf2:
+			dw kw_aget8, arr_cybsys_b, 0, var_cybsys_byteat_byteat
 			dw p_cybsys_byteat_r
 
 ; ============================================================
@@ -241,7 +244,7 @@ p_cybsys_byteat:
 
 p_cybsys_setword:
 
-			; CybSys.cls 197: b(i) = v And 255 : b(i + 1) = ((v And &HFF00) \ 256) And 255   ' (And first: #8000 on, negative)
+			; CybSys.cls 198: b(i) = v And 255 : b(i + 1) = ((v And &HFF00) \ 256) And 255   ' (And first: #8000 on, negative)
 			dw kw_andvl, var_cybsys_setword_v, 255, tmp1
 			dw kw_aset8, arr_cybsys_b, var_cybsys_setword_i, tmp1
 			dw kw_addl, var_cybsys_setword_i, 1, tmp0
@@ -257,38 +260,38 @@ p_cybsys_setword:
 
 p_cybsys_textat:
 
-			; CybSys.cls 200: Dim k As Integer, n As Integer, s As String Max 60
+			; CybSys.cls 201: Dim k As Integer, n As Integer, s As String Max 60
 
-			; CybSys.cls 201: s = ""
+			; CybSys.cls 202: s = ""
 			dw kw_strcpy, var_cybsys_textat_s, str4
 
-			; CybSys.cls 202: n = b(i)
+			; CybSys.cls 203: n = b(i)
 			dw kw_aget8, arr_cybsys_b, var_cybsys_textat_i, var_cybsys_textat_n
 
-			; CybSys.cls 203: If n > 63 - i Then n = 63 - i                  ' (the block is 64 bytes: a length past its end not believed)
+			; CybSys.cls 204: If n > 63 - i Then n = 63 - i                  ' (the block is 64 bytes: a length past its end not believed)
 			dw kw_sublv, 63, var_cybsys_textat_i, tmp1
 			dw kw_scpgtvv, var_cybsys_textat_n, tmp1
 			dw kw_goto_iffalse_n, if18_1
 			dw kw_sublv, 63, var_cybsys_textat_i, var_cybsys_textat_n
 if18_1:
 
-			; CybSys.cls 204: For k = 1 To n
+			; CybSys.cls 205: For k = 1 To n
 			dw kw_ltov, 1, var_cybsys_textat_k
 			dw kw_vtov, var_cybsys_textat_n, for19_l
 			dw kw_forupv_n, var_cybsys_textat_k, for19_l, for19_e
 for19_t:
 
-			; CybSys.cls 205: s = s + Chr$(b(i + k))
+			; CybSys.cls 206: s = s + Chr$(b(i + k))
 			dw kw_add, var_cybsys_textat_i, var_cybsys_textat_k, tmp1
 			dw kw_aget8, arr_cybsys_b, tmp1, tmp1
 			dw kw_strchr, stmp1, tmp1
 			dw kw_strcat, var_cybsys_textat_s, stmp1
 
-			; CybSys.cls 206: Next
+			; CybSys.cls 207: Next
 			dw kw_next1v_n, var_cybsys_textat_k, for19_l, for19_t
 for19_e:
 
-			; CybSys.cls 207: TextAt = s
+			; CybSys.cls 208: TextAt = s
 			dw kw_strcpy, var_cybsys_textat_textat, var_cybsys_textat_s
 			dw p_cybsys_textat_r
 
@@ -298,8 +301,8 @@ for19_e:
 
 p_cybsys_bdos:
 
-			; CybSys.cls 363: #asm
-			dw asm_1_363_n
+			; CybSys.cls 364: #asm
+			dw asm_1_364_n
 			dw p_cybsys_bdos_r
 
 ; ============================================================
@@ -320,12 +323,12 @@ do2_t_go:			ld sp, do2_t
 
 p_cybsys_ask_c:		; call ask (normal)
 			pop hl			; op
-			ld de, var_cybsys_ask_op		; (the block of 2 parameters)
-			ldi
-			ldi
+			ld (ntc_rf1 + 2), hl		; (by reference: var_cybsys_ask_op)
 			pop hl			; v
-			ldi
-			ldi
+			ld e, (hl)
+			inc hl
+			ld d, (hl)
+			ld (var_cybsys_ask_v), de
 			ld hl, 0
 			ld (var_cybsys_ask_ask), hl
 			ld (p_cybsys_ask_rs), sp
@@ -336,10 +339,7 @@ p_cybsys_ask_r:		; end of ask
 			jp ntc_xn
 p_cybsys_byteat_c:		; call byteat (normal)
 			pop hl			; i
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_cybsys_byteat_i), de
+			ld (ntc_rf2 + 4), hl		; (by reference: var_cybsys_byteat_i)
 			ld hl, 0
 			ld (var_cybsys_byteat_byteat), hl
 			ld (p_cybsys_byteat_rs), sp
@@ -402,19 +402,19 @@ p_cybsys_bdos_r:		; end of bdos
 ; Inline assembly (#asm ... #endasm)
 ; ============================================================
 
-asm_1_363_n:		; #asm, CybSys.cls line 363 (normal)
-            ld (var_cybsys_hsp), sp		; CybSys.cls 364
-            ld sp, (ntc_csp)		; CybSys.cls 365
-            ld a, (var_cybsys_bdos_f)		; CybSys.cls 366
-            ld c, a		; CybSys.cls 367
-            ld de, (var_cybsys_bdos_d)		; CybSys.cls 368
-            ei                      ; (CP/M's BDOS: interrupts on) [369]
-            call 5		; CybSys.cls 370
-            di                      ; (off before SP is the threaded code again: it comes back with them on) [371]
-            ld l, a		; CybSys.cls 372
-            ld h, 0		; CybSys.cls 373
-            ld (var_cybsys_bdos_bdos), hl		; CybSys.cls 374
-            ld sp, (var_cybsys_hsp)		; CybSys.cls 375
+asm_1_364_n:		; #asm, CybSys.cls line 364 (normal)
+            ld (var_cybsys_hsp), sp		; CybSys.cls 365
+            ld sp, (ntc_csp)		; CybSys.cls 366
+            ld a, (var_cybsys_bdos_f)		; CybSys.cls 367
+            ld c, a		; CybSys.cls 368
+            ld de, (var_cybsys_bdos_d)		; CybSys.cls 369
+            ei                      ; (CP/M's BDOS: interrupts on) [370]
+            call 5		; CybSys.cls 371
+            di                      ; (off before SP is the threaded code again: it comes back with them on) [372]
+            ld l, a		; CybSys.cls 373
+            ld h, 0		; CybSys.cls 374
+            ld (var_cybsys_bdos_bdos), hl		; CybSys.cls 375
+            ld sp, (var_cybsys_hsp)		; CybSys.cls 376
 			ret			; end of #asm
 
 
@@ -434,11 +434,9 @@ var_c:			ds 41
 var_i:			dw 0
 var_j:			dw 0
 p_cybsys_ask_rs:			dw 0
-var_cybsys_ask_op:			dw 0, 0		; parameters, one block
-var_cybsys_ask_v		equ var_cybsys_ask_op + 2
+var_cybsys_ask_v:			dw 0
 var_cybsys_bdos_bdos:			dw 0
 p_cybsys_byteat_rs:			dw 0
-var_cybsys_byteat_i:			dw 0
 p_cybsys_setword_rs:			dw 0
 var_cybsys_setword_i:			dw 0, 0		; parameters, one block
 var_cybsys_setword_v		equ var_cybsys_setword_i + 2

@@ -4,8 +4,9 @@
 ' banks = 8 pages. This proves both 8K halves of a bank are there and that a slot's pages are
 ' isolated through the window - the base every slot stands on. Uses Banks.cls (its MapWin maps
 ' both window slots).
+Option ByRef
 Option Explicit
-Option Memory Paged &H4000, &H4000          ' keep the window (#4000-#7FFF = MMU slots 2, 3) free
+Option Memory Paged 1, &H4000, &H4000   ' <--- CHANGED (start bank first: was Option Memory Paged addr, size)   keep the window (#4000-#7FFF = MMU slots 2, 3) free
 Const W0 = &H4000                      ' the window's first 8K  (slot 2, NextReg #52)
 Const W1 = &H6000                      ' the window's second 8K (slot 3, NextReg #53)
 Dim i As Integer, bad As Integer
@@ -37,7 +38,7 @@ Print
 Print "64K slot = 4 banks x 2 x 8K = 8 pages: "; 8 - bad; " of 8 isolated"
 If bad = 0 Then Print "BANKING OK" Else Print "BANKING FAIL"
 
-Banks.MapWin 9                         ' the program's own pages (bank 9) back in the window
+Banks.MapWin 1                         ' <--- CHANGED (was 9: NTC 20261116-7 loads the program in the Next's banks 0-2)   the program's own window (bank 1) back
 Ints 1
 End
 

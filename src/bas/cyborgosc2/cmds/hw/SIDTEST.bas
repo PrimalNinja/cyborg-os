@@ -7,6 +7,7 @@
 ' gate, 4 triangle, 5 saw, 6 pulse), attack / decay, sustain / release; 24 the mode and volume.
 ' The frequencies are for a 1 MHz SID clock (the CPC's 4 MHz / 4): the note's Hz * 16.777.
 ' (c) 2026 Cyborg Unicorn Pty Ltd - MIT License
+Option ByRef
 Option Explicit
 Const SID = &HFAC0
 Dim a As String Max 20, r As Integer, v As Integer, t As Integer
@@ -31,7 +32,7 @@ Print "Done (heard nothing? a Speak&SID not in SID mode: SIDTEST ON)"
 End
 
 ' voice n (0-2) playing frequency f (the SID's number), triangle wave
-Sub Note(ByVal n As Integer, ByVal f As Integer, ByVal nm As String)
+Sub Note(n As Integer, f As Integer, nm As String)
   Dim b As Integer
   b = SID + n * 7
   Out b, f And 255
@@ -43,7 +44,7 @@ Sub Note(ByVal n As Integer, ByVal f As Integer, ByVal nm As String)
 End Sub
 
 ' w / 300 seconds
-Sub Pause(ByVal w As Integer)
+Sub Pause(w As Integer)
   t = CybSys.Clock()
   Do While CybSys.Clock() - t < w
   Loop

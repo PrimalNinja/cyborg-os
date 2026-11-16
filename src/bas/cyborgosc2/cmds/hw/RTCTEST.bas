@@ -7,6 +7,7 @@
 ' 7: an update going on), 11 B (bit 7 SET: the clock stopped while it is set, bit 2 binary, bit 1
 ' 24 hour), 13 D (bit 7: the time is valid - the battery good), 50 the century (on most boards).
 ' (c) 2026 Cyborg Unicorn Pty Ltd - MIT License
+Option ByRef
 Option Explicit
 Const RSEL = &HFD15
 Const RDAT = &HFD14
@@ -65,11 +66,11 @@ Print "Mode: "; a; "  A="; Hex2(Rg(10)); " B="; Hex2(regb); " D="; Hex2(Rg(13))
 End
 
 ' register i's value
-Function Rg(ByVal i As Integer) As Integer
+Function Rg(i As Integer) As Integer
   Out RSEL, i
   Rg = Inp(RDAT) And 255
 End Function
-Sub WrReg(ByVal i As Integer, ByVal v As Integer)
+Sub WrReg(i As Integer, ByVal v As Integer)
   Out RSEL, i
   Out RDAT, v
 End Sub
@@ -84,14 +85,14 @@ End Function
 Function Fm(ByVal v As Integer) As Integer
   If bin Then Fm = v Else Fm = (v \ 10) * 16 + (v Mod 10)
 End Function
-Function Two(ByVal v As Integer) As String
+Function Two(v As Integer) As String
   Two = Right$("0" + Trim$(Str$(v)), 2)
 End Function
 Function Hex2(ByVal v As Integer) As String
   Hex2 = "&" + Right$("0" + Hex$(v), 2)
 End Function
 ' the day of the week: 1 Sunday ... 7 Saturday (the datasheet's; some boards count 7 as Sunday)
-Function Day(ByVal w As Integer) As String
+Function Day(w As Integer) As String
   If w < 1 Or w > 7 Then Day = "?" : Exit Function
   Day = Mid$("SunMonTueWedThuFriSat", 1 + 3 * ((w - 1) Mod 7), 3)
 End Function

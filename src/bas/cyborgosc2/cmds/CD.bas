@@ -8,6 +8,7 @@
 ' On A or B (UniDOS's own two, the boot drive one of them) or a RAM disc the first drive from C
 ' with no path (not a RAM disc) gets the folder instead, and is this slot's. A path is 31
 ' characters at most
+Option ByRef
 Option Explicit
 Dim a As String Max 60, w As String Max 40, v As String Max 2, p As String Max 40, s As String Max 40
 Dim i As Integer, k As Integer

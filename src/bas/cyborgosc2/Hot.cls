@@ -7,6 +7,7 @@
 ' it counts. Take() gives the last one (0 none, 1-16 a slot, TOPKEY) and clears it. Speed(f): an
 ' emulator running f times a CPC's speed (KEYREP f) - the double tap's time f times as many ticks,
 ' so it stays 0.3 s of real time (WinAPE at 1000%: 10)
+Option ByRef
 Option Class Interrupt 50
 Public Const TOPKEY = 99
 Const DOUBLE = 15                       ' ticks (0.3 s) for the second press of a double tap
@@ -21,7 +22,7 @@ Public Sub Speed(ByVal f As Integer)
   dbl = DOUBLE * f
 End Sub
 
-Public Sub Slots(ByVal n As Integer)
+Public Sub Slots(n As Integer)
   ns = n
 End Sub
 

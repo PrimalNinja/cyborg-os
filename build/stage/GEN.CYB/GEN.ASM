@@ -6,7 +6,8 @@
 			DEVICE AMSTRADCPC6128		; for SAVEAMSDOS at the end
 			org #0100
 
-NTC_TERM	equ 1		; Option Terminal: 0 none, 1 VT52, 2 ANSI (CP/M)
+NTC_TERM	equ 1		; Option Terminal: 0 none, 1 VT52, 2 ANSI, 3 ADM-3A, 4 Televideo (CP/M)
+NTC_TERM_RT	equ 0		; 1: the program calls StdIO.SetTerminal (the terminal is chosen while it runs)
 NTC_STRMAX	equ 120		; the longest string (library buffers, temps)
 NTC_MEMBANKS	equ 64		; Option Memory: the most 64K banks the Memory class looks for
 NTC_ROMENABLE	equ 0		; Option RomEnable (cpcfw, cpcmin): the start code starts the ROMs
@@ -36,82 +37,82 @@ ntc_start:
 main_thread:
 			dw kw_bssinit, ntc_bss, ntc_bss_size		; the arrays: do they fit, clear them
 
-			; GEN.bas 16: a = Trim$(System.CommandLine())
+			; GEN.bas 17: a = Trim$(System.CommandLine())
 			dw fn_system_commandline, var_system_commandline_commandline
 			dw kw_strcpy, stmp0, var_system_commandline_commandline
 			dw kw_strtrim, stmp0, stmp0
 			dw kw_strcpy, var_a, stmp0
 
-			; GEN.bas 17: cnt = 200 : amp = 0
+			; GEN.bas 18: cnt = 200 : amp = 0
 			dw kw_ltov, 200, var_cnt
 			dw kw_ztov, var_amp
 
-			; GEN.bas 19: w = Word(a) : a = Rest(a)
+			; GEN.bas 20: w = Word(a) : a = Rest(a)
 			dw p_word_c, var_a
 			dw kw_strcpy, var_w, var_word_word
 			dw p_rest_c, var_a
 			dw kw_strcpy, var_a, var_rest_rest
 
-			; GEN.bas 20: If w <> "" Then
+			; GEN.bas 21: If w <> "" Then
 			dw kw_strcmpne, var_w, str0
 			dw kw_goto_iffalse_n, if1_1
 
-			; GEN.bas 21: f = w
+			; GEN.bas 22: f = w
 			dw kw_strcpy, var_f, var_w
 
-			; GEN.bas 22: w = Word(a) : a = Rest(a)
+			; GEN.bas 23: w = Word(a) : a = Rest(a)
 			dw p_word_c, var_a
 			dw kw_strcpy, var_w, var_word_word
 			dw p_rest_c, var_a
 			dw kw_strcpy, var_a, var_rest_rest
 
-			; GEN.bas 23: If w <> "" Then cnt = Val(w)
+			; GEN.bas 24: If w <> "" Then cnt = Val(w)
 			dw kw_strcmpne, var_w, str0
 			dw kw_goto_iffalse_n, if2_1
 			dw kw_strval, var_w, var_cnt
 if2_1:
 
-			; GEN.bas 24: w = Word(a)
+			; GEN.bas 25: w = Word(a)
 			dw p_word_c, var_a
 			dw kw_strcpy, var_w, var_word_word
 
-			; GEN.bas 25: If w <> "" Then amp = Val(w)
+			; GEN.bas 26: If w <> "" Then amp = Val(w)
 			dw kw_strcmpne, var_w, str0
 			dw kw_goto_iffalse_n, if3_1
 			dw kw_strval, var_w, var_amp
 if3_1:
 
-			; GEN.bas 26: End If
+			; GEN.bas 27: End If
 if1_1:
 
-			; GEN.bas 27: If cnt < 1 Then cnt = 1
+			; GEN.bas 28: If cnt < 1 Then cnt = 1
 			dw kw_scpltvl, var_cnt, 1
 			dw kw_goto_iffalse_n, if4_1
 			dw kw_ltov, 1, var_cnt
 if4_1:
 
-			; GEN.bas 28: If amp < 0 Then amp = 0
+			; GEN.bas 29: If amp < 0 Then amp = 0
 			dw kw_scpltvl, var_amp, 0
 			dw kw_goto_iffalse_n, if5_1
 			dw kw_ztov, var_amp
 if5_1:
 
-			; GEN.bas 29: If amp > 20 Then amp = 20
+			; GEN.bas 30: If amp > 20 Then amp = 20
 			dw kw_scpgtvl, var_amp, 20
 			dw kw_goto_iffalse_n, if6_1
 			dw kw_ltov, 20, var_amp
 if6_1:
 
-			; GEN.bas 30: n = FileSystem.Load("GEN.MDL", VarPtr(mdl(0)), 32000)
+			; GEN.bas 31: n = FileSystem.Load("GEN.MDL", VarPtr(mdl(0)), 32000)
 			dw fn_filesystem_load, str1, vp_arr_mdl, lit_32000, var_n
 
-			; GEN.bas 31: If n <= 0 Then n = FileSystem.Load("A:GEN.MDL", VarPtr(mdl(0)), 32000)
+			; GEN.bas 32: If n <= 0 Then n = FileSystem.Load("A:GEN.MDL", VarPtr(mdl(0)), 32000)
 			dw kw_scplevl, var_n, 0
 			dw kw_goto_iffalse_n, if7_1
 			dw fn_filesystem_load, str2, vp_arr_mdl, lit_32000, var_n
 if7_1:
 
-			; GEN.bas 32: If n <= 0 Then Print "GEN: no GEN.MDL on this drive or A" : End
+			; GEN.bas 33: If n <= 0 Then Print "GEN: no GEN.MDL on this drive or A" : End
 			dw kw_scplevl, var_n, 0
 			dw kw_goto_iffalse_n, if8_1
 			dw kw_printstrvar, str3
@@ -119,7 +120,7 @@ if7_1:
 			dw kw_stop
 if8_1:
 
-			; GEN.bas 33: If Net.Load(VarPtr(mdl(0)), n) = 0 Then Print "GEN: GEN.MDL isn't a model this GEN reads" : End
+			; GEN.bas 34: If Net.Load(VarPtr(mdl(0)), n) = 0 Then Print "GEN: GEN.MDL isn't a model this GEN reads" : End
 			dw p_net_load_c, vp_arr_mdl, var_n
 			dw kw_vtov, var_net_load_load, tmp0
 			dw kw_cpeqvl, tmp0, 0
@@ -129,53 +130,53 @@ if8_1:
 			dw kw_stop
 if9_1:
 
-			; GEN.bas 34: Net.Reset
+			; GEN.bas 35: Net.Reset
 			dw p_net_reset_c
 
-			; GEN.bas 35: Net.Seed 12345 + cnt * 7
+			; GEN.bas 36: Net.Seed 12345 + cnt * 7
 			dw kw_mulvl, var_cnt, 7, tmp1
 			dw kw_addl, tmp1, 12345, tmp0
 			dw p_net_seed_c, tmp0
 
-			; GEN.bas 36: fed = 0
+			; GEN.bas 37: fed = 0
 			dw kw_ztov, var_fed
 
-			; GEN.bas 37: If f <> "" Then
+			; GEN.bas 38: If f <> "" Then
 			dw kw_strcmpne, var_f, str0
 			dw kw_goto_iffalse_n, if10_1
 
-			; GEN.bas 38: If Mid$(f, 2, 1) = ":" Then
+			; GEN.bas 39: If Mid$(f, 2, 1) = ":" Then
 			dw kw_strmid, stmp0, var_f, lit_2, lit_1
 			dw kw_strcmpeq, stmp0, str5
 			dw kw_goto_iffalse_n, if11_1
 
-			; GEN.bas 39: v = UCase$(Left$(f, 2)) : f = Mid$(f, 3)
+			; GEN.bas 40: v = UCase$(Left$(f, 2)) : f = Mid$(f, 3)
 			dw kw_strleft, stmp0, var_f, lit_2
 			dw kw_strucase, stmp0, stmp0
 			dw kw_strcpy, var_v, stmp0
 			dw kw_strmid, stmp0, var_f, lit_3, lit_255
 			dw kw_strcpy, var_f, stmp0
 
-			; GEN.bas 40: Else
+			; GEN.bas 41: Else
 			dw if11_e_go
 if11_1:
 
-			; GEN.bas 41: v = FileSystem.CurrentVolume() + ":"
+			; GEN.bas 42: v = FileSystem.CurrentVolume() + ":"
 			dw fn_filesystem_currentvolume, var_filesystem_currentvolume_currentvolume
 			dw kw_strcpy, stmp0, var_filesystem_currentvolume_currentvolume
 			dw kw_strcpy, var_v, stmp0
 			dw kw_strcat, var_v, str5
 
-			; GEN.bas 42: End If
+			; GEN.bas 43: End If
 if11_e:
 
-			; GEN.bas 43: h = FileSystem.Open(v + UCase$(f), FileSystem.ForRead)
+			; GEN.bas 44: h = FileSystem.Open(v + UCase$(f), FileSystem.ForRead)
 			dw kw_strucase, stmp1, var_f
 			dw kw_strcpy, stmp0, var_v
 			dw kw_strcat, stmp0, stmp1
 			dw fn_filesystem_open, stmp0, lit_1, var_h
 
-			; GEN.bas 44: If h < 0 Then Print v; UCase$(f); ": not found" : End
+			; GEN.bas 45: If h < 0 Then Print v; UCase$(f); ": not found" : End
 			dw kw_scpltvl, var_h, 0
 			dw kw_goto_iffalse_n, if12_1
 			dw kw_printstrvar, var_v
@@ -186,118 +187,118 @@ if11_e:
 			dw kw_stop
 if12_1:
 
-			; GEN.bas 45: Do While Not FileSystem.Eof(h)
+			; GEN.bas 46: Do While Not FileSystem.Eof(h)
 do13_t:
 			dw fn_filesystem_eof, var_h, var_filesystem_eof_eof
 			dw kw_vtov, var_filesystem_eof_eof, tmp0
 			dw kw_notv, tmp0, tmp0
 			dw kw_goto_ifzero_n, tmp0, do13_e
 
-			; GEN.bas 46: ln = FileSystem.ReadLine(h)
+			; GEN.bas 47: ln = FileSystem.ReadLine(h)
 			dw fn_filesystem_readline, var_h, var_filesystem_readline_readline
 			dw kw_strcpy, var_ln, var_filesystem_readline_readline
 
-			; GEN.bas 47: Print ln
+			; GEN.bas 48: Print ln
 			dw kw_printstrvar, var_ln
 			dw kw_printnl
 
-			; GEN.bas 48: For i = 1 To Len(ln)
+			; GEN.bas 49: For i = 1 To Len(ln)
 			dw kw_ltov, 1, var_i
 			dw kw_strlen, var_ln, for14_l
 			dw kw_forupv_n, var_i, for14_l, for14_e
 for14_t:
 
-			; GEN.bas 49: c = Net.FeedNoise(Net.Index(Mid$(ln, i, 1)), amp)
+			; GEN.bas 50: c = Net.FeedNoise(Net.Index(Mid$(ln, i, 1)), amp)
 			dw kw_strmid, stmp0, var_ln, var_i, lit_1
 			dw p_net_index_c, stmp0
 			dw kw_vtov, var_net_index_index, tmp0
 			dw p_net_feednoise_c, tmp0, var_amp
 			dw kw_vtov, var_net_feednoise_feednoise, var_c
 
-			; GEN.bas 50: Next
+			; GEN.bas 51: Next
 			dw kw_next1v_n, var_i, for14_l, for14_t
 for14_e:
 
-			; GEN.bas 51: c = Net.FeedNoise(Net.Index(Chr$(10)), amp)
+			; GEN.bas 52: c = Net.FeedNoise(Net.Index(Chr$(10)), amp)
 			dw p_net_index_c, str7
 			dw kw_vtov, var_net_index_index, tmp0
 			dw p_net_feednoise_c, tmp0, var_amp
 			dw kw_vtov, var_net_feednoise_feednoise, var_c
 
-			; GEN.bas 52: fed = fed + Len(ln) + 1
+			; GEN.bas 53: fed = fed + Len(ln) + 1
 			dw kw_strlen, var_ln, tmp1
 			dw kw_add, var_fed, tmp1, tmp0
 			dw kw_addl, tmp0, 1, var_fed
 
-			; GEN.bas 53: If fed > 4000 Then Exit Do                    ' (the start: enough)
+			; GEN.bas 54: If fed > 4000 Then Exit Do                    ' (the start: enough)
 			dw kw_scpgtvl, var_fed, 4000
 			dw kw_goto_iffalse_n, do13_t
 			dw do13_e_go
 if15_1:
 
-			; GEN.bas 54: Loop
+			; GEN.bas 55: Loop
 			dw do13_t_go
 do13_e:
 
-			; GEN.bas 55: r = FileSystem.Close(h)
+			; GEN.bas 56: r = FileSystem.Close(h)
 			dw fn_filesystem_close, var_h, var_r
 
-			; GEN.bas 56: Else
+			; GEN.bas 57: Else
 			dw if10_e_go
 if10_1:
 
-			; GEN.bas 57: ln = "' a program" + Chr$(10) + "Option Explicit" + Chr$(10)
+			; GEN.bas 58: ln = "' a program" + Chr$(10) + "Option Explicit" + Chr$(10)
 			dw kw_strcpy, stmp0, str8
 			dw kw_strcat, stmp0, str7
 			dw kw_strcat, stmp0, str9
 			dw kw_strcpy, var_ln, stmp0
 			dw kw_strcat, var_ln, str7
 
-			; GEN.bas 58: Print "' a program"
+			; GEN.bas 59: Print "' a program"
 			dw kw_printstrvar, str8
 			dw kw_printnl
 
-			; GEN.bas 59: Print "Option Explicit"
+			; GEN.bas 60: Print "Option Explicit"
 			dw kw_printstrvar, str9
 			dw kw_printnl
 
-			; GEN.bas 60: For i = 1 To Len(ln)
+			; GEN.bas 61: For i = 1 To Len(ln)
 			dw kw_ltov, 1, var_i
 			dw kw_strlen, var_ln, for16_l
 			dw kw_forupv_n, var_i, for16_l, for16_e
 for16_t:
 
-			; GEN.bas 61: c = Net.FeedNoise(Net.Index(Mid$(ln, i, 1)), amp)
+			; GEN.bas 62: c = Net.FeedNoise(Net.Index(Mid$(ln, i, 1)), amp)
 			dw kw_strmid, stmp0, var_ln, var_i, lit_1
 			dw p_net_index_c, stmp0
 			dw kw_vtov, var_net_index_index, tmp0
 			dw p_net_feednoise_c, tmp0, var_amp
 			dw kw_vtov, var_net_feednoise_feednoise, var_c
 
-			; GEN.bas 62: Next
+			; GEN.bas 63: Next
 			dw kw_next1v_n, var_i, for16_l, for16_t
 for16_e:
 
-			; GEN.bas 63: End If
+			; GEN.bas 64: End If
 if10_e:
 
-			; GEN.bas 65: For i = 1 To cnt
+			; GEN.bas 66: For i = 1 To cnt
 			dw kw_ltov, 1, var_i
 			dw kw_vtov, var_cnt, for17_l
 			dw kw_forupv_n, var_i, for17_l, for17_e
 for17_t:
 
-			; GEN.bas 66: w = Net.Char(c)
+			; GEN.bas 67: w = Net.Char(c)
 			dw p_net_char_c, var_c
 			dw kw_strcpy, var_w, var_net_char_char
 
-			; GEN.bas 67: If w = Chr$(12) Then Exit For                   ' (a form feed: the end of a program)
+			; GEN.bas 68: If w = Chr$(12) Then Exit For                   ' (a form feed: the end of a program)
 			dw kw_strcmpeq, var_w, str10
 			dw kw_goto_iffalse_n, if18_1
 			dw for17_e_go
 if18_1:
 
-			; GEN.bas 68: If w = Chr$(10) Then Print Else Print w;
+			; GEN.bas 69: If w = Chr$(10) Then Print Else Print w;
 			dw kw_strcmpeq, var_w, str7
 			dw kw_goto_iffalse_n, if19_1
 			dw kw_printnl
@@ -306,28 +307,28 @@ if19_1:
 			dw kw_printstrvar, var_w
 if19_e:
 
-			; GEN.bas 69: c = Net.FeedNoise(c, amp)
+			; GEN.bas 70: c = Net.FeedNoise(c, amp)
 			dw p_net_feednoise_c, var_c, var_amp
 			dw kw_vtov, var_net_feednoise_feednoise, var_c
 
-			; GEN.bas 70: k = Inkey
+			; GEN.bas 71: k = Inkey
 			dw kw_inkey, tmp0
 			dw kw_vtov, tmp0, var_k
 
-			; GEN.bas 71: If k <> 0 Then Exit For
+			; GEN.bas 72: If k <> 0 Then Exit For
 			dw kw_cpnevl, var_k, 0
 			dw kw_goto_iffalse_n, if20_1
 			dw for17_e_go
 if20_1:
 
-			; GEN.bas 72: Next
+			; GEN.bas 73: Next
 			dw kw_next1v_n, var_i, for17_l, for17_t
 for17_e:
 
-			; GEN.bas 73: Print
+			; GEN.bas 74: Print
 			dw kw_printnl
 
-			; GEN.bas 74: End
+			; GEN.bas 75: End
 			dw kw_stop
 
 ; ============================================================
@@ -336,15 +337,15 @@ for17_e:
 
 p_word:
 
-			; GEN.bas 78: Dim j As Integer
+			; GEN.bas 79: Dim j As Integer
 
-			; GEN.bas 79: s = Trim$(s)
+			; GEN.bas 80: s = Trim$(s)
 			dw kw_strtrim, var_word_s, var_word_s
 
-			; GEN.bas 80: j = InStr(s, " ")
+			; GEN.bas 81: j = InStr(s, " ")
 			dw kw_strinstr, lit_1, var_word_s, str11, var_word_j
 
-			; GEN.bas 81: If j = 0 Then Word = s Else Word = Left$(s, j - 1)
+			; GEN.bas 82: If j = 0 Then Word = s Else Word = Left$(s, j - 1)
 			dw kw_cpeqvl, var_word_j, 0
 			dw kw_goto_iffalse_n, if21_1
 			dw kw_strcpy, var_word_word, var_word_s
@@ -361,15 +362,15 @@ if21_e:
 
 p_rest:
 
-			; GEN.bas 85: Dim j As Integer
+			; GEN.bas 86: Dim j As Integer
 
-			; GEN.bas 86: s = Trim$(s)
+			; GEN.bas 87: s = Trim$(s)
 			dw kw_strtrim, var_rest_s, var_rest_s
 
-			; GEN.bas 87: j = InStr(s, " ")
+			; GEN.bas 88: j = InStr(s, " ")
 			dw kw_strinstr, lit_1, var_rest_s, str11, var_rest_j
 
-			; GEN.bas 88: If j = 0 Then Rest = "" Else Rest = Trim$(Mid$(s, j + 1))
+			; GEN.bas 89: If j = 0 Then Rest = "" Else Rest = Trim$(Mid$(s, j + 1))
 			dw kw_cpeqvl, var_rest_j, 0
 			dw kw_goto_iffalse_n, if22_1
 			dw kw_strcpy, var_rest_rest, str0
@@ -1797,77 +1798,77 @@ fn_tiny_sigm_tb_sigm:    db 32,32,32,33,33,33,33,34,34,34,34,35,35,35,35,36		; T
                         db 28,28,29,29,29,29,30,30,30,30,31,31,31,31,32,32		; Tiny.cls 230
 			ret			; end of #asm
 
-fn_trit_dot:		; function dot (asm keyword), Trit.cls line 292
-            pop hl		; Trit.cls 293
-            ld c, (hl)		; Trit.cls 294
-            inc hl		; Trit.cls 295
-            ld b, (hl)              ; BC = the weights [296]
-            pop hl		; Trit.cls 297
-            ld e, (hl)		; Trit.cls 298
-            inc hl		; Trit.cls 299
-            ld d, (hl)		; Trit.cls 300
-            ld (var_trit_m_intw), de		; Trit.cls 301
-            ld ix, (var_trit_m_intw)       ; IX = x (no push: SP is the thread) [302]
-            pop hl		; Trit.cls 303
-            ld a, (hl)		; Trit.cls 304
-            inc hl		; Trit.cls 305
-            ld h, (hl)		; Trit.cls 306
-            ld l, a		; Trit.cls 307
-            srl h		; Trit.cls 308
-            rr l		; Trit.cls 309
-            srl h		; Trit.cls 310
-            rr l		; Trit.cls 311
-            ld (var_trit_m_intn), hl       ; n / 4 weight bytes [312]
-            pop hl		; Trit.cls 313
-            ld (var_trit_m_intx), hl       ; where the answer goes [314]
-            ld hl, 0                ; HL: the sum [315]
-            ld de, (var_trit_m_intn)		; Trit.cls 316
-            ld a, d		; Trit.cls 317
-            or e		; Trit.cls 318
-            jr z, fn_trit_dot_td_done		; Trit.cls 319
-fn_trit_dot_td_byte:    ld a, (bc)		; Trit.cls 320
-            inc bc		; Trit.cls 321
-            or a		; Trit.cls 322
-            jr nz, fn_trit_dot_td_four		; Trit.cls 323
-            ld de, 4                ; four zero weights: x skipped whole [324]
-            add ix, de		; Trit.cls 325
-            jr fn_trit_dot_td_next		; Trit.cls 326
-fn_trit_dot_td_four:    ld d, a                 ; D = the four fields, used up from the low end [327]
-            ld e, 4		; Trit.cls 328
-fn_trit_dot_td_field:   ld a, d		; Trit.cls 329
-            srl d		; Trit.cls 330
-            srl d		; Trit.cls 331
-            and 3		; Trit.cls 332
-            jr z, fn_trit_dot_td_skip           ; 00: nothing [333]
-            cp 2		; Trit.cls 334
-            jr z, fn_trit_dot_td_skip           ; 10 (the spare code): nothing [335]
-            ld (var_trit_m_intw), bc		; Trit.cls 336
-            ld c, (ix+0)            ; x(i), sign-extended into BC [337]
-            ld b, 0		; Trit.cls 338
-            bit 7, c		; Trit.cls 339
-            jr z, fn_trit_dot_td_pos		; Trit.cls 340
-            dec b		; Trit.cls 341
-fn_trit_dot_td_pos:     cp 1		; Trit.cls 342
-            jr nz, fn_trit_dot_td_sub		; Trit.cls 343
-            add hl, bc		; Trit.cls 344
-            jr fn_trit_dot_td_acc		; Trit.cls 345
-fn_trit_dot_td_sub:     or a		; Trit.cls 346
-            sbc hl, bc		; Trit.cls 347
-fn_trit_dot_td_acc:     ld bc, (var_trit_m_intw)		; Trit.cls 348
-fn_trit_dot_td_skip:    inc ix		; Trit.cls 349
-            dec e		; Trit.cls 350
-            jr nz, fn_trit_dot_td_field		; Trit.cls 351
-fn_trit_dot_td_next:    ld de, (var_trit_m_intn)		; Trit.cls 352
-            dec de		; Trit.cls 353
-            ld (var_trit_m_intn), de		; Trit.cls 354
-            ld a, d		; Trit.cls 355
-            or e		; Trit.cls 356
-            jr nz, fn_trit_dot_td_byte		; Trit.cls 357
-fn_trit_dot_td_done:    ld de, (var_trit_m_intx)		; Trit.cls 358
-            ex de, hl		; Trit.cls 359
-            ld (hl), e		; Trit.cls 360
-            inc hl		; Trit.cls 361
-            ld (hl), d		; Trit.cls 362
+fn_trit_dot:		; function dot (asm keyword), Trit.cls line 550
+            pop hl		; Trit.cls 551
+            ld c, (hl)		; Trit.cls 552
+            inc hl		; Trit.cls 553
+            ld b, (hl)              ; BC = the weights [554]
+            pop hl		; Trit.cls 555
+            ld e, (hl)		; Trit.cls 556
+            inc hl		; Trit.cls 557
+            ld d, (hl)		; Trit.cls 558
+            ld (var_trit_m_intw), de		; Trit.cls 559
+            ld ix, (var_trit_m_intw)       ; IX = x (no push: SP is the thread) [560]
+            pop hl		; Trit.cls 561
+            ld a, (hl)		; Trit.cls 562
+            inc hl		; Trit.cls 563
+            ld h, (hl)		; Trit.cls 564
+            ld l, a		; Trit.cls 565
+            srl h		; Trit.cls 566
+            rr l		; Trit.cls 567
+            srl h		; Trit.cls 568
+            rr l		; Trit.cls 569
+            ld (var_trit_m_intn), hl       ; n / 4 weight bytes [570]
+            pop hl		; Trit.cls 571
+            ld (var_trit_m_intx), hl       ; where the answer goes [572]
+            ld hl, 0                ; HL: the sum [573]
+            ld de, (var_trit_m_intn)		; Trit.cls 574
+            ld a, d		; Trit.cls 575
+            or e		; Trit.cls 576
+            jr z, fn_trit_dot_td_done		; Trit.cls 577
+fn_trit_dot_td_byte:    ld a, (bc)		; Trit.cls 578
+            inc bc		; Trit.cls 579
+            or a		; Trit.cls 580
+            jr nz, fn_trit_dot_td_four		; Trit.cls 581
+            ld de, 4                ; four zero weights: x skipped whole [582]
+            add ix, de		; Trit.cls 583
+            jr fn_trit_dot_td_next		; Trit.cls 584
+fn_trit_dot_td_four:    ld d, a                 ; D = the four fields, used up from the low end [585]
+            ld e, 4		; Trit.cls 586
+fn_trit_dot_td_field:   ld a, d		; Trit.cls 587
+            srl d		; Trit.cls 588
+            srl d		; Trit.cls 589
+            and 3		; Trit.cls 590
+            jr z, fn_trit_dot_td_skip           ; 00: nothing [591]
+            cp 2		; Trit.cls 592
+            jr z, fn_trit_dot_td_skip           ; 10 (the spare code): nothing [593]
+            ld (var_trit_m_intw), bc		; Trit.cls 594
+            ld c, (ix+0)            ; x(i), sign-extended into BC [595]
+            ld b, 0		; Trit.cls 596
+            bit 7, c		; Trit.cls 597
+            jr z, fn_trit_dot_td_pos		; Trit.cls 598
+            dec b		; Trit.cls 599
+fn_trit_dot_td_pos:     cp 1		; Trit.cls 600
+            jr nz, fn_trit_dot_td_sub		; Trit.cls 601
+            add hl, bc		; Trit.cls 602
+            jr fn_trit_dot_td_acc		; Trit.cls 603
+fn_trit_dot_td_sub:     or a		; Trit.cls 604
+            sbc hl, bc		; Trit.cls 605
+fn_trit_dot_td_acc:     ld bc, (var_trit_m_intw)		; Trit.cls 606
+fn_trit_dot_td_skip:    inc ix		; Trit.cls 607
+            dec e		; Trit.cls 608
+            jr nz, fn_trit_dot_td_field		; Trit.cls 609
+fn_trit_dot_td_next:    ld de, (var_trit_m_intn)		; Trit.cls 610
+            dec de		; Trit.cls 611
+            ld (var_trit_m_intn), de		; Trit.cls 612
+            ld a, d		; Trit.cls 613
+            or e		; Trit.cls 614
+            jr nz, fn_trit_dot_td_byte		; Trit.cls 615
+fn_trit_dot_td_done:    ld de, (var_trit_m_intx)		; Trit.cls 616
+            ex de, hl		; Trit.cls 617
+            ld (hl), e		; Trit.cls 618
+            inc hl		; Trit.cls 619
+            ld (hl), d		; Trit.cls 620
 			ret			; end of #asm
 
 fn_filesystem_load:		; function load (asm keyword), FileSystem.cls line 81

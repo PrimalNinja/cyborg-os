@@ -16,18 +16,19 @@
 ' Slots: half the extra 64K banks (2 with 256K, 4 with 512K, 8 with 1MB, 16 with 2MB, 20 with
 ' 3MB or more), taken after the hypervisor's page. cpcfw (the firmware runs; files through the
 ' disc ROM).
+Option ByRef
 #Const SCROLLBACK = 0             ' 1: the scrollback (Shift + Up / Down) - with CN_SB 1 in Hyp.cls's Con. Off
                                   ' for now: 526 bytes of main RAM (2026-10-16)
 Option PressAnyKeyOnEnd "Press a key"     ' at the end: a message and a key (a RUN" program resets when it ends)
 Option Explicit
 Option NoTurbo                    ' normal mode only (interrupt classes, the clock): one copy of each keyword
-Option RomEnable All              ' every background ROM (the disc ROM in 7 - AMSDOS, UniDOS ... - and any
+Option ROM Enable All   ' <--- CHANGED (was Option RomEnable)   every background ROM (the disc ROM in 7 - AMSDOS, UniDOS ... - and any
                                   ' others: an IDE / SD interface's, the M4's), for files
-Option Memory Paged &H4000, &H4000   ' the window the slots' banks are reached through (built round)
+Option Memory Paged 1, &H4000, &H4000   ' <--- CHANGED (start bank first: was Option Memory Paged addr, size)   the window the slots' banks are reached through (built round)
 Option Memory Reserved &H4000, &H4000  ' <--- NEW  the screen (HighCode moves it here) and, in the file, the #C000 code's image: no hypervisor code in it
-Option Memory Safe &H0040, &H3FC0      ' <--- NEW  never under a page (the C2 build's map, stated here too). Option HighCode's own layout
+Option Memory Safe &H0040, &H3F40   ' <--- CHANGED (was &H0040, &H3FC0: it stops under the copy buffer at #3F80 now - Option Buffer has an address, and safe memory may not hold a Reserved range)   <--- NEW  never under a page (the C2 build's map, stated here too). Option HighCode's own layout
 Option Memory Safe &H8000, &H2300      ' <--- NEW  does not place safe code (NTC.md): in this build these three lines document the map -
-Option Safe "C0" = Hyp, Ent, Hot        ' <--- NEW  Hyp and Ent are kept in main RAM by Option Place above; Hot.Tick is in the #C000 code
+Option Class Safe "C0" = Hyp, Ent, Hot   ' <--- CHANGED (was Option Safe)   <--- NEW  Hyp and Ent are kept in main RAM by Option Place above; Hot.Tick is in the #C000 code
 Option Deprecated                 ' <--- NEW  C0 BUILD ONLY: allow the deprecated HighCode + Place below.
                                   ' <--- NEW  The flat C0 build (the WHOLE hypervisor in one 64K / main RAM)
                                   ' <--- NEW  is the only real-world use of HighCode: it must spill code to
@@ -36,13 +37,13 @@ Option Deprecated                 ' <--- NEW  C0 BUILD ONLY: allow the deprecate
 Option HighCode                   ' <--- NEW  code overflow in #C000-#FFFF (stored at #4000 in the file,
                                   ' <--- NEW  copied up at boot); the screen is main RAM's #4000-#7FFF
 Option Place Hyp, Ent             ' <--- NEW  but never Hyp's or Ent's code: Con has a slot's page 3 at #C000
-Option Buffer Size 128            ' Memory.Copy's buffer: 128 bytes a go (PRIMAL's copy buffer) - FileSystem,
+Option Buffer &H3F80, 128   ' <--- CHANGED (was Option Buffer Size 128: the one form is address, size - 128 bytes just under the window)   Memory.Copy's buffer: 128 bytes a go (PRIMAL's copy buffer) - FileSystem,
                                   ' which needs 2K, isn't used (Hyp.FileCall)
 #If NTC_LIBRARY_ROM Then
-Option Memory CPCExpansion 33     ' 8 banks (32 pages + main RAM) at most: the page tables (3 bytes a
+Option Memory Heap Pages 33   ' <--- CHANGED (was Option Memory CPCExpansion 33)   8 banks (32 pages + main RAM) at most: the page tables (3 bytes a
                                   ' page) must fit between the program and the ROM's RAM (#8800) - 4 slots
 #Else
-Option Memory CPCExpansion 257    ' 64 banks (256 pages + main RAM): all of a 4MB expansion - the page
+Option Memory Heap Pages 257   ' <--- CHANGED (was Option Memory CPCExpansion 257)   64 banks (256 pages + main RAM): all of a 4MB expansion - the page
                                   ' tables (3 bytes a page) between the program and the firmware
 #End If
 Const BUF = &HF700                ' a slot's text page in its bank (80 x 25)
@@ -414,7 +415,7 @@ End Function
 ' bank at STORE: 32 at most, 0 none), kb K of them (rounded up to whole pages): more taken or
 ' the extra given back. 0 done, 2 not enough free memory (what it had kept). Gone when the
 ' program ends (EndTask, RESET: StoreFree); a program starts with none (Install)
-Function StoreSize(ByVal t As Integer, ByVal kb As Integer) As Integer
+Function StoreSize(t As Integer, ByVal kb As Integer) As Integer
   Dim n As Integer, j As Integer, g As Integer
   n = (kb + 15) \ 16
   If kb < 0 Or n > 32 Then n = 32
@@ -468,7 +469,7 @@ End Function
 #End If
 
 ' the slot's store given back (its program ended)
-Sub StoreFree(ByVal t As Integer)
+Sub StoreFree(t As Integer)
   Dim r As Integer
   r = StoreSize(t, 0)
 End Sub
@@ -600,7 +601,7 @@ Function BankStamp() As Integer
 End Function
 
 ' en into slot t at address a: its length, then its characters
-Sub PutEn(ByVal t As Integer, ByVal a As Integer)
+Sub PutEn(t As Integer, ByVal a As Integer)
   If Len(en) > 51 Then en = Left$(en, 51)        ' (CybSys's block is 64 bytes, the text at 4 or 8 in it, op 7's
                                                  ' word at 60: no longer)
   Memory.WriteByte Far(t, a), Len(en)
@@ -612,7 +613,7 @@ End Sub
 Function HOpen() As Integer
   HOpen = (Hyp.FileCall(100, VarPtr(dn), 0, 0, Len(dn), 0, 0) = 0)
 End Function
-Function HRead(ByVal n As Integer) As Integer
+Function HRead(n As Integer) As Integer
   HRead = Hyp.FileCall(101, 0, 0, 0, n, 0, VarPtr(rb))
 End Function
 Sub HClose()
@@ -621,7 +622,7 @@ Sub HClose()
 End Sub
 
 ' a slot's files closed, its claims freed (its program ended, was killed or reset)
-Sub FilesShut(ByVal t As Integer)
+Sub FilesShut(t As Integer)
   Dim r As Integer
   Hyp.FileShut t
 #If NTC_LIBRARY_ROM Then
@@ -635,22 +636,22 @@ End Sub
 ' too. All of it is Hyp.Con, in Z80 - see the BASIC it replaced, kept below for comparison.
 
 ' the n characters slot t collected at OBUF in its bank
-Sub Collected(ByVal t As Integer, ByVal n As Integer)
+Sub Collected(ByVal t As Integer, n As Integer)
   nc(t) = nc(t) + n
   Hyp.Con wp(t), 0, n, IIf(t = front, 1, 0)       ' straight from the bank: no copy to main RAM
 End Sub
 
 ' a string to slot t's console (the command line, messages)
-Sub PutS(ByVal t As Integer, ByVal s As String)
+Sub PutS(t As Integer, ByVal s As String)
   Hyp.Con wp(t), VarPtr(s), Len(s), IIf(t = front, 1, 0)
 End Sub
 
-Sub PutLn(ByVal t As Integer, ByVal s As String)
+Sub PutLn(t As Integer, ByVal s As String)
   PutS t, s + Chr$(13) + Chr$(10)
 End Sub
 
 ' one character (or control code) to slot t's console
-Sub PutC(ByVal t As Integer, ByVal c As Integer)
+Sub PutC(t As Integer, ByVal c As Integer)
   Hyp.Con wp(t), VarPtr(c), 1, IIf(t = front, 1, 0)   ' (the Integer's low byte is the character)
 End Sub
 
@@ -684,7 +685,7 @@ Function Far(ByVal t As Integer, ByVal a As Integer) As Long
 End Function
 
 ' slot t's page cleared (ESC E: Hyp.Con clears the page, its state, and the screen if in front)
-Sub ClsT(ByVal t As Integer)
+Sub ClsT(t As Integer)
   PutS t, Chr$(27) + "E"
 End Sub
 
@@ -890,7 +891,7 @@ End Sub
 
 ' the TOP lines, to the screen (txs = 0) or slot txs's console: the slot marked with * is mark;
 ' keys <> 0: the line with the keys
-Sub TopLines(ByVal mark As Integer, ByVal keys As Integer)
+Sub TopLines(mark As Integer, keys As Integer)
   Dim j As Integer, s As String Max 14
   txn = 0
   TopAdd "CyborgOS TOP"
@@ -952,7 +953,7 @@ Function Pad(ByVal v As Integer) As String
 End Function
 
 ' a count over d ticks (300 a second) as a count a second
-Function Rate(ByVal n As Integer, ByVal d As Integer) As Integer
+Function Rate(ByVal n As Integer, d As Integer) As Integer
   If n > 1000 Then Rate = n \ (d \ 300 + 1) Else Rate = n * 30 \ (d \ 10 + 1)
 End Function
 
@@ -1026,7 +1027,7 @@ End Function
 ' a number without the space Str$ puts before it
 ' en = the name of the program slot t runs (from its bank; a String function's result would
 ' take 256 bytes)
-Sub GetNm(ByVal t As Integer)
+Sub GetNm(t As Integer)
   Dim n As Integer
   n = Memory.ReadByte(Far(t, NMLEN))
   en = Space$(12)
@@ -1038,7 +1039,7 @@ Function N(ByVal v As Integer) As String
   N = Trim$(Str$(v))
 End Function
 
-Sub Prompt(ByVal t As Integer)
+Sub Prompt(t As Integer)
   Memory.WriteByte Far(t, LNLEN), 0                ' an empty command line
   PutS t, N(t) + "> "
 End Sub
@@ -1204,14 +1205,14 @@ Sub StartTask(ByVal t As Integer, ByVal s As Integer)
   If s <> t Then PutLn t, a + " runs in slot" + Str$(s)
 End Sub
 
-Sub NotFound(ByVal t As Integer)
+Sub NotFound(t As Integer)
   If bare Then PutLn t, "? " + a + " (HELP)" Else PutLn t, a + ": not found"
 End Sub
 
 #If NTC_LIBRARY_ROM Then
 #Else
 ' the slot's own drive (CD) selected, as CP/M has one each (A to start with)
-Sub OwnDrive(ByVal t As Integer)
+Sub OwnDrive(t As Integer)
   Dim r As Integer
   If dv(t) = 0 Then dv(t) = bd
   r = Hyp.Drive(dv(t))

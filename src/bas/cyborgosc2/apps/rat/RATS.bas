@@ -5,6 +5,7 @@
 ' necessity) wins over what it likes; what it likes grows the more it does it (RATMODEL.MDL's
 ' L weights, saved by MODEL).
 '   RUN 2 MODEL RATMODEL : RUN 3 RAT : RATS [n]      (n: that many decisions, then it ends; Q quits)
+Option ByRef
 Option Explicit
 Option Terminal VT52
 Const W = 60                                  ' the box: columns 1-W, rows 3-H
@@ -68,7 +69,7 @@ Print "RATS:"; n; " decisions"
 End
 
 ' time passing: the health runs down (a point every 3 steps; walking: energy faster), the status line shown again
-Sub Tick(ByVal walk As Integer)
+Sub Tick(walk As Integer)
   Dim t As Integer
   tk = tk + 1
   If tk Mod 3 = 0 Then food = food - 1 : energy = energy - 1 : fun = fun - 1

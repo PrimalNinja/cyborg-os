@@ -5,6 +5,7 @@
 '                                    names (IDE, SD, UMS, M4, DFA, DFB, TAPE, ZERO ...): what each
 '                                    is, its free space, or "not there" (nothing in it now)
 '   On the Next (CybSys.Host): A is the archive in the NEX, no B
+Option ByRef
 Option Explicit
 Dim b(71) As Byte, q(49) As Byte, nm(15) As String Max 9
 Dim r As Integer, i As Integer, j As Integer, c As Integer, n As Integer, uni As Integer, hsp As Integer, nxt As Integer

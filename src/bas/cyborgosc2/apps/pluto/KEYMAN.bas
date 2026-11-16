@@ -15,6 +15,7 @@
 ' A layer is method:keyname - method z u b (16-bit) or mz mu mb (8-bit, for key exchange, the inner
 ' layer). The outer u / b layer sizes its suffix so an encoded result is a multiple of 128 bytes.
 ' Build for cpm with Zc.cls and CybSys.cls. A .CYB.
+Option ByRef
 Option Explicit
 
 Const INMAX = 2048                             ' a request's plaintext: bytes at most
@@ -91,7 +92,7 @@ Function Answer(ByVal m As String, ByVal caller As Integer) As String
 End Function
 
 ' the layer chain on ba (input, src 0): the output length, the final buffer left in m_src. -1 error
-Function Chain(ByVal c As String, ByVal inlen As Integer) As Integer
+Function Chain(c As String, ByVal inlen As Integer) As Integer
   Dim i As Integer, li As Integer, src As Integer, kp As Integer, kl As Integer, inp As Integer, outp As Integer, res As Integer
   src = 0
   For i = 0 To nl - 1
@@ -183,13 +184,13 @@ End Sub
 ' kernel (BDOS 131 op 10): kind 3 reads the caller's memory into ours, kind 4 writes ours into the
 ' caller's. Chunked at 2K, within a 16K bank page. Via CybSys's own block (SetWord / Ask) so CybSys
 ' stays untouched. 0 done, else the op's status
-Function SlotRead(ByVal slot As Integer, ByVal addr As Integer, ByVal dst As Integer, ByVal cnt As Integer) As Integer
+Function SlotRead(slot As Integer, addr As Integer, ByVal dst As Integer, cnt As Integer) As Integer
   SlotRead = Copy10(3, slot, addr, dst, cnt)
 End Function
-Function SlotWrite(ByVal slot As Integer, ByVal addr As Integer, ByVal srcm As Integer, ByVal cnt As Integer) As Integer
+Function SlotWrite(slot As Integer, addr As Integer, ByVal srcm As Integer, cnt As Integer) As Integer
   SlotWrite = Copy10(4, slot, addr, srcm, cnt)
 End Function
-Function Copy10(ByVal kind As Integer, ByVal slot As Integer, ByVal addr As Integer, ByVal mem As Integer, ByVal cnt As Integer) As Integer
+Function Copy10(kind As Integer, slot As Integer, ByVal addr As Integer, ByVal mem As Integer, ByVal cnt As Integer) As Integer
   Dim cc As Integer, rr As Integer, lim As Integer
   Copy10 = 0
   Do While cnt > 0
@@ -216,7 +217,7 @@ Function HexV(ByVal h As String) As Integer
 End Function
 
 ' n (0-65535) as 4 hex digits
-Function Hex4(ByVal n As Integer) As String
+Function Hex4(n As Integer) As String
   Dim s As String Max 4, i As Integer, d As Integer, v As Long
   v = n And &HFFFF
   s = ""

@@ -23,6 +23,7 @@
 '   E                    saved, NEURAL ends (Q at its keyboard too)
 ' Ties: the matched values' weights (seen more), then the record's whole weight, then the first.
 ' Saved every 10 trainings and at the end
+Option ByRef
 Option Explicit
 Const MAXPV = 399                               ' prop=value pairs (their weights)
 Const MAXPN = 63                                ' props
@@ -135,7 +136,7 @@ Function NextTok() As String
 End Function
 
 ' prop name p: its number (add: 1 - a new one made; -1 none / no room)
-Function Prop(ByVal p As String, ByVal add As Integer) As Integer
+Function Prop(ByVal p As String, add As Integer) As Integer
   Dim i As Integer
   Prop = -1
   For i = 0 To npn - 1
@@ -146,7 +147,7 @@ Function Prop(ByVal p As String, ByVal add As Integer) As Integer
 End Function
 
 ' "prop=value": its number in pv (add: 1 - a new one made, its weight 0; -1 none / no room)
-Function Pair(ByVal t As String, ByVal add As Integer) As Integer
+Function Pair(ByVal t As String, add As Integer) As Integer
   Dim i As Integer, j As Integer, p As Integer
   Pair = -1
   For i = 0 To npv - 1
@@ -168,7 +169,7 @@ Function Pair(ByVal t As String, ByVal add As Integer) As Integer
 End Function
 
 ' a record learnt ("prop=value ... [*n]"): its count and its values' weights up n; 0 no room
-Function Learn(ByVal s As String) As Integer
+Function Learn(s As String) As Integer
   Dim t As String Max 32, n As Integer, na As Integer, i As Integer, j As Integer, r As Integer
   Learn = 0
   ws = s : n = 1 : na = 0
@@ -210,7 +211,7 @@ Function Learn(ByVal s As String) As Integer
 End Function
 
 ' a query: the best record ("score prop=value ...", "?" none)
-Function Query(ByVal s As String) As String
+Function Query(s As String) As String
   Dim t As String Max 32, j As Integer, i As Integer, r As Integer, x As Integer, nask As Integer
   Dim tot As Integer, mt As Integer, w As Integer, w2 As Integer, sc As Integer, d As Integer
   Dim bs As Integer, bw As Integer, bw2 As Integer, br As Integer

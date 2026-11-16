@@ -6,7 +6,8 @@
 			DEVICE AMSTRADCPC6128		; for SAVEAMSDOS at the end
 			org #0100
 
-NTC_TERM	equ 1		; Option Terminal: 0 none, 1 VT52, 2 ANSI (CP/M)
+NTC_TERM	equ 1		; Option Terminal: 0 none, 1 VT52, 2 ANSI, 3 ADM-3A, 4 Televideo (CP/M)
+NTC_TERM_RT	equ 0		; 1: the program calls StdIO.SetTerminal (the terminal is chosen while it runs)
 NTC_STRMAX	equ 250		; the longest string (library buffers, temps)
 NTC_MEMBANKS	equ 64		; Option Memory: the most 64K banks the Memory class looks for
 NTC_ROMENABLE	equ 0		; Option RomEnable (cpcfw, cpcmin): the start code starts the ROMs
@@ -35,39 +36,39 @@ ntc_start:
 main_thread:
 			dw kw_bssinit, ntc_bss, ntc_bss_size		; the arrays: do they fit, clear them
 
-			; AUTOEXEC.bas 8: intN = FileSystem.Load("AUTOEXEC", VarPtr(m_byT), 250)
+			; AUTOEXEC.bas 9: intN = FileSystem.Load("AUTOEXEC", VarPtr(m_byT), 250)
 			dw fn_filesystem_load, str0, vp_arr_m_byt, lit_250, var_intn
 
-			; AUTOEXEC.bas 9: If intN > 0 Then
+			; AUTOEXEC.bas 10: If intN > 0 Then
 			dw kw_scpgtvl, var_intn, 0
 			dw kw_goto_iffalse_n, if1_1
 
-			; AUTOEXEC.bas 10: intK = 0                                      ' (lines end with 13: CR LF, or LF alone, made 13)
+			; AUTOEXEC.bas 11: intK = 0                                      ' (lines end with 13: CR LF, or LF alone, made 13)
 			dw kw_ztov, var_intk
 
-			; AUTOEXEC.bas 11: For intI = 0 To intN - 1
+			; AUTOEXEC.bas 12: For intI = 0 To intN - 1
 			dw kw_ztov, var_inti
 			dw kw_addl, var_intn, -1, for2_l
 			dw kw_forupv_n, var_inti, for2_l, for2_e
 for2_t:
 
-			; AUTOEXEC.bas 12: If m_byT(intI) = 10 Then
+			; AUTOEXEC.bas 13: If m_byT(intI) = 10 Then
 			dw kw_aget8, arr_m_byt, var_inti, tmp0
 			dw kw_cpeqvl, tmp0, 10
 			dw kw_goto_iffalse_n, if3_1
 
-			; AUTOEXEC.bas 13: If intK = 0 Then m_byT(intK) = 13 : intK = intK + 1
+			; AUTOEXEC.bas 14: If intK = 0 Then m_byT(intK) = 13 : intK = intK + 1
 			dw kw_cpeqvl, var_intk, 0
 			dw kw_goto_iffalse_n, if4_1
 			dw kw_aset8, arr_m_byt, var_intk, lit_13
 			dw kw_inc, var_intk
 if4_1:
 
-			; AUTOEXEC.bas 14: If intK > 0 Then
+			; AUTOEXEC.bas 15: If intK > 0 Then
 			dw kw_scpgtvl, var_intk, 0
 			dw kw_goto_iffalse_n, if3_e
 
-			; AUTOEXEC.bas 15: If m_byT(intK - 1) <> 13 Then m_byT(intK) = 13 : intK = intK + 1
+			; AUTOEXEC.bas 16: If m_byT(intK - 1) <> 13 Then m_byT(intK) = 13 : intK = intK + 1
 			dw kw_addl, var_intk, -1, tmp0
 			dw kw_aget8, arr_m_byt, tmp0, tmp0
 			dw kw_cpnevl, tmp0, 13
@@ -76,20 +77,20 @@ if4_1:
 			dw kw_inc, var_intk
 if6_1:
 
-			; AUTOEXEC.bas 16: End If
+			; AUTOEXEC.bas 17: End If
 if5_1:
 
-			; AUTOEXEC.bas 17: ElseIf m_byT(intI) = 26 Then
+			; AUTOEXEC.bas 18: ElseIf m_byT(intI) = 26 Then
 			dw if3_e_go
 if3_1:
 			dw kw_aget8, arr_m_byt, var_inti, tmp0
 			dw kw_cpeqvl, tmp0, 26
 			dw kw_goto_iffalse_n, if3_2
 
-			; AUTOEXEC.bas 18: intI = intN
+			; AUTOEXEC.bas 19: intI = intN
 			dw kw_vtov, var_intn, var_inti
 
-			; AUTOEXEC.bas 19: ElseIf m_byT(intI) >= 32 Or m_byT(intI) = 13 Then
+			; AUTOEXEC.bas 20: ElseIf m_byT(intI) >= 32 Or m_byT(intI) = 13 Then
 			dw if3_e_go
 if3_2:
 			dw kw_aget8, arr_m_byt, var_inti, tmp0
@@ -101,24 +102,24 @@ if3_2:
 			dw kw_orvv, tmp0, tmp1, tmp0
 			dw kw_goto_ifzero_n, tmp0, if3_3
 
-			; AUTOEXEC.bas 20: m_byT(intK) = m_byT(intI) : intK = intK + 1
+			; AUTOEXEC.bas 21: m_byT(intK) = m_byT(intI) : intK = intK + 1
 			dw kw_aget8, arr_m_byt, var_inti, tmp1
 			dw kw_aset8, arr_m_byt, var_intk, tmp1
 			dw kw_inc, var_intk
 
-			; AUTOEXEC.bas 21: End If
+			; AUTOEXEC.bas 22: End If
 if3_3:
 if3_e:
 
-			; AUTOEXEC.bas 22: Next
+			; AUTOEXEC.bas 23: Next
 			dw kw_next1v_n, var_inti, for2_l, for2_t
 for2_e:
 
-			; AUTOEXEC.bas 23: If intK > 0 Then
+			; AUTOEXEC.bas 24: If intK > 0 Then
 			dw kw_scpgtvl, var_intk, 0
 			dw kw_goto_iffalse_n, if7_1
 
-			; AUTOEXEC.bas 24: If m_byT(intK - 1) <> 13 Then m_byT(intK) = 13 : intK = intK + 1
+			; AUTOEXEC.bas 25: If m_byT(intK - 1) <> 13 Then m_byT(intK) = 13 : intK = intK + 1
 			dw kw_addl, var_intk, -1, tmp0
 			dw kw_aget8, arr_m_byt, tmp0, tmp0
 			dw kw_cpnevl, tmp0, 13
@@ -127,13 +128,13 @@ for2_e:
 			dw kw_inc, var_intk
 if8_1:
 
-			; AUTOEXEC.bas 25: CybSys.Type VarPtr(m_byT), intK
+			; AUTOEXEC.bas 26: CybSys.Type VarPtr(m_byT), intK
 			dw p_cybsys_type_c, vp_arr_m_byt, var_intk
 
-			; AUTOEXEC.bas 26: End If
+			; AUTOEXEC.bas 27: End If
 if7_1:
 
-			; AUTOEXEC.bas 27: End If
+			; AUTOEXEC.bas 28: End If
 if1_1:
 			dw kw_stop
 
@@ -143,11 +144,12 @@ if1_1:
 
 p_cybsys_ask:
 
-			; CybSys.cls 19: b(0) = op : b(1) = v
-			dw kw_vtolptr8, var_cybsys_ask_op, arr_cybsys_b
+			; CybSys.cls 20: b(0) = op : b(1) = v
+ntc_rf1:
+			dw kw_vtolptr8, 0, arr_cybsys_b
 			dw kw_vtolptr8, var_cybsys_ask_v, arr_cybsys_b+1
 
-			; CybSys.cls 20: Ask = Bdos(131, VarPtr(b))
+			; CybSys.cls 21: Ask = Bdos(131, VarPtr(b))
 			dw p_cybsys_bdos_c, lit_131, vp_arr_cybsys_b
 			dw kw_vtov, var_cybsys_bdos_bdos, var_cybsys_ask_ask
 			dw p_cybsys_ask_r
@@ -158,13 +160,13 @@ p_cybsys_ask:
 
 p_cybsys_type:
 
-			; CybSys.cls 108: Dim r As Integer, s As Integer, j As Integer
+			; CybSys.cls 109: Dim r As Integer, s As Integer, j As Integer
 
-			; CybSys.cls 109: s = 0 : j = &HF68B
+			; CybSys.cls 110: s = 0 : j = &HF68B
 			dw kw_ztov, var_cybsys_type_s
 			dw kw_ltov, -2421, var_cybsys_type_j
 
-			; CybSys.cls 110: Do While Peek(j) >= 48 And Peek(j) <= 57
+			; CybSys.cls 111: Do While Peek(j) >= 48 And Peek(j) <= 57
 do12_t:
 			dw kw_vptrtov8, var_cybsys_type_j, tmp0
 			dw kw_scpgevl, tmp0, 48
@@ -175,23 +177,24 @@ do12_t:
 			dw kw_andvv, tmp0, tmp1, tmp0
 			dw kw_goto_ifzero_n, tmp0, do12_e
 
-			; CybSys.cls 111: s = s * 10 + Peek(j) - 48 : j = j + 1
+			; CybSys.cls 112: s = s * 10 + Peek(j) - 48 : j = j + 1
 			dw kw_mulvl, var_cybsys_type_s, 10, tmp0
 			dw kw_vptrtov8, var_cybsys_type_j, tmp1
 			dw kw_add, tmp0, tmp1, tmp0
 			dw kw_addl, tmp0, -48, var_cybsys_type_s
 			dw kw_inc, var_cybsys_type_j
 
-			; CybSys.cls 112: Loop
+			; CybSys.cls 113: Loop
 			dw do12_t_go
 do12_e:
 
-			; CybSys.cls 113: b(2) = 10 : b(3) = n : SetWord 4, p
+			; CybSys.cls 114: b(2) = 10 : b(3) = n : SetWord 4, p
 			dw kw_ltolptr8, 10, arr_cybsys_b+2
-			dw kw_vtolptr8, var_cybsys_type_n, arr_cybsys_b+3
+ntc_rf2:
+			dw kw_vtolptr8, 0, arr_cybsys_b+3
 			dw p_cybsys_setword_c, lit_4, var_cybsys_type_p
 
-			; CybSys.cls 114: r = Ask(5, s)
+			; CybSys.cls 115: r = Ask(5, s)
 			dw p_cybsys_ask_c, lit_5, var_cybsys_type_s
 			dw kw_vtov, var_cybsys_ask_ask, var_cybsys_type_r
 			dw p_cybsys_type_r
@@ -202,7 +205,7 @@ do12_e:
 
 p_cybsys_setword:
 
-			; CybSys.cls 197: b(i) = v And 255 : b(i + 1) = ((v And &HFF00) \ 256) And 255   ' (And first: #8000 on, negative)
+			; CybSys.cls 198: b(i) = v And 255 : b(i + 1) = ((v And &HFF00) \ 256) And 255   ' (And first: #8000 on, negative)
 			dw kw_andvl, var_cybsys_setword_v, 255, tmp1
 			dw kw_aset8, arr_cybsys_b, var_cybsys_setword_i, tmp1
 			dw kw_addl, var_cybsys_setword_i, 1, tmp0
@@ -218,8 +221,8 @@ p_cybsys_setword:
 
 p_cybsys_bdos:
 
-			; CybSys.cls 363: #asm
-			dw asm_1_363_n
+			; CybSys.cls 364: #asm
+			dw asm_1_364_n
 			dw p_cybsys_bdos_r
 
 ; ============================================================
@@ -238,12 +241,12 @@ do12_t_go:			ld sp, do12_t
 
 p_cybsys_ask_c:		; call ask (normal)
 			pop hl			; op
-			ld de, var_cybsys_ask_op		; (the block of 2 parameters)
-			ldi
-			ldi
+			ld (ntc_rf1 + 2), hl		; (by reference: var_cybsys_ask_op)
 			pop hl			; v
-			ldi
-			ldi
+			ld e, (hl)
+			inc hl
+			ld d, (hl)
+			ld (var_cybsys_ask_v), de
 			ld hl, 0
 			ld (var_cybsys_ask_ask), hl
 			ld (p_cybsys_ask_rs), sp
@@ -254,12 +257,12 @@ p_cybsys_ask_r:		; end of ask
 			jp ntc_xn
 p_cybsys_type_c:		; call type (normal)
 			pop hl			; p
-			ld de, var_cybsys_type_p		; (the block of 2 parameters)
-			ldi
-			ldi
+			ld e, (hl)
+			inc hl
+			ld d, (hl)
+			ld (var_cybsys_type_p), de
 			pop hl			; n
-			ldi
-			ldi
+			ld (ntc_rf2 + 2), hl		; (by reference: var_cybsys_type_n)
 			ld hl, 0
 			ld (var_cybsys_type_r), hl
 			ld (var_cybsys_type_s), hl
@@ -305,19 +308,19 @@ p_cybsys_bdos_r:		; end of bdos
 ; Inline assembly (#asm ... #endasm)
 ; ============================================================
 
-asm_1_363_n:		; #asm, CybSys.cls line 363 (normal)
-            ld (var_cybsys_hsp), sp		; CybSys.cls 364
-            ld sp, (ntc_csp)		; CybSys.cls 365
-            ld a, (var_cybsys_bdos_f)		; CybSys.cls 366
-            ld c, a		; CybSys.cls 367
-            ld de, (var_cybsys_bdos_d)		; CybSys.cls 368
-            ei                      ; (CP/M's BDOS: interrupts on) [369]
-            call 5		; CybSys.cls 370
-            di                      ; (off before SP is the threaded code again: it comes back with them on) [371]
-            ld l, a		; CybSys.cls 372
-            ld h, 0		; CybSys.cls 373
-            ld (var_cybsys_bdos_bdos), hl		; CybSys.cls 374
-            ld sp, (var_cybsys_hsp)		; CybSys.cls 375
+asm_1_364_n:		; #asm, CybSys.cls line 364 (normal)
+            ld (var_cybsys_hsp), sp		; CybSys.cls 365
+            ld sp, (ntc_csp)		; CybSys.cls 366
+            ld a, (var_cybsys_bdos_f)		; CybSys.cls 367
+            ld c, a		; CybSys.cls 368
+            ld de, (var_cybsys_bdos_d)		; CybSys.cls 369
+            ei                      ; (CP/M's BDOS: interrupts on) [370]
+            call 5		; CybSys.cls 371
+            di                      ; (off before SP is the threaded code again: it comes back with them on) [372]
+            ld l, a		; CybSys.cls 373
+            ld h, 0		; CybSys.cls 374
+            ld (var_cybsys_bdos_bdos), hl		; CybSys.cls 375
+            ld sp, (var_cybsys_hsp)		; CybSys.cls 376
 			ret			; end of #asm
 
 fn_filesystem_load:		; function load (asm keyword), FileSystem.cls line 81
@@ -349,13 +352,11 @@ var_intk:			dw 0
 var_inti:			dw 0
 for2_l:			dw 0
 p_cybsys_ask_rs:			dw 0
-var_cybsys_ask_op:			dw 0, 0		; parameters, one block
-var_cybsys_ask_v		equ var_cybsys_ask_op + 2
+var_cybsys_ask_v:			dw 0
 var_cybsys_ask_ask:			dw 0
 var_cybsys_bdos_bdos:			dw 0
 p_cybsys_type_rs:			dw 0
-var_cybsys_type_p:			dw 0, 0		; parameters, one block
-var_cybsys_type_n		equ var_cybsys_type_p + 2
+var_cybsys_type_p:			dw 0
 var_cybsys_type_r:			dw 0
 var_cybsys_type_s:			dw 0
 var_cybsys_type_j:			dw 0

@@ -1,6 +1,7 @@
 ' RENAME: a file renamed, in CyborgOS (build for cpm).
 '   RENAME [v:]name newname           a name with no volume: this slot's drive; newname: NAME.EXT
 ' Any file the drive has; a name that is taken already is refused.
+Option ByRef
 Option Explicit
 Dim a As String Max 40, v As String Max 2, f As String Max 40, nn As String Max 40
 Dim p As Integer, r As Integer

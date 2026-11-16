@@ -1,5 +1,6 @@
 ' KILL: a slot's program stopped, in CyborgOS (build for cpm, with CybSys.cls)
 '   KILL slot
+Option ByRef
 Option Explicit
 Dim a As String Max 20, r As Integer
 a = Trim$(System.CommandLine())

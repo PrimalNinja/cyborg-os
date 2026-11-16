@@ -148,7 +148,7 @@ memory model turned round: CP/M Plus runs the programs in C2 and the system in m
   laid out one by one, filling what is left below the window); the Memory class's tables follow
   it, 3 bytes a page (its RAT, 1 byte, and each page's port, 2: PRIMAL's layout), up to the top
   of free RAM (#A5F0 with AMSDOS alone; lower when the ROMs started take more). Option Memory
-  CPCExpansion 257: all 64 banks of 4MB; about 2.3K is left over with 4MB (3K on 576K), less
+  Heap Pages 257: all 64 banks of 4MB; about 2.3K is left over with 4MB (3K on 576K), less
   with ROMs like UniDOS - MEM's "free" line shows it. The
   hypervisor's own page (the first expansion bank's page 0, C4, taken before any slot's bank):
   #4000-#4FFF free (the disc ROM's two 2K file buffers were there: in main RAM since the kernel

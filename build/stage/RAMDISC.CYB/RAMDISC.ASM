@@ -6,7 +6,8 @@
 			DEVICE AMSTRADCPC6128		; for SAVEAMSDOS at the end
 			org #0100
 
-NTC_TERM	equ 1		; Option Terminal: 0 none, 1 VT52, 2 ANSI (CP/M)
+NTC_TERM	equ 1		; Option Terminal: 0 none, 1 VT52, 2 ANSI, 3 ADM-3A, 4 Televideo (CP/M)
+NTC_TERM_RT	equ 0		; 1: the program calls StdIO.SetTerminal (the terminal is chosen while it runs)
 NTC_STRMAX	equ 48		; the longest string (library buffers, temps)
 NTC_MEMBANKS	equ 64		; Option Memory: the most 64K banks the Memory class looks for
 NTC_ROMENABLE	equ 0		; Option RomEnable (cpcfw, cpcmin): the start code starts the ROMs
@@ -36,14 +37,14 @@ ntc_start:
 main_thread:
 			dw kw_bssinit, ntc_bss, ntc_bss_size		; the arrays: do they fit, clear them
 
-			; RAMDISC.bas 27: a = UCase$(Trim$(System.CommandLine()))
+			; RAMDISC.bas 28: a = UCase$(Trim$(System.CommandLine()))
 			dw fn_system_commandline, var_system_commandline_commandline
 			dw kw_strcpy, stmp0, var_system_commandline_commandline
 			dw kw_strtrim, stmp0, stmp0
 			dw kw_strucase, stmp0, stmp0
 			dw kw_strcpy, var_a, stmp0
 
-			; RAMDISC.bas 28: k = Driver(0) : p(2) = k And 255 : p(3) = (k \ 256) And 255
+			; RAMDISC.bas 29: k = Driver(0) : p(2) = k And 255 : p(3) = (k \ 256) And 255
 			dw p_driver_c, lit_0
 			dw kw_vtov, var_driver_driver, var_k
 			dw kw_andvl, var_k, 255, tmp1
@@ -52,7 +53,7 @@ main_thread:
 			dw kw_andvl, tmp1, 255, tmp1
 			dw kw_vtolptr8, tmp1, arr_p+3
 
-			; RAMDISC.bas 29: k = Driver(1) : p(4) = k And 255 : p(5) = (k \ 256) And 255
+			; RAMDISC.bas 30: k = Driver(1) : p(4) = k And 255 : p(5) = (k \ 256) And 255
 			dw p_driver_c, lit_1
 			dw kw_vtov, var_driver_driver, var_k
 			dw kw_andvl, var_k, 255, tmp1
@@ -61,31 +62,31 @@ main_thread:
 			dw kw_andvl, tmp1, 255, tmp1
 			dw kw_vtolptr8, tmp1, arr_p+5
 
-			; RAMDISC.bas 30: If a = "" Then
+			; RAMDISC.bas 31: If a = "" Then
 			dw kw_strcmpeq, var_a, str0
 			dw kw_goto_iffalse_n, if1_1
 
-			; RAMDISC.bas 31: For i = 0 To 7
+			; RAMDISC.bas 32: For i = 0 To 7
 			dw kw_ztov, var_i
 for2_t:
 
-			; RAMDISC.bas 32: b(0) = 3 : b(1) = i
+			; RAMDISC.bas 33: b(0) = 3 : b(1) = i
 			dw kw_ltolptr8, 3, arr_b
 			dw kw_vtolptr8, var_i, arr_b+1
 
-			; RAMDISC.bas 33: For k = 2 To 5
+			; RAMDISC.bas 34: For k = 2 To 5
 			dw kw_ltov, 2, var_k
 for3_t:
 
-			; RAMDISC.bas 34: b(k) = p(k)
+			; RAMDISC.bas 35: b(k) = p(k)
 			dw kw_aget8, arr_p, var_k, tmp1
 			dw kw_aset8, arr_b, var_k, tmp1
 
-			; RAMDISC.bas 35: Next
+			; RAMDISC.bas 36: Next
 			dw kw_next1l_n, var_k, 5, for3_t
 for3_e:
 
-			; RAMDISC.bas 36: If Bdos(130, VarPtr(b)) <> 0 Then Exit For
+			; RAMDISC.bas 37: If Bdos(130, VarPtr(b)) <> 0 Then Exit For
 			dw p_bdos_c, lit_130, vp_arr_b
 			dw kw_vtov, var_bdos_bdos, tmp0
 			dw kw_cpnevl, tmp0, 0
@@ -93,47 +94,47 @@ for3_e:
 			dw for2_e_go
 if4_1:
 
-			; RAMDISC.bas 37: s = ""
+			; RAMDISC.bas 38: s = ""
 			dw kw_strcpy, var_s, str0
 
-			; RAMDISC.bas 38: For k = 1 To b(2)
+			; RAMDISC.bas 39: For k = 1 To b(2)
 			dw kw_ltov, 1, var_k
 			dw kw_lptrtov8, arr_b+2, for5_l
 			dw kw_forupv_n, var_k, for5_l, for5_e
 for5_t:
 
-			; RAMDISC.bas 39: s = s + Chr$(b(k + 2))
+			; RAMDISC.bas 40: s = s + Chr$(b(k + 2))
 			dw kw_addl, var_k, 2, tmp1
 			dw kw_aget8, arr_b, tmp1, tmp1
 			dw kw_strchr, stmp1, tmp1
 			dw kw_strcat, var_s, stmp1
 
-			; RAMDISC.bas 40: Next
+			; RAMDISC.bas 41: Next
 			dw kw_next1v_n, var_k, for5_l, for5_t
 for5_e:
 
-			; RAMDISC.bas 41: Print s
+			; RAMDISC.bas 42: Print s
 			dw kw_printstrvar, var_s
 			dw kw_printnl
 
-			; RAMDISC.bas 42: Next
+			; RAMDISC.bas 43: Next
 			dw kw_next1l_n, var_i, 7, for2_t
 for2_e:
 
-			; RAMDISC.bas 43: If i = 0 Then Print "No RAM discs (RAMDISC v size: a RAM disc as drive v)"
+			; RAMDISC.bas 44: If i = 0 Then Print "No RAM discs (RAMDISC v size: a RAM disc as drive v)"
 			dw kw_cpeqvl, var_i, 0
 			dw kw_goto_iffalse_n, if6_1
 			dw kw_printstrvar, str1
 			dw kw_printnl
 if6_1:
 
-			; RAMDISC.bas 44: End
+			; RAMDISC.bas 45: End
 			dw kw_stop
 
-			; RAMDISC.bas 45: End If
+			; RAMDISC.bas 46: End If
 if1_1:
 
-			; RAMDISC.bas 46: If Left$(a, 8) = "Z SYSTEM" Then v = Trim$(Mid$(a, 9)) : SysDrive
+			; RAMDISC.bas 47: If Left$(a, 8) = "Z SYSTEM" Then v = Trim$(Mid$(a, 9)) : SysDrive
 			dw kw_strleft, stmp0, var_a, lit_8
 			dw kw_strcmpeq, stmp0, str2
 			dw kw_goto_iffalse_n, if7_1
@@ -143,16 +144,16 @@ if1_1:
 			dw p_sysdrive_c
 if7_1:
 
-			; RAMDISC.bas 47: i = InStr(a, " ")
+			; RAMDISC.bas 48: i = InStr(a, " ")
 			dw kw_strinstr, lit_1, var_a, str3, var_i
 
-			; RAMDISC.bas 48: If i = 0 Then Usage
+			; RAMDISC.bas 49: If i = 0 Then Usage
 			dw kw_cpeqvl, var_i, 0
 			dw kw_goto_iffalse_n, if8_1
 			dw p_usage_c
 if8_1:
 
-			; RAMDISC.bas 49: v = Left$(a, i - 1) : s = Trim$(Mid$(a, i + 1))
+			; RAMDISC.bas 50: v = Left$(a, i - 1) : s = Trim$(Mid$(a, i + 1))
 			dw kw_addl, var_i, -1, tmp1
 			dw kw_strleft, stmp0, var_a, tmp1
 			dw kw_strcpy, var_v, stmp0
@@ -160,7 +161,7 @@ if8_1:
 			dw kw_strmid, stmp0, var_a, tmp1, lit_255
 			dw kw_strtrim, var_s, stmp0
 
-			; RAMDISC.bas 50: If Len(v) = 2 And Right$(v, 1) = ":" Then v = Left$(v, 1)
+			; RAMDISC.bas 51: If Len(v) = 2 And Right$(v, 1) = ":" Then v = Left$(v, 1)
 			dw kw_strlen, var_v, tmp0
 			dw kw_cpeqvl, tmp0, 2
 			dw kw_ftov, tmp0
@@ -173,7 +174,7 @@ if8_1:
 			dw kw_strcpy, var_v, stmp0
 if9_1:
 
-			; RAMDISC.bas 51: If Len(v) <> 1 Or v < "A" Or v > "P" Then Usage
+			; RAMDISC.bas 52: If Len(v) <> 1 Or v < "A" Or v > "P" Then Usage
 			dw kw_strlen, var_v, tmp0
 			dw kw_cpnevl, tmp0, 1
 			dw kw_ftov, tmp0
@@ -187,11 +188,11 @@ if9_1:
 			dw p_usage_c
 if10_1:
 
-			; RAMDISC.bas 52: p(1) = Asc(v)
+			; RAMDISC.bas 53: p(1) = Asc(v)
 			dw kw_strasc, var_v, tmp1
 			dw kw_vtolptr8, tmp1, arr_p+1
 
-			; RAMDISC.bas 53: If s = "0" Or s = "OFF" Then
+			; RAMDISC.bas 54: If s = "0" Or s = "OFF" Then
 			dw kw_strcmpeq, var_s, str7
 			dw kw_ftov, tmp0
 			dw kw_strcmpeq, var_s, str8
@@ -199,7 +200,7 @@ if10_1:
 			dw kw_orvv, tmp0, tmp1, tmp0
 			dw kw_goto_ifzero_n, tmp0, if11_1
 
-			; RAMDISC.bas 54: If Drop() Then Print v; ": dropped" Else Print v; ": not a RAM disc"
+			; RAMDISC.bas 55: If Drop() Then Print v; ": dropped" Else Print v; ": not a RAM disc"
 			dw p_drop_c
 			dw kw_goto_ifzero_n, var_drop_drop, if12_1
 			dw kw_printstrvar, var_v
@@ -212,27 +213,27 @@ if12_1:
 			dw kw_printnl
 if12_e:
 
-			; RAMDISC.bas 55: End
+			; RAMDISC.bas 56: End
 			dw kw_stop
 
-			; RAMDISC.bas 56: End If
+			; RAMDISC.bas 57: End If
 if11_1:
 
-			; RAMDISC.bas 57: n = 0 : mb = 0
+			; RAMDISC.bas 58: n = 0 : mb = 0
 			dw kw_l_mov, llit_0, var_n
 			dw kw_ztov, var_mb
 
-			; RAMDISC.bas 58: For i = 1 To Len(s)
+			; RAMDISC.bas 59: For i = 1 To Len(s)
 			dw kw_ltov, 1, var_i
 			dw kw_strlen, var_s, for13_l
 			dw kw_forupv_n, var_i, for13_l, for13_e
 for13_t:
 
-			; RAMDISC.bas 59: c = Asc(Mid$(s, i, 1))
+			; RAMDISC.bas 60: c = Asc(Mid$(s, i, 1))
 			dw kw_strmid, stmp0, var_s, var_i, lit_1
 			dw kw_strasc, stmp0, var_c
 
-			; RAMDISC.bas 60: If c >= 48 And c <= 57 Then
+			; RAMDISC.bas 61: If c >= 48 And c <= 57 Then
 			dw kw_scpgevl, var_c, 48
 			dw kw_ftov, tmp0
 			dw kw_scplevl, var_c, 57
@@ -240,27 +241,27 @@ for13_t:
 			dw kw_andvv, tmp0, tmp1, tmp0
 			dw kw_goto_ifzero_n, tmp0, if14_1
 
-			; RAMDISC.bas 61: n = n * 10 + c - 48
+			; RAMDISC.bas 62: n = n * 10 + c - 48
 			dw kw_l_mul, var_n, llit_10, ltmp0
 			dw kw_l_itol, var_c, ltmp1
 			dw kw_l_add, ltmp0, ltmp1, ltmp0
 			dw kw_l_sub, ltmp0, llit_48, var_n
 
-			; RAMDISC.bas 62: If n > 4096 Then Usage
+			; RAMDISC.bas 63: If n > 4096 Then Usage
 			dw kw_l_cpgt, var_n, llit_4096
 			dw kw_goto_iffalse_n, if14_e
 			dw p_usage_c
 if15_1:
 
-			; RAMDISC.bas 63: Else
+			; RAMDISC.bas 64: Else
 			dw if14_e_go
 if14_1:
 
-			; RAMDISC.bas 64: a = Mid$(s, i)
+			; RAMDISC.bas 65: a = Mid$(s, i)
 			dw kw_strmid, stmp0, var_s, var_i, lit_255
 			dw kw_strcpy, var_a, stmp0
 
-			; RAMDISC.bas 65: If a = "MB" Or a = "M" Then mb = 1 Else If a <> "KB" And a <> "K" Then Usage
+			; RAMDISC.bas 66: If a = "MB" Or a = "M" Then mb = 1 Else If a <> "KB" And a <> "K" Then Usage
 			dw kw_strcmpeq, var_a, str11
 			dw kw_ftov, tmp0
 			dw kw_strcmpeq, var_a, str12
@@ -280,26 +281,26 @@ if16_1:
 if17_1:
 if16_e:
 
-			; RAMDISC.bas 66: Exit For
+			; RAMDISC.bas 67: Exit For
 			dw for13_e_go
 
-			; RAMDISC.bas 67: End If
+			; RAMDISC.bas 68: End If
 if14_e:
 
-			; RAMDISC.bas 68: Next
+			; RAMDISC.bas 69: Next
 			dw kw_next1v_n, var_i, for13_l, for13_t
 for13_e:
 
-			; RAMDISC.bas 69: If mb Then n = n * 1024
+			; RAMDISC.bas 70: If mb Then n = n * 1024
 			dw kw_goto_ifzero_n, var_mb, if18_1
 			dw kw_l_mul, var_n, llit_1024, var_n
 if18_1:
 
-			; RAMDISC.bas 70: n = (n + 15) \ 16                 ' 16K pages
+			; RAMDISC.bas 71: n = (n + 15) \ 16                 ' 16K pages
 			dw kw_l_add, var_n, llit_15, ltmp0
 			dw kw_l_div, ltmp0, llit_16, var_n
 
-			; RAMDISC.bas 71: If n < 1 Or n > 256 Then Usage
+			; RAMDISC.bas 72: If n < 1 Or n > 256 Then Usage
 			dw kw_l_cplt, var_n, llit_1
 			dw kw_ftov, tmp0
 			dw kw_l_cpgt, var_n, llit_256
@@ -309,14 +310,14 @@ if18_1:
 			dw p_usage_c
 if19_1:
 
-			; RAMDISC.bas 72: p(0) = 0                          ' the drive, then its pages one by one
+			; RAMDISC.bas 73: p(0) = 0                          ' the drive, then its pages one by one
 			dw kw_ltolptr8, 0, arr_p
 
-			; RAMDISC.bas 73: r = Bdos(130, VarPtr(p))
+			; RAMDISC.bas 74: r = Bdos(130, VarPtr(p))
 			dw p_bdos_c, lit_130, vp_arr_p
 			dw kw_vtov, var_bdos_bdos, var_r
 
-			; RAMDISC.bas 74: If r = 1 Then Print v; ": a RAM disc already (RAMDISC "; v; " 0 drops it)" : End
+			; RAMDISC.bas 75: If r = 1 Then Print v; ": a RAM disc already (RAMDISC "; v; " 0 drops it)" : End
 			dw kw_cpeqvl, var_r, 1
 			dw kw_goto_iffalse_n, if20_1
 			dw kw_printstrvar, var_v
@@ -327,7 +328,7 @@ if19_1:
 			dw kw_stop
 if20_1:
 
-			; RAMDISC.bas 75: If r = 2 Then Print "Not enough free memory" : End
+			; RAMDISC.bas 76: If r = 2 Then Print "Not enough free memory" : End
 			dw kw_cpeqvl, var_r, 2
 			dw kw_goto_iffalse_n, if21_1
 			dw kw_printstrvar, str17
@@ -335,7 +336,7 @@ if20_1:
 			dw kw_stop
 if21_1:
 
-			; RAMDISC.bas 76: If r <> 0 Then Print "RAMDISC needs CyborgOS 320K" : End
+			; RAMDISC.bas 77: If r <> 0 Then Print "RAMDISC needs CyborgOS 320K" : End
 			dw kw_cpnevl, var_r, 0
 			dw kw_goto_iffalse_n, if22_1
 			dw kw_printstrvar, str18
@@ -343,27 +344,27 @@ if21_1:
 			dw kw_stop
 if22_1:
 
-			; RAMDISC.bas 77: p(0) = 2
+			; RAMDISC.bas 78: p(0) = 2
 			dw kw_ltolptr8, 2, arr_p
 
-			; RAMDISC.bas 78: For i = 1 To CInt(n)
+			; RAMDISC.bas 79: For i = 1 To CInt(n)
 			dw kw_ltov, 1, var_i
 			dw kw_l_ltoi, var_n, tmp0
 			dw kw_vtov, tmp0, for23_l
 			dw kw_forupv_n, var_i, for23_l, for23_e
 for23_t:
 
-			; RAMDISC.bas 79: If Bdos(130, VarPtr(p)) <> 0 Then
+			; RAMDISC.bas 80: If Bdos(130, VarPtr(p)) <> 0 Then
 			dw p_bdos_c, lit_130, vp_arr_p
 			dw kw_vtov, var_bdos_bdos, tmp0
 			dw kw_cpnevl, tmp0, 0
 			dw kw_goto_iffalse_n, if24_1
 
-			; RAMDISC.bas 80: k = Drop()
+			; RAMDISC.bas 81: k = Drop()
 			dw p_drop_c
 			dw kw_vtov, var_drop_drop, var_k
 
-			; RAMDISC.bas 81: Print "Not enough free memory for "; n * 16; "K ("; (i - 1) * 16; "K free; MEM shows it)"
+			; RAMDISC.bas 82: Print "Not enough free memory for "; n * 16; "K ("; (i - 1) * 16; "K free; MEM shows it)"
 			dw kw_l_mul, var_n, llit_16, ltmp0
 			dw kw_printstrvar, str19
 			dw kw_l_print, ltmp0
@@ -374,27 +375,27 @@ for23_t:
 			dw kw_printstrvar, str21
 			dw kw_printnl
 
-			; RAMDISC.bas 82: End
+			; RAMDISC.bas 83: End
 			dw kw_stop
 
-			; RAMDISC.bas 83: End If
+			; RAMDISC.bas 84: End If
 if24_1:
 
-			; RAMDISC.bas 84: Next
+			; RAMDISC.bas 85: Next
 			dw kw_next1v_n, var_i, for23_l, for23_t
 for23_e:
 
-			; RAMDISC.bas 85: b(0) = &HC2 : b(1) = Asc(v) : b(2) = 0          ' (UniDOS: a path the letter had is dropped - the RAM disc
+			; RAMDISC.bas 86: b(0) = &HC2 : b(1) = Asc(v) : b(2) = 0          ' (UniDOS: a path the letter had is dropped - the RAM disc
 			dw kw_ltolptr8, 194, arr_b
 			dw kw_strasc, var_v, tmp1
 			dw kw_vtolptr8, tmp1, arr_b+1
 			dw kw_ltolptr8, 0, arr_b+2
 
-			; RAMDISC.bas 86: k = Bdos(30, VarPtr(b))                          ' is the letter now; BDOS 30 #C2)
+			; RAMDISC.bas 87: k = Bdos(30, VarPtr(b))                          ' is the letter now; BDOS 30 #C2)
 			dw p_bdos_c, lit_30, vp_arr_b
 			dw kw_vtov, var_bdos_bdos, var_k
 
-			; RAMDISC.bas 87: Print v; ": RAM disc, "; n * 16; "K"
+			; RAMDISC.bas 88: Print v; ": RAM disc, "; n * 16; "K"
 			dw kw_printstrvar, var_v
 			dw kw_l_mul, var_n, llit_16, ltmp0
 			dw kw_printstrvar, str22
@@ -409,11 +410,11 @@ for23_e:
 
 p_sysdrive:
 
-			; RAMDISC.bas 93: Dim f As String Max 24, m As Integer, fr As Integer, nb As Integer, kb As Integer
+			; RAMDISC.bas 94: Dim f As String Max 24, m As Integer, fr As Integer, nb As Integer, kb As Integer
 
-			; RAMDISC.bas 94: Dim fd As String Max 12, j As Integer
+			; RAMDISC.bas 95: Dim fd As String Max 12, j As Integer
 
-			; RAMDISC.bas 95: If v <> "" Then v = Left$(v, 1) + ":"
+			; RAMDISC.bas 96: If v <> "" Then v = Left$(v, 1) + ":"
 			dw kw_strcmpne, var_v, str0
 			dw kw_goto_iffalse_n, if25_1
 			dw kw_strleft, stmp0, var_v, lit_1
@@ -421,16 +422,16 @@ p_sysdrive:
 			dw kw_strcat, var_v, str4
 if25_1:
 
-			; RAMDISC.bas 96: fl = "" : fd = ""
+			; RAMDISC.bas 97: fl = "" : fd = ""
 			dw kw_strcpy, var_fl, str0
 			dw kw_strcpy, var_sysdrive_fd, str0
 
-			; RAMDISC.bas 97: m = FileSystem.Load(v + "CYBORGOS.Z", VarPtr(lst), 1024)
+			; RAMDISC.bas 98: m = FileSystem.Load(v + "CYBORGOS.Z", VarPtr(lst), 1024)
 			dw kw_strcpy, stmp0, var_v
 			dw kw_strcat, stmp0, str23
 			dw fn_filesystem_load, stmp0, vp_arr_lst, lit_1024, var_sysdrive_m
 
-			; RAMDISC.bas 98: If m <= 0 Then Print "No "; v; "CYBORGOS.Z: no system drive Z" : End
+			; RAMDISC.bas 99: If m <= 0 Then Print "No "; v; "CYBORGOS.Z: no system drive Z" : End
 			dw kw_scplevl, var_sysdrive_m, 0
 			dw kw_goto_iffalse_n, if26_1
 			dw kw_printstrvar, str24
@@ -440,11 +441,11 @@ if25_1:
 			dw kw_stop
 if26_1:
 
-			; RAMDISC.bas 99: p(0) = 0 : p(1) = 90
+			; RAMDISC.bas 100: p(0) = 0 : p(1) = 90
 			dw kw_ltolptr8, 0, arr_p
 			dw kw_ltolptr8, 90, arr_p+1
 
-			; RAMDISC.bas 100: If Bdos(130, VarPtr(p)) <> 0 Then Print "Z: not made" : End
+			; RAMDISC.bas 101: If Bdos(130, VarPtr(p)) <> 0 Then Print "Z: not made" : End
 			dw p_bdos_c, lit_130, vp_arr_p
 			dw kw_vtov, var_bdos_bdos, tmp0
 			dw kw_cpnevl, tmp0, 0
@@ -454,38 +455,38 @@ if26_1:
 			dw kw_stop
 if27_1:
 
-			; RAMDISC.bas 101: p(0) = 2
+			; RAMDISC.bas 102: p(0) = 2
 			dw kw_ltolptr8, 2, arr_p
 
-			; RAMDISC.bas 102: fr = 0 : k = 0 : kb = 0 : i = 0
+			; RAMDISC.bas 103: fr = 0 : k = 0 : kb = 0 : i = 0
 			dw kw_ztov, var_sysdrive_fr
 			dw kw_ztov, var_k
 			dw kw_ztov, var_sysdrive_kb
 			dw kw_ztov, var_i
 
-			; RAMDISC.bas 103: f = ""
+			; RAMDISC.bas 104: f = ""
 			dw kw_strcpy, var_sysdrive_f, str0
 
-			; RAMDISC.bas 104: r = 0
+			; RAMDISC.bas 105: r = 0
 			dw kw_ztov, var_r
 
-			; RAMDISC.bas 105: Do
+			; RAMDISC.bas 106: Do
 do28_t:
 
-			; RAMDISC.bas 106: If r > 0 Then
+			; RAMDISC.bas 107: If r > 0 Then
 			dw kw_scpgtvl, var_r, 0
 			dw kw_goto_iffalse_n, if29_1
 
-			; RAMDISC.bas 107: nb = (r + 2047) \ 2048
+			; RAMDISC.bas 108: nb = (r + 2047) \ 2048
 			dw kw_addl, var_r, 2047, tmp0
 			dw kw_divvl, tmp0, 2048, var_sysdrive_nb
 
-			; RAMDISC.bas 108: Do While fr < nb
+			; RAMDISC.bas 109: Do While fr < nb
 do30_t:
 			dw kw_scpltvv, var_sysdrive_fr, var_sysdrive_nb
 			dw kw_goto_iffalse_n, do30_e
 
-			; RAMDISC.bas 109: If Bdos(130, VarPtr(p)) <> 0 Then Print "Z: no room for "; f; " (the rest from the disc)" : Exit Do
+			; RAMDISC.bas 110: If Bdos(130, VarPtr(p)) <> 0 Then Print "Z: no room for "; f; " (the rest from the disc)" : Exit Do
 			dw p_bdos_c, lit_130, vp_arr_p
 			dw kw_vtov, var_bdos_bdos, tmp0
 			dw kw_cpnevl, tmp0, 0
@@ -497,26 +498,26 @@ do30_t:
 			dw do30_e_go
 if31_1:
 
-			; RAMDISC.bas 110: fr = fr + 7
+			; RAMDISC.bas 111: fr = fr + 7
 			dw kw_addl, var_sysdrive_fr, 7, var_sysdrive_fr
 
-			; RAMDISC.bas 111: Loop
+			; RAMDISC.bas 112: Loop
 			dw do30_t_go
 do30_e:
 
-			; RAMDISC.bas 112: If fr < nb Then Exit Do
+			; RAMDISC.bas 113: If fr < nb Then Exit Do
 			dw kw_scpltvv, var_sysdrive_fr, var_sysdrive_nb
 			dw kw_goto_iffalse_n, if32_1
 			dw do28_e_go
 if32_1:
 
-			; RAMDISC.bas 113: r = FileSystem.Save("Z:" + f, VarPtr(buf), r)
+			; RAMDISC.bas 114: r = FileSystem.Save("Z:" + f, VarPtr(buf), r)
 			dw kw_strcpy, stmp0, str29
 			dw kw_strcat, stmp0, var_sysdrive_f
 			dw fn_filesystem_save, stmp0, vp_arr_buf, var_r, var_filesystem_save_save
 			dw kw_vtov, var_filesystem_save_save, var_r
 
-			; RAMDISC.bas 114: If r = 0 Then k = k + 1 : kb = kb + nb * 2
+			; RAMDISC.bas 115: If r = 0 Then k = k + 1 : kb = kb + nb * 2
 			dw kw_cpeqvl, var_r, 0
 			dw kw_goto_iffalse_n, if33_1
 			dw kw_inc, var_k
@@ -524,72 +525,72 @@ if32_1:
 			dw kw_add, var_sysdrive_kb, tmp1, var_sysdrive_kb
 if33_1:
 
-			; RAMDISC.bas 115: fr = fr - nb
+			; RAMDISC.bas 116: fr = fr - nb
 			dw kw_subvv, var_sysdrive_fr, var_sysdrive_nb, var_sysdrive_fr
 
-			; RAMDISC.bas 116: End If
+			; RAMDISC.bas 117: End If
 if29_1:
 
-			; RAMDISC.bas 117: f = ""
+			; RAMDISC.bas 118: f = ""
 			dw kw_strcpy, var_sysdrive_f, str0
 
-			; RAMDISC.bas 118: Do While i < m
+			; RAMDISC.bas 119: Do While i < m
 do34_t:
 			dw kw_scpltvv, var_i, var_sysdrive_m
 			dw kw_goto_iffalse_n, do34_e
 
-			; RAMDISC.bas 119: c = lst(i) : i = i + 1
+			; RAMDISC.bas 120: c = lst(i) : i = i + 1
 			dw kw_aget8, arr_lst, var_i, var_c
 			dw kw_inc, var_i
 
-			; RAMDISC.bas 120: If c = 26 Then i = m
+			; RAMDISC.bas 121: If c = 26 Then i = m
 			dw kw_cpeqvl, var_c, 26
 			dw kw_goto_iffalse_n, if35_1
 			dw kw_vtov, var_sysdrive_m, var_i
 if35_1:
 
-			; RAMDISC.bas 121: If c <= 32 Then
+			; RAMDISC.bas 122: If c <= 32 Then
 			dw kw_scplevl, var_c, 32
 			dw kw_goto_iffalse_n, if36_1
 
-			; RAMDISC.bas 122: If f <> "" Then Exit Do
+			; RAMDISC.bas 123: If f <> "" Then Exit Do
 			dw kw_strcmpne, var_sysdrive_f, str0
 			dw kw_goto_iffalse_n, do34_t
 			dw do34_e_go
 if37_1:
 
-			; RAMDISC.bas 123: Else
+			; RAMDISC.bas 124: Else
 			dw do34_t_go
 if36_1:
 
-			; RAMDISC.bas 124: f = f + Chr$(c)
+			; RAMDISC.bas 125: f = f + Chr$(c)
 			dw kw_strchr, stmp1, var_c
 			dw kw_strcat, var_sysdrive_f, stmp1
 
-			; RAMDISC.bas 125: End If
+			; RAMDISC.bas 126: End If
 if36_e:
 
-			; RAMDISC.bas 126: Loop
+			; RAMDISC.bas 127: Loop
 			dw do34_t_go
 do34_e:
 
-			; RAMDISC.bas 127: If f = "" Then Exit Do
+			; RAMDISC.bas 128: If f = "" Then Exit Do
 			dw kw_strcmpeq, var_sysdrive_f, str0
 			dw kw_goto_iffalse_n, if38_1
 			dw do28_e_go
 if38_1:
 
-			; RAMDISC.bas 128: r = 0
+			; RAMDISC.bas 129: r = 0
 			dw kw_ztov, var_r
 
-			; RAMDISC.bas 129: j = InStr(f, "/")
+			; RAMDISC.bas 130: j = InStr(f, "/")
 			dw kw_strinstr, lit_1, var_sysdrive_f, str30, var_sysdrive_j
 
-			; RAMDISC.bas 130: If j > 0 Then                                ' FOLDER/NAME: from d's folder
+			; RAMDISC.bas 131: If j > 0 Then                                ' FOLDER/NAME: from d's folder
 			dw kw_scpgtvl, var_sysdrive_j, 0
 			dw kw_goto_iffalse_n, if39_1
 
-			; RAMDISC.bas 131: If fd <> Left$(f, j - 1) Then fd = Left$(f, j - 1) : Folder v + fd + "/"
+			; RAMDISC.bas 132: If fd <> Left$(f, j - 1) Then fd = Left$(f, j - 1) : Folder v + fd + "/"
 			dw kw_addl, var_sysdrive_j, -1, tmp2
 			dw kw_strleft, stmp1, var_sysdrive_f, tmp2
 			dw kw_strcmpne, var_sysdrive_fd, stmp1
@@ -603,12 +604,12 @@ if38_1:
 			dw p_folder_c, stmp0
 if40_1:
 
-			; RAMDISC.bas 132: f = Mid$(f, j + 1)
+			; RAMDISC.bas 133: f = Mid$(f, j + 1)
 			dw kw_addl, var_sysdrive_j, 1, tmp1
 			dw kw_strmid, stmp0, var_sysdrive_f, tmp1, lit_255
 			dw kw_strcpy, var_sysdrive_f, stmp0
 
-			; RAMDISC.bas 133: If fl <> "" Then r = FileSystem.Load(fl + f, VarPtr(buf), 32640)
+			; RAMDISC.bas 134: If fl <> "" Then r = FileSystem.Load(fl + f, VarPtr(buf), 32640)
 			dw kw_strcmpne, var_fl, str0
 			dw kw_goto_iffalse_n, if41_1
 			dw kw_strcpy, stmp0, var_fl
@@ -616,10 +617,10 @@ if40_1:
 			dw fn_filesystem_load, stmp0, vp_arr_buf, lit_32640, var_r
 if41_1:
 
-			; RAMDISC.bas 134: End If
+			; RAMDISC.bas 135: End If
 if39_1:
 
-			; RAMDISC.bas 135: If r <= 0 Then r = FileSystem.Load(v + f, VarPtr(buf), 32640)
+			; RAMDISC.bas 136: If r <= 0 Then r = FileSystem.Load(v + f, VarPtr(buf), 32640)
 			dw kw_scplevl, var_r, 0
 			dw kw_goto_iffalse_n, if42_1
 			dw kw_strcpy, stmp0, var_v
@@ -627,7 +628,7 @@ if39_1:
 			dw fn_filesystem_load, stmp0, vp_arr_buf, lit_32640, var_r
 if42_1:
 
-			; RAMDISC.bas 136: If r <= 0 Then Print "Z: "; f; IIf(r = FileSystem.TooBig, " is over 32K", " not found"); " - not copied"
+			; RAMDISC.bas 137: If r <= 0 Then Print "Z: "; f; IIf(r = FileSystem.TooBig, " is over 32K", " not found"); " - not copied"
 			dw kw_scplevl, var_r, 0
 			dw kw_goto_iffalse_n, do28_t
 			dw kw_printstrvar, str31
@@ -648,14 +649,14 @@ ch44_e:
 			dw kw_printnl
 if43_1:
 
-			; RAMDISC.bas 137: Loop
+			; RAMDISC.bas 138: Loop
 			dw do28_t_go
 do28_e:
 
-			; RAMDISC.bas 138: Folder ""
+			; RAMDISC.bas 139: Folder ""
 			dw p_folder_c, str0
 
-			; RAMDISC.bas 139: Print "Z: system drive, "; Trim$(Str$(k)); " commands ("; Trim$(Str$(kb)); "K)"
+			; RAMDISC.bas 140: Print "Z: system drive, "; Trim$(Str$(k)); " commands ("; Trim$(Str$(kb)); "K)"
 			dw kw_strstr, stmp0, var_k
 			dw kw_strtrim, stmp0, stmp0
 			dw kw_printstrvar, str35
@@ -667,7 +668,7 @@ do28_e:
 			dw kw_printstrvar, str37
 			dw kw_printnl
 
-			; RAMDISC.bas 140: End
+			; RAMDISC.bas 141: End
 			dw kw_stop
 
 ; ============================================================
@@ -676,29 +677,29 @@ do28_e:
 
 p_folder:
 
-			; RAMDISC.bas 146: Dim c As Integer, j As Integer
+			; RAMDISC.bas 147: Dim c As Integer, j As Integer
 
-			; RAMDISC.bas 147: If fl <> "" Then
+			; RAMDISC.bas 148: If fl <> "" Then
 			dw kw_strcmpne, var_fl, str0
 			dw kw_goto_iffalse_n, if45_1
 
-			; RAMDISC.bas 148: b(0) = &HC2 : b(1) = Asc(fl) : b(2) = 0
+			; RAMDISC.bas 149: b(0) = &HC2 : b(1) = Asc(fl) : b(2) = 0
 			dw kw_ltolptr8, 194, arr_b
 			dw kw_strasc, var_fl, tmp1
 			dw kw_vtolptr8, tmp1, arr_b+1
 			dw kw_ltolptr8, 0, arr_b+2
 
-			; RAMDISC.bas 149: j = Bdos(30, VarPtr(b))
+			; RAMDISC.bas 150: j = Bdos(30, VarPtr(b))
 			dw p_bdos_c, lit_30, vp_arr_b
 			dw kw_vtov, var_bdos_bdos, var_folder_j
 
-			; RAMDISC.bas 150: fl = ""
+			; RAMDISC.bas 151: fl = ""
 			dw kw_strcpy, var_fl, str0
 
-			; RAMDISC.bas 151: End If
+			; RAMDISC.bas 152: End If
 if45_1:
 
-			; RAMDISC.bas 152: If q = "" Or Len(q) > 31 Then Exit Sub
+			; RAMDISC.bas 153: If q = "" Or Len(q) > 31 Then Exit Sub
 			dw kw_strcmpeq, var_folder_q, str0
 			dw kw_ftov, tmp0
 			dw kw_strlen, var_folder_q, tmp1
@@ -709,15 +710,15 @@ if45_1:
 			dw p_folder_r
 if46_1:
 
-			; RAMDISC.bas 153: For c = 80 To 67 Step -1
+			; RAMDISC.bas 154: For c = 80 To 67 Step -1
 			dw kw_ltov, 80, var_folder_c
 for47_t:
 
-			; RAMDISC.bas 154: b(0) = &HC1 : b(1) = c
+			; RAMDISC.bas 155: b(0) = &HC1 : b(1) = c
 			dw kw_ltolptr8, 193, arr_b
 			dw kw_vtolptr8, var_folder_c, arr_b+1
 
-			; RAMDISC.bas 155: If Bdos(30, VarPtr(b)) <> 0 Then Exit Sub    ' (no UniDOS)
+			; RAMDISC.bas 156: If Bdos(30, VarPtr(b)) <> 0 Then Exit Sub    ' (no UniDOS)
 			dw p_bdos_c, lit_30, vp_arr_b
 			dw kw_vtov, var_bdos_bdos, tmp0
 			dw kw_cpnevl, tmp0, 0
@@ -725,7 +726,7 @@ for47_t:
 			dw p_folder_r
 if48_1:
 
-			; RAMDISC.bas 156: If b(2) = 0 And Bdos130Ram(c) = 0 Then
+			; RAMDISC.bas 157: If b(2) = 0 And Bdos130Ram(c) = 0 Then
 			dw kw_lptrtov8, arr_b+2, tmp0
 			dw kw_cpeqvl, tmp0, 0
 			dw kw_ftov, tmp0
@@ -736,29 +737,29 @@ if48_1:
 			dw kw_andvv, tmp0, tmp1, tmp0
 			dw kw_goto_ifzero_n, tmp0, if49_1
 
-			; RAMDISC.bas 157: b(0) = &HC2 : b(1) = c : b(2) = Len(q)
+			; RAMDISC.bas 158: b(0) = &HC2 : b(1) = c : b(2) = Len(q)
 			dw kw_ltolptr8, 194, arr_b
 			dw kw_vtolptr8, var_folder_c, arr_b+1
 			dw kw_strlen, var_folder_q, tmp1
 			dw kw_vtolptr8, tmp1, arr_b+2
 
-			; RAMDISC.bas 158: For j = 1 To Len(q)
+			; RAMDISC.bas 159: For j = 1 To Len(q)
 			dw kw_ltov, 1, var_folder_j
 			dw kw_strlen, var_folder_q, for50_l
 			dw kw_forupv_n, var_folder_j, for50_l, for50_e
 for50_t:
 
-			; RAMDISC.bas 159: b(j + 2) = Asc(Mid$(q, j, 1))
+			; RAMDISC.bas 160: b(j + 2) = Asc(Mid$(q, j, 1))
 			dw kw_addl, var_folder_j, 2, tmp0
 			dw kw_strmid, stmp1, var_folder_q, var_folder_j, lit_1
 			dw kw_strasc, stmp1, tmp1
 			dw kw_aset8, arr_b, tmp0, tmp1
 
-			; RAMDISC.bas 160: Next
+			; RAMDISC.bas 161: Next
 			dw kw_next1v_n, var_folder_j, for50_l, for50_t
 for50_e:
 
-			; RAMDISC.bas 161: If Bdos(30, VarPtr(b)) = 0 Then fl = Chr$(c) + ":"
+			; RAMDISC.bas 162: If Bdos(30, VarPtr(b)) = 0 Then fl = Chr$(c) + ":"
 			dw p_bdos_c, lit_30, vp_arr_b
 			dw kw_vtov, var_bdos_bdos, tmp0
 			dw kw_cpeqvl, tmp0, 0
@@ -768,13 +769,13 @@ for50_e:
 			dw kw_strcat, var_fl, str4
 if51_1:
 
-			; RAMDISC.bas 162: Exit Sub
+			; RAMDISC.bas 163: Exit Sub
 			dw p_folder_r
 
-			; RAMDISC.bas 163: End If
+			; RAMDISC.bas 164: End If
 if49_1:
 
-			; RAMDISC.bas 164: Next
+			; RAMDISC.bas 165: Next
 			dw kw_nextdnl_n, var_folder_c, -1, 67, for47_t
 for47_e:
 			dw p_folder_r
@@ -785,20 +786,20 @@ for47_e:
 
 p_bdos130ram:
 
-			; RAMDISC.bas 169: Dim j As Integer
+			; RAMDISC.bas 170: Dim j As Integer
 
-			; RAMDISC.bas 170: Bdos130Ram = False
+			; RAMDISC.bas 171: Bdos130Ram = False
 			dw kw_ztov, var_bdos130ram_bdos130ram
 
-			; RAMDISC.bas 171: For j = 0 To 7
+			; RAMDISC.bas 172: For j = 0 To 7
 			dw kw_ztov, var_bdos130ram_j
 for52_t:
 
-			; RAMDISC.bas 172: b(0) = 3 : b(1) = j
+			; RAMDISC.bas 173: b(0) = 3 : b(1) = j
 			dw kw_ltolptr8, 3, arr_b
 			dw kw_vtolptr8, var_bdos130ram_j, arr_b+1
 
-			; RAMDISC.bas 173: If Bdos(130, VarPtr(b)) <> 0 Then Exit Function
+			; RAMDISC.bas 174: If Bdos(130, VarPtr(b)) <> 0 Then Exit Function
 			dw p_bdos_c, lit_130, vp_arr_b
 			dw kw_vtov, var_bdos_bdos, tmp1
 			dw kw_cpnevl, tmp1, 0
@@ -806,15 +807,16 @@ for52_t:
 			dw p_bdos130ram_r
 if53_1:
 
-			; RAMDISC.bas 174: If b(3) = c Then Bdos130Ram = True : Exit Function
+			; RAMDISC.bas 175: If b(3) = c Then Bdos130Ram = True : Exit Function
 			dw kw_lptrtov8, arr_b+3, tmp1
-			dw kw_cpeqvv, tmp1, var_bdos130ram_c
+ntc_rf1:
+			dw kw_cpeqvv, tmp1, 0
 			dw kw_goto_iffalse_n, if54_1
 			dw kw_ltov, -1, var_bdos130ram_bdos130ram
 			dw p_bdos130ram_r
 if54_1:
 
-			; RAMDISC.bas 175: Next
+			; RAMDISC.bas 176: Next
 			dw kw_next1l_n, var_bdos130ram_j, 7, for52_t
 for52_e:
 			dw p_bdos130ram_r
@@ -825,23 +827,23 @@ for52_e:
 
 p_drop:
 
-			; RAMDISC.bas 180: Drop = False
+			; RAMDISC.bas 181: Drop = False
 			dw kw_ztov, var_drop_drop
 
-			; RAMDISC.bas 181: p(0) = 1
+			; RAMDISC.bas 182: p(0) = 1
 			dw kw_ltolptr8, 1, arr_p
 
-			; RAMDISC.bas 182: Do While Bdos(130, VarPtr(p)) = 0
+			; RAMDISC.bas 183: Do While Bdos(130, VarPtr(p)) = 0
 do55_t:
 			dw p_bdos_c, lit_130, vp_arr_p
 			dw kw_vtov, var_bdos_bdos, tmp0
 			dw kw_cpeqvl, tmp0, 0
 			dw kw_goto_iffalse_n, do55_e
 
-			; RAMDISC.bas 183: Drop = True
+			; RAMDISC.bas 184: Drop = True
 			dw kw_ltov, -1, var_drop_drop
 
-			; RAMDISC.bas 184: Loop
+			; RAMDISC.bas 185: Loop
 			dw do55_t_go
 do55_e:
 			dw p_drop_r
@@ -852,19 +854,19 @@ do55_e:
 
 p_usage:
 
-			; RAMDISC.bas 188: Print "RAMDISC v size  (v A-P; size 64K, 256KB, 1MB ... 4MB)"
+			; RAMDISC.bas 189: Print "RAMDISC v size  (v A-P; size 64K, 256KB, 1MB ... 4MB)"
 			dw kw_printstrvar, str38
 			dw kw_printnl
 
-			; RAMDISC.bas 189: Print "RAMDISC v 0     (dropped)"
+			; RAMDISC.bas 190: Print "RAMDISC v 0     (dropped)"
 			dw kw_printstrvar, str39
 			dw kw_printnl
 
-			; RAMDISC.bas 190: Print "RAMDISC         (the RAM discs)"
+			; RAMDISC.bas 191: Print "RAMDISC         (the RAM discs)"
 			dw kw_printstrvar, str40
 			dw kw_printnl
 
-			; RAMDISC.bas 191: End
+			; RAMDISC.bas 192: End
 			dw kw_stop
 
 ; ============================================================
@@ -873,8 +875,8 @@ p_usage:
 
 p_bdos:
 
-			; RAMDISC.bas 196: #asm
-			dw asm_0_196_n
+			; RAMDISC.bas 197: #asm
+			dw asm_0_197_n
 			dw p_bdos_r
 
 ; ============================================================
@@ -883,8 +885,8 @@ p_bdos:
 
 p_driver:
 
-			; RAMDISC.bas 226: #asm
-			dw asm_0_226_n
+			; RAMDISC.bas 227: #asm
+			dw asm_0_227_n
 			dw p_driver_r
 
 ; ============================================================
@@ -964,10 +966,7 @@ p_folder_r:		; end of folder
 			jp ntc_xn
 p_bdos130ram_c:		; call bdos130ram (normal)
 			pop hl			; c
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_bdos130ram_c), de
+			ld (ntc_rf1 + 4), hl		; (by reference: var_bdos130ram_c)
 			ld hl, 0
 			ld (var_bdos130ram_bdos130ram), hl
 			ld (var_bdos130ram_j), hl
@@ -1028,1937 +1027,1937 @@ p_driver_r:		; end of driver
 ; Inline assembly (#asm ... #endasm)
 ; ============================================================
 
-asm_0_196_n:		; #asm, RAMDISC.bas line 196 (normal)
-            ld (var_hsp), sp		; RAMDISC.bas 197
-            ld sp, (ntc_csp)		; RAMDISC.bas 198
-            ld a, (var_bdos_f)		; RAMDISC.bas 199
-            ld c, a		; RAMDISC.bas 200
-            ld de, (var_bdos_d)		; RAMDISC.bas 201
-            ei                      ; (CP/M's BDOS: interrupts on) [202]
-            call 5		; RAMDISC.bas 203
-            di                      ; (off before SP is the threaded code again: it comes back with them on) [204]
-            ld l, a		; RAMDISC.bas 205
-            ld h, 0		; RAMDISC.bas 206
-            ld (var_bdos_bdos), hl		; RAMDISC.bas 207
-            ld sp, (var_hsp)		; RAMDISC.bas 208
+asm_0_197_n:		; #asm, RAMDISC.bas line 197 (normal)
+            ld (var_hsp), sp		; RAMDISC.bas 198
+            ld sp, (ntc_csp)		; RAMDISC.bas 199
+            ld a, (var_bdos_f)		; RAMDISC.bas 200
+            ld c, a		; RAMDISC.bas 201
+            ld de, (var_bdos_d)		; RAMDISC.bas 202
+            ei                      ; (CP/M's BDOS: interrupts on) [203]
+            call 5		; RAMDISC.bas 204
+            di                      ; (off before SP is the threaded code again: it comes back with them on) [205]
+            ld l, a		; RAMDISC.bas 206
+            ld h, 0		; RAMDISC.bas 207
+            ld (var_bdos_bdos), hl		; RAMDISC.bas 208
+            ld sp, (var_hsp)		; RAMDISC.bas 209
 			ret			; end of #asm
 
-asm_0_226_n:		; #asm, RAMDISC.bas line 226 (normal)
-            ld a, (var_driver_n)		; RAMDISC.bas 227
-            or a		; RAMDISC.bas 228
-            ld hl, asm_0_226_n_dr_img		; RAMDISC.bas 229
-            jr z, asm_0_226_n_dr_got		; RAMDISC.bas 230
-            ld hl, asm_0_226_n_dr_end - asm_0_226_n_dr_start		; RAMDISC.bas 231
-asm_0_226_n_dr_got:		; RAMDISC.bas 232
-            ld (var_driver_driver), hl		; RAMDISC.bas 233
-            jp asm_0_226_n_dr_out		; RAMDISC.bas 234
-asm_0_226_n_dr_img:		; RAMDISC.bas 235
-            DISP #4000		; RAMDISC.bas 236
-asm_0_226_n_dr_start:		; RAMDISC.bas 237
-            jp asm_0_226_n_dr_entry		; RAMDISC.bas 238
-asm_0_226_n_DX:         jp 0                    ; (#4003: the hypervisor's fl_dx, put in each call) [239]
-asm_0_226_n_d_self:     dw 0                    ; (#4006: this page's RAM setting, put in each call) [240]
-asm_0_226_n_D_POOL:      equ #5400		; RAMDISC.bas 241
-asm_0_226_n_D_FAT:       equ #5A00		; RAMDISC.bas 242
-asm_0_226_n_D_VOL:       equ #6A00		; RAMDISC.bas 243
-asm_0_226_n_D_P:         equ #6A80               ; the call: f, fcb, slot, setting, dma, drive, buf [244]
-asm_0_226_n_D_TMP:       equ #6AA0               ; the FCB (36) [245]
-asm_0_226_n_D_SRC:       equ #6AD0               ; the search (15: drive, name, extent, the entry, its extent next) [246]
-asm_0_226_n_D_PAT:       equ #6AE0               ; a name looked for (11, ? any character) [247]
-asm_0_226_n_D_ZERO:      equ #6B00               ; 128 zeros [248]
-asm_0_226_n_D_LINE:      equ #6B80               ; a line, a directory entry (48) [249]
-asm_0_226_n_D_DIR:       equ #6C00		; RAMDISC.bas 250
-asm_0_226_n_D_SIG:       equ #7F00               ; "CYBD", the magic word, the checksum of D_POOL + D_VOL: [251]
+asm_0_227_n:		; #asm, RAMDISC.bas line 227 (normal)
+            ld a, (var_driver_n)		; RAMDISC.bas 228
+            or a		; RAMDISC.bas 229
+            ld hl, asm_0_227_n_dr_img		; RAMDISC.bas 230
+            jr z, asm_0_227_n_dr_got		; RAMDISC.bas 231
+            ld hl, asm_0_227_n_dr_end - asm_0_227_n_dr_start		; RAMDISC.bas 232
+asm_0_227_n_dr_got:		; RAMDISC.bas 233
+            ld (var_driver_driver), hl		; RAMDISC.bas 234
+            jp asm_0_227_n_dr_out		; RAMDISC.bas 235
+asm_0_227_n_dr_img:		; RAMDISC.bas 236
+            DISP #4000		; RAMDISC.bas 237
+asm_0_227_n_dr_start:		; RAMDISC.bas 238
+            jp asm_0_227_n_dr_entry		; RAMDISC.bas 239
+asm_0_227_n_DX:         jp 0                    ; (#4003: the hypervisor's fl_dx, put in each call) [240]
+asm_0_227_n_d_self:     dw 0                    ; (#4006: this page's RAM setting, put in each call) [241]
+asm_0_227_n_D_POOL:      equ #5400		; RAMDISC.bas 242
+asm_0_227_n_D_FAT:       equ #5A00		; RAMDISC.bas 243
+asm_0_227_n_D_VOL:       equ #6A00		; RAMDISC.bas 244
+asm_0_227_n_D_P:         equ #6A80               ; the call: f, fcb, slot, setting, dma, drive, buf [245]
+asm_0_227_n_D_TMP:       equ #6AA0               ; the FCB (36) [246]
+asm_0_227_n_D_SRC:       equ #6AD0               ; the search (15: drive, name, extent, the entry, its extent next) [247]
+asm_0_227_n_D_PAT:       equ #6AE0               ; a name looked for (11, ? any character) [248]
+asm_0_227_n_D_ZERO:      equ #6B00               ; 128 zeros [249]
+asm_0_227_n_D_LINE:      equ #6B80               ; a line, a directory entry (48) [250]
+asm_0_227_n_D_DIR:       equ #6C00		; RAMDISC.bas 251
+asm_0_227_n_D_SIG:       equ #7F00               ; "CYBD", the magic word, the checksum of D_POOL + D_VOL: [252]
                                      ; a reset leaves the pages, this boot's probe finds this
-asm_0_226_n_SRCH:        equ #F6F0               ; (in the slot's bank: BDOS 17's search) [253]
-            ASSERT asm_0_226_n_dr_vars_end <= asm_0_226_n_D_POOL, "the RAM disc driver's code"		; RAMDISC.bas 254
+asm_0_227_n_SRCH:        equ #F6F0               ; (in the slot's bank: BDOS 17's search) [254]
+            ASSERT asm_0_227_n_dr_vars_end <= asm_0_227_n_D_POOL, "the RAM disc driver's code"		; RAMDISC.bas 255
 
-asm_0_226_n_dr_entry:		; RAMDISC.bas 256
-            push ix		; RAMDISC.bas 257
-            pop hl		; RAMDISC.bas 258
-            ld de, asm_0_226_n_D_P		; RAMDISC.bas 259
-            ld bc, 14		; RAMDISC.bas 260
-            ldir		; RAMDISC.bas 261
-            ld a, (asm_0_226_n_D_P)		; RAMDISC.bas 262
-            cp 110		; RAMDISC.bas 263
-            jp nc, asm_0_226_n_dr_admin		; RAMDISC.bas 264
-            cp 100		; RAMDISC.bas 265
-            jp nc, asm_0_226_n_dr_hyp		; RAMDISC.bas 266
+asm_0_227_n_dr_entry:		; RAMDISC.bas 257
+            push ix		; RAMDISC.bas 258
+            pop hl		; RAMDISC.bas 259
+            ld de, asm_0_227_n_D_P		; RAMDISC.bas 260
+            ld bc, 14		; RAMDISC.bas 261
+            ldir		; RAMDISC.bas 262
+            ld a, (asm_0_227_n_D_P)		; RAMDISC.bas 263
+            cp 110		; RAMDISC.bas 264
+            jp nc, asm_0_227_n_dr_admin		; RAMDISC.bas 265
+            cp 100		; RAMDISC.bas 266
+            jp nc, asm_0_227_n_dr_hyp		; RAMDISC.bas 267
 ; ---- BDOS 15-23, 33-36
-asm_0_226_n_dr_bdos:		; RAMDISC.bas 268
-            ld (asm_0_226_n_d_f), a		; RAMDISC.bas 269
-            cp 18		; RAMDISC.bas 270
-            jp z, asm_0_226_n_dr_b18		; RAMDISC.bas 271
-            ld hl, (asm_0_226_n_D_P + 2)        ; the FCB in [272]
-            ld de, asm_0_226_n_D_TMP		; RAMDISC.bas 273
-            ld iy, (asm_0_226_n_d_self)		; RAMDISC.bas 274
-            ld a, 36		; RAMDISC.bas 275
-            call asm_0_226_n_dr_fromslot		; RAMDISC.bas 276
-            ld a, (asm_0_226_n_D_TMP)		; RAMDISC.bas 277
-            call asm_0_226_n_dr_letter		; RAMDISC.bas 278
-            call asm_0_226_n_dr_vol		; RAMDISC.bas 279
-            ret nc		; RAMDISC.bas 280
-            ld hl, asm_0_226_n_D_TMP + 1		; RAMDISC.bas 281
-            call asm_0_226_n_dr_setpat		; RAMDISC.bas 282
-            ld a, (asm_0_226_n_d_f)		; RAMDISC.bas 283
-            cp 15		; RAMDISC.bas 284
-            jp z, asm_0_226_n_dr_open		; RAMDISC.bas 285
-            cp 16		; RAMDISC.bas 286
-            jp z, asm_0_226_n_dr_close		; RAMDISC.bas 287
-            cp 17		; RAMDISC.bas 288
-            jp z, asm_0_226_n_dr_b17		; RAMDISC.bas 289
-            cp 19		; RAMDISC.bas 290
-            jp z, asm_0_226_n_dr_del		; RAMDISC.bas 291
-            cp 20		; RAMDISC.bas 292
-            jp z, asm_0_226_n_dr_rdseq		; RAMDISC.bas 293
-            cp 21		; RAMDISC.bas 294
-            jp z, asm_0_226_n_dr_wrseq		; RAMDISC.bas 295
-            cp 22		; RAMDISC.bas 296
-            jp z, asm_0_226_n_dr_make		; RAMDISC.bas 297
-            cp 23		; RAMDISC.bas 298
-            jp z, asm_0_226_n_dr_ren		; RAMDISC.bas 299
-            cp 33		; RAMDISC.bas 300
-            jp z, asm_0_226_n_dr_rdran		; RAMDISC.bas 301
-            cp 34		; RAMDISC.bas 302
-            jp z, asm_0_226_n_dr_wrran		; RAMDISC.bas 303
-            cp 35		; RAMDISC.bas 304
-            jp z, asm_0_226_n_dr_size		; RAMDISC.bas 305
-            cp 36		; RAMDISC.bas 306
-            jp z, asm_0_226_n_dr_setran		; RAMDISC.bas 307
-            or a                    ; (others: not here) [308]
-            ret		; RAMDISC.bas 309
-asm_0_226_n_dr_ret:                             ; A = the answer [310]
-            ld l, a		; RAMDISC.bas 311
-            ld h, 0		; RAMDISC.bas 312
-            scf		; RAMDISC.bas 313
-            ret		; RAMDISC.bas 314
-asm_0_226_n_dr_wb36:                            ; the FCB back (36 / 33 bytes), A the answer [315]
-            push af		; RAMDISC.bas 316
-            ld a, 36		; RAMDISC.bas 317
-            jr asm_0_226_n_dr_wb		; RAMDISC.bas 318
-asm_0_226_n_dr_wb33:		; RAMDISC.bas 319
-            push af		; RAMDISC.bas 320
-            ld a, 33		; RAMDISC.bas 321
-asm_0_226_n_dr_wb:		; RAMDISC.bas 322
-            ld de, (asm_0_226_n_D_P + 2)		; RAMDISC.bas 323
-            ld hl, asm_0_226_n_D_TMP		; RAMDISC.bas 324
-            ld ix, (asm_0_226_n_d_self)		; RAMDISC.bas 325
-            call asm_0_226_n_dr_toslot		; RAMDISC.bas 326
-            pop af		; RAMDISC.bas 327
-            jr asm_0_226_n_dr_ret		; RAMDISC.bas 328
+asm_0_227_n_dr_bdos:		; RAMDISC.bas 269
+            ld (asm_0_227_n_d_f), a		; RAMDISC.bas 270
+            cp 18		; RAMDISC.bas 271
+            jp z, asm_0_227_n_dr_b18		; RAMDISC.bas 272
+            ld hl, (asm_0_227_n_D_P + 2)        ; the FCB in [273]
+            ld de, asm_0_227_n_D_TMP		; RAMDISC.bas 274
+            ld iy, (asm_0_227_n_d_self)		; RAMDISC.bas 275
+            ld a, 36		; RAMDISC.bas 276
+            call asm_0_227_n_dr_fromslot		; RAMDISC.bas 277
+            ld a, (asm_0_227_n_D_TMP)		; RAMDISC.bas 278
+            call asm_0_227_n_dr_letter		; RAMDISC.bas 279
+            call asm_0_227_n_dr_vol		; RAMDISC.bas 280
+            ret nc		; RAMDISC.bas 281
+            ld hl, asm_0_227_n_D_TMP + 1		; RAMDISC.bas 282
+            call asm_0_227_n_dr_setpat		; RAMDISC.bas 283
+            ld a, (asm_0_227_n_d_f)		; RAMDISC.bas 284
+            cp 15		; RAMDISC.bas 285
+            jp z, asm_0_227_n_dr_open		; RAMDISC.bas 286
+            cp 16		; RAMDISC.bas 287
+            jp z, asm_0_227_n_dr_close		; RAMDISC.bas 288
+            cp 17		; RAMDISC.bas 289
+            jp z, asm_0_227_n_dr_b17		; RAMDISC.bas 290
+            cp 19		; RAMDISC.bas 291
+            jp z, asm_0_227_n_dr_del		; RAMDISC.bas 292
+            cp 20		; RAMDISC.bas 293
+            jp z, asm_0_227_n_dr_rdseq		; RAMDISC.bas 294
+            cp 21		; RAMDISC.bas 295
+            jp z, asm_0_227_n_dr_wrseq		; RAMDISC.bas 296
+            cp 22		; RAMDISC.bas 297
+            jp z, asm_0_227_n_dr_make		; RAMDISC.bas 298
+            cp 23		; RAMDISC.bas 299
+            jp z, asm_0_227_n_dr_ren		; RAMDISC.bas 300
+            cp 33		; RAMDISC.bas 301
+            jp z, asm_0_227_n_dr_rdran		; RAMDISC.bas 302
+            cp 34		; RAMDISC.bas 303
+            jp z, asm_0_227_n_dr_wrran		; RAMDISC.bas 304
+            cp 35		; RAMDISC.bas 305
+            jp z, asm_0_227_n_dr_size		; RAMDISC.bas 306
+            cp 36		; RAMDISC.bas 307
+            jp z, asm_0_227_n_dr_setran		; RAMDISC.bas 308
+            or a                    ; (others: not here) [309]
+            ret		; RAMDISC.bas 310
+asm_0_227_n_dr_ret:                             ; A = the answer [311]
+            ld l, a		; RAMDISC.bas 312
+            ld h, 0		; RAMDISC.bas 313
+            scf		; RAMDISC.bas 314
+            ret		; RAMDISC.bas 315
+asm_0_227_n_dr_wb36:                            ; the FCB back (36 / 33 bytes), A the answer [316]
+            push af		; RAMDISC.bas 317
+            ld a, 36		; RAMDISC.bas 318
+            jr asm_0_227_n_dr_wb		; RAMDISC.bas 319
+asm_0_227_n_dr_wb33:		; RAMDISC.bas 320
+            push af		; RAMDISC.bas 321
+            ld a, 33		; RAMDISC.bas 322
+asm_0_227_n_dr_wb:		; RAMDISC.bas 323
+            ld de, (asm_0_227_n_D_P + 2)		; RAMDISC.bas 324
+            ld hl, asm_0_227_n_D_TMP		; RAMDISC.bas 325
+            ld ix, (asm_0_227_n_d_self)		; RAMDISC.bas 326
+            call asm_0_227_n_dr_toslot		; RAMDISC.bas 327
+            pop af		; RAMDISC.bas 328
+            jr asm_0_227_n_dr_ret		; RAMDISC.bas 329
 
 ; 15: open - the first file that matches; its name (and d0, d1) into the FCB
-asm_0_226_n_dr_open:		; RAMDISC.bas 331
-            xor a		; RAMDISC.bas 332
-            call asm_0_226_n_dr_find		; RAMDISC.bas 333
-            ld a, 255		; RAMDISC.bas 334
-            jr nc, asm_0_226_n_dr_wb33		; RAMDISC.bas 335
-            ld a, (asm_0_226_n_d_fi)		; RAMDISC.bas 336
-            call asm_0_226_n_dr_mark		; RAMDISC.bas 337
-            ld hl, (asm_0_226_n_d_e)		; RAMDISC.bas 338
-            inc hl		; RAMDISC.bas 339
-            ld de, asm_0_226_n_D_TMP + 1		; RAMDISC.bas 340
-            ld bc, 11		; RAMDISC.bas 341
-            ldir		; RAMDISC.bas 342
-            call asm_0_226_n_dr_getpos		; RAMDISC.bas 343
-            call asm_0_226_n_dr_setpos		; RAMDISC.bas 344
-            xor a		; RAMDISC.bas 345
-            jr asm_0_226_n_dr_wb33		; RAMDISC.bas 346
-asm_0_226_n_dr_mark:                            ; d_e, d_i = the entry (HL, A from dr_find): the FCB's d0, d1 [347]
-            ld (asm_0_226_n_d_e), hl		; RAMDISC.bas 348
-            ld (asm_0_226_n_d_i), a		; RAMDISC.bas 349
-            ld (asm_0_226_n_D_TMP + 17), a		; RAMDISC.bas 350
-            ld a, #CB		; RAMDISC.bas 351
-            ld (asm_0_226_n_D_TMP + 16), a		; RAMDISC.bas 352
-            ret		; RAMDISC.bas 353
+asm_0_227_n_dr_open:		; RAMDISC.bas 332
+            xor a		; RAMDISC.bas 333
+            call asm_0_227_n_dr_find		; RAMDISC.bas 334
+            ld a, 255		; RAMDISC.bas 335
+            jr nc, asm_0_227_n_dr_wb33		; RAMDISC.bas 336
+            ld a, (asm_0_227_n_d_fi)		; RAMDISC.bas 337
+            call asm_0_227_n_dr_mark		; RAMDISC.bas 338
+            ld hl, (asm_0_227_n_d_e)		; RAMDISC.bas 339
+            inc hl		; RAMDISC.bas 340
+            ld de, asm_0_227_n_D_TMP + 1		; RAMDISC.bas 341
+            ld bc, 11		; RAMDISC.bas 342
+            ldir		; RAMDISC.bas 343
+            call asm_0_227_n_dr_getpos		; RAMDISC.bas 344
+            call asm_0_227_n_dr_setpos		; RAMDISC.bas 345
+            xor a		; RAMDISC.bas 346
+            jr asm_0_227_n_dr_wb33		; RAMDISC.bas 347
+asm_0_227_n_dr_mark:                            ; d_e, d_i = the entry (HL, A from dr_find): the FCB's d0, d1 [348]
+            ld (asm_0_227_n_d_e), hl		; RAMDISC.bas 349
+            ld (asm_0_227_n_d_i), a		; RAMDISC.bas 350
+            ld (asm_0_227_n_D_TMP + 17), a		; RAMDISC.bas 351
+            ld a, #CB		; RAMDISC.bas 352
+            ld (asm_0_227_n_D_TMP + 16), a		; RAMDISC.bas 353
+            ret		; RAMDISC.bas 354
 ; the file the FCB names (open: d0, d1 first): carry, d_e
-asm_0_226_n_dr_fcbent:		; RAMDISC.bas 355
-            ld a, (asm_0_226_n_D_TMP + 16)		; RAMDISC.bas 356
-            cp #CB		; RAMDISC.bas 357
-            jr nz, asm_0_226_n_dr_fe_find		; RAMDISC.bas 358
-            ld a, (asm_0_226_n_D_TMP + 17)		; RAMDISC.bas 359
-            call asm_0_226_n_dr_ent		; RAMDISC.bas 360
-            call asm_0_226_n_dr_match		; RAMDISC.bas 361
-            jr nz, asm_0_226_n_dr_fe_find		; RAMDISC.bas 362
-            ld (asm_0_226_n_d_e), hl		; RAMDISC.bas 363
-            scf		; RAMDISC.bas 364
-            ret		; RAMDISC.bas 365
-asm_0_226_n_dr_fe_find:		; RAMDISC.bas 366
-            xor a		; RAMDISC.bas 367
-            call asm_0_226_n_dr_find		; RAMDISC.bas 368
-            ret nc		; RAMDISC.bas 369
-            jr asm_0_226_n_dr_mark              ; (carry kept: ld only) [370]
+asm_0_227_n_dr_fcbent:		; RAMDISC.bas 356
+            ld a, (asm_0_227_n_D_TMP + 16)		; RAMDISC.bas 357
+            cp #CB		; RAMDISC.bas 358
+            jr nz, asm_0_227_n_dr_fe_find		; RAMDISC.bas 359
+            ld a, (asm_0_227_n_D_TMP + 17)		; RAMDISC.bas 360
+            call asm_0_227_n_dr_ent		; RAMDISC.bas 361
+            call asm_0_227_n_dr_match		; RAMDISC.bas 362
+            jr nz, asm_0_227_n_dr_fe_find		; RAMDISC.bas 363
+            ld (asm_0_227_n_d_e), hl		; RAMDISC.bas 364
+            scf		; RAMDISC.bas 365
+            ret		; RAMDISC.bas 366
+asm_0_227_n_dr_fe_find:		; RAMDISC.bas 367
+            xor a		; RAMDISC.bas 368
+            call asm_0_227_n_dr_find		; RAMDISC.bas 369
+            ret nc		; RAMDISC.bas 370
+            jr asm_0_227_n_dr_mark              ; (carry kept: ld only) [371]
 ; 16: close (the records are in already)
-asm_0_226_n_dr_close:		; RAMDISC.bas 372
-            call asm_0_226_n_dr_fcbent		; RAMDISC.bas 373
-            ld a, 255		; RAMDISC.bas 374
-            jr nc, asm_0_226_n_dr_wb33		; RAMDISC.bas 375
-            xor a		; RAMDISC.bas 376
-            jr asm_0_226_n_dr_wb33		; RAMDISC.bas 377
+asm_0_227_n_dr_close:		; RAMDISC.bas 373
+            call asm_0_227_n_dr_fcbent		; RAMDISC.bas 374
+            ld a, 255		; RAMDISC.bas 375
+            jr nc, asm_0_227_n_dr_wb33		; RAMDISC.bas 376
+            xor a		; RAMDISC.bas 377
+            jr asm_0_227_n_dr_wb33		; RAMDISC.bas 378
 ; 22: make - no ?; a file of that name already: emptied, kept
-asm_0_226_n_dr_make:		; RAMDISC.bas 379
-            ld hl, asm_0_226_n_D_PAT		; RAMDISC.bas 380
-            ld b, 11		; RAMDISC.bas 381
-asm_0_226_n_dr_mk_q:		; RAMDISC.bas 382
-            ld a, (hl)		; RAMDISC.bas 383
-            cp '?'		; RAMDISC.bas 384
-            ld a, 255		; RAMDISC.bas 385
-            jp z, asm_0_226_n_dr_ret		; RAMDISC.bas 386
-            inc hl		; RAMDISC.bas 387
-            djnz asm_0_226_n_dr_mk_q		; RAMDISC.bas 388
-            xor a		; RAMDISC.bas 389
-            call asm_0_226_n_dr_find		; RAMDISC.bas 390
-            jr nc, asm_0_226_n_dr_mk_new		; RAMDISC.bas 391
-            call asm_0_226_n_dr_mark		; RAMDISC.bas 392
-            call asm_0_226_n_dr_empty		; RAMDISC.bas 393
-            jr asm_0_226_n_dr_mk_set		; RAMDISC.bas 394
-asm_0_226_n_dr_mk_new:		; RAMDISC.bas 395
-            call asm_0_226_n_dr_newent          ; a free entry: HL, A [396]
-            jr c, asm_0_226_n_dr_mk_got		; RAMDISC.bas 397
-            ld a, 255		; RAMDISC.bas 398
-            jp asm_0_226_n_dr_wb33		; RAMDISC.bas 399
-asm_0_226_n_dr_mk_got:		; RAMDISC.bas 400
-            call asm_0_226_n_dr_mark		; RAMDISC.bas 401
-            ld a, (asm_0_226_n_d_v)		; RAMDISC.bas 402
-            inc a		; RAMDISC.bas 403
-            ld (hl), a		; RAMDISC.bas 404
-            inc hl		; RAMDISC.bas 405
-            ex de, hl		; RAMDISC.bas 406
-            ld hl, asm_0_226_n_D_PAT		; RAMDISC.bas 407
-            ld bc, 11		; RAMDISC.bas 408
-            ldir		; RAMDISC.bas 409
-            ex de, hl		; RAMDISC.bas 410
-            ld b, 8		; RAMDISC.bas 411
-asm_0_226_n_dr_mk_z:		; RAMDISC.bas 412
-            ld (hl), 0		; RAMDISC.bas 413
-            inc hl		; RAMDISC.bas 414
-            djnz asm_0_226_n_dr_mk_z		; RAMDISC.bas 415
-asm_0_226_n_dr_mk_set:		; RAMDISC.bas 416
-            call asm_0_226_n_dr_getpos		; RAMDISC.bas 417
-            call asm_0_226_n_dr_setpos		; RAMDISC.bas 418
-            xor a		; RAMDISC.bas 419
-            jp asm_0_226_n_dr_wb33		; RAMDISC.bas 420
-asm_0_226_n_dr_empty:                           ; d_e's file: no blocks, no records [421]
-            ld hl, (asm_0_226_n_d_e)		; RAMDISC.bas 422
-            ld de, 14		; RAMDISC.bas 423
-            add hl, de		; RAMDISC.bas 424
-            ld c, (hl)		; RAMDISC.bas 425
-            ld (hl), 0		; RAMDISC.bas 426
-            inc hl		; RAMDISC.bas 427
-            ld b, (hl)		; RAMDISC.bas 428
-            ld (hl), 0		; RAMDISC.bas 429
-            inc hl		; RAMDISC.bas 430
-            ld (hl), 0		; RAMDISC.bas 431
-            inc hl		; RAMDISC.bas 432
-            ld (hl), 0		; RAMDISC.bas 433
-            jp asm_0_226_n_dr_cfree		; RAMDISC.bas 434
+asm_0_227_n_dr_make:		; RAMDISC.bas 380
+            ld hl, asm_0_227_n_D_PAT		; RAMDISC.bas 381
+            ld b, 11		; RAMDISC.bas 382
+asm_0_227_n_dr_mk_q:		; RAMDISC.bas 383
+            ld a, (hl)		; RAMDISC.bas 384
+            cp '?'		; RAMDISC.bas 385
+            ld a, 255		; RAMDISC.bas 386
+            jp z, asm_0_227_n_dr_ret		; RAMDISC.bas 387
+            inc hl		; RAMDISC.bas 388
+            djnz asm_0_227_n_dr_mk_q		; RAMDISC.bas 389
+            xor a		; RAMDISC.bas 390
+            call asm_0_227_n_dr_find		; RAMDISC.bas 391
+            jr nc, asm_0_227_n_dr_mk_new		; RAMDISC.bas 392
+            call asm_0_227_n_dr_mark		; RAMDISC.bas 393
+            call asm_0_227_n_dr_empty		; RAMDISC.bas 394
+            jr asm_0_227_n_dr_mk_set		; RAMDISC.bas 395
+asm_0_227_n_dr_mk_new:		; RAMDISC.bas 396
+            call asm_0_227_n_dr_newent          ; a free entry: HL, A [397]
+            jr c, asm_0_227_n_dr_mk_got		; RAMDISC.bas 398
+            ld a, 255		; RAMDISC.bas 399
+            jp asm_0_227_n_dr_wb33		; RAMDISC.bas 400
+asm_0_227_n_dr_mk_got:		; RAMDISC.bas 401
+            call asm_0_227_n_dr_mark		; RAMDISC.bas 402
+            ld a, (asm_0_227_n_d_v)		; RAMDISC.bas 403
+            inc a		; RAMDISC.bas 404
+            ld (hl), a		; RAMDISC.bas 405
+            inc hl		; RAMDISC.bas 406
+            ex de, hl		; RAMDISC.bas 407
+            ld hl, asm_0_227_n_D_PAT		; RAMDISC.bas 408
+            ld bc, 11		; RAMDISC.bas 409
+            ldir		; RAMDISC.bas 410
+            ex de, hl		; RAMDISC.bas 411
+            ld b, 8		; RAMDISC.bas 412
+asm_0_227_n_dr_mk_z:		; RAMDISC.bas 413
+            ld (hl), 0		; RAMDISC.bas 414
+            inc hl		; RAMDISC.bas 415
+            djnz asm_0_227_n_dr_mk_z		; RAMDISC.bas 416
+asm_0_227_n_dr_mk_set:		; RAMDISC.bas 417
+            call asm_0_227_n_dr_getpos		; RAMDISC.bas 418
+            call asm_0_227_n_dr_setpos		; RAMDISC.bas 419
+            xor a		; RAMDISC.bas 420
+            jp asm_0_227_n_dr_wb33		; RAMDISC.bas 421
+asm_0_227_n_dr_empty:                           ; d_e's file: no blocks, no records [422]
+            ld hl, (asm_0_227_n_d_e)		; RAMDISC.bas 423
+            ld de, 14		; RAMDISC.bas 424
+            add hl, de		; RAMDISC.bas 425
+            ld c, (hl)		; RAMDISC.bas 426
+            ld (hl), 0		; RAMDISC.bas 427
+            inc hl		; RAMDISC.bas 428
+            ld b, (hl)		; RAMDISC.bas 429
+            ld (hl), 0		; RAMDISC.bas 430
+            inc hl		; RAMDISC.bas 431
+            ld (hl), 0		; RAMDISC.bas 432
+            inc hl		; RAMDISC.bas 433
+            ld (hl), 0		; RAMDISC.bas 434
+            jp asm_0_227_n_dr_cfree		; RAMDISC.bas 435
 ; 19: delete - every file that matches
-asm_0_226_n_dr_del:		; RAMDISC.bas 436
-            ld a, 255		; RAMDISC.bas 437
-            ld (asm_0_226_n_d_res), a		; RAMDISC.bas 438
-            xor a		; RAMDISC.bas 439
-asm_0_226_n_dr_dl_lp:		; RAMDISC.bas 440
-            call asm_0_226_n_dr_find		; RAMDISC.bas 441
-            jr nc, asm_0_226_n_dr_dl_end		; RAMDISC.bas 442
-            ld (asm_0_226_n_d_e), hl		; RAMDISC.bas 443
-            ld (asm_0_226_n_d_i), a		; RAMDISC.bas 444
-            call asm_0_226_n_dr_empty		; RAMDISC.bas 445
-            ld hl, (asm_0_226_n_d_e)		; RAMDISC.bas 446
-            ld (hl), 0		; RAMDISC.bas 447
-            xor a		; RAMDISC.bas 448
-            ld (asm_0_226_n_d_res), a		; RAMDISC.bas 449
-            ld a, (asm_0_226_n_d_i)		; RAMDISC.bas 450
-            inc a		; RAMDISC.bas 451
-            jr nz, asm_0_226_n_dr_dl_lp		; RAMDISC.bas 452
-asm_0_226_n_dr_dl_end:		; RAMDISC.bas 453
-            ld a, (asm_0_226_n_d_res)		; RAMDISC.bas 454
-            jp asm_0_226_n_dr_ret		; RAMDISC.bas 455
+asm_0_227_n_dr_del:		; RAMDISC.bas 437
+            ld a, 255		; RAMDISC.bas 438
+            ld (asm_0_227_n_d_res), a		; RAMDISC.bas 439
+            xor a		; RAMDISC.bas 440
+asm_0_227_n_dr_dl_lp:		; RAMDISC.bas 441
+            call asm_0_227_n_dr_find		; RAMDISC.bas 442
+            jr nc, asm_0_227_n_dr_dl_end		; RAMDISC.bas 443
+            ld (asm_0_227_n_d_e), hl		; RAMDISC.bas 444
+            ld (asm_0_227_n_d_i), a		; RAMDISC.bas 445
+            call asm_0_227_n_dr_empty		; RAMDISC.bas 446
+            ld hl, (asm_0_227_n_d_e)		; RAMDISC.bas 447
+            ld (hl), 0		; RAMDISC.bas 448
+            xor a		; RAMDISC.bas 449
+            ld (asm_0_227_n_d_res), a		; RAMDISC.bas 450
+            ld a, (asm_0_227_n_d_i)		; RAMDISC.bas 451
+            inc a		; RAMDISC.bas 452
+            jr nz, asm_0_227_n_dr_dl_lp		; RAMDISC.bas 453
+asm_0_227_n_dr_dl_end:		; RAMDISC.bas 454
+            ld a, (asm_0_227_n_d_res)		; RAMDISC.bas 455
+            jp asm_0_227_n_dr_ret		; RAMDISC.bas 456
 ; 23: rename - the new name at FCB 17-27 (not one there already)
-asm_0_226_n_dr_ren:		; RAMDISC.bas 457
-            ld hl, asm_0_226_n_D_TMP + 17		; RAMDISC.bas 458
-            call asm_0_226_n_dr_setpat		; RAMDISC.bas 459
-            xor a		; RAMDISC.bas 460
-            call asm_0_226_n_dr_find		; RAMDISC.bas 461
-            ld a, 255		; RAMDISC.bas 462
-            jp c, asm_0_226_n_dr_ret		; RAMDISC.bas 463
-            ld hl, asm_0_226_n_D_TMP + 1		; RAMDISC.bas 464
-            call asm_0_226_n_dr_setpat		; RAMDISC.bas 465
-            xor a		; RAMDISC.bas 466
-            call asm_0_226_n_dr_find		; RAMDISC.bas 467
-            ld a, 255		; RAMDISC.bas 468
-            jp nc, asm_0_226_n_dr_ret		; RAMDISC.bas 469
-            inc hl		; RAMDISC.bas 470
-            ex de, hl		; RAMDISC.bas 471
-            ld hl, asm_0_226_n_D_TMP + 17		; RAMDISC.bas 472
-            ld b, 11		; RAMDISC.bas 473
-asm_0_226_n_dr_rn_lp:		; RAMDISC.bas 474
-            ld a, (hl)		; RAMDISC.bas 475
-            and #7F		; RAMDISC.bas 476
-            ld (de), a		; RAMDISC.bas 477
-            inc hl		; RAMDISC.bas 478
-            inc de		; RAMDISC.bas 479
-            djnz asm_0_226_n_dr_rn_lp		; RAMDISC.bas 480
-            xor a		; RAMDISC.bas 481
-            jp asm_0_226_n_dr_ret		; RAMDISC.bas 482
+asm_0_227_n_dr_ren:		; RAMDISC.bas 458
+            ld hl, asm_0_227_n_D_TMP + 17		; RAMDISC.bas 459
+            call asm_0_227_n_dr_setpat		; RAMDISC.bas 460
+            xor a		; RAMDISC.bas 461
+            call asm_0_227_n_dr_find		; RAMDISC.bas 462
+            ld a, 255		; RAMDISC.bas 463
+            jp c, asm_0_227_n_dr_ret		; RAMDISC.bas 464
+            ld hl, asm_0_227_n_D_TMP + 1		; RAMDISC.bas 465
+            call asm_0_227_n_dr_setpat		; RAMDISC.bas 466
+            xor a		; RAMDISC.bas 467
+            call asm_0_227_n_dr_find		; RAMDISC.bas 468
+            ld a, 255		; RAMDISC.bas 469
+            jp nc, asm_0_227_n_dr_ret		; RAMDISC.bas 470
+            inc hl		; RAMDISC.bas 471
+            ex de, hl		; RAMDISC.bas 472
+            ld hl, asm_0_227_n_D_TMP + 17		; RAMDISC.bas 473
+            ld b, 11		; RAMDISC.bas 474
+asm_0_227_n_dr_rn_lp:		; RAMDISC.bas 475
+            ld a, (hl)		; RAMDISC.bas 476
+            and #7F		; RAMDISC.bas 477
+            ld (de), a		; RAMDISC.bas 478
+            inc hl		; RAMDISC.bas 479
+            inc de		; RAMDISC.bas 480
+            djnz asm_0_227_n_dr_rn_lp		; RAMDISC.bas 481
+            xor a		; RAMDISC.bas 482
+            jp asm_0_227_n_dr_ret		; RAMDISC.bas 483
 ; 20 / 21: the record at the FCB's place, then on one
-asm_0_226_n_dr_rdseq:		; RAMDISC.bas 484
-            call asm_0_226_n_dr_fcbent		; RAMDISC.bas 485
-            ld a, 9		; RAMDISC.bas 486
-            jp nc, asm_0_226_n_dr_wb33		; RAMDISC.bas 487
-            call asm_0_226_n_dr_getpos		; RAMDISC.bas 488
-            ld (asm_0_226_n_d_r), hl		; RAMDISC.bas 489
-            call asm_0_226_n_dr_rdrec		; RAMDISC.bas 490
-asm_0_226_n_dr_sq_on:		; RAMDISC.bas 491
-            or a		; RAMDISC.bas 492
-            jp nz, asm_0_226_n_dr_wb33		; RAMDISC.bas 493
-            ld hl, (asm_0_226_n_d_r)		; RAMDISC.bas 494
-            inc hl		; RAMDISC.bas 495
-            call asm_0_226_n_dr_setpos		; RAMDISC.bas 496
-            xor a		; RAMDISC.bas 497
-            jp asm_0_226_n_dr_wb33		; RAMDISC.bas 498
-asm_0_226_n_dr_wrseq:		; RAMDISC.bas 499
-            call asm_0_226_n_dr_fcbent		; RAMDISC.bas 500
-            ld a, 9		; RAMDISC.bas 501
-            jp nc, asm_0_226_n_dr_wb33		; RAMDISC.bas 502
-            call asm_0_226_n_dr_getpos		; RAMDISC.bas 503
-            ld (asm_0_226_n_d_r), hl		; RAMDISC.bas 504
-            call asm_0_226_n_dr_wrrec		; RAMDISC.bas 505
-            jr asm_0_226_n_dr_sq_on		; RAMDISC.bas 506
+asm_0_227_n_dr_rdseq:		; RAMDISC.bas 485
+            call asm_0_227_n_dr_fcbent		; RAMDISC.bas 486
+            ld a, 9		; RAMDISC.bas 487
+            jp nc, asm_0_227_n_dr_wb33		; RAMDISC.bas 488
+            call asm_0_227_n_dr_getpos		; RAMDISC.bas 489
+            ld (asm_0_227_n_d_r), hl		; RAMDISC.bas 490
+            call asm_0_227_n_dr_rdrec		; RAMDISC.bas 491
+asm_0_227_n_dr_sq_on:		; RAMDISC.bas 492
+            or a		; RAMDISC.bas 493
+            jp nz, asm_0_227_n_dr_wb33		; RAMDISC.bas 494
+            ld hl, (asm_0_227_n_d_r)		; RAMDISC.bas 495
+            inc hl		; RAMDISC.bas 496
+            call asm_0_227_n_dr_setpos		; RAMDISC.bas 497
+            xor a		; RAMDISC.bas 498
+            jp asm_0_227_n_dr_wb33		; RAMDISC.bas 499
+asm_0_227_n_dr_wrseq:		; RAMDISC.bas 500
+            call asm_0_227_n_dr_fcbent		; RAMDISC.bas 501
+            ld a, 9		; RAMDISC.bas 502
+            jp nc, asm_0_227_n_dr_wb33		; RAMDISC.bas 503
+            call asm_0_227_n_dr_getpos		; RAMDISC.bas 504
+            ld (asm_0_227_n_d_r), hl		; RAMDISC.bas 505
+            call asm_0_227_n_dr_wrrec		; RAMDISC.bas 506
+            jr asm_0_227_n_dr_sq_on		; RAMDISC.bas 507
 ; 33 / 34: record r0-r1 (r2 must be 0); the FCB's place set to it (not on)
-asm_0_226_n_dr_rdran:		; RAMDISC.bas 508
-            call asm_0_226_n_dr_ranr		; RAMDISC.bas 509
-            jp nc, asm_0_226_n_dr_wb33		; RAMDISC.bas 510
-            call asm_0_226_n_dr_rdrec		; RAMDISC.bas 511
-            jr asm_0_226_n_dr_rn_set		; RAMDISC.bas 512
-asm_0_226_n_dr_wrran:		; RAMDISC.bas 513
-            call asm_0_226_n_dr_ranr		; RAMDISC.bas 514
-            jp nc, asm_0_226_n_dr_wb33		; RAMDISC.bas 515
-            call asm_0_226_n_dr_wrrec		; RAMDISC.bas 516
-asm_0_226_n_dr_rn_set:		; RAMDISC.bas 517
-            push af		; RAMDISC.bas 518
-            ld hl, (asm_0_226_n_d_r)		; RAMDISC.bas 519
-            call asm_0_226_n_dr_setpos		; RAMDISC.bas 520
-            pop af		; RAMDISC.bas 521
-            jp asm_0_226_n_dr_wb33		; RAMDISC.bas 522
-asm_0_226_n_dr_ranr:                            ; carry: d_r = r0-r1, else A = the answer [523]
-            call asm_0_226_n_dr_fcbent		; RAMDISC.bas 524
-            ld a, 9		; RAMDISC.bas 525
-            ret nc		; RAMDISC.bas 526
-            ld a, (asm_0_226_n_D_TMP + 35)		; RAMDISC.bas 527
-            or a		; RAMDISC.bas 528
-            ld a, 6		; RAMDISC.bas 529
-            ret nz                  ; (no carry: or a) [530]
-            ld hl, (asm_0_226_n_D_TMP + 33)		; RAMDISC.bas 531
-            ld (asm_0_226_n_d_r), hl		; RAMDISC.bas 532
-            scf		; RAMDISC.bas 533
-            ret		; RAMDISC.bas 534
+asm_0_227_n_dr_rdran:		; RAMDISC.bas 509
+            call asm_0_227_n_dr_ranr		; RAMDISC.bas 510
+            jp nc, asm_0_227_n_dr_wb33		; RAMDISC.bas 511
+            call asm_0_227_n_dr_rdrec		; RAMDISC.bas 512
+            jr asm_0_227_n_dr_rn_set		; RAMDISC.bas 513
+asm_0_227_n_dr_wrran:		; RAMDISC.bas 514
+            call asm_0_227_n_dr_ranr		; RAMDISC.bas 515
+            jp nc, asm_0_227_n_dr_wb33		; RAMDISC.bas 516
+            call asm_0_227_n_dr_wrrec		; RAMDISC.bas 517
+asm_0_227_n_dr_rn_set:		; RAMDISC.bas 518
+            push af		; RAMDISC.bas 519
+            ld hl, (asm_0_227_n_d_r)		; RAMDISC.bas 520
+            call asm_0_227_n_dr_setpos		; RAMDISC.bas 521
+            pop af		; RAMDISC.bas 522
+            jp asm_0_227_n_dr_wb33		; RAMDISC.bas 523
+asm_0_227_n_dr_ranr:                            ; carry: d_r = r0-r1, else A = the answer [524]
+            call asm_0_227_n_dr_fcbent		; RAMDISC.bas 525
+            ld a, 9		; RAMDISC.bas 526
+            ret nc		; RAMDISC.bas 527
+            ld a, (asm_0_227_n_D_TMP + 35)		; RAMDISC.bas 528
+            or a		; RAMDISC.bas 529
+            ld a, 6		; RAMDISC.bas 530
+            ret nz                  ; (no carry: or a) [531]
+            ld hl, (asm_0_227_n_D_TMP + 33)		; RAMDISC.bas 532
+            ld (asm_0_227_n_d_r), hl		; RAMDISC.bas 533
+            scf		; RAMDISC.bas 534
+            ret		; RAMDISC.bas 535
 ; 35: the size in records into r0-r2
-asm_0_226_n_dr_size:		; RAMDISC.bas 536
-            xor a		; RAMDISC.bas 537
-            call asm_0_226_n_dr_find		; RAMDISC.bas 538
-            ld a, 255		; RAMDISC.bas 539
-            jp nc, asm_0_226_n_dr_wb33		; RAMDISC.bas 540
-            ld (asm_0_226_n_d_e), hl		; RAMDISC.bas 541
-            call asm_0_226_n_dr_recs		; RAMDISC.bas 542
-            jr asm_0_226_n_dr_rr_put		; RAMDISC.bas 543
+asm_0_227_n_dr_size:		; RAMDISC.bas 537
+            xor a		; RAMDISC.bas 538
+            call asm_0_227_n_dr_find		; RAMDISC.bas 539
+            ld a, 255		; RAMDISC.bas 540
+            jp nc, asm_0_227_n_dr_wb33		; RAMDISC.bas 541
+            ld (asm_0_227_n_d_e), hl		; RAMDISC.bas 542
+            call asm_0_227_n_dr_recs		; RAMDISC.bas 543
+            jr asm_0_227_n_dr_rr_put		; RAMDISC.bas 544
 ; 36: r0-r2 = the FCB's place
-asm_0_226_n_dr_setran:		; RAMDISC.bas 545
-            call asm_0_226_n_dr_getpos		; RAMDISC.bas 546
-asm_0_226_n_dr_rr_put:		; RAMDISC.bas 547
-            ld (asm_0_226_n_D_TMP + 33), hl		; RAMDISC.bas 548
-            xor a		; RAMDISC.bas 549
-            ld (asm_0_226_n_D_TMP + 35), a		; RAMDISC.bas 550
-            jp asm_0_226_n_dr_wb36		; RAMDISC.bas 551
-asm_0_226_n_dr_recs:                            ; HL = d_e's records [552]
-            ld hl, (asm_0_226_n_d_e)		; RAMDISC.bas 553
-            ld de, 16		; RAMDISC.bas 554
-            add hl, de		; RAMDISC.bas 555
-            ld a, (hl)		; RAMDISC.bas 556
-            inc hl		; RAMDISC.bas 557
-            ld h, (hl)		; RAMDISC.bas 558
-            ld l, a		; RAMDISC.bas 559
-            ret		; RAMDISC.bas 560
+asm_0_227_n_dr_setran:		; RAMDISC.bas 546
+            call asm_0_227_n_dr_getpos		; RAMDISC.bas 547
+asm_0_227_n_dr_rr_put:		; RAMDISC.bas 548
+            ld (asm_0_227_n_D_TMP + 33), hl		; RAMDISC.bas 549
+            xor a		; RAMDISC.bas 550
+            ld (asm_0_227_n_D_TMP + 35), a		; RAMDISC.bas 551
+            jp asm_0_227_n_dr_wb36		; RAMDISC.bas 552
+asm_0_227_n_dr_recs:                            ; HL = d_e's records [553]
+            ld hl, (asm_0_227_n_d_e)		; RAMDISC.bas 554
+            ld de, 16		; RAMDISC.bas 555
+            add hl, de		; RAMDISC.bas 556
+            ld a, (hl)		; RAMDISC.bas 557
+            inc hl		; RAMDISC.bas 558
+            ld h, (hl)		; RAMDISC.bas 559
+            ld l, a		; RAMDISC.bas 560
+            ret		; RAMDISC.bas 561
 ; 17 / 18: search - the next file that matches (all its extents when the FCB's extent is ?),
 ; as a directory entry at the DMA; the search kept at SRCH in the slot's bank
-asm_0_226_n_dr_b17:		; RAMDISC.bas 563
-            ld hl, asm_0_226_n_D_TMP		; RAMDISC.bas 564
-            ld de, asm_0_226_n_D_SRC		; RAMDISC.bas 565
-            ld bc, 13		; RAMDISC.bas 566
-            ldir		; RAMDISC.bas 567
-            xor a		; RAMDISC.bas 568
-            ld (de), a		; RAMDISC.bas 569
-            inc de		; RAMDISC.bas 570
-            ld (de), a		; RAMDISC.bas 571
-            jr asm_0_226_n_dr_s_go		; RAMDISC.bas 572
-asm_0_226_n_dr_b18:		; RAMDISC.bas 573
-            ld hl, asm_0_226_n_SRCH		; RAMDISC.bas 574
-            ld de, asm_0_226_n_D_SRC		; RAMDISC.bas 575
-            ld iy, (asm_0_226_n_d_self)		; RAMDISC.bas 576
-            ld a, 15		; RAMDISC.bas 577
-            call asm_0_226_n_dr_fromslot		; RAMDISC.bas 578
-            ld a, (asm_0_226_n_D_SRC)		; RAMDISC.bas 579
-            call asm_0_226_n_dr_letter		; RAMDISC.bas 580
-            call asm_0_226_n_dr_vol		; RAMDISC.bas 581
-            ret nc		; RAMDISC.bas 582
-            ld hl, asm_0_226_n_D_SRC + 1		; RAMDISC.bas 583
-            call asm_0_226_n_dr_setpat		; RAMDISC.bas 584
-asm_0_226_n_dr_s_go:		; RAMDISC.bas 585
-            ld a, (asm_0_226_n_D_SRC + 14)      ; (#FF: the last entry was the last) [586]
-            inc a		; RAMDISC.bas 587
-            ld a, 255		; RAMDISC.bas 588
-            jp z, asm_0_226_n_dr_s_back		; RAMDISC.bas 589
-            ld a, (asm_0_226_n_D_SRC + 13)		; RAMDISC.bas 590
-            call asm_0_226_n_dr_find		; RAMDISC.bas 591
-            ld a, 255		; RAMDISC.bas 592
-            jp nc, asm_0_226_n_dr_s_back		; RAMDISC.bas 593
-            ld (asm_0_226_n_d_e), hl		; RAMDISC.bas 594
-            ld a, (asm_0_226_n_d_fi)		; RAMDISC.bas 595
-            ld (asm_0_226_n_d_i), a		; RAMDISC.bas 596
-            call asm_0_226_n_dr_recs            ; its extents: (records + 127) \ 128, 1 at least [597]
-            ld de, 127		; RAMDISC.bas 598
-            add hl, de		; RAMDISC.bas 599
-            add hl, hl		; RAMDISC.bas 600
-            ld a, h		; RAMDISC.bas 601
-            or a		; RAMDISC.bas 602
-            jr nz, asm_0_226_n_dr_s_nx		; RAMDISC.bas 603
-            inc a		; RAMDISC.bas 604
-asm_0_226_n_dr_s_nx:		; RAMDISC.bas 605
-            ld (asm_0_226_n_d_k2), a		; RAMDISC.bas 606
-            ld a, (asm_0_226_n_D_SRC + 12)		; RAMDISC.bas 607
-            cp '?'		; RAMDISC.bas 608
-            ld a, (asm_0_226_n_D_SRC + 14)      ; this extent [609]
-            jr z, asm_0_226_n_dr_s_all		; RAMDISC.bas 610
-            xor a                   ; (an extent named: the first only) [611]
-            ld (asm_0_226_n_d_k2), a		; RAMDISC.bas 612
-            inc a		; RAMDISC.bas 613
-            ld (asm_0_226_n_d_k2), a		; RAMDISC.bas 614
-            xor a		; RAMDISC.bas 615
-asm_0_226_n_dr_s_all:		; RAMDISC.bas 616
-            ld (asm_0_226_n_d_x), a		; RAMDISC.bas 617
-            inc a		; RAMDISC.bas 618
-            ld (asm_0_226_n_D_SRC + 14), a		; RAMDISC.bas 619
-            ld hl, asm_0_226_n_d_k2		; RAMDISC.bas 620
-            cp (hl)		; RAMDISC.bas 621
-            jr c, asm_0_226_n_dr_s_more		; RAMDISC.bas 622
-            ld a, (asm_0_226_n_d_i)             ; its last: the next file next time [623]
-            inc a		; RAMDISC.bas 624
-            ld b, #FF               ; (entry 255: #FF, none after) [625]
-            jr z, asm_0_226_n_dr_s_end		; RAMDISC.bas 626
-            ld (asm_0_226_n_D_SRC + 13), a		; RAMDISC.bas 627
-            ld b, 0		; RAMDISC.bas 628
-asm_0_226_n_dr_s_end:		; RAMDISC.bas 629
-            ld a, b		; RAMDISC.bas 630
-            ld (asm_0_226_n_D_SRC + 14), a		; RAMDISC.bas 631
-asm_0_226_n_dr_s_more:		; RAMDISC.bas 632
-            ld hl, asm_0_226_n_D_LINE           ; the entry: user 0, the name, the extent, its records, [633]
-            ld (hl), 0              ; a block byte per 1K [634]
-            inc hl		; RAMDISC.bas 635
-            ex de, hl		; RAMDISC.bas 636
-            ld hl, (asm_0_226_n_d_e)		; RAMDISC.bas 637
-            inc hl		; RAMDISC.bas 638
-            ld bc, 11		; RAMDISC.bas 639
-            ldir		; RAMDISC.bas 640
-            ex de, hl		; RAMDISC.bas 641
-            ld a, (asm_0_226_n_d_x)		; RAMDISC.bas 642
-            and #1F		; RAMDISC.bas 643
-            ld (hl), a		; RAMDISC.bas 644
-            inc hl		; RAMDISC.bas 645
-            ld (hl), 0		; RAMDISC.bas 646
-            inc hl		; RAMDISC.bas 647
-            ld a, (asm_0_226_n_d_x)		; RAMDISC.bas 648
-            rrca		; RAMDISC.bas 649
+asm_0_227_n_dr_b17:		; RAMDISC.bas 564
+            ld hl, asm_0_227_n_D_TMP		; RAMDISC.bas 565
+            ld de, asm_0_227_n_D_SRC		; RAMDISC.bas 566
+            ld bc, 13		; RAMDISC.bas 567
+            ldir		; RAMDISC.bas 568
+            xor a		; RAMDISC.bas 569
+            ld (de), a		; RAMDISC.bas 570
+            inc de		; RAMDISC.bas 571
+            ld (de), a		; RAMDISC.bas 572
+            jr asm_0_227_n_dr_s_go		; RAMDISC.bas 573
+asm_0_227_n_dr_b18:		; RAMDISC.bas 574
+            ld hl, asm_0_227_n_SRCH		; RAMDISC.bas 575
+            ld de, asm_0_227_n_D_SRC		; RAMDISC.bas 576
+            ld iy, (asm_0_227_n_d_self)		; RAMDISC.bas 577
+            ld a, 15		; RAMDISC.bas 578
+            call asm_0_227_n_dr_fromslot		; RAMDISC.bas 579
+            ld a, (asm_0_227_n_D_SRC)		; RAMDISC.bas 580
+            call asm_0_227_n_dr_letter		; RAMDISC.bas 581
+            call asm_0_227_n_dr_vol		; RAMDISC.bas 582
+            ret nc		; RAMDISC.bas 583
+            ld hl, asm_0_227_n_D_SRC + 1		; RAMDISC.bas 584
+            call asm_0_227_n_dr_setpat		; RAMDISC.bas 585
+asm_0_227_n_dr_s_go:		; RAMDISC.bas 586
+            ld a, (asm_0_227_n_D_SRC + 14)      ; (#FF: the last entry was the last) [587]
+            inc a		; RAMDISC.bas 588
+            ld a, 255		; RAMDISC.bas 589
+            jp z, asm_0_227_n_dr_s_back		; RAMDISC.bas 590
+            ld a, (asm_0_227_n_D_SRC + 13)		; RAMDISC.bas 591
+            call asm_0_227_n_dr_find		; RAMDISC.bas 592
+            ld a, 255		; RAMDISC.bas 593
+            jp nc, asm_0_227_n_dr_s_back		; RAMDISC.bas 594
+            ld (asm_0_227_n_d_e), hl		; RAMDISC.bas 595
+            ld a, (asm_0_227_n_d_fi)		; RAMDISC.bas 596
+            ld (asm_0_227_n_d_i), a		; RAMDISC.bas 597
+            call asm_0_227_n_dr_recs            ; its extents: (records + 127) \ 128, 1 at least [598]
+            ld de, 127		; RAMDISC.bas 599
+            add hl, de		; RAMDISC.bas 600
+            add hl, hl		; RAMDISC.bas 601
+            ld a, h		; RAMDISC.bas 602
+            or a		; RAMDISC.bas 603
+            jr nz, asm_0_227_n_dr_s_nx		; RAMDISC.bas 604
+            inc a		; RAMDISC.bas 605
+asm_0_227_n_dr_s_nx:		; RAMDISC.bas 606
+            ld (asm_0_227_n_d_k2), a		; RAMDISC.bas 607
+            ld a, (asm_0_227_n_D_SRC + 12)		; RAMDISC.bas 608
+            cp '?'		; RAMDISC.bas 609
+            ld a, (asm_0_227_n_D_SRC + 14)      ; this extent [610]
+            jr z, asm_0_227_n_dr_s_all		; RAMDISC.bas 611
+            xor a                   ; (an extent named: the first only) [612]
+            ld (asm_0_227_n_d_k2), a		; RAMDISC.bas 613
+            inc a		; RAMDISC.bas 614
+            ld (asm_0_227_n_d_k2), a		; RAMDISC.bas 615
+            xor a		; RAMDISC.bas 616
+asm_0_227_n_dr_s_all:		; RAMDISC.bas 617
+            ld (asm_0_227_n_d_x), a		; RAMDISC.bas 618
+            inc a		; RAMDISC.bas 619
+            ld (asm_0_227_n_D_SRC + 14), a		; RAMDISC.bas 620
+            ld hl, asm_0_227_n_d_k2		; RAMDISC.bas 621
+            cp (hl)		; RAMDISC.bas 622
+            jr c, asm_0_227_n_dr_s_more		; RAMDISC.bas 623
+            ld a, (asm_0_227_n_d_i)             ; its last: the next file next time [624]
+            inc a		; RAMDISC.bas 625
+            ld b, #FF               ; (entry 255: #FF, none after) [626]
+            jr z, asm_0_227_n_dr_s_end		; RAMDISC.bas 627
+            ld (asm_0_227_n_D_SRC + 13), a		; RAMDISC.bas 628
+            ld b, 0		; RAMDISC.bas 629
+asm_0_227_n_dr_s_end:		; RAMDISC.bas 630
+            ld a, b		; RAMDISC.bas 631
+            ld (asm_0_227_n_D_SRC + 14), a		; RAMDISC.bas 632
+asm_0_227_n_dr_s_more:		; RAMDISC.bas 633
+            ld hl, asm_0_227_n_D_LINE           ; the entry: user 0, the name, the extent, its records, [634]
+            ld (hl), 0              ; a block byte per 1K [635]
+            inc hl		; RAMDISC.bas 636
+            ex de, hl		; RAMDISC.bas 637
+            ld hl, (asm_0_227_n_d_e)		; RAMDISC.bas 638
+            inc hl		; RAMDISC.bas 639
+            ld bc, 11		; RAMDISC.bas 640
+            ldir		; RAMDISC.bas 641
+            ex de, hl		; RAMDISC.bas 642
+            ld a, (asm_0_227_n_d_x)		; RAMDISC.bas 643
+            and #1F		; RAMDISC.bas 644
+            ld (hl), a		; RAMDISC.bas 645
+            inc hl		; RAMDISC.bas 646
+            ld (hl), 0		; RAMDISC.bas 647
+            inc hl		; RAMDISC.bas 648
+            ld a, (asm_0_227_n_d_x)		; RAMDISC.bas 649
             rrca		; RAMDISC.bas 650
             rrca		; RAMDISC.bas 651
             rrca		; RAMDISC.bas 652
             rrca		; RAMDISC.bas 653
-            and 7		; RAMDISC.bas 654
-            ld (hl), a		; RAMDISC.bas 655
-            inc hl		; RAMDISC.bas 656
-            push hl		; RAMDISC.bas 657
-            call asm_0_226_n_dr_recs            ; records in this extent: records - extent * 128, 0-128 [658]
-            ld a, (asm_0_226_n_d_x)		; RAMDISC.bas 659
-            ld d, a		; RAMDISC.bas 660
-            ld e, 0		; RAMDISC.bas 661
-            srl d		; RAMDISC.bas 662
-            rr e		; RAMDISC.bas 663
-            or a		; RAMDISC.bas 664
-            sbc hl, de		; RAMDISC.bas 665
-            jr nc, asm_0_226_n_dr_s_pos		; RAMDISC.bas 666
-            ld hl, 0		; RAMDISC.bas 667
-asm_0_226_n_dr_s_pos:		; RAMDISC.bas 668
-            ld a, h		; RAMDISC.bas 669
-            or a		; RAMDISC.bas 670
-            jr nz, asm_0_226_n_dr_s_128		; RAMDISC.bas 671
-            ld a, l		; RAMDISC.bas 672
-            cp 129		; RAMDISC.bas 673
-            jr c, asm_0_226_n_dr_s_rc		; RAMDISC.bas 674
-asm_0_226_n_dr_s_128:		; RAMDISC.bas 675
-            ld a, 128		; RAMDISC.bas 676
-asm_0_226_n_dr_s_rc:		; RAMDISC.bas 677
-            pop hl		; RAMDISC.bas 678
-            ld (hl), a		; RAMDISC.bas 679
-            inc hl		; RAMDISC.bas 680
-            add a, 7                ; its 1K blocks [681]
-            rrca		; RAMDISC.bas 682
+            rrca		; RAMDISC.bas 654
+            and 7		; RAMDISC.bas 655
+            ld (hl), a		; RAMDISC.bas 656
+            inc hl		; RAMDISC.bas 657
+            push hl		; RAMDISC.bas 658
+            call asm_0_227_n_dr_recs            ; records in this extent: records - extent * 128, 0-128 [659]
+            ld a, (asm_0_227_n_d_x)		; RAMDISC.bas 660
+            ld d, a		; RAMDISC.bas 661
+            ld e, 0		; RAMDISC.bas 662
+            srl d		; RAMDISC.bas 663
+            rr e		; RAMDISC.bas 664
+            or a		; RAMDISC.bas 665
+            sbc hl, de		; RAMDISC.bas 666
+            jr nc, asm_0_227_n_dr_s_pos		; RAMDISC.bas 667
+            ld hl, 0		; RAMDISC.bas 668
+asm_0_227_n_dr_s_pos:		; RAMDISC.bas 669
+            ld a, h		; RAMDISC.bas 670
+            or a		; RAMDISC.bas 671
+            jr nz, asm_0_227_n_dr_s_128		; RAMDISC.bas 672
+            ld a, l		; RAMDISC.bas 673
+            cp 129		; RAMDISC.bas 674
+            jr c, asm_0_227_n_dr_s_rc		; RAMDISC.bas 675
+asm_0_227_n_dr_s_128:		; RAMDISC.bas 676
+            ld a, 128		; RAMDISC.bas 677
+asm_0_227_n_dr_s_rc:		; RAMDISC.bas 678
+            pop hl		; RAMDISC.bas 679
+            ld (hl), a		; RAMDISC.bas 680
+            inc hl		; RAMDISC.bas 681
+            add a, 7                ; its 1K blocks [682]
             rrca		; RAMDISC.bas 683
             rrca		; RAMDISC.bas 684
-            and #1F		; RAMDISC.bas 685
-            ld c, a		; RAMDISC.bas 686
-            ld b, 16		; RAMDISC.bas 687
-asm_0_226_n_dr_s_al:		; RAMDISC.bas 688
-            ld a, c		; RAMDISC.bas 689
-            or a		; RAMDISC.bas 690
-            jr z, asm_0_226_n_dr_s_a0		; RAMDISC.bas 691
-            dec c		; RAMDISC.bas 692
-            ld a, 1		; RAMDISC.bas 693
-asm_0_226_n_dr_s_a0:		; RAMDISC.bas 694
-            ld (hl), a		; RAMDISC.bas 695
-            inc hl		; RAMDISC.bas 696
-            djnz asm_0_226_n_dr_s_al		; RAMDISC.bas 697
-            ld de, (asm_0_226_n_D_P + 8)        ; to the DMA [698]
-            ld hl, asm_0_226_n_D_LINE		; RAMDISC.bas 699
-            ld ix, (asm_0_226_n_d_self)		; RAMDISC.bas 700
-            ld a, 32		; RAMDISC.bas 701
-            call asm_0_226_n_dr_toslot		; RAMDISC.bas 702
-            xor a		; RAMDISC.bas 703
-asm_0_226_n_dr_s_back:		; RAMDISC.bas 704
-            push af		; RAMDISC.bas 705
-            ld de, asm_0_226_n_SRCH		; RAMDISC.bas 706
-            ld hl, asm_0_226_n_D_SRC		; RAMDISC.bas 707
-            ld ix, (asm_0_226_n_d_self)		; RAMDISC.bas 708
-            ld a, 15		; RAMDISC.bas 709
-            call asm_0_226_n_dr_toslot		; RAMDISC.bas 710
-            pop af		; RAMDISC.bas 711
-            jp asm_0_226_n_dr_ret		; RAMDISC.bas 712
+            rrca		; RAMDISC.bas 685
+            and #1F		; RAMDISC.bas 686
+            ld c, a		; RAMDISC.bas 687
+            ld b, 16		; RAMDISC.bas 688
+asm_0_227_n_dr_s_al:		; RAMDISC.bas 689
+            ld a, c		; RAMDISC.bas 690
+            or a		; RAMDISC.bas 691
+            jr z, asm_0_227_n_dr_s_a0		; RAMDISC.bas 692
+            dec c		; RAMDISC.bas 693
+            ld a, 1		; RAMDISC.bas 694
+asm_0_227_n_dr_s_a0:		; RAMDISC.bas 695
+            ld (hl), a		; RAMDISC.bas 696
+            inc hl		; RAMDISC.bas 697
+            djnz asm_0_227_n_dr_s_al		; RAMDISC.bas 698
+            ld de, (asm_0_227_n_D_P + 8)        ; to the DMA [699]
+            ld hl, asm_0_227_n_D_LINE		; RAMDISC.bas 700
+            ld ix, (asm_0_227_n_d_self)		; RAMDISC.bas 701
+            ld a, 32		; RAMDISC.bas 702
+            call asm_0_227_n_dr_toslot		; RAMDISC.bas 703
+            xor a		; RAMDISC.bas 704
+asm_0_227_n_dr_s_back:		; RAMDISC.bas 705
+            push af		; RAMDISC.bas 706
+            ld de, asm_0_227_n_SRCH		; RAMDISC.bas 707
+            ld hl, asm_0_227_n_D_SRC		; RAMDISC.bas 708
+            ld ix, (asm_0_227_n_d_self)		; RAMDISC.bas 709
+            ld a, 15		; RAMDISC.bas 710
+            call asm_0_227_n_dr_toslot		; RAMDISC.bas 711
+            pop af		; RAMDISC.bas 712
+            jp asm_0_227_n_dr_ret		; RAMDISC.bas 713
 
 ; ---- the records
 ; dr_rdrec: record d_r of d_e's file to the DMA: A = 0, 1 none there
-asm_0_226_n_dr_rdrec:		; RAMDISC.bas 716
-            call asm_0_226_n_dr_recs		; RAMDISC.bas 717
-            ex de, hl		; RAMDISC.bas 718
-            ld hl, (asm_0_226_n_d_r)		; RAMDISC.bas 719
-            or a		; RAMDISC.bas 720
-            sbc hl, de		; RAMDISC.bas 721
-            ld a, 1		; RAMDISC.bas 722
-            ret nc		; RAMDISC.bas 723
-            xor a		; RAMDISC.bas 724
-            ld (asm_0_226_n_d_alloc), a		; RAMDISC.bas 725
-            call asm_0_226_n_dr_rblock		; RAMDISC.bas 726
-            ld a, 1		; RAMDISC.bas 727
-            ret nc		; RAMDISC.bas 728
-            ld a, (asm_0_226_n_d_r)		; RAMDISC.bas 729
-            and 15		; RAMDISC.bas 730
-            call asm_0_226_n_dr_baddr		; RAMDISC.bas 731
-            ld de, (asm_0_226_n_D_P + 8)		; RAMDISC.bas 732
-            ld a, 128		; RAMDISC.bas 733
-            call asm_0_226_n_dr_toslot		; RAMDISC.bas 734
-            xor a		; RAMDISC.bas 735
-            ret		; RAMDISC.bas 736
+asm_0_227_n_dr_rdrec:		; RAMDISC.bas 717
+            call asm_0_227_n_dr_recs		; RAMDISC.bas 718
+            ex de, hl		; RAMDISC.bas 719
+            ld hl, (asm_0_227_n_d_r)		; RAMDISC.bas 720
+            or a		; RAMDISC.bas 721
+            sbc hl, de		; RAMDISC.bas 722
+            ld a, 1		; RAMDISC.bas 723
+            ret nc		; RAMDISC.bas 724
+            xor a		; RAMDISC.bas 725
+            ld (asm_0_227_n_d_alloc), a		; RAMDISC.bas 726
+            call asm_0_227_n_dr_rblock		; RAMDISC.bas 727
+            ld a, 1		; RAMDISC.bas 728
+            ret nc		; RAMDISC.bas 729
+            ld a, (asm_0_227_n_d_r)		; RAMDISC.bas 730
+            and 15		; RAMDISC.bas 731
+            call asm_0_227_n_dr_baddr		; RAMDISC.bas 732
+            ld de, (asm_0_227_n_D_P + 8)		; RAMDISC.bas 733
+            ld a, 128		; RAMDISC.bas 734
+            call asm_0_227_n_dr_toslot		; RAMDISC.bas 735
+            xor a		; RAMDISC.bas 736
+            ret		; RAMDISC.bas 737
 ; dr_wrrec: the DMA to record d_r of d_e's file (blocks added as needed, zeroed): A = 0, 2 full
-asm_0_226_n_dr_wrrec:		; RAMDISC.bas 738
-            ld a, 1		; RAMDISC.bas 739
-            ld (asm_0_226_n_d_alloc), a		; RAMDISC.bas 740
-            call asm_0_226_n_dr_rblock		; RAMDISC.bas 741
-            ld a, 2		; RAMDISC.bas 742
-            ret nc		; RAMDISC.bas 743
-            ld a, (asm_0_226_n_d_r)		; RAMDISC.bas 744
-            and 15		; RAMDISC.bas 745
-            call asm_0_226_n_dr_baddr		; RAMDISC.bas 746
-            push ix		; RAMDISC.bas 747
-            pop iy		; RAMDISC.bas 748
-            ex de, hl		; RAMDISC.bas 749
-            ld hl, (asm_0_226_n_D_P + 8)		; RAMDISC.bas 750
-            ld a, 128		; RAMDISC.bas 751
-            call asm_0_226_n_dr_fromslot		; RAMDISC.bas 752
-            ld hl, (asm_0_226_n_d_e)            ; its records: d_r + 1 at least [753]
-            ld de, 16		; RAMDISC.bas 754
-            add hl, de		; RAMDISC.bas 755
-            push hl		; RAMDISC.bas 756
-            ld e, (hl)		; RAMDISC.bas 757
-            inc hl		; RAMDISC.bas 758
-            ld d, (hl)		; RAMDISC.bas 759
-            ld hl, (asm_0_226_n_d_r)		; RAMDISC.bas 760
-            inc hl		; RAMDISC.bas 761
-            ex de, hl		; RAMDISC.bas 762
-            or a		; RAMDISC.bas 763
-            sbc hl, de		; RAMDISC.bas 764
-            pop hl		; RAMDISC.bas 765
-            jr nc, asm_0_226_n_dr_wr_ok		; RAMDISC.bas 766
-            ld (hl), e		; RAMDISC.bas 767
-            inc hl		; RAMDISC.bas 768
-            ld (hl), d		; RAMDISC.bas 769
-asm_0_226_n_dr_wr_ok:		; RAMDISC.bas 770
-            xor a		; RAMDISC.bas 771
-            ret		; RAMDISC.bas 772
+asm_0_227_n_dr_wrrec:		; RAMDISC.bas 739
+            ld a, 1		; RAMDISC.bas 740
+            ld (asm_0_227_n_d_alloc), a		; RAMDISC.bas 741
+            call asm_0_227_n_dr_rblock		; RAMDISC.bas 742
+            ld a, 2		; RAMDISC.bas 743
+            ret nc		; RAMDISC.bas 744
+            ld a, (asm_0_227_n_d_r)		; RAMDISC.bas 745
+            and 15		; RAMDISC.bas 746
+            call asm_0_227_n_dr_baddr		; RAMDISC.bas 747
+            push ix		; RAMDISC.bas 748
+            pop iy		; RAMDISC.bas 749
+            ex de, hl		; RAMDISC.bas 750
+            ld hl, (asm_0_227_n_D_P + 8)		; RAMDISC.bas 751
+            ld a, 128		; RAMDISC.bas 752
+            call asm_0_227_n_dr_fromslot		; RAMDISC.bas 753
+            ld hl, (asm_0_227_n_d_e)            ; its records: d_r + 1 at least [754]
+            ld de, 16		; RAMDISC.bas 755
+            add hl, de		; RAMDISC.bas 756
+            push hl		; RAMDISC.bas 757
+            ld e, (hl)		; RAMDISC.bas 758
+            inc hl		; RAMDISC.bas 759
+            ld d, (hl)		; RAMDISC.bas 760
+            ld hl, (asm_0_227_n_d_r)		; RAMDISC.bas 761
+            inc hl		; RAMDISC.bas 762
+            ex de, hl		; RAMDISC.bas 763
+            or a		; RAMDISC.bas 764
+            sbc hl, de		; RAMDISC.bas 765
+            pop hl		; RAMDISC.bas 766
+            jr nc, asm_0_227_n_dr_wr_ok		; RAMDISC.bas 767
+            ld (hl), e		; RAMDISC.bas 768
+            inc hl		; RAMDISC.bas 769
+            ld (hl), d		; RAMDISC.bas 770
+asm_0_227_n_dr_wr_ok:		; RAMDISC.bas 771
+            xor a		; RAMDISC.bas 772
+            ret		; RAMDISC.bas 773
 ; dr_rblock: BC = the block holding record d_r of d_e's file: carry; none (d_alloc 0), or no
 ; room (d_alloc 1): no carry. d_alloc 1: the chain made long enough
-asm_0_226_n_dr_rblock:		; RAMDISC.bas 775
-            ld hl, (asm_0_226_n_d_r)		; RAMDISC.bas 776
-            ld b, 4		; RAMDISC.bas 777
-asm_0_226_n_dr_rb_sh:		; RAMDISC.bas 778
-            srl h		; RAMDISC.bas 779
-            rr l		; RAMDISC.bas 780
-            djnz asm_0_226_n_dr_rb_sh		; RAMDISC.bas 781
-            ld (asm_0_226_n_d_bi), hl		; RAMDISC.bas 782
-            ld hl, (asm_0_226_n_d_e)		; RAMDISC.bas 783
-            ld de, 15		; RAMDISC.bas 784
-            add hl, de              ; (its first block's high byte) [785]
-            ld b, (hl)		; RAMDISC.bas 786
-            dec hl		; RAMDISC.bas 787
-            ld c, (hl)		; RAMDISC.bas 788
-            ld a, b		; RAMDISC.bas 789
-            or c		; RAMDISC.bas 790
-            jr nz, asm_0_226_n_dr_rb_lp		; RAMDISC.bas 791
-            ld a, (asm_0_226_n_d_alloc)		; RAMDISC.bas 792
-            or a		; RAMDISC.bas 793
-            ret z		; RAMDISC.bas 794
-            push hl		; RAMDISC.bas 795
-            call asm_0_226_n_dr_balloc		; RAMDISC.bas 796
-            pop hl		; RAMDISC.bas 797
-            ret nc		; RAMDISC.bas 798
-            ld (hl), c		; RAMDISC.bas 799
-            inc hl		; RAMDISC.bas 800
-            ld (hl), b		; RAMDISC.bas 801
-asm_0_226_n_dr_rb_lp:		; RAMDISC.bas 802
-            ld hl, (asm_0_226_n_d_bi)		; RAMDISC.bas 803
-            ld a, h		; RAMDISC.bas 804
-            or l		; RAMDISC.bas 805
-            scf		; RAMDISC.bas 806
-            ret z		; RAMDISC.bas 807
-            dec hl		; RAMDISC.bas 808
-            ld (asm_0_226_n_d_bi), hl		; RAMDISC.bas 809
-            push bc		; RAMDISC.bas 810
-            call asm_0_226_n_dr_fat		; RAMDISC.bas 811
-            ld e, (hl)		; RAMDISC.bas 812
-            inc hl		; RAMDISC.bas 813
-            ld d, (hl)		; RAMDISC.bas 814
-            pop bc		; RAMDISC.bas 815
-            ld a, d		; RAMDISC.bas 816
-            and e		; RAMDISC.bas 817
-            inc a		; RAMDISC.bas 818
-            jr nz, asm_0_226_n_dr_rb_nx         ; not the last [819]
-            ld a, (asm_0_226_n_d_alloc)		; RAMDISC.bas 820
-            or a		; RAMDISC.bas 821
-            ret z		; RAMDISC.bas 822
-            push hl		; RAMDISC.bas 823
-            call asm_0_226_n_dr_balloc		; RAMDISC.bas 824
-            pop hl		; RAMDISC.bas 825
-            ret nc		; RAMDISC.bas 826
-            ld (hl), b		; RAMDISC.bas 827
-            dec hl		; RAMDISC.bas 828
-            ld (hl), c		; RAMDISC.bas 829
-            jr asm_0_226_n_dr_rb_lp		; RAMDISC.bas 830
-asm_0_226_n_dr_rb_nx:		; RAMDISC.bas 831
-            ld b, d		; RAMDISC.bas 832
-            ld c, e		; RAMDISC.bas 833
-            jr asm_0_226_n_dr_rb_lp		; RAMDISC.bas 834
+asm_0_227_n_dr_rblock:		; RAMDISC.bas 776
+            ld hl, (asm_0_227_n_d_r)		; RAMDISC.bas 777
+            ld b, 4		; RAMDISC.bas 778
+asm_0_227_n_dr_rb_sh:		; RAMDISC.bas 779
+            srl h		; RAMDISC.bas 780
+            rr l		; RAMDISC.bas 781
+            djnz asm_0_227_n_dr_rb_sh		; RAMDISC.bas 782
+            ld (asm_0_227_n_d_bi), hl		; RAMDISC.bas 783
+            ld hl, (asm_0_227_n_d_e)		; RAMDISC.bas 784
+            ld de, 15		; RAMDISC.bas 785
+            add hl, de              ; (its first block's high byte) [786]
+            ld b, (hl)		; RAMDISC.bas 787
+            dec hl		; RAMDISC.bas 788
+            ld c, (hl)		; RAMDISC.bas 789
+            ld a, b		; RAMDISC.bas 790
+            or c		; RAMDISC.bas 791
+            jr nz, asm_0_227_n_dr_rb_lp		; RAMDISC.bas 792
+            ld a, (asm_0_227_n_d_alloc)		; RAMDISC.bas 793
+            or a		; RAMDISC.bas 794
+            ret z		; RAMDISC.bas 795
+            push hl		; RAMDISC.bas 796
+            call asm_0_227_n_dr_balloc		; RAMDISC.bas 797
+            pop hl		; RAMDISC.bas 798
+            ret nc		; RAMDISC.bas 799
+            ld (hl), c		; RAMDISC.bas 800
+            inc hl		; RAMDISC.bas 801
+            ld (hl), b		; RAMDISC.bas 802
+asm_0_227_n_dr_rb_lp:		; RAMDISC.bas 803
+            ld hl, (asm_0_227_n_d_bi)		; RAMDISC.bas 804
+            ld a, h		; RAMDISC.bas 805
+            or l		; RAMDISC.bas 806
+            scf		; RAMDISC.bas 807
+            ret z		; RAMDISC.bas 808
+            dec hl		; RAMDISC.bas 809
+            ld (asm_0_227_n_d_bi), hl		; RAMDISC.bas 810
+            push bc		; RAMDISC.bas 811
+            call asm_0_227_n_dr_fat		; RAMDISC.bas 812
+            ld e, (hl)		; RAMDISC.bas 813
+            inc hl		; RAMDISC.bas 814
+            ld d, (hl)		; RAMDISC.bas 815
+            pop bc		; RAMDISC.bas 816
+            ld a, d		; RAMDISC.bas 817
+            and e		; RAMDISC.bas 818
+            inc a		; RAMDISC.bas 819
+            jr nz, asm_0_227_n_dr_rb_nx         ; not the last [820]
+            ld a, (asm_0_227_n_d_alloc)		; RAMDISC.bas 821
+            or a		; RAMDISC.bas 822
+            ret z		; RAMDISC.bas 823
+            push hl		; RAMDISC.bas 824
+            call asm_0_227_n_dr_balloc		; RAMDISC.bas 825
+            pop hl		; RAMDISC.bas 826
+            ret nc		; RAMDISC.bas 827
+            ld (hl), b		; RAMDISC.bas 828
+            dec hl		; RAMDISC.bas 829
+            ld (hl), c		; RAMDISC.bas 830
+            jr asm_0_227_n_dr_rb_lp		; RAMDISC.bas 831
+asm_0_227_n_dr_rb_nx:		; RAMDISC.bas 832
+            ld b, d		; RAMDISC.bas 833
+            ld c, e		; RAMDISC.bas 834
+            jr asm_0_227_n_dr_rb_lp		; RAMDISC.bas 835
 ; dr_baddr: BC = block, A = record in it (0-15): IX = its page's RAM setting, HL = its address
-asm_0_226_n_dr_baddr:		; RAMDISC.bas 836
-            push af		; RAMDISC.bas 837
-            ld h, b		; RAMDISC.bas 838
-            ld l, c		; RAMDISC.bas 839
-            srl h		; RAMDISC.bas 840
-            rr l		; RAMDISC.bas 841
-            srl h		; RAMDISC.bas 842
-            rr l		; RAMDISC.bas 843
-            srl h		; RAMDISC.bas 844
-            rr l		; RAMDISC.bas 845
-            ld d, h		; RAMDISC.bas 846
-            ld e, l		; RAMDISC.bas 847
-            add hl, hl		; RAMDISC.bas 848
-            add hl, de		; RAMDISC.bas 849
-            add hl, hl		; RAMDISC.bas 850
-            ld de, asm_0_226_n_D_POOL + 4		; RAMDISC.bas 851
-            add hl, de		; RAMDISC.bas 852
-            ld e, (hl)		; RAMDISC.bas 853
-            inc hl		; RAMDISC.bas 854
-            ld d, (hl)		; RAMDISC.bas 855
-            push de		; RAMDISC.bas 856
-            pop ix		; RAMDISC.bas 857
-            ld a, c		; RAMDISC.bas 858
-            and 7		; RAMDISC.bas 859
-            add a, a		; RAMDISC.bas 860
+asm_0_227_n_dr_baddr:		; RAMDISC.bas 837
+            push af		; RAMDISC.bas 838
+            ld h, b		; RAMDISC.bas 839
+            ld l, c		; RAMDISC.bas 840
+            srl h		; RAMDISC.bas 841
+            rr l		; RAMDISC.bas 842
+            srl h		; RAMDISC.bas 843
+            rr l		; RAMDISC.bas 844
+            srl h		; RAMDISC.bas 845
+            rr l		; RAMDISC.bas 846
+            ld d, h		; RAMDISC.bas 847
+            ld e, l		; RAMDISC.bas 848
+            add hl, hl		; RAMDISC.bas 849
+            add hl, de		; RAMDISC.bas 850
+            add hl, hl		; RAMDISC.bas 851
+            ld de, asm_0_227_n_D_POOL + 4		; RAMDISC.bas 852
+            add hl, de		; RAMDISC.bas 853
+            ld e, (hl)		; RAMDISC.bas 854
+            inc hl		; RAMDISC.bas 855
+            ld d, (hl)		; RAMDISC.bas 856
+            push de		; RAMDISC.bas 857
+            pop ix		; RAMDISC.bas 858
+            ld a, c		; RAMDISC.bas 859
+            and 7		; RAMDISC.bas 860
             add a, a		; RAMDISC.bas 861
             add a, a		; RAMDISC.bas 862
-            ld h, a		; RAMDISC.bas 863
-            pop af		; RAMDISC.bas 864
-            ld l, 0		; RAMDISC.bas 865
-            srl a		; RAMDISC.bas 866
-            rr l		; RAMDISC.bas 867
-            add a, h		; RAMDISC.bas 868
-            add a, #40		; RAMDISC.bas 869
-            ld h, a		; RAMDISC.bas 870
-            ret		; RAMDISC.bas 871
-asm_0_226_n_dr_fat:                             ; HL = block BC's chain word [872]
-            ld h, b		; RAMDISC.bas 873
-            ld l, c		; RAMDISC.bas 874
-            add hl, hl		; RAMDISC.bas 875
-            ld de, asm_0_226_n_D_FAT		; RAMDISC.bas 876
-            add hl, de		; RAMDISC.bas 877
-            ret		; RAMDISC.bas 878
+            add a, a		; RAMDISC.bas 863
+            ld h, a		; RAMDISC.bas 864
+            pop af		; RAMDISC.bas 865
+            ld l, 0		; RAMDISC.bas 866
+            srl a		; RAMDISC.bas 867
+            rr l		; RAMDISC.bas 868
+            add a, h		; RAMDISC.bas 869
+            add a, #40		; RAMDISC.bas 870
+            ld h, a		; RAMDISC.bas 871
+            ret		; RAMDISC.bas 872
+asm_0_227_n_dr_fat:                             ; HL = block BC's chain word [873]
+            ld h, b		; RAMDISC.bas 874
+            ld l, c		; RAMDISC.bas 875
+            add hl, hl		; RAMDISC.bas 876
+            ld de, asm_0_227_n_D_FAT		; RAMDISC.bas 877
+            add hl, de		; RAMDISC.bas 878
+            ret		; RAMDISC.bas 879
 ; dr_balloc: a free block of RAM disc d_v, zeroed, the last of a chain: BC, carry; none: no carry
-asm_0_226_n_dr_balloc:		; RAMDISC.bas 880
-            ld hl, 0		; RAMDISC.bas 881
-            ld (asm_0_226_n_d_g), hl		; RAMDISC.bas 882
-            ld hl, asm_0_226_n_D_POOL		; RAMDISC.bas 883
-asm_0_226_n_dr_ba_p:		; RAMDISC.bas 884
-            ld a, (asm_0_226_n_d_v)		; RAMDISC.bas 885
-            inc a		; RAMDISC.bas 886
-            cp (hl)		; RAMDISC.bas 887
-            jr nz, asm_0_226_n_dr_ba_np		; RAMDISC.bas 888
-            push hl		; RAMDISC.bas 889
-            ld b, 8		; RAMDISC.bas 890
-asm_0_226_n_dr_ba_k:		; RAMDISC.bas 891
-            push bc		; RAMDISC.bas 892
-            ld bc, (asm_0_226_n_d_g)		; RAMDISC.bas 893
-            call asm_0_226_n_dr_fat		; RAMDISC.bas 894
-            pop bc		; RAMDISC.bas 895
-            ld a, (hl)		; RAMDISC.bas 896
-            inc hl		; RAMDISC.bas 897
-            or (hl)		; RAMDISC.bas 898
-            jr z, asm_0_226_n_dr_ba_got		; RAMDISC.bas 899
-            ld hl, (asm_0_226_n_d_g)		; RAMDISC.bas 900
-            inc hl		; RAMDISC.bas 901
-            ld (asm_0_226_n_d_g), hl		; RAMDISC.bas 902
-            djnz asm_0_226_n_dr_ba_k		; RAMDISC.bas 903
-            pop hl		; RAMDISC.bas 904
-            jr asm_0_226_n_dr_ba_n2		; RAMDISC.bas 905
-asm_0_226_n_dr_ba_np:		; RAMDISC.bas 906
-            push hl		; RAMDISC.bas 907
-            ld hl, (asm_0_226_n_d_g)		; RAMDISC.bas 908
-            ld de, 8		; RAMDISC.bas 909
-            add hl, de		; RAMDISC.bas 910
-            ld (asm_0_226_n_d_g), hl		; RAMDISC.bas 911
-            pop hl		; RAMDISC.bas 912
-asm_0_226_n_dr_ba_n2:		; RAMDISC.bas 913
-            ld de, 6		; RAMDISC.bas 914
-            add hl, de		; RAMDISC.bas 915
-            ld a, h		; RAMDISC.bas 916
-            cp high (asm_0_226_n_D_POOL + 256 * 6)		; RAMDISC.bas 917
-            jr c, asm_0_226_n_dr_ba_p		; RAMDISC.bas 918
-            or a		; RAMDISC.bas 919
-            ret		; RAMDISC.bas 920
-asm_0_226_n_dr_ba_got:		; RAMDISC.bas 921
-            pop de		; RAMDISC.bas 922
-            ld (hl), #FF		; RAMDISC.bas 923
-            dec hl		; RAMDISC.bas 924
-            ld (hl), #FF		; RAMDISC.bas 925
-            call asm_0_226_n_dr_vp		; RAMDISC.bas 926
-            ld de, 4		; RAMDISC.bas 927
-            add hl, de		; RAMDISC.bas 928
-            ld e, (hl)		; RAMDISC.bas 929
-            inc hl		; RAMDISC.bas 930
-            ld d, (hl)		; RAMDISC.bas 931
-            dec de		; RAMDISC.bas 932
-            ld (hl), d		; RAMDISC.bas 933
-            dec hl		; RAMDISC.bas 934
-            ld (hl), e		; RAMDISC.bas 935
-            ld bc, (asm_0_226_n_d_g)		; RAMDISC.bas 936
-            push bc		; RAMDISC.bas 937
-            xor a		; RAMDISC.bas 938
-asm_0_226_n_dr_bz_lp:		; RAMDISC.bas 939
-            push af		; RAMDISC.bas 940
-            push bc		; RAMDISC.bas 941
-            call asm_0_226_n_dr_baddr		; RAMDISC.bas 942
-            push ix		; RAMDISC.bas 943
-            pop iy		; RAMDISC.bas 944
-            ex de, hl		; RAMDISC.bas 945
-            ld ix, (asm_0_226_n_d_self)		; RAMDISC.bas 946
-            ld hl, asm_0_226_n_D_ZERO		; RAMDISC.bas 947
-            ld a, 128		; RAMDISC.bas 948
-            call asm_0_226_n_DX		; RAMDISC.bas 949
-            pop bc		; RAMDISC.bas 950
-            pop af		; RAMDISC.bas 951
-            inc a		; RAMDISC.bas 952
-            cp 16		; RAMDISC.bas 953
-            jr nz, asm_0_226_n_dr_bz_lp		; RAMDISC.bas 954
-            pop bc		; RAMDISC.bas 955
-            scf		; RAMDISC.bas 956
-            ret		; RAMDISC.bas 957
+asm_0_227_n_dr_balloc:		; RAMDISC.bas 881
+            ld hl, 0		; RAMDISC.bas 882
+            ld (asm_0_227_n_d_g), hl		; RAMDISC.bas 883
+            ld hl, asm_0_227_n_D_POOL		; RAMDISC.bas 884
+asm_0_227_n_dr_ba_p:		; RAMDISC.bas 885
+            ld a, (asm_0_227_n_d_v)		; RAMDISC.bas 886
+            inc a		; RAMDISC.bas 887
+            cp (hl)		; RAMDISC.bas 888
+            jr nz, asm_0_227_n_dr_ba_np		; RAMDISC.bas 889
+            push hl		; RAMDISC.bas 890
+            ld b, 8		; RAMDISC.bas 891
+asm_0_227_n_dr_ba_k:		; RAMDISC.bas 892
+            push bc		; RAMDISC.bas 893
+            ld bc, (asm_0_227_n_d_g)		; RAMDISC.bas 894
+            call asm_0_227_n_dr_fat		; RAMDISC.bas 895
+            pop bc		; RAMDISC.bas 896
+            ld a, (hl)		; RAMDISC.bas 897
+            inc hl		; RAMDISC.bas 898
+            or (hl)		; RAMDISC.bas 899
+            jr z, asm_0_227_n_dr_ba_got		; RAMDISC.bas 900
+            ld hl, (asm_0_227_n_d_g)		; RAMDISC.bas 901
+            inc hl		; RAMDISC.bas 902
+            ld (asm_0_227_n_d_g), hl		; RAMDISC.bas 903
+            djnz asm_0_227_n_dr_ba_k		; RAMDISC.bas 904
+            pop hl		; RAMDISC.bas 905
+            jr asm_0_227_n_dr_ba_n2		; RAMDISC.bas 906
+asm_0_227_n_dr_ba_np:		; RAMDISC.bas 907
+            push hl		; RAMDISC.bas 908
+            ld hl, (asm_0_227_n_d_g)		; RAMDISC.bas 909
+            ld de, 8		; RAMDISC.bas 910
+            add hl, de		; RAMDISC.bas 911
+            ld (asm_0_227_n_d_g), hl		; RAMDISC.bas 912
+            pop hl		; RAMDISC.bas 913
+asm_0_227_n_dr_ba_n2:		; RAMDISC.bas 914
+            ld de, 6		; RAMDISC.bas 915
+            add hl, de		; RAMDISC.bas 916
+            ld a, h		; RAMDISC.bas 917
+            cp high (asm_0_227_n_D_POOL + 256 * 6)		; RAMDISC.bas 918
+            jr c, asm_0_227_n_dr_ba_p		; RAMDISC.bas 919
+            or a		; RAMDISC.bas 920
+            ret		; RAMDISC.bas 921
+asm_0_227_n_dr_ba_got:		; RAMDISC.bas 922
+            pop de		; RAMDISC.bas 923
+            ld (hl), #FF		; RAMDISC.bas 924
+            dec hl		; RAMDISC.bas 925
+            ld (hl), #FF		; RAMDISC.bas 926
+            call asm_0_227_n_dr_vp		; RAMDISC.bas 927
+            ld de, 4		; RAMDISC.bas 928
+            add hl, de		; RAMDISC.bas 929
+            ld e, (hl)		; RAMDISC.bas 930
+            inc hl		; RAMDISC.bas 931
+            ld d, (hl)		; RAMDISC.bas 932
+            dec de		; RAMDISC.bas 933
+            ld (hl), d		; RAMDISC.bas 934
+            dec hl		; RAMDISC.bas 935
+            ld (hl), e		; RAMDISC.bas 936
+            ld bc, (asm_0_227_n_d_g)		; RAMDISC.bas 937
+            push bc		; RAMDISC.bas 938
+            xor a		; RAMDISC.bas 939
+asm_0_227_n_dr_bz_lp:		; RAMDISC.bas 940
+            push af		; RAMDISC.bas 941
+            push bc		; RAMDISC.bas 942
+            call asm_0_227_n_dr_baddr		; RAMDISC.bas 943
+            push ix		; RAMDISC.bas 944
+            pop iy		; RAMDISC.bas 945
+            ex de, hl		; RAMDISC.bas 946
+            ld ix, (asm_0_227_n_d_self)		; RAMDISC.bas 947
+            ld hl, asm_0_227_n_D_ZERO		; RAMDISC.bas 948
+            ld a, 128		; RAMDISC.bas 949
+            call asm_0_227_n_DX		; RAMDISC.bas 950
+            pop bc		; RAMDISC.bas 951
+            pop af		; RAMDISC.bas 952
+            inc a		; RAMDISC.bas 953
+            cp 16		; RAMDISC.bas 954
+            jr nz, asm_0_227_n_dr_bz_lp		; RAMDISC.bas 955
+            pop bc		; RAMDISC.bas 956
+            scf		; RAMDISC.bas 957
+            ret		; RAMDISC.bas 958
 ; dr_cfree: the chain from block BC back to free (BC 0: nothing)
-asm_0_226_n_dr_cfree:		; RAMDISC.bas 959
-            ld a, b		; RAMDISC.bas 960
-            or c		; RAMDISC.bas 961
-            ret z		; RAMDISC.bas 962
-asm_0_226_n_dr_cf_lp:		; RAMDISC.bas 963
-            call asm_0_226_n_dr_fat		; RAMDISC.bas 964
-            ld e, (hl)		; RAMDISC.bas 965
-            ld (hl), 0		; RAMDISC.bas 966
-            inc hl		; RAMDISC.bas 967
-            ld d, (hl)		; RAMDISC.bas 968
-            ld (hl), 0		; RAMDISC.bas 969
-            push de		; RAMDISC.bas 970
-            call asm_0_226_n_dr_vp		; RAMDISC.bas 971
-            ld de, 4		; RAMDISC.bas 972
-            add hl, de		; RAMDISC.bas 973
-            inc (hl)		; RAMDISC.bas 974
-            jr nz, asm_0_226_n_dr_cf_n		; RAMDISC.bas 975
-            inc hl		; RAMDISC.bas 976
-            inc (hl)		; RAMDISC.bas 977
-asm_0_226_n_dr_cf_n:		; RAMDISC.bas 978
-            pop bc		; RAMDISC.bas 979
-            ld a, b		; RAMDISC.bas 980
-            and c		; RAMDISC.bas 981
-            inc a		; RAMDISC.bas 982
-            jr nz, asm_0_226_n_dr_cf_lp		; RAMDISC.bas 983
-            ret		; RAMDISC.bas 984
+asm_0_227_n_dr_cfree:		; RAMDISC.bas 960
+            ld a, b		; RAMDISC.bas 961
+            or c		; RAMDISC.bas 962
+            ret z		; RAMDISC.bas 963
+asm_0_227_n_dr_cf_lp:		; RAMDISC.bas 964
+            call asm_0_227_n_dr_fat		; RAMDISC.bas 965
+            ld e, (hl)		; RAMDISC.bas 966
+            ld (hl), 0		; RAMDISC.bas 967
+            inc hl		; RAMDISC.bas 968
+            ld d, (hl)		; RAMDISC.bas 969
+            ld (hl), 0		; RAMDISC.bas 970
+            push de		; RAMDISC.bas 971
+            call asm_0_227_n_dr_vp		; RAMDISC.bas 972
+            ld de, 4		; RAMDISC.bas 973
+            add hl, de		; RAMDISC.bas 974
+            inc (hl)		; RAMDISC.bas 975
+            jr nz, asm_0_227_n_dr_cf_n		; RAMDISC.bas 976
+            inc hl		; RAMDISC.bas 977
+            inc (hl)		; RAMDISC.bas 978
+asm_0_227_n_dr_cf_n:		; RAMDISC.bas 979
+            pop bc		; RAMDISC.bas 980
+            ld a, b		; RAMDISC.bas 981
+            and c		; RAMDISC.bas 982
+            inc a		; RAMDISC.bas 983
+            jr nz, asm_0_227_n_dr_cf_lp		; RAMDISC.bas 984
+            ret		; RAMDISC.bas 985
 ; dr_sig: "CYBD", the magic word #CB5A, and a 16-bit sum of D_POOL (1536) and D_VOL (128) at
 ; D_SIG - so the boot probe can tell this page (and the pages D_POOL lists) survived a reset.
 ; Called after the pool or the volumes change (init, a page added or dropped, a disc made or
 ; gone). Keeps every register
-asm_0_226_n_dr_sig:		; RAMDISC.bas 989
-            push af		; RAMDISC.bas 990
-            push bc		; RAMDISC.bas 991
-            push de		; RAMDISC.bas 992
-            push hl		; RAMDISC.bas 993
-            ld de, 0		; RAMDISC.bas 994
-            ld hl, asm_0_226_n_D_POOL		; RAMDISC.bas 995
-            ld bc, 1536		; RAMDISC.bas 996
-            call asm_0_226_n_dr_sigsum		; RAMDISC.bas 997
-            ld hl, asm_0_226_n_D_SIG		; RAMDISC.bas 998
-            ld (hl), "C"		; RAMDISC.bas 999
-            inc hl		; RAMDISC.bas 1000
-            ld (hl), "Y"		; RAMDISC.bas 1001
-            inc hl		; RAMDISC.bas 1002
-            ld (hl), "B"		; RAMDISC.bas 1003
-            inc hl		; RAMDISC.bas 1004
-            ld (hl), "D"		; RAMDISC.bas 1005
-            inc hl		; RAMDISC.bas 1006
-            ld (hl), #5A		; RAMDISC.bas 1007
-            inc hl		; RAMDISC.bas 1008
-            ld (hl), #CB		; RAMDISC.bas 1009
-            inc hl		; RAMDISC.bas 1010
-            ld (hl), e		; RAMDISC.bas 1011
-            inc hl		; RAMDISC.bas 1012
-            ld (hl), d		; RAMDISC.bas 1013
-            pop hl		; RAMDISC.bas 1014
-            pop de		; RAMDISC.bas 1015
-            pop bc		; RAMDISC.bas 1016
-            pop af		; RAMDISC.bas 1017
-            ret		; RAMDISC.bas 1018
-asm_0_226_n_dr_sigsum:                          ; DE += the sum of BC bytes at HL [1019]
-            ld a, (hl)		; RAMDISC.bas 1020
-            add a, e		; RAMDISC.bas 1021
-            ld e, a		; RAMDISC.bas 1022
-            jr nc, asm_0_226_n_dr_ss_n		; RAMDISC.bas 1023
-            inc d		; RAMDISC.bas 1024
-asm_0_226_n_dr_ss_n:		; RAMDISC.bas 1025
-            inc hl		; RAMDISC.bas 1026
-            dec bc		; RAMDISC.bas 1027
-            ld a, b		; RAMDISC.bas 1028
-            or c		; RAMDISC.bas 1029
-            jr nz, asm_0_226_n_dr_sigsum		; RAMDISC.bas 1030
-            ret		; RAMDISC.bas 1031
-asm_0_226_n_dr_vp:                              ; HL = RAM disc d_v's entry [1032]
-            ld a, (asm_0_226_n_d_v)		; RAMDISC.bas 1033
-asm_0_226_n_dr_vpa:		; RAMDISC.bas 1034
-            add a, a		; RAMDISC.bas 1035
+asm_0_227_n_dr_sig:		; RAMDISC.bas 990
+            push af		; RAMDISC.bas 991
+            push bc		; RAMDISC.bas 992
+            push de		; RAMDISC.bas 993
+            push hl		; RAMDISC.bas 994
+            ld de, 0		; RAMDISC.bas 995
+            ld hl, asm_0_227_n_D_POOL		; RAMDISC.bas 996
+            ld bc, 1536		; RAMDISC.bas 997
+            call asm_0_227_n_dr_sigsum		; RAMDISC.bas 998
+            ld hl, asm_0_227_n_D_SIG		; RAMDISC.bas 999
+            ld (hl), "C"		; RAMDISC.bas 1000
+            inc hl		; RAMDISC.bas 1001
+            ld (hl), "Y"		; RAMDISC.bas 1002
+            inc hl		; RAMDISC.bas 1003
+            ld (hl), "B"		; RAMDISC.bas 1004
+            inc hl		; RAMDISC.bas 1005
+            ld (hl), "D"		; RAMDISC.bas 1006
+            inc hl		; RAMDISC.bas 1007
+            ld (hl), #5A		; RAMDISC.bas 1008
+            inc hl		; RAMDISC.bas 1009
+            ld (hl), #CB		; RAMDISC.bas 1010
+            inc hl		; RAMDISC.bas 1011
+            ld (hl), e		; RAMDISC.bas 1012
+            inc hl		; RAMDISC.bas 1013
+            ld (hl), d		; RAMDISC.bas 1014
+            pop hl		; RAMDISC.bas 1015
+            pop de		; RAMDISC.bas 1016
+            pop bc		; RAMDISC.bas 1017
+            pop af		; RAMDISC.bas 1018
+            ret		; RAMDISC.bas 1019
+asm_0_227_n_dr_sigsum:                          ; DE += the sum of BC bytes at HL [1020]
+            ld a, (hl)		; RAMDISC.bas 1021
+            add a, e		; RAMDISC.bas 1022
+            ld e, a		; RAMDISC.bas 1023
+            jr nc, asm_0_227_n_dr_ss_n		; RAMDISC.bas 1024
+            inc d		; RAMDISC.bas 1025
+asm_0_227_n_dr_ss_n:		; RAMDISC.bas 1026
+            inc hl		; RAMDISC.bas 1027
+            dec bc		; RAMDISC.bas 1028
+            ld a, b		; RAMDISC.bas 1029
+            or c		; RAMDISC.bas 1030
+            jr nz, asm_0_227_n_dr_sigsum		; RAMDISC.bas 1031
+            ret		; RAMDISC.bas 1032
+asm_0_227_n_dr_vp:                              ; HL = RAM disc d_v's entry [1033]
+            ld a, (asm_0_227_n_d_v)		; RAMDISC.bas 1034
+asm_0_227_n_dr_vpa:		; RAMDISC.bas 1035
             add a, a		; RAMDISC.bas 1036
             add a, a		; RAMDISC.bas 1037
             add a, a		; RAMDISC.bas 1038
-            ld l, a		; RAMDISC.bas 1039
-            ld h, high asm_0_226_n_D_VOL		; RAMDISC.bas 1040
-            ret		; RAMDISC.bas 1041
+            add a, a		; RAMDISC.bas 1039
+            ld l, a		; RAMDISC.bas 1040
+            ld h, high asm_0_227_n_D_VOL		; RAMDISC.bas 1041
+            ret		; RAMDISC.bas 1042
 ; the FCB's place: HL = record (s2 * 32 + ex) * 128 + cr
-asm_0_226_n_dr_getpos:		; RAMDISC.bas 1043
-            ld a, (asm_0_226_n_D_TMP + 14)		; RAMDISC.bas 1044
-            and #0F		; RAMDISC.bas 1045
-            ld h, a		; RAMDISC.bas 1046
-            ld l, 0		; RAMDISC.bas 1047
-            srl h		; RAMDISC.bas 1048
-            rr l		; RAMDISC.bas 1049
-            srl h		; RAMDISC.bas 1050
-            rr l		; RAMDISC.bas 1051
-            srl h		; RAMDISC.bas 1052
-            rr l		; RAMDISC.bas 1053
-            ld a, (asm_0_226_n_D_TMP + 12)		; RAMDISC.bas 1054
-            and #1F		; RAMDISC.bas 1055
-            ld e, a		; RAMDISC.bas 1056
-            ld d, 0		; RAMDISC.bas 1057
-            add hl, de		; RAMDISC.bas 1058
-            ld b, 7		; RAMDISC.bas 1059
-asm_0_226_n_dr_gp_lp:		; RAMDISC.bas 1060
-            add hl, hl		; RAMDISC.bas 1061
-            djnz asm_0_226_n_dr_gp_lp		; RAMDISC.bas 1062
-            ld a, (asm_0_226_n_D_TMP + 32)		; RAMDISC.bas 1063
-            and #7F		; RAMDISC.bas 1064
-            ld e, a		; RAMDISC.bas 1065
-            add hl, de		; RAMDISC.bas 1066
-            ret		; RAMDISC.bas 1067
+asm_0_227_n_dr_getpos:		; RAMDISC.bas 1044
+            ld a, (asm_0_227_n_D_TMP + 14)		; RAMDISC.bas 1045
+            and #0F		; RAMDISC.bas 1046
+            ld h, a		; RAMDISC.bas 1047
+            ld l, 0		; RAMDISC.bas 1048
+            srl h		; RAMDISC.bas 1049
+            rr l		; RAMDISC.bas 1050
+            srl h		; RAMDISC.bas 1051
+            rr l		; RAMDISC.bas 1052
+            srl h		; RAMDISC.bas 1053
+            rr l		; RAMDISC.bas 1054
+            ld a, (asm_0_227_n_D_TMP + 12)		; RAMDISC.bas 1055
+            and #1F		; RAMDISC.bas 1056
+            ld e, a		; RAMDISC.bas 1057
+            ld d, 0		; RAMDISC.bas 1058
+            add hl, de		; RAMDISC.bas 1059
+            ld b, 7		; RAMDISC.bas 1060
+asm_0_227_n_dr_gp_lp:		; RAMDISC.bas 1061
+            add hl, hl		; RAMDISC.bas 1062
+            djnz asm_0_227_n_dr_gp_lp		; RAMDISC.bas 1063
+            ld a, (asm_0_227_n_D_TMP + 32)		; RAMDISC.bas 1064
+            and #7F		; RAMDISC.bas 1065
+            ld e, a		; RAMDISC.bas 1066
+            add hl, de		; RAMDISC.bas 1067
+            ret		; RAMDISC.bas 1068
 ; the FCB's place = record HL (cr, ex, s2), its rc the records in that extent
-asm_0_226_n_dr_setpos:		; RAMDISC.bas 1069
-            ld (asm_0_226_n_d_pos), hl		; RAMDISC.bas 1070
-            ld a, l		; RAMDISC.bas 1071
-            and #7F		; RAMDISC.bas 1072
-            ld (asm_0_226_n_D_TMP + 32), a		; RAMDISC.bas 1073
-            add hl, hl		; RAMDISC.bas 1074
-            ld a, h		; RAMDISC.bas 1075
-            and #1F		; RAMDISC.bas 1076
-            ld (asm_0_226_n_D_TMP + 12), a		; RAMDISC.bas 1077
-            ld a, h		; RAMDISC.bas 1078
-            rlca		; RAMDISC.bas 1079
+asm_0_227_n_dr_setpos:		; RAMDISC.bas 1070
+            ld (asm_0_227_n_d_pos), hl		; RAMDISC.bas 1071
+            ld a, l		; RAMDISC.bas 1072
+            and #7F		; RAMDISC.bas 1073
+            ld (asm_0_227_n_D_TMP + 32), a		; RAMDISC.bas 1074
+            add hl, hl		; RAMDISC.bas 1075
+            ld a, h		; RAMDISC.bas 1076
+            and #1F		; RAMDISC.bas 1077
+            ld (asm_0_227_n_D_TMP + 12), a		; RAMDISC.bas 1078
+            ld a, h		; RAMDISC.bas 1079
             rlca		; RAMDISC.bas 1080
             rlca		; RAMDISC.bas 1081
-            and 7		; RAMDISC.bas 1082
-            ld (asm_0_226_n_D_TMP + 14), a		; RAMDISC.bas 1083
-            call asm_0_226_n_dr_recs            ; records - this extent's start [1084]
-            ld de, (asm_0_226_n_d_pos)		; RAMDISC.bas 1085
-            ld a, e		; RAMDISC.bas 1086
-            and #80		; RAMDISC.bas 1087
-            ld e, a		; RAMDISC.bas 1088
-            or a		; RAMDISC.bas 1089
-            sbc hl, de		; RAMDISC.bas 1090
-            jr nc, asm_0_226_n_dr_sp_pos		; RAMDISC.bas 1091
-            ld hl, 0		; RAMDISC.bas 1092
-asm_0_226_n_dr_sp_pos:		; RAMDISC.bas 1093
-            ld a, h		; RAMDISC.bas 1094
-            or a		; RAMDISC.bas 1095
-            jr nz, asm_0_226_n_dr_sp_128		; RAMDISC.bas 1096
-            ld a, l		; RAMDISC.bas 1097
-            cp 129		; RAMDISC.bas 1098
-            jr c, asm_0_226_n_dr_sp_rc		; RAMDISC.bas 1099
-asm_0_226_n_dr_sp_128:		; RAMDISC.bas 1100
-            ld a, 128		; RAMDISC.bas 1101
-asm_0_226_n_dr_sp_rc:		; RAMDISC.bas 1102
-            ld (asm_0_226_n_D_TMP + 15), a		; RAMDISC.bas 1103
-            ret		; RAMDISC.bas 1104
+            rlca		; RAMDISC.bas 1082
+            and 7		; RAMDISC.bas 1083
+            ld (asm_0_227_n_D_TMP + 14), a		; RAMDISC.bas 1084
+            call asm_0_227_n_dr_recs            ; records - this extent's start [1085]
+            ld de, (asm_0_227_n_d_pos)		; RAMDISC.bas 1086
+            ld a, e		; RAMDISC.bas 1087
+            and #80		; RAMDISC.bas 1088
+            ld e, a		; RAMDISC.bas 1089
+            or a		; RAMDISC.bas 1090
+            sbc hl, de		; RAMDISC.bas 1091
+            jr nc, asm_0_227_n_dr_sp_pos		; RAMDISC.bas 1092
+            ld hl, 0		; RAMDISC.bas 1093
+asm_0_227_n_dr_sp_pos:		; RAMDISC.bas 1094
+            ld a, h		; RAMDISC.bas 1095
+            or a		; RAMDISC.bas 1096
+            jr nz, asm_0_227_n_dr_sp_128		; RAMDISC.bas 1097
+            ld a, l		; RAMDISC.bas 1098
+            cp 129		; RAMDISC.bas 1099
+            jr c, asm_0_227_n_dr_sp_rc		; RAMDISC.bas 1100
+asm_0_227_n_dr_sp_128:		; RAMDISC.bas 1101
+            ld a, 128		; RAMDISC.bas 1102
+asm_0_227_n_dr_sp_rc:		; RAMDISC.bas 1103
+            ld (asm_0_227_n_D_TMP + 15), a		; RAMDISC.bas 1104
+            ret		; RAMDISC.bas 1105
 ; ---- names, entries, RAM discs
-asm_0_226_n_dr_letter:                          ; A = an FCB's drive byte: the letter (0: the slot's drive, but [1106]
-            or a                    ; never Z - CP/M programs don't get the system drive) [1107]
-            jr z, asm_0_226_n_dr_lt_own		; RAMDISC.bas 1108
-            cp 27		; RAMDISC.bas 1109
-            jr nc, asm_0_226_n_dr_lt_own		; RAMDISC.bas 1110
-            add a, 64		; RAMDISC.bas 1111
-            ret		; RAMDISC.bas 1112
-asm_0_226_n_dr_lt_own:		; RAMDISC.bas 1113
-            ld a, (asm_0_226_n_D_P + 10)		; RAMDISC.bas 1114
-            cp 'Z'		; RAMDISC.bas 1115
-            ret nz		; RAMDISC.bas 1116
-            xor a		; RAMDISC.bas 1117
-            ret		; RAMDISC.bas 1118
-asm_0_226_n_dr_vol:                             ; A = a letter: carry, d_v = its RAM disc (0-7) [1119]
-            or a		; RAMDISC.bas 1120
-            ret z		; RAMDISC.bas 1121
-            ld c, a		; RAMDISC.bas 1122
-            ld hl, asm_0_226_n_D_VOL		; RAMDISC.bas 1123
-            ld b, 8		; RAMDISC.bas 1124
-asm_0_226_n_dr_vl_lp:		; RAMDISC.bas 1125
-            ld a, (hl)		; RAMDISC.bas 1126
-            cp c		; RAMDISC.bas 1127
-            jr z, asm_0_226_n_dr_vl_yes		; RAMDISC.bas 1128
-            ld de, 16		; RAMDISC.bas 1129
-            add hl, de		; RAMDISC.bas 1130
-            djnz asm_0_226_n_dr_vl_lp		; RAMDISC.bas 1131
-            or a		; RAMDISC.bas 1132
-            ret		; RAMDISC.bas 1133
-asm_0_226_n_dr_vl_yes:		; RAMDISC.bas 1134
-            ld a, 8		; RAMDISC.bas 1135
-            sub b		; RAMDISC.bas 1136
-            ld (asm_0_226_n_d_v), a		; RAMDISC.bas 1137
-            scf		; RAMDISC.bas 1138
-            ret		; RAMDISC.bas 1139
-asm_0_226_n_dr_setpat:                          ; the 11 characters at HL: D_PAT (capitals, bit 7 off) [1140]
-            ld de, asm_0_226_n_D_PAT		; RAMDISC.bas 1141
-            ld b, 11		; RAMDISC.bas 1142
-asm_0_226_n_dr_spt_lp:		; RAMDISC.bas 1143
-            ld a, (hl)		; RAMDISC.bas 1144
-            and #7F		; RAMDISC.bas 1145
-            call asm_0_226_n_dr_upper		; RAMDISC.bas 1146
-            ld (de), a		; RAMDISC.bas 1147
-            inc hl		; RAMDISC.bas 1148
-            inc de		; RAMDISC.bas 1149
-            djnz asm_0_226_n_dr_spt_lp		; RAMDISC.bas 1150
-            ret		; RAMDISC.bas 1151
-asm_0_226_n_dr_upper:		; RAMDISC.bas 1152
-            cp 'a'		; RAMDISC.bas 1153
-            ret c		; RAMDISC.bas 1154
-            cp 'z' + 1		; RAMDISC.bas 1155
-            ret nc		; RAMDISC.bas 1156
-            sub 32		; RAMDISC.bas 1157
-            ret		; RAMDISC.bas 1158
-asm_0_226_n_dr_ent:                             ; HL = entry A [1159]
-            ld l, a		; RAMDISC.bas 1160
-            ld h, 0		; RAMDISC.bas 1161
-            add hl, hl		; RAMDISC.bas 1162
+asm_0_227_n_dr_letter:                          ; A = an FCB's drive byte: the letter (0: the slot's drive, but [1107]
+            or a                    ; never Z - CP/M programs don't get the system drive) [1108]
+            jr z, asm_0_227_n_dr_lt_own		; RAMDISC.bas 1109
+            cp 27		; RAMDISC.bas 1110
+            jr nc, asm_0_227_n_dr_lt_own		; RAMDISC.bas 1111
+            add a, 64		; RAMDISC.bas 1112
+            ret		; RAMDISC.bas 1113
+asm_0_227_n_dr_lt_own:		; RAMDISC.bas 1114
+            ld a, (asm_0_227_n_D_P + 10)		; RAMDISC.bas 1115
+            cp 'Z'		; RAMDISC.bas 1116
+            ret nz		; RAMDISC.bas 1117
+            xor a		; RAMDISC.bas 1118
+            ret		; RAMDISC.bas 1119
+asm_0_227_n_dr_vol:                             ; A = a letter: carry, d_v = its RAM disc (0-7) [1120]
+            or a		; RAMDISC.bas 1121
+            ret z		; RAMDISC.bas 1122
+            ld c, a		; RAMDISC.bas 1123
+            ld hl, asm_0_227_n_D_VOL		; RAMDISC.bas 1124
+            ld b, 8		; RAMDISC.bas 1125
+asm_0_227_n_dr_vl_lp:		; RAMDISC.bas 1126
+            ld a, (hl)		; RAMDISC.bas 1127
+            cp c		; RAMDISC.bas 1128
+            jr z, asm_0_227_n_dr_vl_yes		; RAMDISC.bas 1129
+            ld de, 16		; RAMDISC.bas 1130
+            add hl, de		; RAMDISC.bas 1131
+            djnz asm_0_227_n_dr_vl_lp		; RAMDISC.bas 1132
+            or a		; RAMDISC.bas 1133
+            ret		; RAMDISC.bas 1134
+asm_0_227_n_dr_vl_yes:		; RAMDISC.bas 1135
+            ld a, 8		; RAMDISC.bas 1136
+            sub b		; RAMDISC.bas 1137
+            ld (asm_0_227_n_d_v), a		; RAMDISC.bas 1138
+            scf		; RAMDISC.bas 1139
+            ret		; RAMDISC.bas 1140
+asm_0_227_n_dr_setpat:                          ; the 11 characters at HL: D_PAT (capitals, bit 7 off) [1141]
+            ld de, asm_0_227_n_D_PAT		; RAMDISC.bas 1142
+            ld b, 11		; RAMDISC.bas 1143
+asm_0_227_n_dr_spt_lp:		; RAMDISC.bas 1144
+            ld a, (hl)		; RAMDISC.bas 1145
+            and #7F		; RAMDISC.bas 1146
+            call asm_0_227_n_dr_upper		; RAMDISC.bas 1147
+            ld (de), a		; RAMDISC.bas 1148
+            inc hl		; RAMDISC.bas 1149
+            inc de		; RAMDISC.bas 1150
+            djnz asm_0_227_n_dr_spt_lp		; RAMDISC.bas 1151
+            ret		; RAMDISC.bas 1152
+asm_0_227_n_dr_upper:		; RAMDISC.bas 1153
+            cp 'a'		; RAMDISC.bas 1154
+            ret c		; RAMDISC.bas 1155
+            cp 'z' + 1		; RAMDISC.bas 1156
+            ret nc		; RAMDISC.bas 1157
+            sub 32		; RAMDISC.bas 1158
+            ret		; RAMDISC.bas 1159
+asm_0_227_n_dr_ent:                             ; HL = entry A [1160]
+            ld l, a		; RAMDISC.bas 1161
+            ld h, 0		; RAMDISC.bas 1162
             add hl, hl		; RAMDISC.bas 1163
-            ld d, h		; RAMDISC.bas 1164
-            ld e, l		; RAMDISC.bas 1165
-            add hl, hl		; RAMDISC.bas 1166
+            add hl, hl		; RAMDISC.bas 1164
+            ld d, h		; RAMDISC.bas 1165
+            ld e, l		; RAMDISC.bas 1166
             add hl, hl		; RAMDISC.bas 1167
-            add hl, de		; RAMDISC.bas 1168
-            ld de, asm_0_226_n_D_DIR		; RAMDISC.bas 1169
-            add hl, de		; RAMDISC.bas 1170
-            ret		; RAMDISC.bas 1171
-asm_0_226_n_dr_match:                           ; HL = an entry: Z = on RAM disc d_v, its name matching D_PAT [1172]
-            ld a, (asm_0_226_n_d_v)		; RAMDISC.bas 1173
-            inc a		; RAMDISC.bas 1174
-            cp (hl)		; RAMDISC.bas 1175
-            ret nz		; RAMDISC.bas 1176
-            push hl		; RAMDISC.bas 1177
-            inc hl		; RAMDISC.bas 1178
-            ld de, asm_0_226_n_D_PAT		; RAMDISC.bas 1179
-            ld b, 11		; RAMDISC.bas 1180
-asm_0_226_n_dr_mt_lp:		; RAMDISC.bas 1181
-            ld a, (de)		; RAMDISC.bas 1182
-            cp '?'		; RAMDISC.bas 1183
-            jr z, asm_0_226_n_dr_mt_ok		; RAMDISC.bas 1184
-            cp (hl)		; RAMDISC.bas 1185
-            jr nz, asm_0_226_n_dr_mt_no		; RAMDISC.bas 1186
-asm_0_226_n_dr_mt_ok:		; RAMDISC.bas 1187
-            inc hl		; RAMDISC.bas 1188
-            inc de		; RAMDISC.bas 1189
-            djnz asm_0_226_n_dr_mt_lp		; RAMDISC.bas 1190
-            pop hl		; RAMDISC.bas 1191
-            xor a		; RAMDISC.bas 1192
-            ret		; RAMDISC.bas 1193
-asm_0_226_n_dr_mt_no:		; RAMDISC.bas 1194
-            pop hl		; RAMDISC.bas 1195
-            ret		; RAMDISC.bas 1196
-asm_0_226_n_dr_find:                            ; from entry A on: the next that matches - carry, A, HL [1197]
-            ld (asm_0_226_n_d_fi), a		; RAMDISC.bas 1198
-asm_0_226_n_dr_fd_lp:		; RAMDISC.bas 1199
-            ld a, (asm_0_226_n_d_fi)		; RAMDISC.bas 1200
-            call asm_0_226_n_dr_ent		; RAMDISC.bas 1201
-            call asm_0_226_n_dr_match		; RAMDISC.bas 1202
-            jr z, asm_0_226_n_dr_fd_yes		; RAMDISC.bas 1203
-            ld a, (asm_0_226_n_d_fi)		; RAMDISC.bas 1204
-            inc a		; RAMDISC.bas 1205
-            ld (asm_0_226_n_d_fi), a		; RAMDISC.bas 1206
-            jr nz, asm_0_226_n_dr_fd_lp		; RAMDISC.bas 1207
-            or a		; RAMDISC.bas 1208
-            ret		; RAMDISC.bas 1209
-asm_0_226_n_dr_fd_yes:		; RAMDISC.bas 1210
-            ld a, (asm_0_226_n_d_fi)		; RAMDISC.bas 1211
-            scf		; RAMDISC.bas 1212
-            ret		; RAMDISC.bas 1213
-asm_0_226_n_dr_newent:                          ; a free entry: carry, A, HL [1214]
-            xor a		; RAMDISC.bas 1215
-asm_0_226_n_dr_ne_lp:		; RAMDISC.bas 1216
-            push af		; RAMDISC.bas 1217
-            call asm_0_226_n_dr_ent		; RAMDISC.bas 1218
-            pop af		; RAMDISC.bas 1219
-            inc (hl)		; RAMDISC.bas 1220
-            dec (hl)		; RAMDISC.bas 1221
-            scf		; RAMDISC.bas 1222
-            ret z		; RAMDISC.bas 1223
-            inc a		; RAMDISC.bas 1224
-            jr nz, asm_0_226_n_dr_ne_lp		; RAMDISC.bas 1225
-            or a		; RAMDISC.bas 1226
-            ret		; RAMDISC.bas 1227
+            add hl, hl		; RAMDISC.bas 1168
+            add hl, de		; RAMDISC.bas 1169
+            ld de, asm_0_227_n_D_DIR		; RAMDISC.bas 1170
+            add hl, de		; RAMDISC.bas 1171
+            ret		; RAMDISC.bas 1172
+asm_0_227_n_dr_match:                           ; HL = an entry: Z = on RAM disc d_v, its name matching D_PAT [1173]
+            ld a, (asm_0_227_n_d_v)		; RAMDISC.bas 1174
+            inc a		; RAMDISC.bas 1175
+            cp (hl)		; RAMDISC.bas 1176
+            ret nz		; RAMDISC.bas 1177
+            push hl		; RAMDISC.bas 1178
+            inc hl		; RAMDISC.bas 1179
+            ld de, asm_0_227_n_D_PAT		; RAMDISC.bas 1180
+            ld b, 11		; RAMDISC.bas 1181
+asm_0_227_n_dr_mt_lp:		; RAMDISC.bas 1182
+            ld a, (de)		; RAMDISC.bas 1183
+            cp '?'		; RAMDISC.bas 1184
+            jr z, asm_0_227_n_dr_mt_ok		; RAMDISC.bas 1185
+            cp (hl)		; RAMDISC.bas 1186
+            jr nz, asm_0_227_n_dr_mt_no		; RAMDISC.bas 1187
+asm_0_227_n_dr_mt_ok:		; RAMDISC.bas 1188
+            inc hl		; RAMDISC.bas 1189
+            inc de		; RAMDISC.bas 1190
+            djnz asm_0_227_n_dr_mt_lp		; RAMDISC.bas 1191
+            pop hl		; RAMDISC.bas 1192
+            xor a		; RAMDISC.bas 1193
+            ret		; RAMDISC.bas 1194
+asm_0_227_n_dr_mt_no:		; RAMDISC.bas 1195
+            pop hl		; RAMDISC.bas 1196
+            ret		; RAMDISC.bas 1197
+asm_0_227_n_dr_find:                            ; from entry A on: the next that matches - carry, A, HL [1198]
+            ld (asm_0_227_n_d_fi), a		; RAMDISC.bas 1199
+asm_0_227_n_dr_fd_lp:		; RAMDISC.bas 1200
+            ld a, (asm_0_227_n_d_fi)		; RAMDISC.bas 1201
+            call asm_0_227_n_dr_ent		; RAMDISC.bas 1202
+            call asm_0_227_n_dr_match		; RAMDISC.bas 1203
+            jr z, asm_0_227_n_dr_fd_yes		; RAMDISC.bas 1204
+            ld a, (asm_0_227_n_d_fi)		; RAMDISC.bas 1205
+            inc a		; RAMDISC.bas 1206
+            ld (asm_0_227_n_d_fi), a		; RAMDISC.bas 1207
+            jr nz, asm_0_227_n_dr_fd_lp		; RAMDISC.bas 1208
+            or a		; RAMDISC.bas 1209
+            ret		; RAMDISC.bas 1210
+asm_0_227_n_dr_fd_yes:		; RAMDISC.bas 1211
+            ld a, (asm_0_227_n_d_fi)		; RAMDISC.bas 1212
+            scf		; RAMDISC.bas 1213
+            ret		; RAMDISC.bas 1214
+asm_0_227_n_dr_newent:                          ; a free entry: carry, A, HL [1215]
+            xor a		; RAMDISC.bas 1216
+asm_0_227_n_dr_ne_lp:		; RAMDISC.bas 1217
+            push af		; RAMDISC.bas 1218
+            call asm_0_227_n_dr_ent		; RAMDISC.bas 1219
+            pop af		; RAMDISC.bas 1220
+            inc (hl)		; RAMDISC.bas 1221
+            dec (hl)		; RAMDISC.bas 1222
+            scf		; RAMDISC.bas 1223
+            ret z		; RAMDISC.bas 1224
+            inc a		; RAMDISC.bas 1225
+            jr nz, asm_0_227_n_dr_ne_lp		; RAMDISC.bas 1226
+            or a		; RAMDISC.bas 1227
+            ret		; RAMDISC.bas 1228
 ; ---- copies to and from a slot's bank (address split where its pages meet)
 ; dr_toslot: A bytes (1-128) from HL (RAM setting IX) to the slot's address DE
-asm_0_226_n_dr_toslot:		; RAMDISC.bas 1230
-            ld (asm_0_226_n_d_n), a		; RAMDISC.bas 1231
-asm_0_226_n_dr_ts_lp:		; RAMDISC.bas 1232
-            push hl		; RAMDISC.bas 1233
-            ex de, hl		; RAMDISC.bas 1234
-            ld (asm_0_226_n_d_sa), hl		; RAMDISC.bas 1235
-            call asm_0_226_n_dr_sw		; RAMDISC.bas 1236
-            push bc		; RAMDISC.bas 1237
-            pop iy		; RAMDISC.bas 1238
-            ex de, hl		; RAMDISC.bas 1239
-            call asm_0_226_n_dr_room		; RAMDISC.bas 1240
-            pop hl		; RAMDISC.bas 1241
-            ld a, (asm_0_226_n_d_k)		; RAMDISC.bas 1242
-            call asm_0_226_n_DX		; RAMDISC.bas 1243
-            call asm_0_226_n_dr_next		; RAMDISC.bas 1244
-            ex de, hl		; RAMDISC.bas 1245
-            ld hl, (asm_0_226_n_d_sa)		; RAMDISC.bas 1246
-            ex de, hl		; RAMDISC.bas 1247
-            jr nz, asm_0_226_n_dr_ts_lp		; RAMDISC.bas 1248
-            ret		; RAMDISC.bas 1249
+asm_0_227_n_dr_toslot:		; RAMDISC.bas 1231
+            ld (asm_0_227_n_d_n), a		; RAMDISC.bas 1232
+asm_0_227_n_dr_ts_lp:		; RAMDISC.bas 1233
+            push hl		; RAMDISC.bas 1234
+            ex de, hl		; RAMDISC.bas 1235
+            ld (asm_0_227_n_d_sa), hl		; RAMDISC.bas 1236
+            call asm_0_227_n_dr_sw		; RAMDISC.bas 1237
+            push bc		; RAMDISC.bas 1238
+            pop iy		; RAMDISC.bas 1239
+            ex de, hl		; RAMDISC.bas 1240
+            call asm_0_227_n_dr_room		; RAMDISC.bas 1241
+            pop hl		; RAMDISC.bas 1242
+            ld a, (asm_0_227_n_d_k)		; RAMDISC.bas 1243
+            call asm_0_227_n_DX		; RAMDISC.bas 1244
+            call asm_0_227_n_dr_next		; RAMDISC.bas 1245
+            ex de, hl		; RAMDISC.bas 1246
+            ld hl, (asm_0_227_n_d_sa)		; RAMDISC.bas 1247
+            ex de, hl		; RAMDISC.bas 1248
+            jr nz, asm_0_227_n_dr_ts_lp		; RAMDISC.bas 1249
+            ret		; RAMDISC.bas 1250
 ; dr_fromslot: A bytes (1-128) from the slot's address HL to DE (RAM setting IY)
-asm_0_226_n_dr_fromslot:		; RAMDISC.bas 1251
-            ld (asm_0_226_n_d_n), a		; RAMDISC.bas 1252
-asm_0_226_n_dr_fs_lp:		; RAMDISC.bas 1253
-            ld (asm_0_226_n_d_sa), hl		; RAMDISC.bas 1254
-            push de		; RAMDISC.bas 1255
-            call asm_0_226_n_dr_sw		; RAMDISC.bas 1256
-            push bc		; RAMDISC.bas 1257
-            pop ix		; RAMDISC.bas 1258
-            ex de, hl		; RAMDISC.bas 1259
-            call asm_0_226_n_dr_room		; RAMDISC.bas 1260
-            ex de, hl		; RAMDISC.bas 1261
-            pop de		; RAMDISC.bas 1262
-            ld a, (asm_0_226_n_d_k)		; RAMDISC.bas 1263
-            call asm_0_226_n_DX		; RAMDISC.bas 1264
-            call asm_0_226_n_dr_next		; RAMDISC.bas 1265
-            ld hl, (asm_0_226_n_d_sa)		; RAMDISC.bas 1266
-            jr nz, asm_0_226_n_dr_fs_lp		; RAMDISC.bas 1267
-            ret		; RAMDISC.bas 1268
-asm_0_226_n_dr_room:                            ; DE = a window address: d_k = d_n, or less to the window's end [1269]
-            ld hl, #8000		; RAMDISC.bas 1270
-            or a		; RAMDISC.bas 1271
-            sbc hl, de		; RAMDISC.bas 1272
-            ld a, h		; RAMDISC.bas 1273
-            or a		; RAMDISC.bas 1274
-            ld a, (asm_0_226_n_d_n)		; RAMDISC.bas 1275
-            jr nz, asm_0_226_n_dr_rm_k		; RAMDISC.bas 1276
-            cp l		; RAMDISC.bas 1277
-            jr c, asm_0_226_n_dr_rm_k		; RAMDISC.bas 1278
-            jr z, asm_0_226_n_dr_rm_k		; RAMDISC.bas 1279
-            ld a, l		; RAMDISC.bas 1280
-asm_0_226_n_dr_rm_k:		; RAMDISC.bas 1281
-            ld (asm_0_226_n_d_k), a		; RAMDISC.bas 1282
-            ret		; RAMDISC.bas 1283
-asm_0_226_n_dr_next:                            ; d_sa += d_k, d_n -= d_k: NZ = more (HL, DE kept) [1284]
-            push hl		; RAMDISC.bas 1285
-            push de		; RAMDISC.bas 1286
-            ld a, (asm_0_226_n_d_k)		; RAMDISC.bas 1287
-            ld e, a		; RAMDISC.bas 1288
-            ld d, 0		; RAMDISC.bas 1289
-            ld hl, (asm_0_226_n_d_sa)		; RAMDISC.bas 1290
-            add hl, de		; RAMDISC.bas 1291
-            ld (asm_0_226_n_d_sa), hl		; RAMDISC.bas 1292
-            pop de		; RAMDISC.bas 1293
-            pop hl		; RAMDISC.bas 1294
-            ld a, (asm_0_226_n_d_k)		; RAMDISC.bas 1295
-            ld b, a		; RAMDISC.bas 1296
-            ld a, (asm_0_226_n_d_n)		; RAMDISC.bas 1297
-            sub b		; RAMDISC.bas 1298
-            ld (asm_0_226_n_d_n), a		; RAMDISC.bas 1299
-            ret		; RAMDISC.bas 1300
-asm_0_226_n_dr_sw:                              ; HL = a slot address: BC = its page's RAM setting, HL = in the window [1301]
-            ld a, h		; RAMDISC.bas 1302
-            rlca		; RAMDISC.bas 1303
+asm_0_227_n_dr_fromslot:		; RAMDISC.bas 1252
+            ld (asm_0_227_n_d_n), a		; RAMDISC.bas 1253
+asm_0_227_n_dr_fs_lp:		; RAMDISC.bas 1254
+            ld (asm_0_227_n_d_sa), hl		; RAMDISC.bas 1255
+            push de		; RAMDISC.bas 1256
+            call asm_0_227_n_dr_sw		; RAMDISC.bas 1257
+            push bc		; RAMDISC.bas 1258
+            pop ix		; RAMDISC.bas 1259
+            ex de, hl		; RAMDISC.bas 1260
+            call asm_0_227_n_dr_room		; RAMDISC.bas 1261
+            ex de, hl		; RAMDISC.bas 1262
+            pop de		; RAMDISC.bas 1263
+            ld a, (asm_0_227_n_d_k)		; RAMDISC.bas 1264
+            call asm_0_227_n_DX		; RAMDISC.bas 1265
+            call asm_0_227_n_dr_next		; RAMDISC.bas 1266
+            ld hl, (asm_0_227_n_d_sa)		; RAMDISC.bas 1267
+            jr nz, asm_0_227_n_dr_fs_lp		; RAMDISC.bas 1268
+            ret		; RAMDISC.bas 1269
+asm_0_227_n_dr_room:                            ; DE = a window address: d_k = d_n, or less to the window's end [1270]
+            ld hl, #8000		; RAMDISC.bas 1271
+            or a		; RAMDISC.bas 1272
+            sbc hl, de		; RAMDISC.bas 1273
+            ld a, h		; RAMDISC.bas 1274
+            or a		; RAMDISC.bas 1275
+            ld a, (asm_0_227_n_d_n)		; RAMDISC.bas 1276
+            jr nz, asm_0_227_n_dr_rm_k		; RAMDISC.bas 1277
+            cp l		; RAMDISC.bas 1278
+            jr c, asm_0_227_n_dr_rm_k		; RAMDISC.bas 1279
+            jr z, asm_0_227_n_dr_rm_k		; RAMDISC.bas 1280
+            ld a, l		; RAMDISC.bas 1281
+asm_0_227_n_dr_rm_k:		; RAMDISC.bas 1282
+            ld (asm_0_227_n_d_k), a		; RAMDISC.bas 1283
+            ret		; RAMDISC.bas 1284
+asm_0_227_n_dr_next:                            ; d_sa += d_k, d_n -= d_k: NZ = more (HL, DE kept) [1285]
+            push hl		; RAMDISC.bas 1286
+            push de		; RAMDISC.bas 1287
+            ld a, (asm_0_227_n_d_k)		; RAMDISC.bas 1288
+            ld e, a		; RAMDISC.bas 1289
+            ld d, 0		; RAMDISC.bas 1290
+            ld hl, (asm_0_227_n_d_sa)		; RAMDISC.bas 1291
+            add hl, de		; RAMDISC.bas 1292
+            ld (asm_0_227_n_d_sa), hl		; RAMDISC.bas 1293
+            pop de		; RAMDISC.bas 1294
+            pop hl		; RAMDISC.bas 1295
+            ld a, (asm_0_227_n_d_k)		; RAMDISC.bas 1296
+            ld b, a		; RAMDISC.bas 1297
+            ld a, (asm_0_227_n_d_n)		; RAMDISC.bas 1298
+            sub b		; RAMDISC.bas 1299
+            ld (asm_0_227_n_d_n), a		; RAMDISC.bas 1300
+            ret		; RAMDISC.bas 1301
+asm_0_227_n_dr_sw:                              ; HL = a slot address: BC = its page's RAM setting, HL = in the window [1302]
+            ld a, h		; RAMDISC.bas 1303
             rlca		; RAMDISC.bas 1304
-            and 3		; RAMDISC.bas 1305
-            add a, 4		; RAMDISC.bas 1306
-            ld c, a		; RAMDISC.bas 1307
-            ld a, (asm_0_226_n_D_P + 6)		; RAMDISC.bas 1308
-            and #F8		; RAMDISC.bas 1309
-            or c		; RAMDISC.bas 1310
-            ld c, a		; RAMDISC.bas 1311
-            ld a, (asm_0_226_n_D_P + 7)		; RAMDISC.bas 1312
-            ld b, a		; RAMDISC.bas 1313
-            ld a, h		; RAMDISC.bas 1314
-            and #3F		; RAMDISC.bas 1315
-            or #40		; RAMDISC.bas 1316
-            ld h, a		; RAMDISC.bas 1317
-            ret		; RAMDISC.bas 1318
+            rlca		; RAMDISC.bas 1305
+            and 3		; RAMDISC.bas 1306
+            add a, 4		; RAMDISC.bas 1307
+            ld c, a		; RAMDISC.bas 1308
+            ld a, (asm_0_227_n_D_P + 6)		; RAMDISC.bas 1309
+            and #F8		; RAMDISC.bas 1310
+            or c		; RAMDISC.bas 1311
+            ld c, a		; RAMDISC.bas 1312
+            ld a, (asm_0_227_n_D_P + 7)		; RAMDISC.bas 1313
+            ld b, a		; RAMDISC.bas 1314
+            ld a, h		; RAMDISC.bas 1315
+            and #3F		; RAMDISC.bas 1316
+            or #40		; RAMDISC.bas 1317
+            ld h, a		; RAMDISC.bas 1318
+            ret		; RAMDISC.bas 1319
 
 ; ---- the hypervisor's own reading: 100 open the file named at fcb (dma characters, main RAM;
 ; "B:" first, else the hypervisor's drive), 101 read dma bytes to buf, 102 close, 103 into the
 ; slot (setting) from address dma, fcb bytes at most; 104 DIR's line fcb (#FFFF: the totals)
-asm_0_226_n_dr_hyp:		; RAMDISC.bas 1323
-            cp 100		; RAMDISC.bas 1324
-            jp z, asm_0_226_n_dr_h100		; RAMDISC.bas 1325
-            cp 104		; RAMDISC.bas 1326
-            jp z, asm_0_226_n_dr_h104		; RAMDISC.bas 1327
-            cp 105		; RAMDISC.bas 1328
-            ret nc		; RAMDISC.bas 1329
-            ld c, a		; RAMDISC.bas 1330
-            ld a, (asm_0_226_n_d_hact)		; RAMDISC.bas 1331
-            or a		; RAMDISC.bas 1332
-            ret z                   ; (101-103: only for one opened here) [1333]
-            ld a, c		; RAMDISC.bas 1334
-            cp 102		; RAMDISC.bas 1335
-            jr nz, asm_0_226_n_dr_h_rd		; RAMDISC.bas 1336
-            xor a		; RAMDISC.bas 1337
-            ld (asm_0_226_n_d_hact), a		; RAMDISC.bas 1338
-            jp asm_0_226_n_dr_ret		; RAMDISC.bas 1339
-asm_0_226_n_dr_h_rd:		; RAMDISC.bas 1340
-            ld a, (asm_0_226_n_d_hv)		; RAMDISC.bas 1341
-            ld (asm_0_226_n_d_v), a		; RAMDISC.bas 1342
-            ld hl, (asm_0_226_n_D_P + 12)       ; 101: to buf (main RAM), dma bytes [1343]
-            ld de, (asm_0_226_n_D_P + 8)		; RAMDISC.bas 1344
-            ld b, 0		; RAMDISC.bas 1345
-            ld a, c		; RAMDISC.bas 1346
-            cp 101		; RAMDISC.bas 1347
-            jr z, asm_0_226_n_dr_h_go		; RAMDISC.bas 1348
-            ld hl, (asm_0_226_n_D_P + 8)        ; 103: to the slot, fcb bytes [1349]
-            ld de, (asm_0_226_n_D_P + 2)		; RAMDISC.bas 1350
-            inc b		; RAMDISC.bas 1351
-asm_0_226_n_dr_h_go:		; RAMDISC.bas 1352
-            ld (asm_0_226_n_d_dst), hl		; RAMDISC.bas 1353
-            ld (asm_0_226_n_d_want), de		; RAMDISC.bas 1354
-            ld a, b		; RAMDISC.bas 1355
-            ld (asm_0_226_n_d_toslot), a		; RAMDISC.bas 1356
-            call asm_0_226_n_dr_hread		; RAMDISC.bas 1357
-            scf		; RAMDISC.bas 1358
-            ret		; RAMDISC.bas 1359
-asm_0_226_n_dr_h100:		; RAMDISC.bas 1360
-            xor a		; RAMDISC.bas 1361
-            ld (asm_0_226_n_d_hact), a		; RAMDISC.bas 1362
-            ld hl, (asm_0_226_n_D_P + 2)		; RAMDISC.bas 1363
-            ld a, (asm_0_226_n_D_P + 8)		; RAMDISC.bas 1364
-            ld b, a		; RAMDISC.bas 1365
-            ld a, (asm_0_226_n_D_P + 10)		; RAMDISC.bas 1366
-            ld c, a		; RAMDISC.bas 1367
-            ld a, b		; RAMDISC.bas 1368
-            cp 2		; RAMDISC.bas 1369
-            jr c, asm_0_226_n_dr_h_nm		; RAMDISC.bas 1370
-            inc hl		; RAMDISC.bas 1371
-            ld a, (hl)		; RAMDISC.bas 1372
-            dec hl		; RAMDISC.bas 1373
-            cp ':'		; RAMDISC.bas 1374
-            jr nz, asm_0_226_n_dr_h_nm		; RAMDISC.bas 1375
-            ld a, (hl)		; RAMDISC.bas 1376
-            call asm_0_226_n_dr_upper		; RAMDISC.bas 1377
-            ld c, a		; RAMDISC.bas 1378
-            inc hl		; RAMDISC.bas 1379
+asm_0_227_n_dr_hyp:		; RAMDISC.bas 1324
+            cp 100		; RAMDISC.bas 1325
+            jp z, asm_0_227_n_dr_h100		; RAMDISC.bas 1326
+            cp 104		; RAMDISC.bas 1327
+            jp z, asm_0_227_n_dr_h104		; RAMDISC.bas 1328
+            cp 105		; RAMDISC.bas 1329
+            ret nc		; RAMDISC.bas 1330
+            ld c, a		; RAMDISC.bas 1331
+            ld a, (asm_0_227_n_d_hact)		; RAMDISC.bas 1332
+            or a		; RAMDISC.bas 1333
+            ret z                   ; (101-103: only for one opened here) [1334]
+            ld a, c		; RAMDISC.bas 1335
+            cp 102		; RAMDISC.bas 1336
+            jr nz, asm_0_227_n_dr_h_rd		; RAMDISC.bas 1337
+            xor a		; RAMDISC.bas 1338
+            ld (asm_0_227_n_d_hact), a		; RAMDISC.bas 1339
+            jp asm_0_227_n_dr_ret		; RAMDISC.bas 1340
+asm_0_227_n_dr_h_rd:		; RAMDISC.bas 1341
+            ld a, (asm_0_227_n_d_hv)		; RAMDISC.bas 1342
+            ld (asm_0_227_n_d_v), a		; RAMDISC.bas 1343
+            ld hl, (asm_0_227_n_D_P + 12)       ; 101: to buf (main RAM), dma bytes [1344]
+            ld de, (asm_0_227_n_D_P + 8)		; RAMDISC.bas 1345
+            ld b, 0		; RAMDISC.bas 1346
+            ld a, c		; RAMDISC.bas 1347
+            cp 101		; RAMDISC.bas 1348
+            jr z, asm_0_227_n_dr_h_go		; RAMDISC.bas 1349
+            ld hl, (asm_0_227_n_D_P + 8)        ; 103: to the slot, fcb bytes [1350]
+            ld de, (asm_0_227_n_D_P + 2)		; RAMDISC.bas 1351
+            inc b		; RAMDISC.bas 1352
+asm_0_227_n_dr_h_go:		; RAMDISC.bas 1353
+            ld (asm_0_227_n_d_dst), hl		; RAMDISC.bas 1354
+            ld (asm_0_227_n_d_want), de		; RAMDISC.bas 1355
+            ld a, b		; RAMDISC.bas 1356
+            ld (asm_0_227_n_d_toslot), a		; RAMDISC.bas 1357
+            call asm_0_227_n_dr_hread		; RAMDISC.bas 1358
+            scf		; RAMDISC.bas 1359
+            ret		; RAMDISC.bas 1360
+asm_0_227_n_dr_h100:		; RAMDISC.bas 1361
+            xor a		; RAMDISC.bas 1362
+            ld (asm_0_227_n_d_hact), a		; RAMDISC.bas 1363
+            ld hl, (asm_0_227_n_D_P + 2)		; RAMDISC.bas 1364
+            ld a, (asm_0_227_n_D_P + 8)		; RAMDISC.bas 1365
+            ld b, a		; RAMDISC.bas 1366
+            ld a, (asm_0_227_n_D_P + 10)		; RAMDISC.bas 1367
+            ld c, a		; RAMDISC.bas 1368
+            ld a, b		; RAMDISC.bas 1369
+            cp 2		; RAMDISC.bas 1370
+            jr c, asm_0_227_n_dr_h_nm		; RAMDISC.bas 1371
+            inc hl		; RAMDISC.bas 1372
+            ld a, (hl)		; RAMDISC.bas 1373
+            dec hl		; RAMDISC.bas 1374
+            cp ':'		; RAMDISC.bas 1375
+            jr nz, asm_0_227_n_dr_h_nm		; RAMDISC.bas 1376
+            ld a, (hl)		; RAMDISC.bas 1377
+            call asm_0_227_n_dr_upper		; RAMDISC.bas 1378
+            ld c, a		; RAMDISC.bas 1379
             inc hl		; RAMDISC.bas 1380
-            dec b		; RAMDISC.bas 1381
+            inc hl		; RAMDISC.bas 1381
             dec b		; RAMDISC.bas 1382
-asm_0_226_n_dr_h_nm:		; RAMDISC.bas 1383
-            push hl		; RAMDISC.bas 1384
-            push bc		; RAMDISC.bas 1385
-            ld a, c		; RAMDISC.bas 1386
-            call asm_0_226_n_dr_vol		; RAMDISC.bas 1387
-            pop bc		; RAMDISC.bas 1388
-            pop hl		; RAMDISC.bas 1389
-            ret nc		; RAMDISC.bas 1390
-            ld de, asm_0_226_n_D_PAT            ; "NAME.EXT" as 8 + 3 [1391]
-            push hl		; RAMDISC.bas 1392
-            ld h, d		; RAMDISC.bas 1393
-            ld l, e		; RAMDISC.bas 1394
-            ld (hl), ' '		; RAMDISC.bas 1395
-            inc de		; RAMDISC.bas 1396
-            push bc		; RAMDISC.bas 1397
-            ld bc, 10		; RAMDISC.bas 1398
-            ldir		; RAMDISC.bas 1399
-            pop bc		; RAMDISC.bas 1400
-            pop hl		; RAMDISC.bas 1401
-            ld de, asm_0_226_n_D_PAT		; RAMDISC.bas 1402
-            ld c, 8		; RAMDISC.bas 1403
-asm_0_226_n_dr_h_c:		; RAMDISC.bas 1404
-            ld a, b		; RAMDISC.bas 1405
-            or a		; RAMDISC.bas 1406
-            jr z, asm_0_226_n_dr_h_named		; RAMDISC.bas 1407
-            ld a, (hl)		; RAMDISC.bas 1408
-            inc hl		; RAMDISC.bas 1409
-            dec b		; RAMDISC.bas 1410
-            cp '.'		; RAMDISC.bas 1411
-            jr z, asm_0_226_n_dr_h_dot		; RAMDISC.bas 1412
-            call asm_0_226_n_dr_upper		; RAMDISC.bas 1413
-            inc c		; RAMDISC.bas 1414
-            dec c		; RAMDISC.bas 1415
-            jr z, asm_0_226_n_dr_h_c		; RAMDISC.bas 1416
-            ld (de), a		; RAMDISC.bas 1417
-            inc de		; RAMDISC.bas 1418
-            dec c		; RAMDISC.bas 1419
-            jr asm_0_226_n_dr_h_c		; RAMDISC.bas 1420
-asm_0_226_n_dr_h_dot:		; RAMDISC.bas 1421
-            ld de, asm_0_226_n_D_PAT + 8		; RAMDISC.bas 1422
-            ld c, 3		; RAMDISC.bas 1423
-            jr asm_0_226_n_dr_h_c		; RAMDISC.bas 1424
-asm_0_226_n_dr_h_named:		; RAMDISC.bas 1425
-            xor a		; RAMDISC.bas 1426
-            call asm_0_226_n_dr_find		; RAMDISC.bas 1427
-            jr c, asm_0_226_n_dr_h_fnd		; RAMDISC.bas 1428
-            ld hl, asm_0_226_n_D_PAT + 8        ; NAME.CYB not here: NAME.COM instead (RUN name - a .COM [1429]
-            ld a, (hl)              ; with no entry, as with UniDOS), the caller's name made [1430]
-            cp 'C'                  ; NAME.COM too [1431]
-            jr nz, asm_0_226_n_dr_h_nf		; RAMDISC.bas 1432
-            inc hl		; RAMDISC.bas 1433
-            ld a, (hl)		; RAMDISC.bas 1434
-            cp 'Y'		; RAMDISC.bas 1435
-            jr nz, asm_0_226_n_dr_h_nf		; RAMDISC.bas 1436
-            inc hl		; RAMDISC.bas 1437
-            ld a, (hl)		; RAMDISC.bas 1438
-            cp 'B'		; RAMDISC.bas 1439
-            jr nz, asm_0_226_n_dr_h_nf		; RAMDISC.bas 1440
-            ld (hl), 'M'		; RAMDISC.bas 1441
-            dec hl		; RAMDISC.bas 1442
-            ld (hl), 'O'		; RAMDISC.bas 1443
-            xor a		; RAMDISC.bas 1444
-            call asm_0_226_n_dr_find		; RAMDISC.bas 1445
-            jr nc, asm_0_226_n_dr_h_nf		; RAMDISC.bas 1446
-            ld hl, (asm_0_226_n_D_P + 2)		; RAMDISC.bas 1447
-            ld a, (asm_0_226_n_D_P + 8)		; RAMDISC.bas 1448
-            ld e, a		; RAMDISC.bas 1449
-            ld d, 0		; RAMDISC.bas 1450
-            add hl, de		; RAMDISC.bas 1451
-            dec hl		; RAMDISC.bas 1452
-            ld (hl), 'M'		; RAMDISC.bas 1453
-            dec hl		; RAMDISC.bas 1454
-            ld (hl), 'O'		; RAMDISC.bas 1455
-            jr asm_0_226_n_dr_h_fnd		; RAMDISC.bas 1456
-asm_0_226_n_dr_h_nf:		; RAMDISC.bas 1457
-            ld a, 255		; RAMDISC.bas 1458
-            jp asm_0_226_n_dr_ret		; RAMDISC.bas 1459
-asm_0_226_n_dr_h_fnd:		; RAMDISC.bas 1460
-            ld a, (asm_0_226_n_d_fi)		; RAMDISC.bas 1461
-            ld (asm_0_226_n_d_hent), a		; RAMDISC.bas 1462
-            ld a, (asm_0_226_n_d_v)		; RAMDISC.bas 1463
-            ld (asm_0_226_n_d_hv), a		; RAMDISC.bas 1464
-            ld hl, 0		; RAMDISC.bas 1465
-            ld (asm_0_226_n_d_hrec), hl		; RAMDISC.bas 1466
-            xor a		; RAMDISC.bas 1467
-            ld (asm_0_226_n_d_hoff), a		; RAMDISC.bas 1468
-            inc a		; RAMDISC.bas 1469
-            ld (asm_0_226_n_d_hact), a		; RAMDISC.bas 1470
-            xor a		; RAMDISC.bas 1471
-            jp asm_0_226_n_dr_ret		; RAMDISC.bas 1472
+            dec b		; RAMDISC.bas 1383
+asm_0_227_n_dr_h_nm:		; RAMDISC.bas 1384
+            push hl		; RAMDISC.bas 1385
+            push bc		; RAMDISC.bas 1386
+            ld a, c		; RAMDISC.bas 1387
+            call asm_0_227_n_dr_vol		; RAMDISC.bas 1388
+            pop bc		; RAMDISC.bas 1389
+            pop hl		; RAMDISC.bas 1390
+            ret nc		; RAMDISC.bas 1391
+            ld de, asm_0_227_n_D_PAT            ; "NAME.EXT" as 8 + 3 [1392]
+            push hl		; RAMDISC.bas 1393
+            ld h, d		; RAMDISC.bas 1394
+            ld l, e		; RAMDISC.bas 1395
+            ld (hl), ' '		; RAMDISC.bas 1396
+            inc de		; RAMDISC.bas 1397
+            push bc		; RAMDISC.bas 1398
+            ld bc, 10		; RAMDISC.bas 1399
+            ldir		; RAMDISC.bas 1400
+            pop bc		; RAMDISC.bas 1401
+            pop hl		; RAMDISC.bas 1402
+            ld de, asm_0_227_n_D_PAT		; RAMDISC.bas 1403
+            ld c, 8		; RAMDISC.bas 1404
+asm_0_227_n_dr_h_c:		; RAMDISC.bas 1405
+            ld a, b		; RAMDISC.bas 1406
+            or a		; RAMDISC.bas 1407
+            jr z, asm_0_227_n_dr_h_named		; RAMDISC.bas 1408
+            ld a, (hl)		; RAMDISC.bas 1409
+            inc hl		; RAMDISC.bas 1410
+            dec b		; RAMDISC.bas 1411
+            cp '.'		; RAMDISC.bas 1412
+            jr z, asm_0_227_n_dr_h_dot		; RAMDISC.bas 1413
+            call asm_0_227_n_dr_upper		; RAMDISC.bas 1414
+            inc c		; RAMDISC.bas 1415
+            dec c		; RAMDISC.bas 1416
+            jr z, asm_0_227_n_dr_h_c		; RAMDISC.bas 1417
+            ld (de), a		; RAMDISC.bas 1418
+            inc de		; RAMDISC.bas 1419
+            dec c		; RAMDISC.bas 1420
+            jr asm_0_227_n_dr_h_c		; RAMDISC.bas 1421
+asm_0_227_n_dr_h_dot:		; RAMDISC.bas 1422
+            ld de, asm_0_227_n_D_PAT + 8		; RAMDISC.bas 1423
+            ld c, 3		; RAMDISC.bas 1424
+            jr asm_0_227_n_dr_h_c		; RAMDISC.bas 1425
+asm_0_227_n_dr_h_named:		; RAMDISC.bas 1426
+            xor a		; RAMDISC.bas 1427
+            call asm_0_227_n_dr_find		; RAMDISC.bas 1428
+            jr c, asm_0_227_n_dr_h_fnd		; RAMDISC.bas 1429
+            ld hl, asm_0_227_n_D_PAT + 8        ; NAME.CYB not here: NAME.COM instead (RUN name - a .COM [1430]
+            ld a, (hl)              ; with no entry, as with UniDOS), the caller's name made [1431]
+            cp 'C'                  ; NAME.COM too [1432]
+            jr nz, asm_0_227_n_dr_h_nf		; RAMDISC.bas 1433
+            inc hl		; RAMDISC.bas 1434
+            ld a, (hl)		; RAMDISC.bas 1435
+            cp 'Y'		; RAMDISC.bas 1436
+            jr nz, asm_0_227_n_dr_h_nf		; RAMDISC.bas 1437
+            inc hl		; RAMDISC.bas 1438
+            ld a, (hl)		; RAMDISC.bas 1439
+            cp 'B'		; RAMDISC.bas 1440
+            jr nz, asm_0_227_n_dr_h_nf		; RAMDISC.bas 1441
+            ld (hl), 'M'		; RAMDISC.bas 1442
+            dec hl		; RAMDISC.bas 1443
+            ld (hl), 'O'		; RAMDISC.bas 1444
+            xor a		; RAMDISC.bas 1445
+            call asm_0_227_n_dr_find		; RAMDISC.bas 1446
+            jr nc, asm_0_227_n_dr_h_nf		; RAMDISC.bas 1447
+            ld hl, (asm_0_227_n_D_P + 2)		; RAMDISC.bas 1448
+            ld a, (asm_0_227_n_D_P + 8)		; RAMDISC.bas 1449
+            ld e, a		; RAMDISC.bas 1450
+            ld d, 0		; RAMDISC.bas 1451
+            add hl, de		; RAMDISC.bas 1452
+            dec hl		; RAMDISC.bas 1453
+            ld (hl), 'M'		; RAMDISC.bas 1454
+            dec hl		; RAMDISC.bas 1455
+            ld (hl), 'O'		; RAMDISC.bas 1456
+            jr asm_0_227_n_dr_h_fnd		; RAMDISC.bas 1457
+asm_0_227_n_dr_h_nf:		; RAMDISC.bas 1458
+            ld a, 255		; RAMDISC.bas 1459
+            jp asm_0_227_n_dr_ret		; RAMDISC.bas 1460
+asm_0_227_n_dr_h_fnd:		; RAMDISC.bas 1461
+            ld a, (asm_0_227_n_d_fi)		; RAMDISC.bas 1462
+            ld (asm_0_227_n_d_hent), a		; RAMDISC.bas 1463
+            ld a, (asm_0_227_n_d_v)		; RAMDISC.bas 1464
+            ld (asm_0_227_n_d_hv), a		; RAMDISC.bas 1465
+            ld hl, 0		; RAMDISC.bas 1466
+            ld (asm_0_227_n_d_hrec), hl		; RAMDISC.bas 1467
+            xor a		; RAMDISC.bas 1468
+            ld (asm_0_227_n_d_hoff), a		; RAMDISC.bas 1469
+            inc a		; RAMDISC.bas 1470
+            ld (asm_0_227_n_d_hact), a		; RAMDISC.bas 1471
+            xor a		; RAMDISC.bas 1472
+            jp asm_0_227_n_dr_ret		; RAMDISC.bas 1473
 ; dr_hread: d_want bytes of the hypervisor's file to d_dst (main RAM, or d_toslot: the slot):
 ; HL = how many
-asm_0_226_n_dr_hread:		; RAMDISC.bas 1475
-            ld hl, 0		; RAMDISC.bas 1476
-            ld (asm_0_226_n_d_got), hl		; RAMDISC.bas 1477
-            ld a, (asm_0_226_n_d_hent)		; RAMDISC.bas 1478
-            call asm_0_226_n_dr_ent		; RAMDISC.bas 1479
-            ld (asm_0_226_n_d_e), hl		; RAMDISC.bas 1480
-asm_0_226_n_dr_hr_lp:		; RAMDISC.bas 1481
-            ld hl, (asm_0_226_n_d_want)		; RAMDISC.bas 1482
-            ld a, h		; RAMDISC.bas 1483
-            or l		; RAMDISC.bas 1484
-            jp z, asm_0_226_n_dr_hr_end		; RAMDISC.bas 1485
-            call asm_0_226_n_dr_recs		; RAMDISC.bas 1486
-            ex de, hl		; RAMDISC.bas 1487
-            ld hl, (asm_0_226_n_d_hrec)		; RAMDISC.bas 1488
-            or a		; RAMDISC.bas 1489
-            sbc hl, de		; RAMDISC.bas 1490
-            jp nc, asm_0_226_n_dr_hr_end		; RAMDISC.bas 1491
-            ld a, (asm_0_226_n_d_hoff)		; RAMDISC.bas 1492
-            ld b, a		; RAMDISC.bas 1493
-            ld a, 128		; RAMDISC.bas 1494
-            sub b		; RAMDISC.bas 1495
-            ld c, a		; RAMDISC.bas 1496
-            ld hl, (asm_0_226_n_d_want)		; RAMDISC.bas 1497
-            ld a, h		; RAMDISC.bas 1498
-            or a		; RAMDISC.bas 1499
-            jr nz, asm_0_226_n_dr_hr_c		; RAMDISC.bas 1500
-            ld a, l		; RAMDISC.bas 1501
-            cp c		; RAMDISC.bas 1502
-            jr nc, asm_0_226_n_dr_hr_c		; RAMDISC.bas 1503
-            ld c, a		; RAMDISC.bas 1504
-asm_0_226_n_dr_hr_c:		; RAMDISC.bas 1505
-            ld a, c		; RAMDISC.bas 1506
-            ld (asm_0_226_n_d_k2), a		; RAMDISC.bas 1507
-            ld hl, (asm_0_226_n_d_hrec)		; RAMDISC.bas 1508
-            ld (asm_0_226_n_d_r), hl		; RAMDISC.bas 1509
-            xor a		; RAMDISC.bas 1510
-            ld (asm_0_226_n_d_alloc), a		; RAMDISC.bas 1511
-            call asm_0_226_n_dr_rblock		; RAMDISC.bas 1512
-            jp nc, asm_0_226_n_dr_hr_end		; RAMDISC.bas 1513
-            ld a, (asm_0_226_n_d_r)		; RAMDISC.bas 1514
-            and 15		; RAMDISC.bas 1515
-            call asm_0_226_n_dr_baddr		; RAMDISC.bas 1516
-            ld a, (asm_0_226_n_d_hoff)		; RAMDISC.bas 1517
-            ld e, a		; RAMDISC.bas 1518
-            ld d, 0		; RAMDISC.bas 1519
-            add hl, de		; RAMDISC.bas 1520
-            ld de, (asm_0_226_n_d_dst)		; RAMDISC.bas 1521
-            ld a, (asm_0_226_n_d_toslot)		; RAMDISC.bas 1522
-            or a		; RAMDISC.bas 1523
-            ld a, (asm_0_226_n_d_k2)		; RAMDISC.bas 1524
-            jr nz, asm_0_226_n_dr_hr_sl		; RAMDISC.bas 1525
-            ld iy, 0		; RAMDISC.bas 1526
-            call asm_0_226_n_DX		; RAMDISC.bas 1527
-            jr asm_0_226_n_dr_hr_adv		; RAMDISC.bas 1528
-asm_0_226_n_dr_hr_sl:		; RAMDISC.bas 1529
-            call asm_0_226_n_dr_toslot		; RAMDISC.bas 1530
-asm_0_226_n_dr_hr_adv:		; RAMDISC.bas 1531
-            ld a, (asm_0_226_n_d_k2)		; RAMDISC.bas 1532
-            ld e, a		; RAMDISC.bas 1533
-            ld d, 0		; RAMDISC.bas 1534
-            ld hl, (asm_0_226_n_d_dst)		; RAMDISC.bas 1535
-            add hl, de		; RAMDISC.bas 1536
-            ld (asm_0_226_n_d_dst), hl		; RAMDISC.bas 1537
-            ld hl, (asm_0_226_n_d_got)		; RAMDISC.bas 1538
-            add hl, de		; RAMDISC.bas 1539
-            ld (asm_0_226_n_d_got), hl		; RAMDISC.bas 1540
-            ld hl, (asm_0_226_n_d_want)		; RAMDISC.bas 1541
-            or a		; RAMDISC.bas 1542
-            sbc hl, de		; RAMDISC.bas 1543
-            ld (asm_0_226_n_d_want), hl		; RAMDISC.bas 1544
-            ld a, (asm_0_226_n_d_hoff)		; RAMDISC.bas 1545
-            add a, e		; RAMDISC.bas 1546
-            cp 128		; RAMDISC.bas 1547
-            jr nz, asm_0_226_n_dr_hr_off		; RAMDISC.bas 1548
-            ld hl, (asm_0_226_n_d_hrec)		; RAMDISC.bas 1549
-            inc hl		; RAMDISC.bas 1550
-            ld (asm_0_226_n_d_hrec), hl		; RAMDISC.bas 1551
-            xor a		; RAMDISC.bas 1552
-asm_0_226_n_dr_hr_off:		; RAMDISC.bas 1553
-            ld (asm_0_226_n_d_hoff), a		; RAMDISC.bas 1554
-            jp asm_0_226_n_dr_hr_lp		; RAMDISC.bas 1555
-asm_0_226_n_dr_hr_end:		; RAMDISC.bas 1556
-            ld hl, (asm_0_226_n_d_got)		; RAMDISC.bas 1557
-            ret		; RAMDISC.bas 1558
+asm_0_227_n_dr_hread:		; RAMDISC.bas 1476
+            ld hl, 0		; RAMDISC.bas 1477
+            ld (asm_0_227_n_d_got), hl		; RAMDISC.bas 1478
+            ld a, (asm_0_227_n_d_hent)		; RAMDISC.bas 1479
+            call asm_0_227_n_dr_ent		; RAMDISC.bas 1480
+            ld (asm_0_227_n_d_e), hl		; RAMDISC.bas 1481
+asm_0_227_n_dr_hr_lp:		; RAMDISC.bas 1482
+            ld hl, (asm_0_227_n_d_want)		; RAMDISC.bas 1483
+            ld a, h		; RAMDISC.bas 1484
+            or l		; RAMDISC.bas 1485
+            jp z, asm_0_227_n_dr_hr_end		; RAMDISC.bas 1486
+            call asm_0_227_n_dr_recs		; RAMDISC.bas 1487
+            ex de, hl		; RAMDISC.bas 1488
+            ld hl, (asm_0_227_n_d_hrec)		; RAMDISC.bas 1489
+            or a		; RAMDISC.bas 1490
+            sbc hl, de		; RAMDISC.bas 1491
+            jp nc, asm_0_227_n_dr_hr_end		; RAMDISC.bas 1492
+            ld a, (asm_0_227_n_d_hoff)		; RAMDISC.bas 1493
+            ld b, a		; RAMDISC.bas 1494
+            ld a, 128		; RAMDISC.bas 1495
+            sub b		; RAMDISC.bas 1496
+            ld c, a		; RAMDISC.bas 1497
+            ld hl, (asm_0_227_n_d_want)		; RAMDISC.bas 1498
+            ld a, h		; RAMDISC.bas 1499
+            or a		; RAMDISC.bas 1500
+            jr nz, asm_0_227_n_dr_hr_c		; RAMDISC.bas 1501
+            ld a, l		; RAMDISC.bas 1502
+            cp c		; RAMDISC.bas 1503
+            jr nc, asm_0_227_n_dr_hr_c		; RAMDISC.bas 1504
+            ld c, a		; RAMDISC.bas 1505
+asm_0_227_n_dr_hr_c:		; RAMDISC.bas 1506
+            ld a, c		; RAMDISC.bas 1507
+            ld (asm_0_227_n_d_k2), a		; RAMDISC.bas 1508
+            ld hl, (asm_0_227_n_d_hrec)		; RAMDISC.bas 1509
+            ld (asm_0_227_n_d_r), hl		; RAMDISC.bas 1510
+            xor a		; RAMDISC.bas 1511
+            ld (asm_0_227_n_d_alloc), a		; RAMDISC.bas 1512
+            call asm_0_227_n_dr_rblock		; RAMDISC.bas 1513
+            jp nc, asm_0_227_n_dr_hr_end		; RAMDISC.bas 1514
+            ld a, (asm_0_227_n_d_r)		; RAMDISC.bas 1515
+            and 15		; RAMDISC.bas 1516
+            call asm_0_227_n_dr_baddr		; RAMDISC.bas 1517
+            ld a, (asm_0_227_n_d_hoff)		; RAMDISC.bas 1518
+            ld e, a		; RAMDISC.bas 1519
+            ld d, 0		; RAMDISC.bas 1520
+            add hl, de		; RAMDISC.bas 1521
+            ld de, (asm_0_227_n_d_dst)		; RAMDISC.bas 1522
+            ld a, (asm_0_227_n_d_toslot)		; RAMDISC.bas 1523
+            or a		; RAMDISC.bas 1524
+            ld a, (asm_0_227_n_d_k2)		; RAMDISC.bas 1525
+            jr nz, asm_0_227_n_dr_hr_sl		; RAMDISC.bas 1526
+            ld iy, 0		; RAMDISC.bas 1527
+            call asm_0_227_n_DX		; RAMDISC.bas 1528
+            jr asm_0_227_n_dr_hr_adv		; RAMDISC.bas 1529
+asm_0_227_n_dr_hr_sl:		; RAMDISC.bas 1530
+            call asm_0_227_n_dr_toslot		; RAMDISC.bas 1531
+asm_0_227_n_dr_hr_adv:		; RAMDISC.bas 1532
+            ld a, (asm_0_227_n_d_k2)		; RAMDISC.bas 1533
+            ld e, a		; RAMDISC.bas 1534
+            ld d, 0		; RAMDISC.bas 1535
+            ld hl, (asm_0_227_n_d_dst)		; RAMDISC.bas 1536
+            add hl, de		; RAMDISC.bas 1537
+            ld (asm_0_227_n_d_dst), hl		; RAMDISC.bas 1538
+            ld hl, (asm_0_227_n_d_got)		; RAMDISC.bas 1539
+            add hl, de		; RAMDISC.bas 1540
+            ld (asm_0_227_n_d_got), hl		; RAMDISC.bas 1541
+            ld hl, (asm_0_227_n_d_want)		; RAMDISC.bas 1542
+            or a		; RAMDISC.bas 1543
+            sbc hl, de		; RAMDISC.bas 1544
+            ld (asm_0_227_n_d_want), hl		; RAMDISC.bas 1545
+            ld a, (asm_0_227_n_d_hoff)		; RAMDISC.bas 1546
+            add a, e		; RAMDISC.bas 1547
+            cp 128		; RAMDISC.bas 1548
+            jr nz, asm_0_227_n_dr_hr_off		; RAMDISC.bas 1549
+            ld hl, (asm_0_227_n_d_hrec)		; RAMDISC.bas 1550
+            inc hl		; RAMDISC.bas 1551
+            ld (asm_0_227_n_d_hrec), hl		; RAMDISC.bas 1552
+            xor a		; RAMDISC.bas 1553
+asm_0_227_n_dr_hr_off:		; RAMDISC.bas 1554
+            ld (asm_0_227_n_d_hoff), a		; RAMDISC.bas 1555
+            jp asm_0_227_n_dr_hr_lp		; RAMDISC.bas 1556
+asm_0_227_n_dr_hr_end:		; RAMDISC.bas 1557
+            ld hl, (asm_0_227_n_d_got)		; RAMDISC.bas 1558
+            ret		; RAMDISC.bas 1559
 ; 104: DIR's line fcb of the hypervisor's drive into buf: "NAME.EXT     nnnnK" (HL its length,
 ; 0 none); the one after the last file (or fcb #FFFF): "n files, nK free of nK"
-asm_0_226_n_dr_h104:		; RAMDISC.bas 1561
-            ld a, (asm_0_226_n_D_P + 10)		; RAMDISC.bas 1562
-            call asm_0_226_n_dr_vol		; RAMDISC.bas 1563
-            ret nc		; RAMDISC.bas 1564
-            ld hl, asm_0_226_n_D_LINE		; RAMDISC.bas 1565
-            ld (asm_0_226_n_d_lp), hl		; RAMDISC.bas 1566
-            ld hl, (asm_0_226_n_D_P + 2)		; RAMDISC.bas 1567
-            ld a, h		; RAMDISC.bas 1568
-            and l		; RAMDISC.bas 1569
-            inc a		; RAMDISC.bas 1570
-            jr z, asm_0_226_n_dr_h_tot		; RAMDISC.bas 1571
-            ld a, h                 ; the nth file [1572]
-            or a		; RAMDISC.bas 1573
-            ld a, 0		; RAMDISC.bas 1574
-            jr nz, asm_0_226_n_dr_h_ln		; RAMDISC.bas 1575
-            ld a, l		; RAMDISC.bas 1576
-            ld (asm_0_226_n_d_k2), a		; RAMDISC.bas 1577
-            ld a, '?'		; RAMDISC.bas 1578
-            ld hl, asm_0_226_n_D_PAT		; RAMDISC.bas 1579
-            ld b, 11		; RAMDISC.bas 1580
-asm_0_226_n_dr_h_q:		; RAMDISC.bas 1581
-            ld (hl), a		; RAMDISC.bas 1582
-            inc hl		; RAMDISC.bas 1583
-            djnz asm_0_226_n_dr_h_q		; RAMDISC.bas 1584
-            xor a		; RAMDISC.bas 1585
-asm_0_226_n_dr_h_nth:		; RAMDISC.bas 1586
-            call asm_0_226_n_dr_find		; RAMDISC.bas 1587
-            jr nc, asm_0_226_n_dr_h_none		; RAMDISC.bas 1588
-            ld (asm_0_226_n_d_e), hl		; RAMDISC.bas 1589
-            ld b, a		; RAMDISC.bas 1590
-            ld a, (asm_0_226_n_d_k2)		; RAMDISC.bas 1591
-            or a		; RAMDISC.bas 1592
-            jr z, asm_0_226_n_dr_h_this		; RAMDISC.bas 1593
-            dec a		; RAMDISC.bas 1594
-            ld (asm_0_226_n_d_k2), a		; RAMDISC.bas 1595
-            ld a, b		; RAMDISC.bas 1596
-            inc a		; RAMDISC.bas 1597
-            jr nz, asm_0_226_n_dr_h_nth		; RAMDISC.bas 1598
-asm_0_226_n_dr_h_none:		; RAMDISC.bas 1599
-            ld a, (asm_0_226_n_d_k2)            ; just past the last file: the totals [1600]
-            or a		; RAMDISC.bas 1601
-            jr z, asm_0_226_n_dr_h_tot		; RAMDISC.bas 1602
-            xor a		; RAMDISC.bas 1603
-asm_0_226_n_dr_h_ln:		; RAMDISC.bas 1604
-            jp asm_0_226_n_dr_ret		; RAMDISC.bas 1605
-asm_0_226_n_dr_h_this:		; RAMDISC.bas 1606
-            ld hl, (asm_0_226_n_d_e)		; RAMDISC.bas 1607
-            inc hl		; RAMDISC.bas 1608
-            call asm_0_226_n_dr_fname		; RAMDISC.bas 1609
-            ld a, 14                ; (to column 14) [1610]
-            call asm_0_226_n_dr_padto		; RAMDISC.bas 1611
-            call asm_0_226_n_dr_recs            ; K: (records + 7) \ 8 [1612]
-            ld de, 7		; RAMDISC.bas 1613
-            add hl, de		; RAMDISC.bas 1614
-            srl h		; RAMDISC.bas 1615
-            rr l		; RAMDISC.bas 1616
-            srl h		; RAMDISC.bas 1617
-            rr l		; RAMDISC.bas 1618
-            srl h		; RAMDISC.bas 1619
-            rr l		; RAMDISC.bas 1620
-            call asm_0_226_n_dr_dec		; RAMDISC.bas 1621
-            ld a, 'K'		; RAMDISC.bas 1622
-            call asm_0_226_n_dr_putc		; RAMDISC.bas 1623
-            jr asm_0_226_n_dr_h_out		; RAMDISC.bas 1624
-asm_0_226_n_dr_h_tot:		; RAMDISC.bas 1625
-            ld a, '?'		; RAMDISC.bas 1626
-            ld hl, asm_0_226_n_D_PAT		; RAMDISC.bas 1627
-            ld b, 11		; RAMDISC.bas 1628
-asm_0_226_n_dr_h_tq:		; RAMDISC.bas 1629
-            ld (hl), a		; RAMDISC.bas 1630
-            inc hl		; RAMDISC.bas 1631
-            djnz asm_0_226_n_dr_h_tq		; RAMDISC.bas 1632
-            ld hl, 0                ; files [1633]
-            ld (asm_0_226_n_d_got), hl		; RAMDISC.bas 1634
-            xor a		; RAMDISC.bas 1635
-asm_0_226_n_dr_h_tl:		; RAMDISC.bas 1636
-            call asm_0_226_n_dr_find		; RAMDISC.bas 1637
-            jr nc, asm_0_226_n_dr_h_tc		; RAMDISC.bas 1638
-            ld hl, (asm_0_226_n_d_got)		; RAMDISC.bas 1639
-            inc hl		; RAMDISC.bas 1640
-            ld (asm_0_226_n_d_got), hl		; RAMDISC.bas 1641
-            inc a		; RAMDISC.bas 1642
-            jr nz, asm_0_226_n_dr_h_tl		; RAMDISC.bas 1643
-asm_0_226_n_dr_h_tc:		; RAMDISC.bas 1644
-            ld hl, (asm_0_226_n_d_got)		; RAMDISC.bas 1645
-            call asm_0_226_n_dr_dec		; RAMDISC.bas 1646
-            ld hl, asm_0_226_n_dr_t_files		; RAMDISC.bas 1647
-            call asm_0_226_n_dr_puts		; RAMDISC.bas 1648
-            call asm_0_226_n_dr_vp		; RAMDISC.bas 1649
-            ld de, 4		; RAMDISC.bas 1650
-            add hl, de		; RAMDISC.bas 1651
-            ld e, (hl)		; RAMDISC.bas 1652
-            inc hl		; RAMDISC.bas 1653
-            ld d, (hl)		; RAMDISC.bas 1654
-            ex de, hl		; RAMDISC.bas 1655
-            add hl, hl              ; 2K blocks [1656]
-            call asm_0_226_n_dr_dec		; RAMDISC.bas 1657
-            ld hl, asm_0_226_n_dr_t_free		; RAMDISC.bas 1658
-            call asm_0_226_n_dr_puts		; RAMDISC.bas 1659
-            call asm_0_226_n_dr_vp		; RAMDISC.bas 1660
-            inc hl		; RAMDISC.bas 1661
+asm_0_227_n_dr_h104:		; RAMDISC.bas 1562
+            ld a, (asm_0_227_n_D_P + 10)		; RAMDISC.bas 1563
+            call asm_0_227_n_dr_vol		; RAMDISC.bas 1564
+            ret nc		; RAMDISC.bas 1565
+            ld hl, asm_0_227_n_D_LINE		; RAMDISC.bas 1566
+            ld (asm_0_227_n_d_lp), hl		; RAMDISC.bas 1567
+            ld hl, (asm_0_227_n_D_P + 2)		; RAMDISC.bas 1568
+            ld a, h		; RAMDISC.bas 1569
+            and l		; RAMDISC.bas 1570
+            inc a		; RAMDISC.bas 1571
+            jr z, asm_0_227_n_dr_h_tot		; RAMDISC.bas 1572
+            ld a, h                 ; the nth file [1573]
+            or a		; RAMDISC.bas 1574
+            ld a, 0		; RAMDISC.bas 1575
+            jr nz, asm_0_227_n_dr_h_ln		; RAMDISC.bas 1576
+            ld a, l		; RAMDISC.bas 1577
+            ld (asm_0_227_n_d_k2), a		; RAMDISC.bas 1578
+            ld a, '?'		; RAMDISC.bas 1579
+            ld hl, asm_0_227_n_D_PAT		; RAMDISC.bas 1580
+            ld b, 11		; RAMDISC.bas 1581
+asm_0_227_n_dr_h_q:		; RAMDISC.bas 1582
+            ld (hl), a		; RAMDISC.bas 1583
+            inc hl		; RAMDISC.bas 1584
+            djnz asm_0_227_n_dr_h_q		; RAMDISC.bas 1585
+            xor a		; RAMDISC.bas 1586
+asm_0_227_n_dr_h_nth:		; RAMDISC.bas 1587
+            call asm_0_227_n_dr_find		; RAMDISC.bas 1588
+            jr nc, asm_0_227_n_dr_h_none		; RAMDISC.bas 1589
+            ld (asm_0_227_n_d_e), hl		; RAMDISC.bas 1590
+            ld b, a		; RAMDISC.bas 1591
+            ld a, (asm_0_227_n_d_k2)		; RAMDISC.bas 1592
+            or a		; RAMDISC.bas 1593
+            jr z, asm_0_227_n_dr_h_this		; RAMDISC.bas 1594
+            dec a		; RAMDISC.bas 1595
+            ld (asm_0_227_n_d_k2), a		; RAMDISC.bas 1596
+            ld a, b		; RAMDISC.bas 1597
+            inc a		; RAMDISC.bas 1598
+            jr nz, asm_0_227_n_dr_h_nth		; RAMDISC.bas 1599
+asm_0_227_n_dr_h_none:		; RAMDISC.bas 1600
+            ld a, (asm_0_227_n_d_k2)            ; just past the last file: the totals [1601]
+            or a		; RAMDISC.bas 1602
+            jr z, asm_0_227_n_dr_h_tot		; RAMDISC.bas 1603
+            xor a		; RAMDISC.bas 1604
+asm_0_227_n_dr_h_ln:		; RAMDISC.bas 1605
+            jp asm_0_227_n_dr_ret		; RAMDISC.bas 1606
+asm_0_227_n_dr_h_this:		; RAMDISC.bas 1607
+            ld hl, (asm_0_227_n_d_e)		; RAMDISC.bas 1608
+            inc hl		; RAMDISC.bas 1609
+            call asm_0_227_n_dr_fname		; RAMDISC.bas 1610
+            ld a, 14                ; (to column 14) [1611]
+            call asm_0_227_n_dr_padto		; RAMDISC.bas 1612
+            call asm_0_227_n_dr_recs            ; K: (records + 7) \ 8 [1613]
+            ld de, 7		; RAMDISC.bas 1614
+            add hl, de		; RAMDISC.bas 1615
+            srl h		; RAMDISC.bas 1616
+            rr l		; RAMDISC.bas 1617
+            srl h		; RAMDISC.bas 1618
+            rr l		; RAMDISC.bas 1619
+            srl h		; RAMDISC.bas 1620
+            rr l		; RAMDISC.bas 1621
+            call asm_0_227_n_dr_dec		; RAMDISC.bas 1622
+            ld a, 'K'		; RAMDISC.bas 1623
+            call asm_0_227_n_dr_putc		; RAMDISC.bas 1624
+            jr asm_0_227_n_dr_h_out		; RAMDISC.bas 1625
+asm_0_227_n_dr_h_tot:		; RAMDISC.bas 1626
+            ld a, '?'		; RAMDISC.bas 1627
+            ld hl, asm_0_227_n_D_PAT		; RAMDISC.bas 1628
+            ld b, 11		; RAMDISC.bas 1629
+asm_0_227_n_dr_h_tq:		; RAMDISC.bas 1630
+            ld (hl), a		; RAMDISC.bas 1631
+            inc hl		; RAMDISC.bas 1632
+            djnz asm_0_227_n_dr_h_tq		; RAMDISC.bas 1633
+            ld hl, 0                ; files [1634]
+            ld (asm_0_227_n_d_got), hl		; RAMDISC.bas 1635
+            xor a		; RAMDISC.bas 1636
+asm_0_227_n_dr_h_tl:		; RAMDISC.bas 1637
+            call asm_0_227_n_dr_find		; RAMDISC.bas 1638
+            jr nc, asm_0_227_n_dr_h_tc		; RAMDISC.bas 1639
+            ld hl, (asm_0_227_n_d_got)		; RAMDISC.bas 1640
+            inc hl		; RAMDISC.bas 1641
+            ld (asm_0_227_n_d_got), hl		; RAMDISC.bas 1642
+            inc a		; RAMDISC.bas 1643
+            jr nz, asm_0_227_n_dr_h_tl		; RAMDISC.bas 1644
+asm_0_227_n_dr_h_tc:		; RAMDISC.bas 1645
+            ld hl, (asm_0_227_n_d_got)		; RAMDISC.bas 1646
+            call asm_0_227_n_dr_dec		; RAMDISC.bas 1647
+            ld hl, asm_0_227_n_dr_t_files		; RAMDISC.bas 1648
+            call asm_0_227_n_dr_puts		; RAMDISC.bas 1649
+            call asm_0_227_n_dr_vp		; RAMDISC.bas 1650
+            ld de, 4		; RAMDISC.bas 1651
+            add hl, de		; RAMDISC.bas 1652
+            ld e, (hl)		; RAMDISC.bas 1653
+            inc hl		; RAMDISC.bas 1654
+            ld d, (hl)		; RAMDISC.bas 1655
+            ex de, hl		; RAMDISC.bas 1656
+            add hl, hl              ; 2K blocks [1657]
+            call asm_0_227_n_dr_dec		; RAMDISC.bas 1658
+            ld hl, asm_0_227_n_dr_t_free		; RAMDISC.bas 1659
+            call asm_0_227_n_dr_puts		; RAMDISC.bas 1660
+            call asm_0_227_n_dr_vp		; RAMDISC.bas 1661
             inc hl		; RAMDISC.bas 1662
-            ld e, (hl)		; RAMDISC.bas 1663
-            inc hl		; RAMDISC.bas 1664
-            ld d, (hl)		; RAMDISC.bas 1665
-            ex de, hl		; RAMDISC.bas 1666
-            add hl, hl		; RAMDISC.bas 1667
-            call asm_0_226_n_dr_dec		; RAMDISC.bas 1668
-            ld a, 'K'		; RAMDISC.bas 1669
-            call asm_0_226_n_dr_putc		; RAMDISC.bas 1670
-asm_0_226_n_dr_h_out:                           ; the line to buf (main RAM): HL = its length [1671]
-            ld hl, (asm_0_226_n_d_lp)		; RAMDISC.bas 1672
-            ld de, asm_0_226_n_D_LINE		; RAMDISC.bas 1673
-            or a		; RAMDISC.bas 1674
-            sbc hl, de		; RAMDISC.bas 1675
-            ld a, l		; RAMDISC.bas 1676
-            or a		; RAMDISC.bas 1677
-            jp z, asm_0_226_n_dr_ret		; RAMDISC.bas 1678
-            ld (asm_0_226_n_d_k2), a		; RAMDISC.bas 1679
-            ld de, (asm_0_226_n_D_P + 12)		; RAMDISC.bas 1680
-            ld hl, asm_0_226_n_D_LINE		; RAMDISC.bas 1681
-            ld ix, (asm_0_226_n_d_self)		; RAMDISC.bas 1682
-            ld iy, 0		; RAMDISC.bas 1683
-            call asm_0_226_n_DX		; RAMDISC.bas 1684
-            ld a, (asm_0_226_n_d_k2)		; RAMDISC.bas 1685
-            jp asm_0_226_n_dr_ret		; RAMDISC.bas 1686
-asm_0_226_n_dr_t_files: db " files, ", 0		; RAMDISC.bas 1687
-asm_0_226_n_dr_t_free:  db "K free of ", 0		; RAMDISC.bas 1688
-asm_0_226_n_dr_fname:                           ; the 11 at HL as "NAME.EXT" to d_lp [1689]
-            ld b, 8		; RAMDISC.bas 1690
-asm_0_226_n_dr_fn_n:		; RAMDISC.bas 1691
-            ld a, (hl)		; RAMDISC.bas 1692
-            inc hl		; RAMDISC.bas 1693
-            cp ' '		; RAMDISC.bas 1694
-            call nz, asm_0_226_n_dr_putc		; RAMDISC.bas 1695
-            djnz asm_0_226_n_dr_fn_n		; RAMDISC.bas 1696
-            ld a, (hl)		; RAMDISC.bas 1697
-            cp ' '		; RAMDISC.bas 1698
-            ret z		; RAMDISC.bas 1699
-            ld a, '.'		; RAMDISC.bas 1700
-            call asm_0_226_n_dr_putc		; RAMDISC.bas 1701
-            ld b, 3		; RAMDISC.bas 1702
-asm_0_226_n_dr_fn_x:		; RAMDISC.bas 1703
-            ld a, (hl)		; RAMDISC.bas 1704
-            inc hl		; RAMDISC.bas 1705
-            cp ' '		; RAMDISC.bas 1706
-            call nz, asm_0_226_n_dr_putc		; RAMDISC.bas 1707
-            djnz asm_0_226_n_dr_fn_x		; RAMDISC.bas 1708
-            ret		; RAMDISC.bas 1709
-asm_0_226_n_dr_putc:                            ; A to the line [1710]
-            push hl		; RAMDISC.bas 1711
-            ld hl, (asm_0_226_n_d_lp)		; RAMDISC.bas 1712
-            ld (hl), a		; RAMDISC.bas 1713
-            inc hl		; RAMDISC.bas 1714
-            ld (asm_0_226_n_d_lp), hl		; RAMDISC.bas 1715
-            pop hl		; RAMDISC.bas 1716
-            ret		; RAMDISC.bas 1717
-asm_0_226_n_dr_puts:                            ; the text at HL (to a 0) [1718]
-            ld a, (hl)		; RAMDISC.bas 1719
-            or a		; RAMDISC.bas 1720
-            ret z		; RAMDISC.bas 1721
-            call asm_0_226_n_dr_putc		; RAMDISC.bas 1722
-            inc hl		; RAMDISC.bas 1723
-            jr asm_0_226_n_dr_puts		; RAMDISC.bas 1724
-asm_0_226_n_dr_padto:                           ; spaces to column A [1725]
-            ld hl, (asm_0_226_n_d_lp)		; RAMDISC.bas 1726
-            ld de, asm_0_226_n_D_LINE		; RAMDISC.bas 1727
-            or a		; RAMDISC.bas 1728
-            sbc hl, de		; RAMDISC.bas 1729
-            cp l		; RAMDISC.bas 1730
-            ret c		; RAMDISC.bas 1731
-            ret z		; RAMDISC.bas 1732
-            push af		; RAMDISC.bas 1733
-            ld a, ' '		; RAMDISC.bas 1734
-            call asm_0_226_n_dr_putc		; RAMDISC.bas 1735
-            pop af		; RAMDISC.bas 1736
-            jr asm_0_226_n_dr_padto		; RAMDISC.bas 1737
-asm_0_226_n_dr_dec:                             ; HL in decimal (no leading 0s) [1738]
-            xor a		; RAMDISC.bas 1739
-            ld (asm_0_226_n_d_lead), a		; RAMDISC.bas 1740
-            ld bc, -10000		; RAMDISC.bas 1741
-            call asm_0_226_n_dr_dg		; RAMDISC.bas 1742
-            ld bc, -1000		; RAMDISC.bas 1743
-            call asm_0_226_n_dr_dg		; RAMDISC.bas 1744
-            ld bc, -100		; RAMDISC.bas 1745
-            call asm_0_226_n_dr_dg		; RAMDISC.bas 1746
-            ld bc, -10		; RAMDISC.bas 1747
-            call asm_0_226_n_dr_dg		; RAMDISC.bas 1748
-            ld a, l		; RAMDISC.bas 1749
-            add a, '0'		; RAMDISC.bas 1750
-            jr asm_0_226_n_dr_putc		; RAMDISC.bas 1751
-asm_0_226_n_dr_dg:		; RAMDISC.bas 1752
-            ld a, '0' - 1		; RAMDISC.bas 1753
-asm_0_226_n_dr_dg_lp:		; RAMDISC.bas 1754
-            inc a		; RAMDISC.bas 1755
-            add hl, bc		; RAMDISC.bas 1756
-            jr c, asm_0_226_n_dr_dg_lp		; RAMDISC.bas 1757
-            sbc hl, bc		; RAMDISC.bas 1758
-            cp '0'		; RAMDISC.bas 1759
-            jr nz, asm_0_226_n_dr_dg_put		; RAMDISC.bas 1760
-            ld e, a		; RAMDISC.bas 1761
-            ld a, (asm_0_226_n_d_lead)		; RAMDISC.bas 1762
-            or a		; RAMDISC.bas 1763
-            ret z		; RAMDISC.bas 1764
-            ld a, e		; RAMDISC.bas 1765
-asm_0_226_n_dr_dg_put:		; RAMDISC.bas 1766
-            ld (asm_0_226_n_d_lead), a		; RAMDISC.bas 1767
-            jr asm_0_226_n_dr_putc		; RAMDISC.bas 1768
+            inc hl		; RAMDISC.bas 1663
+            ld e, (hl)		; RAMDISC.bas 1664
+            inc hl		; RAMDISC.bas 1665
+            ld d, (hl)		; RAMDISC.bas 1666
+            ex de, hl		; RAMDISC.bas 1667
+            add hl, hl		; RAMDISC.bas 1668
+            call asm_0_227_n_dr_dec		; RAMDISC.bas 1669
+            ld a, 'K'		; RAMDISC.bas 1670
+            call asm_0_227_n_dr_putc		; RAMDISC.bas 1671
+asm_0_227_n_dr_h_out:                           ; the line to buf (main RAM): HL = its length [1672]
+            ld hl, (asm_0_227_n_d_lp)		; RAMDISC.bas 1673
+            ld de, asm_0_227_n_D_LINE		; RAMDISC.bas 1674
+            or a		; RAMDISC.bas 1675
+            sbc hl, de		; RAMDISC.bas 1676
+            ld a, l		; RAMDISC.bas 1677
+            or a		; RAMDISC.bas 1678
+            jp z, asm_0_227_n_dr_ret		; RAMDISC.bas 1679
+            ld (asm_0_227_n_d_k2), a		; RAMDISC.bas 1680
+            ld de, (asm_0_227_n_D_P + 12)		; RAMDISC.bas 1681
+            ld hl, asm_0_227_n_D_LINE		; RAMDISC.bas 1682
+            ld ix, (asm_0_227_n_d_self)		; RAMDISC.bas 1683
+            ld iy, 0		; RAMDISC.bas 1684
+            call asm_0_227_n_DX		; RAMDISC.bas 1685
+            ld a, (asm_0_227_n_d_k2)		; RAMDISC.bas 1686
+            jp asm_0_227_n_dr_ret		; RAMDISC.bas 1687
+asm_0_227_n_dr_t_files: db " files, ", 0		; RAMDISC.bas 1688
+asm_0_227_n_dr_t_free:  db "K free of ", 0		; RAMDISC.bas 1689
+asm_0_227_n_dr_fname:                           ; the 11 at HL as "NAME.EXT" to d_lp [1690]
+            ld b, 8		; RAMDISC.bas 1691
+asm_0_227_n_dr_fn_n:		; RAMDISC.bas 1692
+            ld a, (hl)		; RAMDISC.bas 1693
+            inc hl		; RAMDISC.bas 1694
+            cp ' '		; RAMDISC.bas 1695
+            call nz, asm_0_227_n_dr_putc		; RAMDISC.bas 1696
+            djnz asm_0_227_n_dr_fn_n		; RAMDISC.bas 1697
+            ld a, (hl)		; RAMDISC.bas 1698
+            cp ' '		; RAMDISC.bas 1699
+            ret z		; RAMDISC.bas 1700
+            ld a, '.'		; RAMDISC.bas 1701
+            call asm_0_227_n_dr_putc		; RAMDISC.bas 1702
+            ld b, 3		; RAMDISC.bas 1703
+asm_0_227_n_dr_fn_x:		; RAMDISC.bas 1704
+            ld a, (hl)		; RAMDISC.bas 1705
+            inc hl		; RAMDISC.bas 1706
+            cp ' '		; RAMDISC.bas 1707
+            call nz, asm_0_227_n_dr_putc		; RAMDISC.bas 1708
+            djnz asm_0_227_n_dr_fn_x		; RAMDISC.bas 1709
+            ret		; RAMDISC.bas 1710
+asm_0_227_n_dr_putc:                            ; A to the line [1711]
+            push hl		; RAMDISC.bas 1712
+            ld hl, (asm_0_227_n_d_lp)		; RAMDISC.bas 1713
+            ld (hl), a		; RAMDISC.bas 1714
+            inc hl		; RAMDISC.bas 1715
+            ld (asm_0_227_n_d_lp), hl		; RAMDISC.bas 1716
+            pop hl		; RAMDISC.bas 1717
+            ret		; RAMDISC.bas 1718
+asm_0_227_n_dr_puts:                            ; the text at HL (to a 0) [1719]
+            ld a, (hl)		; RAMDISC.bas 1720
+            or a		; RAMDISC.bas 1721
+            ret z		; RAMDISC.bas 1722
+            call asm_0_227_n_dr_putc		; RAMDISC.bas 1723
+            inc hl		; RAMDISC.bas 1724
+            jr asm_0_227_n_dr_puts		; RAMDISC.bas 1725
+asm_0_227_n_dr_padto:                           ; spaces to column A [1726]
+            ld hl, (asm_0_227_n_d_lp)		; RAMDISC.bas 1727
+            ld de, asm_0_227_n_D_LINE		; RAMDISC.bas 1728
+            or a		; RAMDISC.bas 1729
+            sbc hl, de		; RAMDISC.bas 1730
+            cp l		; RAMDISC.bas 1731
+            ret c		; RAMDISC.bas 1732
+            ret z		; RAMDISC.bas 1733
+            push af		; RAMDISC.bas 1734
+            ld a, ' '		; RAMDISC.bas 1735
+            call asm_0_227_n_dr_putc		; RAMDISC.bas 1736
+            pop af		; RAMDISC.bas 1737
+            jr asm_0_227_n_dr_padto		; RAMDISC.bas 1738
+asm_0_227_n_dr_dec:                             ; HL in decimal (no leading 0s) [1739]
+            xor a		; RAMDISC.bas 1740
+            ld (asm_0_227_n_d_lead), a		; RAMDISC.bas 1741
+            ld bc, -10000		; RAMDISC.bas 1742
+            call asm_0_227_n_dr_dg		; RAMDISC.bas 1743
+            ld bc, -1000		; RAMDISC.bas 1744
+            call asm_0_227_n_dr_dg		; RAMDISC.bas 1745
+            ld bc, -100		; RAMDISC.bas 1746
+            call asm_0_227_n_dr_dg		; RAMDISC.bas 1747
+            ld bc, -10		; RAMDISC.bas 1748
+            call asm_0_227_n_dr_dg		; RAMDISC.bas 1749
+            ld a, l		; RAMDISC.bas 1750
+            add a, '0'		; RAMDISC.bas 1751
+            jr asm_0_227_n_dr_putc		; RAMDISC.bas 1752
+asm_0_227_n_dr_dg:		; RAMDISC.bas 1753
+            ld a, '0' - 1		; RAMDISC.bas 1754
+asm_0_227_n_dr_dg_lp:		; RAMDISC.bas 1755
+            inc a		; RAMDISC.bas 1756
+            add hl, bc		; RAMDISC.bas 1757
+            jr c, asm_0_227_n_dr_dg_lp		; RAMDISC.bas 1758
+            sbc hl, bc		; RAMDISC.bas 1759
+            cp '0'		; RAMDISC.bas 1760
+            jr nz, asm_0_227_n_dr_dg_put		; RAMDISC.bas 1761
+            ld e, a		; RAMDISC.bas 1762
+            ld a, (asm_0_227_n_d_lead)		; RAMDISC.bas 1763
+            or a		; RAMDISC.bas 1764
+            ret z		; RAMDISC.bas 1765
+            ld a, e		; RAMDISC.bas 1766
+asm_0_227_n_dr_dg_put:		; RAMDISC.bas 1767
+            ld (asm_0_227_n_d_lead), a		; RAMDISC.bas 1768
+            jr asm_0_227_n_dr_putc		; RAMDISC.bas 1769
 
 ; ---- 110 start (setting = this page's); 111 a RAM disc (fcb = its letter), no pages yet;
 ; 112 a page for it (fcb = the page, setting its RAM setting); 113 one of a RAM disc's pages
 ; back (fcb = its letter: HL the page + #8000, 1 none left - the RAM disc gone); 114 is the letter a
 ; RAM disc's (0); 115 its line for RAMDISC's list (fcb = the slot's buffer: in, the RAM disc's
 ; number; out, the line's length and text)
-asm_0_226_n_dr_admin:		; RAMDISC.bas 1775
-            cp 110		; RAMDISC.bas 1776
-            jr z, asm_0_226_n_dr_a110		; RAMDISC.bas 1777
-            cp 111		; RAMDISC.bas 1778
-            jp z, asm_0_226_n_dr_a111		; RAMDISC.bas 1779
-            cp 112		; RAMDISC.bas 1780
-            jp z, asm_0_226_n_dr_a112		; RAMDISC.bas 1781
-            cp 113		; RAMDISC.bas 1782
-            jp z, asm_0_226_n_dr_a113		; RAMDISC.bas 1783
-            cp 114		; RAMDISC.bas 1784
-            jp z, asm_0_226_n_dr_a114		; RAMDISC.bas 1785
-            cp 115		; RAMDISC.bas 1786
-            jp z, asm_0_226_n_dr_a115		; RAMDISC.bas 1787
-            cp 116		; RAMDISC.bas 1788
-            jr z, asm_0_226_n_dr_a116		; RAMDISC.bas 1789
-            or a		; RAMDISC.bas 1790
-            ret		; RAMDISC.bas 1791
+asm_0_227_n_dr_admin:		; RAMDISC.bas 1776
+            cp 110		; RAMDISC.bas 1777
+            jr z, asm_0_227_n_dr_a110		; RAMDISC.bas 1778
+            cp 111		; RAMDISC.bas 1779
+            jp z, asm_0_227_n_dr_a111		; RAMDISC.bas 1780
+            cp 112		; RAMDISC.bas 1781
+            jp z, asm_0_227_n_dr_a112		; RAMDISC.bas 1782
+            cp 113		; RAMDISC.bas 1783
+            jp z, asm_0_227_n_dr_a113		; RAMDISC.bas 1784
+            cp 114		; RAMDISC.bas 1785
+            jp z, asm_0_227_n_dr_a114		; RAMDISC.bas 1786
+            cp 115		; RAMDISC.bas 1787
+            jp z, asm_0_227_n_dr_a115		; RAMDISC.bas 1788
+            cp 116		; RAMDISC.bas 1789
+            jr z, asm_0_227_n_dr_a116		; RAMDISC.bas 1790
+            or a		; RAMDISC.bas 1791
+            ret		; RAMDISC.bas 1792
 ; 116: RAMDISC's call (BDOS 130) - fcb = its block in the slot (op, letter or number): op 0
 ; 111, 2 112 (dma = the page, drive its RAM setting), 1 113 (none left: 1), 3 115 (fcb + 1)
-asm_0_226_n_dr_a116:		; RAMDISC.bas 1794
-            ld hl, (asm_0_226_n_D_P + 2)		; RAMDISC.bas 1795
-            ld de, asm_0_226_n_D_LINE		; RAMDISC.bas 1796
-            ld iy, (asm_0_226_n_d_self)		; RAMDISC.bas 1797
-            ld a, 2		; RAMDISC.bas 1798
-            call asm_0_226_n_dr_fromslot		; RAMDISC.bas 1799
-            ld hl, (asm_0_226_n_D_P + 2)		; RAMDISC.bas 1800
-            inc hl		; RAMDISC.bas 1801
-            ld a, (asm_0_226_n_D_LINE)		; RAMDISC.bas 1802
-            cp 3		; RAMDISC.bas 1803
-            jr nz, asm_0_226_n_dr_a6_l		; RAMDISC.bas 1804
-            ld (asm_0_226_n_D_P + 2), hl		; RAMDISC.bas 1805
-            jp asm_0_226_n_dr_a115		; RAMDISC.bas 1806
-asm_0_226_n_dr_a6_l:		; RAMDISC.bas 1807
-            ld hl, (asm_0_226_n_D_LINE + 1)		; RAMDISC.bas 1808
-            ld h, 0		; RAMDISC.bas 1809
-            ld (asm_0_226_n_D_P + 2), hl        ; the letter [1810]
-            or a		; RAMDISC.bas 1811
-            jp z, asm_0_226_n_dr_a111		; RAMDISC.bas 1812
-            cp 1		; RAMDISC.bas 1813
-            jp z, asm_0_226_n_dr_a113		; RAMDISC.bas 1814
-            ld hl, (asm_0_226_n_D_P + 8)		; RAMDISC.bas 1815
-            ld (asm_0_226_n_D_P + 2), hl		; RAMDISC.bas 1816
-            ld hl, (asm_0_226_n_D_P + 10)		; RAMDISC.bas 1817
-            ld (asm_0_226_n_D_P + 6), hl		; RAMDISC.bas 1818
-            jp asm_0_226_n_dr_a112		; RAMDISC.bas 1819
-asm_0_226_n_dr_a110:		; RAMDISC.bas 1820
-            ld hl, asm_0_226_n_D_POOL           ; the tables cleared [1821]
-            ld de, asm_0_226_n_D_POOL + 1		; RAMDISC.bas 1822
-            ld bc, asm_0_226_n_D_P - asm_0_226_n_D_POOL - 1		; RAMDISC.bas 1823
-            ld (hl), 0		; RAMDISC.bas 1824
-            ldir		; RAMDISC.bas 1825
-            ld hl, asm_0_226_n_D_ZERO		; RAMDISC.bas 1826
-            ld de, asm_0_226_n_D_ZERO + 1		; RAMDISC.bas 1827
-            ld bc, #8000 - asm_0_226_n_D_ZERO - 1		; RAMDISC.bas 1828
-            ld (hl), 0		; RAMDISC.bas 1829
-            ldir		; RAMDISC.bas 1830
-            ld hl, #FFFF            ; block 0: never used [1831]
-            ld (asm_0_226_n_D_FAT), hl		; RAMDISC.bas 1832
-            xor a		; RAMDISC.bas 1833
-            ld (asm_0_226_n_d_hact), a		; RAMDISC.bas 1834
-            call asm_0_226_n_dr_sig		; RAMDISC.bas 1835
-            jp asm_0_226_n_dr_ret		; RAMDISC.bas 1836
-asm_0_226_n_dr_a111:		; RAMDISC.bas 1837
-            ld a, (asm_0_226_n_D_P + 2)		; RAMDISC.bas 1838
-            call asm_0_226_n_dr_vol		; RAMDISC.bas 1839
-            ld a, 1		; RAMDISC.bas 1840
-            jp c, asm_0_226_n_dr_ret		; RAMDISC.bas 1841
-            ld hl, asm_0_226_n_D_VOL		; RAMDISC.bas 1842
-            ld b, 8		; RAMDISC.bas 1843
-asm_0_226_n_dr_a1_lp:		; RAMDISC.bas 1844
-            ld a, (hl)		; RAMDISC.bas 1845
-            or a		; RAMDISC.bas 1846
-            jr z, asm_0_226_n_dr_a1_new		; RAMDISC.bas 1847
-            ld de, 16		; RAMDISC.bas 1848
-            add hl, de		; RAMDISC.bas 1849
-            djnz asm_0_226_n_dr_a1_lp		; RAMDISC.bas 1850
-            ld a, 2		; RAMDISC.bas 1851
-            jp asm_0_226_n_dr_ret		; RAMDISC.bas 1852
-asm_0_226_n_dr_a1_new:		; RAMDISC.bas 1853
-            ld a, 8		; RAMDISC.bas 1854
-            sub b		; RAMDISC.bas 1855
-            ld (asm_0_226_n_d_addv), a		; RAMDISC.bas 1856
-            push hl		; RAMDISC.bas 1857
-            ld b, 16		; RAMDISC.bas 1858
-asm_0_226_n_dr_a1_z:		; RAMDISC.bas 1859
-            ld (hl), 0		; RAMDISC.bas 1860
-            inc hl		; RAMDISC.bas 1861
-            djnz asm_0_226_n_dr_a1_z		; RAMDISC.bas 1862
-            pop hl		; RAMDISC.bas 1863
-            ld a, (asm_0_226_n_D_P + 2)		; RAMDISC.bas 1864
-            ld (hl), a		; RAMDISC.bas 1865
-            xor a		; RAMDISC.bas 1866
-            call asm_0_226_n_dr_sig		; RAMDISC.bas 1867
-            jp asm_0_226_n_dr_ret		; RAMDISC.bas 1868
-asm_0_226_n_dr_a112:		; RAMDISC.bas 1869
-            ld hl, asm_0_226_n_D_POOL		; RAMDISC.bas 1870
-            ld bc, 0                ; its first block [1871]
-asm_0_226_n_dr_a2_lp:		; RAMDISC.bas 1872
-            ld a, (hl)		; RAMDISC.bas 1873
-            or a		; RAMDISC.bas 1874
-            jr z, asm_0_226_n_dr_a2_free		; RAMDISC.bas 1875
-            ld de, 6		; RAMDISC.bas 1876
-            add hl, de		; RAMDISC.bas 1877
-            ex de, hl		; RAMDISC.bas 1878
-            ld hl, 8		; RAMDISC.bas 1879
-            add hl, bc		; RAMDISC.bas 1880
-            ld b, h		; RAMDISC.bas 1881
-            ld c, l		; RAMDISC.bas 1882
-            ex de, hl		; RAMDISC.bas 1883
-            ld a, h		; RAMDISC.bas 1884
-            cp high (asm_0_226_n_D_POOL + 256 * 6)		; RAMDISC.bas 1885
-            jr c, asm_0_226_n_dr_a2_lp		; RAMDISC.bas 1886
-            ld a, 2		; RAMDISC.bas 1887
-            jp asm_0_226_n_dr_ret		; RAMDISC.bas 1888
-asm_0_226_n_dr_a2_free:		; RAMDISC.bas 1889
-            ld a, (asm_0_226_n_d_addv)		; RAMDISC.bas 1890
-            inc a		; RAMDISC.bas 1891
-            ld (hl), a		; RAMDISC.bas 1892
-            inc hl		; RAMDISC.bas 1893
+asm_0_227_n_dr_a116:		; RAMDISC.bas 1795
+            ld hl, (asm_0_227_n_D_P + 2)		; RAMDISC.bas 1796
+            ld de, asm_0_227_n_D_LINE		; RAMDISC.bas 1797
+            ld iy, (asm_0_227_n_d_self)		; RAMDISC.bas 1798
+            ld a, 2		; RAMDISC.bas 1799
+            call asm_0_227_n_dr_fromslot		; RAMDISC.bas 1800
+            ld hl, (asm_0_227_n_D_P + 2)		; RAMDISC.bas 1801
+            inc hl		; RAMDISC.bas 1802
+            ld a, (asm_0_227_n_D_LINE)		; RAMDISC.bas 1803
+            cp 3		; RAMDISC.bas 1804
+            jr nz, asm_0_227_n_dr_a6_l		; RAMDISC.bas 1805
+            ld (asm_0_227_n_D_P + 2), hl		; RAMDISC.bas 1806
+            jp asm_0_227_n_dr_a115		; RAMDISC.bas 1807
+asm_0_227_n_dr_a6_l:		; RAMDISC.bas 1808
+            ld hl, (asm_0_227_n_D_LINE + 1)		; RAMDISC.bas 1809
+            ld h, 0		; RAMDISC.bas 1810
+            ld (asm_0_227_n_D_P + 2), hl        ; the letter [1811]
+            or a		; RAMDISC.bas 1812
+            jp z, asm_0_227_n_dr_a111		; RAMDISC.bas 1813
+            cp 1		; RAMDISC.bas 1814
+            jp z, asm_0_227_n_dr_a113		; RAMDISC.bas 1815
+            ld hl, (asm_0_227_n_D_P + 8)		; RAMDISC.bas 1816
+            ld (asm_0_227_n_D_P + 2), hl		; RAMDISC.bas 1817
+            ld hl, (asm_0_227_n_D_P + 10)		; RAMDISC.bas 1818
+            ld (asm_0_227_n_D_P + 6), hl		; RAMDISC.bas 1819
+            jp asm_0_227_n_dr_a112		; RAMDISC.bas 1820
+asm_0_227_n_dr_a110:		; RAMDISC.bas 1821
+            ld hl, asm_0_227_n_D_POOL           ; the tables cleared [1822]
+            ld de, asm_0_227_n_D_POOL + 1		; RAMDISC.bas 1823
+            ld bc, asm_0_227_n_D_P - asm_0_227_n_D_POOL - 1		; RAMDISC.bas 1824
+            ld (hl), 0		; RAMDISC.bas 1825
+            ldir		; RAMDISC.bas 1826
+            ld hl, asm_0_227_n_D_ZERO		; RAMDISC.bas 1827
+            ld de, asm_0_227_n_D_ZERO + 1		; RAMDISC.bas 1828
+            ld bc, #8000 - asm_0_227_n_D_ZERO - 1		; RAMDISC.bas 1829
+            ld (hl), 0		; RAMDISC.bas 1830
+            ldir		; RAMDISC.bas 1831
+            ld hl, #FFFF            ; block 0: never used [1832]
+            ld (asm_0_227_n_D_FAT), hl		; RAMDISC.bas 1833
+            xor a		; RAMDISC.bas 1834
+            ld (asm_0_227_n_d_hact), a		; RAMDISC.bas 1835
+            call asm_0_227_n_dr_sig		; RAMDISC.bas 1836
+            jp asm_0_227_n_dr_ret		; RAMDISC.bas 1837
+asm_0_227_n_dr_a111:		; RAMDISC.bas 1838
+            ld a, (asm_0_227_n_D_P + 2)		; RAMDISC.bas 1839
+            call asm_0_227_n_dr_vol		; RAMDISC.bas 1840
+            ld a, 1		; RAMDISC.bas 1841
+            jp c, asm_0_227_n_dr_ret		; RAMDISC.bas 1842
+            ld hl, asm_0_227_n_D_VOL		; RAMDISC.bas 1843
+            ld b, 8		; RAMDISC.bas 1844
+asm_0_227_n_dr_a1_lp:		; RAMDISC.bas 1845
+            ld a, (hl)		; RAMDISC.bas 1846
+            or a		; RAMDISC.bas 1847
+            jr z, asm_0_227_n_dr_a1_new		; RAMDISC.bas 1848
+            ld de, 16		; RAMDISC.bas 1849
+            add hl, de		; RAMDISC.bas 1850
+            djnz asm_0_227_n_dr_a1_lp		; RAMDISC.bas 1851
+            ld a, 2		; RAMDISC.bas 1852
+            jp asm_0_227_n_dr_ret		; RAMDISC.bas 1853
+asm_0_227_n_dr_a1_new:		; RAMDISC.bas 1854
+            ld a, 8		; RAMDISC.bas 1855
+            sub b		; RAMDISC.bas 1856
+            ld (asm_0_227_n_d_addv), a		; RAMDISC.bas 1857
+            push hl		; RAMDISC.bas 1858
+            ld b, 16		; RAMDISC.bas 1859
+asm_0_227_n_dr_a1_z:		; RAMDISC.bas 1860
+            ld (hl), 0		; RAMDISC.bas 1861
+            inc hl		; RAMDISC.bas 1862
+            djnz asm_0_227_n_dr_a1_z		; RAMDISC.bas 1863
+            pop hl		; RAMDISC.bas 1864
+            ld a, (asm_0_227_n_D_P + 2)		; RAMDISC.bas 1865
+            ld (hl), a		; RAMDISC.bas 1866
+            xor a		; RAMDISC.bas 1867
+            call asm_0_227_n_dr_sig		; RAMDISC.bas 1868
+            jp asm_0_227_n_dr_ret		; RAMDISC.bas 1869
+asm_0_227_n_dr_a112:		; RAMDISC.bas 1870
+            ld hl, asm_0_227_n_D_POOL		; RAMDISC.bas 1871
+            ld bc, 0                ; its first block [1872]
+asm_0_227_n_dr_a2_lp:		; RAMDISC.bas 1873
+            ld a, (hl)		; RAMDISC.bas 1874
+            or a		; RAMDISC.bas 1875
+            jr z, asm_0_227_n_dr_a2_free		; RAMDISC.bas 1876
+            ld de, 6		; RAMDISC.bas 1877
+            add hl, de		; RAMDISC.bas 1878
+            ex de, hl		; RAMDISC.bas 1879
+            ld hl, 8		; RAMDISC.bas 1880
+            add hl, bc		; RAMDISC.bas 1881
+            ld b, h		; RAMDISC.bas 1882
+            ld c, l		; RAMDISC.bas 1883
+            ex de, hl		; RAMDISC.bas 1884
+            ld a, h		; RAMDISC.bas 1885
+            cp high (asm_0_227_n_D_POOL + 256 * 6)		; RAMDISC.bas 1886
+            jr c, asm_0_227_n_dr_a2_lp		; RAMDISC.bas 1887
+            ld a, 2		; RAMDISC.bas 1888
+            jp asm_0_227_n_dr_ret		; RAMDISC.bas 1889
+asm_0_227_n_dr_a2_free:		; RAMDISC.bas 1890
+            ld a, (asm_0_227_n_d_addv)		; RAMDISC.bas 1891
+            inc a		; RAMDISC.bas 1892
+            ld (hl), a		; RAMDISC.bas 1893
             inc hl		; RAMDISC.bas 1894
-            ld de, (asm_0_226_n_D_P + 2)        ; the page [1895]
-            ld (hl), e		; RAMDISC.bas 1896
-            inc hl		; RAMDISC.bas 1897
-            ld (hl), d		; RAMDISC.bas 1898
-            inc hl		; RAMDISC.bas 1899
-            ld de, (asm_0_226_n_D_P + 6)        ; its RAM setting: its bank's (C2) made its own (C4 - C7: pages [1900]
-            ld a, (asm_0_226_n_D_P + 2)         ; 2-5 are bank 1's, 6-9 bank 2's ...) [1901]
-            sub 2		; RAMDISC.bas 1902
-            and 3		; RAMDISC.bas 1903
-            add a, 4		; RAMDISC.bas 1904
-            ld d, a		; RAMDISC.bas 1905
-            ld a, e		; RAMDISC.bas 1906
-            and #F8		; RAMDISC.bas 1907
-            or d		; RAMDISC.bas 1908
-            ld (hl), a		; RAMDISC.bas 1909
-            inc hl		; RAMDISC.bas 1910
-            ld a, (asm_0_226_n_D_P + 7)		; RAMDISC.bas 1911
-            ld (hl), a		; RAMDISC.bas 1912
-            push bc		; RAMDISC.bas 1913
-            call asm_0_226_n_dr_fat             ; its 8 blocks free (block 0 never) [1914]
-            ld b, 16		; RAMDISC.bas 1915
-asm_0_226_n_dr_a2_z:		; RAMDISC.bas 1916
-            ld (hl), 0		; RAMDISC.bas 1917
-            inc hl		; RAMDISC.bas 1918
-            djnz asm_0_226_n_dr_a2_z		; RAMDISC.bas 1919
-            ld hl, #FFFF		; RAMDISC.bas 1920
-            ld (asm_0_226_n_D_FAT), hl		; RAMDISC.bas 1921
-            pop bc		; RAMDISC.bas 1922
-            ld a, (asm_0_226_n_d_addv)		; RAMDISC.bas 1923
-            call asm_0_226_n_dr_vpa		; RAMDISC.bas 1924
-            inc hl		; RAMDISC.bas 1925
+            inc hl		; RAMDISC.bas 1895
+            ld de, (asm_0_227_n_D_P + 2)        ; the page [1896]
+            ld (hl), e		; RAMDISC.bas 1897
+            inc hl		; RAMDISC.bas 1898
+            ld (hl), d		; RAMDISC.bas 1899
+            inc hl		; RAMDISC.bas 1900
+            ld de, (asm_0_227_n_D_P + 6)        ; its RAM setting: its bank's (C2) made its own (C4 - C7: pages [1901]
+            ld a, (asm_0_227_n_D_P + 2)         ; 2-5 are bank 1's, 6-9 bank 2's ...) [1902]
+            sub 2		; RAMDISC.bas 1903
+            and 3		; RAMDISC.bas 1904
+            add a, 4		; RAMDISC.bas 1905
+            ld d, a		; RAMDISC.bas 1906
+            ld a, e		; RAMDISC.bas 1907
+            and #F8		; RAMDISC.bas 1908
+            or d		; RAMDISC.bas 1909
+            ld (hl), a		; RAMDISC.bas 1910
+            inc hl		; RAMDISC.bas 1911
+            ld a, (asm_0_227_n_D_P + 7)		; RAMDISC.bas 1912
+            ld (hl), a		; RAMDISC.bas 1913
+            push bc		; RAMDISC.bas 1914
+            call asm_0_227_n_dr_fat             ; its 8 blocks free (block 0 never) [1915]
+            ld b, 16		; RAMDISC.bas 1916
+asm_0_227_n_dr_a2_z:		; RAMDISC.bas 1917
+            ld (hl), 0		; RAMDISC.bas 1918
+            inc hl		; RAMDISC.bas 1919
+            djnz asm_0_227_n_dr_a2_z		; RAMDISC.bas 1920
+            ld hl, #FFFF		; RAMDISC.bas 1921
+            ld (asm_0_227_n_D_FAT), hl		; RAMDISC.bas 1922
+            pop bc		; RAMDISC.bas 1923
+            ld a, (asm_0_227_n_d_addv)		; RAMDISC.bas 1924
+            call asm_0_227_n_dr_vpa		; RAMDISC.bas 1925
             inc hl		; RAMDISC.bas 1926
-            ld de, 8		; RAMDISC.bas 1927
-            ld a, b		; RAMDISC.bas 1928
-            or c		; RAMDISC.bas 1929
-            jr nz, asm_0_226_n_dr_a2_8		; RAMDISC.bas 1930
-            dec de                  ; (7 free: block 0) [1931]
-asm_0_226_n_dr_a2_8:		; RAMDISC.bas 1932
-            ld c, (hl)              ; blocks += 8 [1933]
-            inc hl		; RAMDISC.bas 1934
-            ld b, (hl)		; RAMDISC.bas 1935
-            push hl		; RAMDISC.bas 1936
-            ld hl, 8		; RAMDISC.bas 1937
-            add hl, bc		; RAMDISC.bas 1938
-            ld b, h		; RAMDISC.bas 1939
-            ld c, l		; RAMDISC.bas 1940
-            pop hl		; RAMDISC.bas 1941
-            ld (hl), b		; RAMDISC.bas 1942
-            dec hl		; RAMDISC.bas 1943
-            ld (hl), c		; RAMDISC.bas 1944
-            inc hl		; RAMDISC.bas 1945
+            inc hl		; RAMDISC.bas 1927
+            ld de, 8		; RAMDISC.bas 1928
+            ld a, b		; RAMDISC.bas 1929
+            or c		; RAMDISC.bas 1930
+            jr nz, asm_0_227_n_dr_a2_8		; RAMDISC.bas 1931
+            dec de                  ; (7 free: block 0) [1932]
+asm_0_227_n_dr_a2_8:		; RAMDISC.bas 1933
+            ld c, (hl)              ; blocks += 8 [1934]
+            inc hl		; RAMDISC.bas 1935
+            ld b, (hl)		; RAMDISC.bas 1936
+            push hl		; RAMDISC.bas 1937
+            ld hl, 8		; RAMDISC.bas 1938
+            add hl, bc		; RAMDISC.bas 1939
+            ld b, h		; RAMDISC.bas 1940
+            ld c, l		; RAMDISC.bas 1941
+            pop hl		; RAMDISC.bas 1942
+            ld (hl), b		; RAMDISC.bas 1943
+            dec hl		; RAMDISC.bas 1944
+            ld (hl), c		; RAMDISC.bas 1945
             inc hl		; RAMDISC.bas 1946
-            ld c, (hl)              ; free += 8 (7) [1947]
-            inc hl		; RAMDISC.bas 1948
-            ld b, (hl)		; RAMDISC.bas 1949
-            ex de, hl		; RAMDISC.bas 1950
-            add hl, bc		; RAMDISC.bas 1951
-            ex de, hl		; RAMDISC.bas 1952
-            ld (hl), d		; RAMDISC.bas 1953
-            dec hl		; RAMDISC.bas 1954
-            ld (hl), e		; RAMDISC.bas 1955
-            xor a		; RAMDISC.bas 1956
-            call asm_0_226_n_dr_sig		; RAMDISC.bas 1957
-            jp asm_0_226_n_dr_ret		; RAMDISC.bas 1958
-asm_0_226_n_dr_a113:		; RAMDISC.bas 1959
-            ld a, (asm_0_226_n_D_P + 2)		; RAMDISC.bas 1960
-            call asm_0_226_n_dr_vol		; RAMDISC.bas 1961
-            ret nc		; RAMDISC.bas 1962
-            ld hl, asm_0_226_n_D_DIR            ; its files gone [1963]
-            ld a, (asm_0_226_n_d_v)		; RAMDISC.bas 1964
-            inc a		; RAMDISC.bas 1965
-            ld c, a		; RAMDISC.bas 1966
-            ld b, 0                 ; (256) [1967]
-asm_0_226_n_dr_a3_d:		; RAMDISC.bas 1968
-            ld a, (hl)		; RAMDISC.bas 1969
-            cp c		; RAMDISC.bas 1970
-            jr nz, asm_0_226_n_dr_a3_dn		; RAMDISC.bas 1971
-            ld (hl), 0		; RAMDISC.bas 1972
-asm_0_226_n_dr_a3_dn:		; RAMDISC.bas 1973
-            ld de, 20		; RAMDISC.bas 1974
-            add hl, de		; RAMDISC.bas 1975
-            djnz asm_0_226_n_dr_a3_d		; RAMDISC.bas 1976
-            ld hl, asm_0_226_n_D_POOL		; RAMDISC.bas 1977
-asm_0_226_n_dr_a3_p:		; RAMDISC.bas 1978
-            ld a, (hl)		; RAMDISC.bas 1979
-            cp c		; RAMDISC.bas 1980
-            jr z, asm_0_226_n_dr_a3_one		; RAMDISC.bas 1981
-            ld de, 6		; RAMDISC.bas 1982
-            add hl, de		; RAMDISC.bas 1983
-            ld a, h		; RAMDISC.bas 1984
-            cp high (asm_0_226_n_D_POOL + 256 * 6)		; RAMDISC.bas 1985
-            jr c, asm_0_226_n_dr_a3_p		; RAMDISC.bas 1986
-            call asm_0_226_n_dr_vp              ; no pages left: the RAM disc gone [1987]
-            ld (hl), 0		; RAMDISC.bas 1988
-            ld a, 1		; RAMDISC.bas 1989
-            call asm_0_226_n_dr_sig		; RAMDISC.bas 1990
-            jp asm_0_226_n_dr_ret		; RAMDISC.bas 1991
-asm_0_226_n_dr_a3_one:		; RAMDISC.bas 1992
-            ld (hl), 0		; RAMDISC.bas 1993
-            inc hl		; RAMDISC.bas 1994
+            inc hl		; RAMDISC.bas 1947
+            ld c, (hl)              ; free += 8 (7) [1948]
+            inc hl		; RAMDISC.bas 1949
+            ld b, (hl)		; RAMDISC.bas 1950
+            ex de, hl		; RAMDISC.bas 1951
+            add hl, bc		; RAMDISC.bas 1952
+            ex de, hl		; RAMDISC.bas 1953
+            ld (hl), d		; RAMDISC.bas 1954
+            dec hl		; RAMDISC.bas 1955
+            ld (hl), e		; RAMDISC.bas 1956
+            xor a		; RAMDISC.bas 1957
+            call asm_0_227_n_dr_sig		; RAMDISC.bas 1958
+            jp asm_0_227_n_dr_ret		; RAMDISC.bas 1959
+asm_0_227_n_dr_a113:		; RAMDISC.bas 1960
+            ld a, (asm_0_227_n_D_P + 2)		; RAMDISC.bas 1961
+            call asm_0_227_n_dr_vol		; RAMDISC.bas 1962
+            ret nc		; RAMDISC.bas 1963
+            ld hl, asm_0_227_n_D_DIR            ; its files gone [1964]
+            ld a, (asm_0_227_n_d_v)		; RAMDISC.bas 1965
+            inc a		; RAMDISC.bas 1966
+            ld c, a		; RAMDISC.bas 1967
+            ld b, 0                 ; (256) [1968]
+asm_0_227_n_dr_a3_d:		; RAMDISC.bas 1969
+            ld a, (hl)		; RAMDISC.bas 1970
+            cp c		; RAMDISC.bas 1971
+            jr nz, asm_0_227_n_dr_a3_dn		; RAMDISC.bas 1972
+            ld (hl), 0		; RAMDISC.bas 1973
+asm_0_227_n_dr_a3_dn:		; RAMDISC.bas 1974
+            ld de, 20		; RAMDISC.bas 1975
+            add hl, de		; RAMDISC.bas 1976
+            djnz asm_0_227_n_dr_a3_d		; RAMDISC.bas 1977
+            ld hl, asm_0_227_n_D_POOL		; RAMDISC.bas 1978
+asm_0_227_n_dr_a3_p:		; RAMDISC.bas 1979
+            ld a, (hl)		; RAMDISC.bas 1980
+            cp c		; RAMDISC.bas 1981
+            jr z, asm_0_227_n_dr_a3_one		; RAMDISC.bas 1982
+            ld de, 6		; RAMDISC.bas 1983
+            add hl, de		; RAMDISC.bas 1984
+            ld a, h		; RAMDISC.bas 1985
+            cp high (asm_0_227_n_D_POOL + 256 * 6)		; RAMDISC.bas 1986
+            jr c, asm_0_227_n_dr_a3_p		; RAMDISC.bas 1987
+            call asm_0_227_n_dr_vp              ; no pages left: the RAM disc gone [1988]
+            ld (hl), 0		; RAMDISC.bas 1989
+            ld a, 1		; RAMDISC.bas 1990
+            call asm_0_227_n_dr_sig		; RAMDISC.bas 1991
+            jp asm_0_227_n_dr_ret		; RAMDISC.bas 1992
+asm_0_227_n_dr_a3_one:		; RAMDISC.bas 1993
+            ld (hl), 0		; RAMDISC.bas 1994
             inc hl		; RAMDISC.bas 1995
-            ld e, (hl)		; RAMDISC.bas 1996
-            inc hl		; RAMDISC.bas 1997
-            ld a, (hl)		; RAMDISC.bas 1998
-            or #80                  ; (+ #8000: a page) [1999]
-            ld d, a		; RAMDISC.bas 2000
-            ex de, hl		; RAMDISC.bas 2001
-            call asm_0_226_n_dr_sig		; RAMDISC.bas 2002
-            scf		; RAMDISC.bas 2003
-            ret		; RAMDISC.bas 2004
-asm_0_226_n_dr_a114:		; RAMDISC.bas 2005
-            ld a, (asm_0_226_n_D_P + 2)		; RAMDISC.bas 2006
-            call asm_0_226_n_dr_vol		; RAMDISC.bas 2007
-            ret nc		; RAMDISC.bas 2008
-            xor a		; RAMDISC.bas 2009
-            jp asm_0_226_n_dr_ret		; RAMDISC.bas 2010
-asm_0_226_n_dr_a115:		; RAMDISC.bas 2011
-            ld hl, (asm_0_226_n_D_P + 2)        ; its number from the slot's buffer [2012]
-            ld de, asm_0_226_n_D_LINE		; RAMDISC.bas 2013
-            ld iy, (asm_0_226_n_d_self)		; RAMDISC.bas 2014
-            ld a, 1		; RAMDISC.bas 2015
-            call asm_0_226_n_dr_fromslot		; RAMDISC.bas 2016
-            ld a, (asm_0_226_n_D_LINE)		; RAMDISC.bas 2017
-            ld b, a		; RAMDISC.bas 2018
-            ld hl, asm_0_226_n_D_VOL		; RAMDISC.bas 2019
-asm_0_226_n_dr_a5_lp:		; RAMDISC.bas 2020
-            ld a, (hl)		; RAMDISC.bas 2021
-            or a		; RAMDISC.bas 2022
-            jr z, asm_0_226_n_dr_a5_nx		; RAMDISC.bas 2023
-            dec b		; RAMDISC.bas 2024
-            jp m, asm_0_226_n_dr_a5_got		; RAMDISC.bas 2025
-asm_0_226_n_dr_a5_nx:		; RAMDISC.bas 2026
-            ld de, 16		; RAMDISC.bas 2027
-            add hl, de		; RAMDISC.bas 2028
-            ld a, l		; RAMDISC.bas 2029
-            cp low (asm_0_226_n_D_VOL + 8 * 16)		; RAMDISC.bas 2030
-            jr nz, asm_0_226_n_dr_a5_lp		; RAMDISC.bas 2031
-            ld a, 255		; RAMDISC.bas 2032
-            jp asm_0_226_n_dr_ret		; RAMDISC.bas 2033
-asm_0_226_n_dr_a5_got:		; RAMDISC.bas 2034
-            call asm_0_226_n_dr_vol             ; (its letter) [2035]
-            ld hl, asm_0_226_n_D_LINE + 1		; RAMDISC.bas 2036
-            ld (asm_0_226_n_d_lp), hl		; RAMDISC.bas 2037
-            call asm_0_226_n_dr_vp		; RAMDISC.bas 2038
-            ld a, (hl)		; RAMDISC.bas 2039
-            call asm_0_226_n_dr_putc		; RAMDISC.bas 2040
-            ld a, ':'		; RAMDISC.bas 2041
-            call asm_0_226_n_dr_putc		; RAMDISC.bas 2042
-            ld a, ' '		; RAMDISC.bas 2043
-            call asm_0_226_n_dr_putc		; RAMDISC.bas 2044
-            call asm_0_226_n_dr_vp		; RAMDISC.bas 2045
-            inc hl		; RAMDISC.bas 2046
+            inc hl		; RAMDISC.bas 1996
+            ld e, (hl)		; RAMDISC.bas 1997
+            inc hl		; RAMDISC.bas 1998
+            ld a, (hl)		; RAMDISC.bas 1999
+            or #80                  ; (+ #8000: a page) [2000]
+            ld d, a		; RAMDISC.bas 2001
+            ex de, hl		; RAMDISC.bas 2002
+            call asm_0_227_n_dr_sig		; RAMDISC.bas 2003
+            scf		; RAMDISC.bas 2004
+            ret		; RAMDISC.bas 2005
+asm_0_227_n_dr_a114:		; RAMDISC.bas 2006
+            ld a, (asm_0_227_n_D_P + 2)		; RAMDISC.bas 2007
+            call asm_0_227_n_dr_vol		; RAMDISC.bas 2008
+            ret nc		; RAMDISC.bas 2009
+            xor a		; RAMDISC.bas 2010
+            jp asm_0_227_n_dr_ret		; RAMDISC.bas 2011
+asm_0_227_n_dr_a115:		; RAMDISC.bas 2012
+            ld hl, (asm_0_227_n_D_P + 2)        ; its number from the slot's buffer [2013]
+            ld de, asm_0_227_n_D_LINE		; RAMDISC.bas 2014
+            ld iy, (asm_0_227_n_d_self)		; RAMDISC.bas 2015
+            ld a, 1		; RAMDISC.bas 2016
+            call asm_0_227_n_dr_fromslot		; RAMDISC.bas 2017
+            ld a, (asm_0_227_n_D_LINE)		; RAMDISC.bas 2018
+            ld b, a		; RAMDISC.bas 2019
+            ld hl, asm_0_227_n_D_VOL		; RAMDISC.bas 2020
+asm_0_227_n_dr_a5_lp:		; RAMDISC.bas 2021
+            ld a, (hl)		; RAMDISC.bas 2022
+            or a		; RAMDISC.bas 2023
+            jr z, asm_0_227_n_dr_a5_nx		; RAMDISC.bas 2024
+            dec b		; RAMDISC.bas 2025
+            jp m, asm_0_227_n_dr_a5_got		; RAMDISC.bas 2026
+asm_0_227_n_dr_a5_nx:		; RAMDISC.bas 2027
+            ld de, 16		; RAMDISC.bas 2028
+            add hl, de		; RAMDISC.bas 2029
+            ld a, l		; RAMDISC.bas 2030
+            cp low (asm_0_227_n_D_VOL + 8 * 16)		; RAMDISC.bas 2031
+            jr nz, asm_0_227_n_dr_a5_lp		; RAMDISC.bas 2032
+            ld a, 255		; RAMDISC.bas 2033
+            jp asm_0_227_n_dr_ret		; RAMDISC.bas 2034
+asm_0_227_n_dr_a5_got:		; RAMDISC.bas 2035
+            call asm_0_227_n_dr_vol             ; (its letter) [2036]
+            ld hl, asm_0_227_n_D_LINE + 1		; RAMDISC.bas 2037
+            ld (asm_0_227_n_d_lp), hl		; RAMDISC.bas 2038
+            call asm_0_227_n_dr_vp		; RAMDISC.bas 2039
+            ld a, (hl)		; RAMDISC.bas 2040
+            call asm_0_227_n_dr_putc		; RAMDISC.bas 2041
+            ld a, ':'		; RAMDISC.bas 2042
+            call asm_0_227_n_dr_putc		; RAMDISC.bas 2043
+            ld a, ' '		; RAMDISC.bas 2044
+            call asm_0_227_n_dr_putc		; RAMDISC.bas 2045
+            call asm_0_227_n_dr_vp		; RAMDISC.bas 2046
             inc hl		; RAMDISC.bas 2047
-            ld e, (hl)		; RAMDISC.bas 2048
-            inc hl		; RAMDISC.bas 2049
-            ld d, (hl)		; RAMDISC.bas 2050
-            ex de, hl		; RAMDISC.bas 2051
-            add hl, hl		; RAMDISC.bas 2052
-            call asm_0_226_n_dr_dec		; RAMDISC.bas 2053
-            ld a, 'K'		; RAMDISC.bas 2054
-            call asm_0_226_n_dr_putc		; RAMDISC.bas 2055
-            ld a, ','		; RAMDISC.bas 2056
-            call asm_0_226_n_dr_putc		; RAMDISC.bas 2057
-            ld a, ' '		; RAMDISC.bas 2058
-            call asm_0_226_n_dr_putc		; RAMDISC.bas 2059
-            ld a, '?'		; RAMDISC.bas 2060
-            ld hl, asm_0_226_n_D_PAT		; RAMDISC.bas 2061
-            ld b, 11		; RAMDISC.bas 2062
-asm_0_226_n_dr_a5_q:		; RAMDISC.bas 2063
-            ld (hl), a		; RAMDISC.bas 2064
-            inc hl		; RAMDISC.bas 2065
-            djnz asm_0_226_n_dr_a5_q		; RAMDISC.bas 2066
-            ld hl, 0		; RAMDISC.bas 2067
-            ld (asm_0_226_n_d_got), hl		; RAMDISC.bas 2068
-            xor a		; RAMDISC.bas 2069
-asm_0_226_n_dr_a5_f:		; RAMDISC.bas 2070
-            call asm_0_226_n_dr_find		; RAMDISC.bas 2071
-            jr nc, asm_0_226_n_dr_a5_fc		; RAMDISC.bas 2072
-            ld hl, (asm_0_226_n_d_got)		; RAMDISC.bas 2073
-            inc hl		; RAMDISC.bas 2074
-            ld (asm_0_226_n_d_got), hl		; RAMDISC.bas 2075
-            inc a		; RAMDISC.bas 2076
-            jr nz, asm_0_226_n_dr_a5_f		; RAMDISC.bas 2077
-asm_0_226_n_dr_a5_fc:		; RAMDISC.bas 2078
-            ld hl, (asm_0_226_n_d_got)		; RAMDISC.bas 2079
-            call asm_0_226_n_dr_dec		; RAMDISC.bas 2080
-            ld hl, asm_0_226_n_dr_t_files		; RAMDISC.bas 2081
-            call asm_0_226_n_dr_puts		; RAMDISC.bas 2082
-            call asm_0_226_n_dr_vp		; RAMDISC.bas 2083
-            ld de, 4		; RAMDISC.bas 2084
-            add hl, de		; RAMDISC.bas 2085
-            ld e, (hl)		; RAMDISC.bas 2086
-            inc hl		; RAMDISC.bas 2087
-            ld d, (hl)		; RAMDISC.bas 2088
-            ex de, hl		; RAMDISC.bas 2089
-            add hl, hl		; RAMDISC.bas 2090
-            call asm_0_226_n_dr_dec		; RAMDISC.bas 2091
-            ld hl, asm_0_226_n_dr_t_freek		; RAMDISC.bas 2092
-            call asm_0_226_n_dr_puts		; RAMDISC.bas 2093
-            ld hl, (asm_0_226_n_d_lp)           ; length, then the line, to the slot [2094]
-            ld de, asm_0_226_n_D_LINE + 1		; RAMDISC.bas 2095
-            or a		; RAMDISC.bas 2096
-            sbc hl, de		; RAMDISC.bas 2097
-            ld a, l		; RAMDISC.bas 2098
-            ld (asm_0_226_n_D_LINE), a		; RAMDISC.bas 2099
-            inc a		; RAMDISC.bas 2100
-            ld de, (asm_0_226_n_D_P + 2)		; RAMDISC.bas 2101
-            inc de		; RAMDISC.bas 2102
-            ld hl, asm_0_226_n_D_LINE		; RAMDISC.bas 2103
-            ld ix, (asm_0_226_n_d_self)		; RAMDISC.bas 2104
-            call asm_0_226_n_dr_toslot		; RAMDISC.bas 2105
-            xor a		; RAMDISC.bas 2106
-            jp asm_0_226_n_dr_ret		; RAMDISC.bas 2107
-asm_0_226_n_dr_t_freek: db "K free", 0		; RAMDISC.bas 2108
+            inc hl		; RAMDISC.bas 2048
+            ld e, (hl)		; RAMDISC.bas 2049
+            inc hl		; RAMDISC.bas 2050
+            ld d, (hl)		; RAMDISC.bas 2051
+            ex de, hl		; RAMDISC.bas 2052
+            add hl, hl		; RAMDISC.bas 2053
+            call asm_0_227_n_dr_dec		; RAMDISC.bas 2054
+            ld a, 'K'		; RAMDISC.bas 2055
+            call asm_0_227_n_dr_putc		; RAMDISC.bas 2056
+            ld a, ','		; RAMDISC.bas 2057
+            call asm_0_227_n_dr_putc		; RAMDISC.bas 2058
+            ld a, ' '		; RAMDISC.bas 2059
+            call asm_0_227_n_dr_putc		; RAMDISC.bas 2060
+            ld a, '?'		; RAMDISC.bas 2061
+            ld hl, asm_0_227_n_D_PAT		; RAMDISC.bas 2062
+            ld b, 11		; RAMDISC.bas 2063
+asm_0_227_n_dr_a5_q:		; RAMDISC.bas 2064
+            ld (hl), a		; RAMDISC.bas 2065
+            inc hl		; RAMDISC.bas 2066
+            djnz asm_0_227_n_dr_a5_q		; RAMDISC.bas 2067
+            ld hl, 0		; RAMDISC.bas 2068
+            ld (asm_0_227_n_d_got), hl		; RAMDISC.bas 2069
+            xor a		; RAMDISC.bas 2070
+asm_0_227_n_dr_a5_f:		; RAMDISC.bas 2071
+            call asm_0_227_n_dr_find		; RAMDISC.bas 2072
+            jr nc, asm_0_227_n_dr_a5_fc		; RAMDISC.bas 2073
+            ld hl, (asm_0_227_n_d_got)		; RAMDISC.bas 2074
+            inc hl		; RAMDISC.bas 2075
+            ld (asm_0_227_n_d_got), hl		; RAMDISC.bas 2076
+            inc a		; RAMDISC.bas 2077
+            jr nz, asm_0_227_n_dr_a5_f		; RAMDISC.bas 2078
+asm_0_227_n_dr_a5_fc:		; RAMDISC.bas 2079
+            ld hl, (asm_0_227_n_d_got)		; RAMDISC.bas 2080
+            call asm_0_227_n_dr_dec		; RAMDISC.bas 2081
+            ld hl, asm_0_227_n_dr_t_files		; RAMDISC.bas 2082
+            call asm_0_227_n_dr_puts		; RAMDISC.bas 2083
+            call asm_0_227_n_dr_vp		; RAMDISC.bas 2084
+            ld de, 4		; RAMDISC.bas 2085
+            add hl, de		; RAMDISC.bas 2086
+            ld e, (hl)		; RAMDISC.bas 2087
+            inc hl		; RAMDISC.bas 2088
+            ld d, (hl)		; RAMDISC.bas 2089
+            ex de, hl		; RAMDISC.bas 2090
+            add hl, hl		; RAMDISC.bas 2091
+            call asm_0_227_n_dr_dec		; RAMDISC.bas 2092
+            ld hl, asm_0_227_n_dr_t_freek		; RAMDISC.bas 2093
+            call asm_0_227_n_dr_puts		; RAMDISC.bas 2094
+            ld hl, (asm_0_227_n_d_lp)           ; length, then the line, to the slot [2095]
+            ld de, asm_0_227_n_D_LINE + 1		; RAMDISC.bas 2096
+            or a		; RAMDISC.bas 2097
+            sbc hl, de		; RAMDISC.bas 2098
+            ld a, l		; RAMDISC.bas 2099
+            ld (asm_0_227_n_D_LINE), a		; RAMDISC.bas 2100
+            inc a		; RAMDISC.bas 2101
+            ld de, (asm_0_227_n_D_P + 2)		; RAMDISC.bas 2102
+            inc de		; RAMDISC.bas 2103
+            ld hl, asm_0_227_n_D_LINE		; RAMDISC.bas 2104
+            ld ix, (asm_0_227_n_d_self)		; RAMDISC.bas 2105
+            call asm_0_227_n_dr_toslot		; RAMDISC.bas 2106
+            xor a		; RAMDISC.bas 2107
+            jp asm_0_227_n_dr_ret		; RAMDISC.bas 2108
+asm_0_227_n_dr_t_freek: db "K free", 0		; RAMDISC.bas 2109
 
-asm_0_226_n_d_f:        db 0		; RAMDISC.bas 2110
-asm_0_226_n_d_v:        db 0                    ; the call's RAM disc (0-7) [2111]
-asm_0_226_n_d_e:        dw 0                    ; its file's entry [2112]
-asm_0_226_n_d_i:        db 0                    ; ... its number [2113]
-asm_0_226_n_d_fi:       db 0		; RAMDISC.bas 2114
-asm_0_226_n_d_r:        dw 0                    ; a record [2115]
-asm_0_226_n_d_pos:      dw 0		; RAMDISC.bas 2116
-asm_0_226_n_d_bi:       dw 0		; RAMDISC.bas 2117
-asm_0_226_n_d_g:        dw 0		; RAMDISC.bas 2118
-asm_0_226_n_d_alloc:    db 0		; RAMDISC.bas 2119
-asm_0_226_n_d_res:      db 0		; RAMDISC.bas 2120
-asm_0_226_n_d_x:        db 0		; RAMDISC.bas 2121
-asm_0_226_n_d_k2:       db 0		; RAMDISC.bas 2122
-asm_0_226_n_d_n:        db 0		; RAMDISC.bas 2123
-asm_0_226_n_d_k:        db 0		; RAMDISC.bas 2124
-asm_0_226_n_d_sa:       dw 0		; RAMDISC.bas 2125
-asm_0_226_n_d_dst:      dw 0		; RAMDISC.bas 2126
-asm_0_226_n_d_want:     dw 0		; RAMDISC.bas 2127
-asm_0_226_n_d_got:      dw 0		; RAMDISC.bas 2128
-asm_0_226_n_d_toslot:   db 0		; RAMDISC.bas 2129
-asm_0_226_n_d_lp:       dw 0		; RAMDISC.bas 2130
-asm_0_226_n_d_lead:     db 0		; RAMDISC.bas 2131
-asm_0_226_n_d_addv:     db 0		; RAMDISC.bas 2132
-asm_0_226_n_d_hact:     db 0                    ; the hypervisor's file: open here [2133]
-asm_0_226_n_d_hv:       db 0                    ; ... its RAM disc, entry, record, byte in it [2134]
-asm_0_226_n_d_hent:     db 0		; RAMDISC.bas 2135
-asm_0_226_n_d_hrec:     dw 0		; RAMDISC.bas 2136
-asm_0_226_n_d_hoff:     db 0		; RAMDISC.bas 2137
-asm_0_226_n_dr_vars_end:		; RAMDISC.bas 2138
-asm_0_226_n_dr_end:		; RAMDISC.bas 2139
-            ENT		; RAMDISC.bas 2140
-asm_0_226_n_dr_out:		; RAMDISC.bas 2141
+asm_0_227_n_d_f:        db 0		; RAMDISC.bas 2111
+asm_0_227_n_d_v:        db 0                    ; the call's RAM disc (0-7) [2112]
+asm_0_227_n_d_e:        dw 0                    ; its file's entry [2113]
+asm_0_227_n_d_i:        db 0                    ; ... its number [2114]
+asm_0_227_n_d_fi:       db 0		; RAMDISC.bas 2115
+asm_0_227_n_d_r:        dw 0                    ; a record [2116]
+asm_0_227_n_d_pos:      dw 0		; RAMDISC.bas 2117
+asm_0_227_n_d_bi:       dw 0		; RAMDISC.bas 2118
+asm_0_227_n_d_g:        dw 0		; RAMDISC.bas 2119
+asm_0_227_n_d_alloc:    db 0		; RAMDISC.bas 2120
+asm_0_227_n_d_res:      db 0		; RAMDISC.bas 2121
+asm_0_227_n_d_x:        db 0		; RAMDISC.bas 2122
+asm_0_227_n_d_k2:       db 0		; RAMDISC.bas 2123
+asm_0_227_n_d_n:        db 0		; RAMDISC.bas 2124
+asm_0_227_n_d_k:        db 0		; RAMDISC.bas 2125
+asm_0_227_n_d_sa:       dw 0		; RAMDISC.bas 2126
+asm_0_227_n_d_dst:      dw 0		; RAMDISC.bas 2127
+asm_0_227_n_d_want:     dw 0		; RAMDISC.bas 2128
+asm_0_227_n_d_got:      dw 0		; RAMDISC.bas 2129
+asm_0_227_n_d_toslot:   db 0		; RAMDISC.bas 2130
+asm_0_227_n_d_lp:       dw 0		; RAMDISC.bas 2131
+asm_0_227_n_d_lead:     db 0		; RAMDISC.bas 2132
+asm_0_227_n_d_addv:     db 0		; RAMDISC.bas 2133
+asm_0_227_n_d_hact:     db 0                    ; the hypervisor's file: open here [2134]
+asm_0_227_n_d_hv:       db 0                    ; ... its RAM disc, entry, record, byte in it [2135]
+asm_0_227_n_d_hent:     db 0		; RAMDISC.bas 2136
+asm_0_227_n_d_hrec:     dw 0		; RAMDISC.bas 2137
+asm_0_227_n_d_hoff:     db 0		; RAMDISC.bas 2138
+asm_0_227_n_dr_vars_end:		; RAMDISC.bas 2139
+asm_0_227_n_dr_end:		; RAMDISC.bas 2140
+            ENT		; RAMDISC.bas 2141
+asm_0_227_n_dr_out:		; RAMDISC.bas 2142
 			ret			; end of #asm
 
 fn_system_commandline:		; function commandline (asm keyword), System.cls line 68
@@ -3050,7 +3049,6 @@ var_folder_j:			dw 0
 var_bdos130ram_bdos130ram:			dw 0
 for50_l:			dw 0
 p_bdos130ram_rs:			dw 0
-var_bdos130ram_c:			dw 0
 var_bdos130ram_j:			dw 0
 p_drop_rs:			dw 0
 p_usage_rs:			dw 0

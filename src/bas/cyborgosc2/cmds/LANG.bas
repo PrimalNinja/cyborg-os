@@ -3,6 +3,7 @@
 ' NAME.HES before NAME.HLP) and the characters 128-255: Russian KOI8-R, Spanish and English
 ' Latin-1 (the vCPC's terminal shows them as they are; the machines' fonts follow LANG). Build for cpm
 ' with cmds/CybSys.cls; a .CYB
+Option ByRef
 Option Explicit
 Dim strA As String Max 20, intL As Integer
 Dim m_byR(599) As Byte, m_byG(767) As Byte
@@ -33,7 +34,7 @@ End If
 ' #F300) by the recipe in the file - mkfont.py's: 0 blank, 1 c as it is, 2 c with accent a (a capital
 ' down a row), 3 c upside down, 4 an 8 x 8 glyph of CyborgOS's own - and handed to the console (BDOS
 ' 131 op 41). The file is looked for beside LANG (C/) and on A and B
-Sub LoadFont(ByVal strName_a As String)
+Sub LoadFont(strName_a As String)
   Dim intN As Integer, intI As Integer, strP As String Max 40
   intN = -1
   For intI = 0 To 4
@@ -103,7 +104,7 @@ Sub Compose()
 End Sub
 
 ' row r of character c in this bank's copy of the machine's font
-Function BaseRow(ByVal intC_a As Integer, ByVal intR_a As Integer) As Integer
+Function BaseRow(intC_a As Integer, ByVal intR_a As Integer) As Integer
   If m_intF Then
     BaseRow = m_byF((intC_a - 32) * 8 + intR_a)
   Else

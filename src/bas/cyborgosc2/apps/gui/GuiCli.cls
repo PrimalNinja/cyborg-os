@@ -18,6 +18,7 @@
 '   GuiCli.Ok()                                     True when the last call reached GUI
 ' -1 from a maker: GUI isn't running or has no room. A window's value is 1 once its close gadget
 ' was clicked: the program closes it (or not).
+Option ByRef
 Option Explicit
 
 Private st As Integer, rp As String Max 128
@@ -38,65 +39,65 @@ Public Function Ok() As Integer
   Ok = (st = 0)
 End Function
 
-Public Function Win(ByVal x As Integer, ByVal y As Integer, ByVal w As Integer, ByVal h As Integer, ByVal t As String) As Integer
+Public Function Win(x As Integer, y As Integer, w As Integer, h As Integer, t As String) As Integer
   Win = Id("W " + Str$(x) + Str$(y) + Str$(w) + Str$(h) + " " + t)
 End Function
 
-Public Function Button(ByVal w As Integer, ByVal x As Integer, ByVal y As Integer, ByVal t As String) As Integer
+Public Function Button(w As Integer, x As Integer, y As Integer, t As String) As Integer
   Button = Id("B " + Str$(w) + Str$(x) + Str$(y) + " " + t)
 End Function
 
-Public Function Check(ByVal w As Integer, ByVal x As Integer, ByVal y As Integer, ByVal t As String) As Integer
+Public Function Check(w As Integer, x As Integer, y As Integer, t As String) As Integer
   Check = Id("C " + Str$(w) + Str$(x) + Str$(y) + " " + t)
 End Function
 
-Public Function Label(ByVal w As Integer, ByVal x As Integer, ByVal y As Integer, ByVal t As String) As Integer
+Public Function Label(w As Integer, x As Integer, y As Integer, t As String) As Integer
   Label = Id("L " + Str$(w) + Str$(x) + Str$(y) + " " + t)
 End Function
 
-Public Function Field(ByVal w As Integer, ByVal x As Integer, ByVal y As Integer, ByVal n As Integer, ByVal t As String) As Integer
+Public Function Field(w As Integer, x As Integer, y As Integer, n As Integer, t As String) As Integer
   Field = Id("T " + Str$(w) + Str$(x) + Str$(y) + Str$(n) + " " + t)
 End Function
 
-Public Function Gauge(ByVal w As Integer, ByVal x As Integer, ByVal y As Integer, ByVal n As Integer, ByVal v As Integer) As Integer
+Public Function Gauge(w As Integer, x As Integer, y As Integer, n As Integer, v As Integer) As Integer
   Gauge = Id("G " + Str$(w) + Str$(x) + Str$(y) + Str$(n) + Str$(v))
 End Function
 
-Public Function Cycle(ByVal w As Integer, ByVal x As Integer, ByVal y As Integer, ByVal t As String) As Integer
+Public Function Cycle(w As Integer, x As Integer, y As Integer, t As String) As Integer
   Cycle = Id("R " + Str$(w) + Str$(x) + Str$(y) + " " + t)
 End Function
 
-Public Function Slider(ByVal w As Integer, ByVal x As Integer, ByVal y As Integer, ByVal n As Integer, ByVal mx As Integer, ByVal v As Integer) As Integer
+Public Function Slider(w As Integer, x As Integer, y As Integer, n As Integer, mx As Integer, v As Integer) As Integer
   Slider = Id("P " + Str$(w) + Str$(x) + Str$(y) + Str$(n) + Str$(mx) + Str$(v))
 End Function
 
-Public Function List(ByVal w As Integer, ByVal x As Integer, ByVal y As Integer, ByVal n As Integer, ByVal h As Integer) As Integer
+Public Function List(w As Integer, x As Integer, y As Integer, n As Integer, h As Integer) As Integer
   List = Id("V " + Str$(w) + Str$(x) + Str$(y) + Str$(n) + Str$(h))
 End Function
 
-Public Function AddItem(ByVal l As Integer, ByVal t As String) As Integer
+Public Function AddItem(l As Integer, t As String) As Integer
   AddItem = Id("I " + Str$(l) + " " + t)
 End Function
 
-Public Sub SetText(ByVal i As Integer, ByVal t As String)
+Public Sub SetText(i As Integer, ByVal t As String)
   rp = Send("S " + Str$(i) + " " + t)
 End Sub
 
-Public Sub SetVal(ByVal i As Integer, ByVal v As Integer)
+Public Sub SetVal(i As Integer, v As Integer)
   rp = Send("V " + Str$(i) + Str$(v))
 End Sub
 
-Public Sub Remove(ByVal i As Integer)
+Public Sub Remove(i As Integer)
   rp = Send("X " + Str$(i))
 End Sub
 
-Public Function Value(ByVal i As Integer) As Integer
+Public Function Value(i As Integer) As Integer
   Dim s As String Max 128
   s = Send("? " + Str$(i))
   Value = Val(s)
 End Function
 
-Public Function Text(ByVal i As Integer) As String Max 40
+Public Function Text(i As Integer) As String Max 40
   Dim s As String Max 128, k As Integer
   s = Send("? " + Str$(i))
   k = InStr(s, " ")

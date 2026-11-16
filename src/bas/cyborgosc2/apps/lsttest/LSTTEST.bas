@@ -4,6 +4,7 @@
 ' at the end. Build for cyborgos with COSList.cls.
 '   RUN 2 LSTTEST [n]        n nodes (default 4000: 24000 data bytes, well past 64K)
 ' (c) 2026 Cyborg Unicorn Pty Ltd
+Option ByRef
 Option Explicit
 Dim h As Long, node As Long, prev As Long
 Dim i As Integer, n As Integer, bad As Integer, got As Long, want As Long, c As Integer, v As Integer
@@ -96,7 +97,7 @@ If bad = 0 Then Print "LST ok" Else Print "LST bad "; bad
 End
 
 ' the low word of a Long in hex (the list id)
-Function Hex4Lo(ByVal x As Long) As String
+Function Hex4Lo(x As Long) As String
   Dim s As String Max 4, i As Integer, d As Integer, v As Long
   v = x And &HFFFF
   s = ""
@@ -107,6 +108,6 @@ Function Hex4Lo(ByVal x As Long) As String
   Hex4Lo = s
 End Function
 
-Sub PrintL(ByVal x As Long)
+Sub PrintL(x As Long)
   Print x;
 End Sub

@@ -1,6 +1,7 @@
 ' PS: the slots, in CyborgOS (build for cpm, with CybSys.cls): each slot's state - "-" (not open),
 ' "command line", or the program it runs; * the slot in front; then the hardware it has claimed
 ' (CLAIMS), in [ ]
+Option ByRef
 Option Explicit
 Dim s As Integer, a As String Max 60, t(159) As Byte, c As String Max 40, i As Integer, j As Integer
 CybSys.SetWord 2, VarPtr(t)

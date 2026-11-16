@@ -40,6 +40,7 @@
 '   (a window's own value: 1 when its close gadget was clicked - the program decides: X it)
 ' Children are placed in their window's inside (x, y from its top left under the title bar).
 ' An object's owner is the slot that made it; a slot whose program has gone loses its objects.
+Option ByRef
 Option Explicit
 Option Turbo
 
@@ -148,7 +149,7 @@ Print "GUI: closed"
 End
 
 ' ---- the port's messages
-Function Handle(ByVal m As String, ByVal c As Integer) As String
+Function Handle(m As String, ByVal c As Integer) As String
   Dim cmd As String Max 1, w As Integer, n As Integer, k As Integer, t As String Max 40
   Handle = "?"
   ps = 2
@@ -274,7 +275,7 @@ Function Handle(ByVal m As String, ByVal c As Integer) As String
 End Function
 
 ' the next number in m (from ps), -1 if none
-Function Num(ByVal m As String) As Integer
+Function Num(m As String) As Integer
   Dim v As Integer, ngv As Integer, ch As Integer, got As Integer
   Do While ps <= Len(m)
     If Mid$(m, ps, 1) <> " " Then Exit Do
@@ -295,7 +296,7 @@ Function Num(ByVal m As String) As Integer
 End Function
 
 ' the rest of m (from ps, its first space skipped), 40 characters at most
-Function Rest(ByVal m As String) As String
+Function Rest(m As String) As String
   If ps <= Len(m) Then
     If Mid$(m, ps, 1) = " " Then ps = ps + 1
   End If
@@ -359,7 +360,7 @@ Function Opt(ByVal s As String, ByVal i As Integer) As String
 End Function
 
 ' Item(l, i): the id of list l's item at place i (-1 none)
-Function Item(ByVal l As Integer, ByVal i As Integer) As Integer
+Function Item(l As Integer, ByVal i As Integer) As Integer
   Dim k As Integer
   Item = -1
   For k = 0 To MAXO
@@ -446,7 +447,7 @@ Sub DrawWin(ByVal w As Integer)
 End Sub
 
 ' a title bar's gadget: 0 close (a small box), 1 depth (two boxes)
-Sub Gadget(ByVal x As Integer, ByVal y As Integer, ByVal g As Integer)
+Sub Gadget(ByVal x As Integer, ByVal y As Integer, g As Integer)
   GuiScr.Fill x, y + 1, 1, 6, &HFF
   If g = 0 Then
     GuiScr.Rect x, y + 2, 1, 1, &HC3, 0, 0
@@ -668,7 +669,7 @@ Sub Keys()
 End Sub
 
 ' Slide n, d: slider n a step (its max / its width, at least 1) on, d -1 or 1
-Sub Slide(ByVal n As Integer, ByVal d As Integer)
+Sub Slide(ByVal n As Integer, d As Integer)
   Dim st As Integer
   st = ex(n) \ (ow(n) - 1)
   If st < 1 Then st = 1
@@ -804,7 +805,7 @@ Sub Release()
   drag = -1
 End Sub
 
-Sub ToTop(ByVal w As Integer)
+Sub ToTop(w As Integer)
   Dim k As Integer, z As Integer, old As Integer
   old = zo(nz - 1)
   z = 0
@@ -823,7 +824,7 @@ Sub ToTop(ByVal w As Integer)
   PtrOn
 End Sub
 
-Sub ToBack(ByVal w As Integer)
+Sub ToBack(w As Integer)
   Dim t(15) As Integer, k As Integer, z As Integer
   t(0) = w : z = 1
   For k = 0 To nz - 1
@@ -844,7 +845,7 @@ End Sub
 ' The events (the browser's):  C id  clicked;  S id n  a value set (slider, list);  T id text  a
 ' field's text (Return);  F id  a window to the front;  K id  its close gadget;  M id x y  moved
 #If HEADZXN Then
-Sub Sync(ByVal n As Integer)
+Sub Sync(n As Integer)
 End Sub
 Sub Order()
 End Sub
@@ -937,7 +938,7 @@ Sub Events()
 End Sub
 
 ' HLine(p, n): the answer's line from byte p into hl - where the next starts
-Function HLine(ByVal p As Integer, ByVal n As Integer) As Integer
+Function HLine(ByVal p As Integer, n As Integer) As Integer
   Dim c As Integer
   hl = ""
   Do While p < n
@@ -949,7 +950,7 @@ Function HLine(ByVal p As Integer, ByVal n As Integer) As Integer
 End Function
 
 ' Act e: a browser's event
-Sub Act(ByVal e As String)
+Sub Act(e As String)
   Dim c As String Max 1, n As Integer, v As Integer
   c = UCase$(Left$(e, 1))
   ps = 2

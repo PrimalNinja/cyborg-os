@@ -21,6 +21,7 @@
 ' v9_pal (D = paper, E = pen: CPC firmware colours 0-26), v9_off (the chip's picture off); v9_on
 ' 1 while it is the console, v9_tr the top row (the CPC's Con keeps it; the MSX's uses Hyp's sco).
 ' (c) 2026 Cyborg Unicorn Pty Ltd - MIT License
+Option ByRef
 Option Explicit
 Private vsp As Integer
 

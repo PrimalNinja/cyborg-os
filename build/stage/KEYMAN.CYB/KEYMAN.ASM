@@ -6,7 +6,8 @@
 			DEVICE AMSTRADCPC6128		; for SAVEAMSDOS at the end
 			org #0100
 
-NTC_TERM	equ 1		; Option Terminal: 0 none, 1 VT52, 2 ANSI (CP/M)
+NTC_TERM	equ 1		; Option Terminal: 0 none, 1 VT52, 2 ANSI, 3 ADM-3A, 4 Televideo (CP/M)
+NTC_TERM_RT	equ 0		; 1: the program calls StdIO.SetTerminal (the terminal is chosen while it runs)
 NTC_STRMAX	equ 128		; the longest string (library buffers, temps)
 NTC_MEMBANKS	equ 64		; Option Memory: the most 64K banks the Memory class looks for
 NTC_ROMENABLE	equ 0		; Option RomEnable (cpcfw, cpcmin): the start code starts the ROMs
@@ -35,22 +36,22 @@ ntc_start:
 main_thread:
 			dw kw_bssinit, ntc_bss, ntc_bss_size		; the arrays: do they fit, clear them
 
-			; KEYMAN.bas 37: Randomize CybSys.Clock()
+			; KEYMAN.bas 38: Randomize CybSys.Clock()
 			dw p_cybsys_clock_c
 			dw kw_seedv, var_cybsys_clock_clock
 
-			; KEYMAN.bas 38: nk = 0 : ptop = 0
+			; KEYMAN.bas 39: nk = 0 : ptop = 0
 			dw kw_ztov, var_nk
 			dw kw_ztov, var_ptop
 
-			; KEYMAN.bas 39: pt = "KEYMAN"
+			; KEYMAN.bas 40: pt = "KEYMAN"
 			dw kw_strcpy, var_pt, str0
 
-			; KEYMAN.bas 40: r = CybSys.PortOpen(pt)
+			; KEYMAN.bas 41: r = CybSys.PortOpen(pt)
 			dw p_cybsys_portopen_c, var_pt
 			dw kw_vtov, var_cybsys_portopen_portopen, var_r
 
-			; KEYMAN.bas 41: If r <> 0 Then Print "The port KEYMAN is taken (another KEYMAN?)" : End
+			; KEYMAN.bas 42: If r <> 0 Then Print "The port KEYMAN is taken (another KEYMAN?)" : End
 			dw kw_cpnevl, var_r, 0
 			dw kw_goto_iffalse_n, if1_1
 			dw kw_printstrvar, str1
@@ -58,47 +59,47 @@ main_thread:
 			dw kw_stop
 if1_1:
 
-			; KEYMAN.bas 42: Print "KEYMAN: the key service on port KEYMAN (Q ends it)"
+			; KEYMAN.bas 43: Print "KEYMAN: the key service on port KEYMAN (Q ends it)"
 			dw kw_printstrvar, str2
 			dw kw_printnl
 
-			; KEYMAN.bas 43: Do
+			; KEYMAN.bas 44: Do
 do2_t:
 
-			; KEYMAN.bas 44: r = CybSys.PortGet(pt)
+			; KEYMAN.bas 45: r = CybSys.PortGet(pt)
 			dw p_cybsys_portget_c, var_pt
 			dw kw_vtov, var_cybsys_portget_portget, var_r
 
-			; KEYMAN.bas 45: If r = 0 Then
+			; KEYMAN.bas 46: If r = 0 Then
 			dw kw_cpeqvl, var_r, 0
 			dw kw_goto_iffalse_n, if3_1
 
-			; KEYMAN.bas 46: msg = CybSys.PortMessage()
+			; KEYMAN.bas 47: msg = CybSys.PortMessage()
 			dw p_cybsys_portmessage_c
 			dw kw_strcpy, var_msg, var_cybsys_portmessage_portmessage
 
-			; KEYMAN.bas 47: rp = Answer(msg, CybSys.PortCaller())
+			; KEYMAN.bas 48: rp = Answer(msg, CybSys.PortCaller())
 			dw p_cybsys_portcaller_c
 			dw kw_vtov, var_cybsys_portcaller_portcaller, tmp1
 			dw p_answer_c, var_msg, tmp1
 			dw kw_strcpy, var_rp, var_answer_answer
 
-			; KEYMAN.bas 48: r = CybSys.PortReply(pt, rp)
+			; KEYMAN.bas 49: r = CybSys.PortReply(pt, rp)
 			dw p_cybsys_portreply_c, var_pt, var_rp
 			dw kw_vtov, var_cybsys_portreply_portreply, var_r
 
-			; KEYMAN.bas 49: nq = nq + 1
+			; KEYMAN.bas 50: nq = nq + 1
 			dw kw_inc, var_nq
 
-			; KEYMAN.bas 50: Else
+			; KEYMAN.bas 51: Else
 			dw do2_t_go
 if3_1:
 
-			; KEYMAN.bas 51: ch = Inkey
+			; KEYMAN.bas 52: ch = Inkey
 			dw kw_inkey, tmp0
 			dw kw_vtov, tmp0, var_ch
 
-			; KEYMAN.bas 52: If ch = 81 Or ch = 113 Then Exit Do
+			; KEYMAN.bas 53: If ch = 81 Or ch = 113 Then Exit Do
 			dw kw_cpeqvl, var_ch, 81
 			dw kw_ftov, tmp0
 			dw kw_cpeqvl, var_ch, 113
@@ -108,24 +109,24 @@ if3_1:
 			dw do2_e_go
 if4_1:
 
-			; KEYMAN.bas 53: End If
+			; KEYMAN.bas 54: End If
 if3_e:
 
-			; KEYMAN.bas 54: Loop
+			; KEYMAN.bas 55: Loop
 			dw do2_t_go
 do2_e:
 
-			; KEYMAN.bas 55: r = CybSys.PortClose(pt)
+			; KEYMAN.bas 56: r = CybSys.PortClose(pt)
 			dw p_cybsys_portclose_c, var_pt
 			dw kw_vtov, var_cybsys_portclose_portclose, var_r
 
-			; KEYMAN.bas 56: Print "KEYMAN:"; nq; "requests"
+			; KEYMAN.bas 57: Print "KEYMAN:"; nq; "requests"
 			dw kw_printstrvar, str3
 			dw kw_printint, var_nq
 			dw kw_printstrvar, str4
 			dw kw_printnl
 
-			; KEYMAN.bas 57: End
+			; KEYMAN.bas 58: End
 			dw kw_stop
 
 ; ============================================================
@@ -134,42 +135,42 @@ do2_e:
 
 p_answer:
 
-			; KEYMAN.bas 61: Dim c As String Max 1, nb As Integer, src As Integer, dst As Integer, outlen As Integer
+			; KEYMAN.bas 62: Dim c As String Max 1, nb As Integer, src As Integer, dst As Integer, outlen As Integer
 
-			; KEYMAN.bas 62: Dim i As Integer
+			; KEYMAN.bas 63: Dim i As Integer
 
-			; KEYMAN.bas 63: Answer = "?"
+			; KEYMAN.bas 64: Answer = "?"
 			dw kw_strcpy, var_answer_answer, str5
 
-			; KEYMAN.bas 64: m = Trim$(m)
+			; KEYMAN.bas 65: m = Trim$(m)
 			dw kw_strtrim, var_answer_m, var_answer_m
 
-			; KEYMAN.bas 65: c = UCase$(Left$(m, 1))
+			; KEYMAN.bas 66: c = UCase$(Left$(m, 1))
 			dw kw_strleft, stmp0, var_answer_m, lit_1
 			dw kw_strucase, stmp0, stmp0
 			dw kw_strcpy, var_answer_c, stmp0
 
-			; KEYMAN.bas 66: If c = "K" Then
+			; KEYMAN.bas 67: If c = "K" Then
 			dw kw_strcmpeq, var_answer_c, str6
 			dw kw_goto_iffalse_n, if5_1
 
-			; KEYMAN.bas 67: Answer = Keys() : Exit Function
+			; KEYMAN.bas 68: Answer = Keys() : Exit Function
 			dw p_keys_c
 			dw kw_strcpy, var_answer_answer, var_keys_keys
 			dw p_answer_r
 
-			; KEYMAN.bas 68: ElseIf c = "R" Then
+			; KEYMAN.bas 69: ElseIf c = "R" Then
 if5_1:
 			dw kw_strcmpeq, var_answer_c, str7
 			dw kw_goto_iffalse_n, if5_2
 
-			; KEYMAN.bas 69: nk = 0 : ptop = 0 : Answer = "ok" : Exit Function
+			; KEYMAN.bas 70: nk = 0 : ptop = 0 : Answer = "ok" : Exit Function
 			dw kw_ztov, var_nk
 			dw kw_ztov, var_ptop
 			dw kw_strcpy, var_answer_answer, str8
 			dw p_answer_r
 
-			; KEYMAN.bas 70: ElseIf c <> "E" And c <> "D" Then
+			; KEYMAN.bas 71: ElseIf c <> "E" And c <> "D" Then
 if5_2:
 			dw kw_strcmpne, var_answer_c, str9
 			dw kw_ftov, tmp0
@@ -178,43 +179,43 @@ if5_2:
 			dw kw_andvv, tmp0, tmp1, tmp0
 			dw kw_goto_ifzero_n, tmp0, if5_3
 
-			; KEYMAN.bas 71: Answer = "? E D K R" : Exit Function
+			; KEYMAN.bas 72: Answer = "? E D K R" : Exit Function
 			dw kw_strcpy, var_answer_answer, str11
 			dw p_answer_r
 
-			; KEYMAN.bas 72: End If
+			; KEYMAN.bas 73: End If
 if5_3:
 if5_e:
 
-			; KEYMAN.bas 73: Split Trim$(Mid$(m, 2))
+			; KEYMAN.bas 74: Split Trim$(Mid$(m, 2))
 			dw kw_strmid, stmp0, var_answer_m, lit_2, lit_255
 			dw kw_strtrim, stmp0, stmp0
 			dw p_split_c, stmp0
 
-			; KEYMAN.bas 74: If np < 4 Then Answer = "? need layer[s] nbytes src dst" : Exit Function
+			; KEYMAN.bas 75: If np < 4 Then Answer = "? need layer[s] nbytes src dst" : Exit Function
 			dw kw_scpltvl, var_np, 4
 			dw kw_goto_iffalse_n, if6_1
 			dw kw_strcpy, var_answer_answer, str12
 			dw p_answer_r
 if6_1:
 
-			; KEYMAN.bas 75: nl = np - 3
+			; KEYMAN.bas 76: nl = np - 3
 			dw kw_addl, var_np, -3, var_nl
 
-			; KEYMAN.bas 76: If nl > NLAYERS Then Answer = "? at most 3 layers" : Exit Function
+			; KEYMAN.bas 77: If nl > NLAYERS Then Answer = "? at most 3 layers" : Exit Function
 			dw kw_scpgtvl, var_nl, 3
 			dw kw_goto_iffalse_n, if7_1
 			dw kw_strcpy, var_answer_answer, str13
 			dw p_answer_r
 if7_1:
 
-			; KEYMAN.bas 77: For i = 0 To nl - 1
+			; KEYMAN.bas 78: For i = 0 To nl - 1
 			dw kw_ztov, var_answer_i
 			dw kw_addl, var_nl, -1, for8_l
 			dw kw_forupv_n, var_answer_i, for8_l, for8_e
 for8_t:
 
-			; KEYMAN.bas 78: If Layer(parts(i), i) = 0 Then Answer = "? bad layer " + parts(i) : Exit Function
+			; KEYMAN.bas 79: If Layer(parts(i), i) = 0 Then Answer = "? bad layer " + parts(i) : Exit Function
 			dw kw_sget, arr_parts, var_answer_i, stmp0, 25
 			dw p_layer_c, stmp0, var_answer_i
 			dw kw_vtov, var_layer_layer, tmp0
@@ -226,29 +227,29 @@ for8_t:
 			dw p_answer_r
 if9_1:
 
-			; KEYMAN.bas 79: Next
+			; KEYMAN.bas 80: Next
 			dw kw_next1v_n, var_answer_i, for8_l, for8_t
 for8_e:
 
-			; KEYMAN.bas 80: nb = HexV(parts(np - 3))
+			; KEYMAN.bas 81: nb = HexV(parts(np - 3))
 			dw kw_addl, var_np, -3, tmp0
 			dw kw_sget, arr_parts, tmp0, stmp0, 25
 			dw p_hexv_c, stmp0
 			dw kw_vtov, var_hexv_hexv, var_answer_nb
 
-			; KEYMAN.bas 81: src = HexV(parts(np - 2))
+			; KEYMAN.bas 82: src = HexV(parts(np - 2))
 			dw kw_addl, var_np, -2, tmp0
 			dw kw_sget, arr_parts, tmp0, stmp0, 25
 			dw p_hexv_c, stmp0
 			dw kw_vtov, var_hexv_hexv, var_answer_src
 
-			; KEYMAN.bas 82: dst = HexV(parts(np - 1))
+			; KEYMAN.bas 83: dst = HexV(parts(np - 1))
 			dw kw_addl, var_np, -1, tmp0
 			dw kw_sget, arr_parts, tmp0, stmp0, 25
 			dw p_hexv_c, stmp0
 			dw kw_vtov, var_hexv_hexv, var_answer_dst
 
-			; KEYMAN.bas 83: If nb <= 0 Or nb > INMAX Then Answer = "? nbytes 1.." + Hex4(INMAX) : Exit Function
+			; KEYMAN.bas 84: If nb <= 0 Or nb > INMAX Then Answer = "? nbytes 1.." + Hex4(INMAX) : Exit Function
 			dw kw_scplevl, var_answer_nb, 0
 			dw kw_ftov, tmp0
 			dw kw_scpgtvl, var_answer_nb, 2048
@@ -262,7 +263,7 @@ for8_e:
 			dw p_answer_r
 if10_1:
 
-			; KEYMAN.bas 84: If SlotRead(caller, src, VarPtr(ba(0)), nb) <> 0 Then Answer = "? could not read the caller" : Exit Function
+			; KEYMAN.bas 85: If SlotRead(caller, src, VarPtr(ba(0)), nb) <> 0 Then Answer = "? could not read the caller" : Exit Function
 			dw p_slotread_c, var_answer_caller, var_answer_src, vp_arr_ba, var_answer_nb
 			dw kw_vtov, var_slotread_slotread, tmp0
 			dw kw_cpnevl, tmp0, 0
@@ -271,25 +272,25 @@ if10_1:
 			dw p_answer_r
 if11_1:
 
-			; KEYMAN.bas 85: outlen = Chain(c, nb)
+			; KEYMAN.bas 86: outlen = Chain(c, nb)
 			dw p_chain_c, var_answer_c, var_answer_nb
 			dw kw_vtov, var_chain_chain, var_answer_outlen
 
-			; KEYMAN.bas 86: If outlen < 0 Then Answer = "? the key lacks a value the data needs (or bad input)" : Exit Function
+			; KEYMAN.bas 87: If outlen < 0 Then Answer = "? the key lacks a value the data needs (or bad input)" : Exit Function
 			dw kw_scpltvl, var_answer_outlen, 0
 			dw kw_goto_iffalse_n, if12_1
 			dw kw_strcpy, var_answer_answer, str17
 			dw p_answer_r
 if12_1:
 
-			; KEYMAN.bas 87: If outlen > OUTMAX Then Answer = "? result too big" : Exit Function
+			; KEYMAN.bas 88: If outlen > OUTMAX Then Answer = "? result too big" : Exit Function
 			dw kw_scpgtvl, var_answer_outlen, 8192
 			dw kw_goto_iffalse_n, if13_1
 			dw kw_strcpy, var_answer_answer, str18
 			dw p_answer_r
 if13_1:
 
-			; KEYMAN.bas 88: If m_src = 0 Then r = SlotWrite(caller, dst, VarPtr(ba(0)), outlen) Else r = SlotWrite(caller, dst, VarPtr(bb(0)), outlen)
+			; KEYMAN.bas 89: If m_src = 0 Then r = SlotWrite(caller, dst, VarPtr(ba(0)), outlen) Else r = SlotWrite(caller, dst, VarPtr(bb(0)), outlen)
 			dw kw_cpeqvl, var_m_src, 0
 			dw kw_goto_iffalse_n, if14_1
 			dw p_slotwrite_c, var_answer_caller, var_answer_dst, vp_arr_ba, var_answer_outlen
@@ -300,14 +301,14 @@ if14_1:
 			dw kw_vtov, var_slotwrite_slotwrite, var_r
 if14_e:
 
-			; KEYMAN.bas 89: If r <> 0 Then Answer = "? could not write the caller" : Exit Function
+			; KEYMAN.bas 90: If r <> 0 Then Answer = "? could not write the caller" : Exit Function
 			dw kw_cpnevl, var_r, 0
 			dw kw_goto_iffalse_n, if15_1
 			dw kw_strcpy, var_answer_answer, str19
 			dw p_answer_r
 if15_1:
 
-			; KEYMAN.bas 90: Answer = "ok " + Hex4(outlen)
+			; KEYMAN.bas 91: Answer = "ok " + Hex4(outlen)
 			dw p_hex4_c, var_answer_outlen
 			dw kw_strcpy, stmp1, var_hex4_hex4
 			dw kw_strcpy, var_answer_answer, str20
@@ -320,38 +321,39 @@ if15_1:
 
 p_chain:
 
-			; KEYMAN.bas 95: Dim i As Integer, li As Integer, src As Integer, kp As Integer, kl As Integer, inp As Integer, outp As Integer, res As Integer
+			; KEYMAN.bas 96: Dim i As Integer, li As Integer, src As Integer, kp As Integer, kl As Integer, inp As Integer, outp As Integer, res As Integer
 
-			; KEYMAN.bas 96: src = 0
+			; KEYMAN.bas 97: src = 0
 			dw kw_ztov, var_chain_src
 
-			; KEYMAN.bas 97: For i = 0 To nl - 1
+			; KEYMAN.bas 98: For i = 0 To nl - 1
 			dw kw_ztov, var_chain_i
 			dw kw_addl, var_nl, -1, for16_l
 			dw kw_forupv_n, var_chain_i, for16_l, for16_e
 for16_t:
 
-			; KEYMAN.bas 98: li = i : If c = "D" Then li = nl - 1 - i
+			; KEYMAN.bas 99: li = i : If c = "D" Then li = nl - 1 - i
 			dw kw_vtov, var_chain_i, var_chain_li
-			dw kw_strcmpeq, var_chain_c, str10
+ntc_rf1:
+			dw kw_strcmpeq, 0, str10
 			dw kw_goto_iffalse_n, if17_1
 			dw kw_addl, var_nl, -1, tmp0
 			dw kw_subvv, tmp0, var_chain_i, var_chain_li
 if17_1:
 
-			; KEYMAN.bas 99: kl = LoadKey(knm(li), kp)
+			; KEYMAN.bas 100: kl = LoadKey(knm(li), kp)
 			dw kw_sget, arr_knm, var_chain_li, stmp0, 13
 			dw p_loadkey_c, stmp0, var_chain_kp
 			dw kw_vtov, var_loadkey_loadkey, var_chain_kl
 
-			; KEYMAN.bas 100: If kl <= 0 Then Chain = -1 : Exit Function
+			; KEYMAN.bas 101: If kl <= 0 Then Chain = -1 : Exit Function
 			dw kw_scplevl, var_chain_kl, 0
 			dw kw_goto_iffalse_n, if18_1
 			dw kw_ltov, -1, var_chain_chain
 			dw p_chain_r
 if18_1:
 
-			; KEYMAN.bas 101: If Zc.Open(VarPtr(pool(kp)), kl, mth(li)) <> 0 Then Chain = -1 : Exit Function
+			; KEYMAN.bas 102: If Zc.Open(VarPtr(pool(kp)), kl, mth(li)) <> 0 Then Chain = -1 : Exit Function
 			dw kw_add, vp_arr_pool, var_chain_kp, tmp0
 			dw kw_aget, arr_mth, var_chain_li, tmp2
 			dw p_zc_open_c, tmp0, var_chain_kl, tmp2
@@ -362,10 +364,10 @@ if18_1:
 			dw p_chain_r
 if19_1:
 
-			; KEYMAN.bas 102: Zc.Pad 0                                    ' message mode: exact lengths in memory, no 128-alignment (that's for files)
+			; KEYMAN.bas 103: Zc.Pad 0                                    ' message mode: exact lengths in memory, no 128-alignment (that's for files)
 			dw p_zc_pad_c, lit_0
 
-			; KEYMAN.bas 103: If src = 0 Then inp = VarPtr(ba(0)) : outp = VarPtr(bb(0)) Else inp = VarPtr(bb(0)) : outp = VarPtr(ba(0))
+			; KEYMAN.bas 104: If src = 0 Then inp = VarPtr(ba(0)) : outp = VarPtr(bb(0)) Else inp = VarPtr(bb(0)) : outp = VarPtr(ba(0))
 			dw kw_cpeqvl, var_chain_src, 0
 			dw kw_goto_iffalse_n, if20_1
 			dw kw_vtov, vp_arr_ba, var_chain_inp
@@ -376,8 +378,9 @@ if20_1:
 			dw kw_vtov, vp_arr_ba, var_chain_outp
 if20_e:
 
-			; KEYMAN.bas 104: If c = "E" Then res = Zc.Encode(inp, inlen, outp, OUTMAX) Else res = Zc.Decode(inp, inlen, outp, OUTMAX)
-			dw kw_strcmpeq, var_chain_c, str9
+			; KEYMAN.bas 105: If c = "E" Then res = Zc.Encode(inp, inlen, outp, OUTMAX) Else res = Zc.Decode(inp, inlen, outp, OUTMAX)
+ntc_rf2:
+			dw kw_strcmpeq, 0, str9
 			dw kw_goto_iffalse_n, if21_1
 			dw p_zc_encode_c, var_chain_inp, var_chain_inlen, var_chain_outp, lit_8192
 			dw kw_vtov, var_zc_encode_encode, var_chain_res
@@ -387,27 +390,27 @@ if21_1:
 			dw kw_vtov, var_zc_decode_decode, var_chain_res
 if21_e:
 
-			; KEYMAN.bas 105: If res < 0 Then Chain = -1 : Exit Function
+			; KEYMAN.bas 106: If res < 0 Then Chain = -1 : Exit Function
 			dw kw_scpltvl, var_chain_res, 0
 			dw kw_goto_iffalse_n, if22_1
 			dw kw_ltov, -1, var_chain_chain
 			dw p_chain_r
 if22_1:
 
-			; KEYMAN.bas 106: inlen = res
+			; KEYMAN.bas 107: inlen = res
 			dw kw_vtov, var_chain_res, var_chain_inlen
 
-			; KEYMAN.bas 107: src = 1 - src
+			; KEYMAN.bas 108: src = 1 - src
 			dw kw_sublv, 1, var_chain_src, var_chain_src
 
-			; KEYMAN.bas 108: Next
+			; KEYMAN.bas 109: Next
 			dw kw_next1v_n, var_chain_i, for16_l, for16_t
 for16_e:
 
-			; KEYMAN.bas 109: m_src = src
+			; KEYMAN.bas 110: m_src = src
 			dw kw_vtov, var_chain_src, var_m_src
 
-			; KEYMAN.bas 110: Chain = inlen
+			; KEYMAN.bas 111: Chain = inlen
 			dw kw_vtov, var_chain_inlen, var_chain_chain
 			dw p_chain_r
 
@@ -417,49 +420,50 @@ for16_e:
 
 p_loadkey:
 
-			; KEYMAN.bas 115: Dim i As Integer, h As Integer, n As Integer
+			; KEYMAN.bas 116: Dim i As Integer, h As Integer, n As Integer
 
-			; KEYMAN.bas 116: For i = 0 To nk - 1
+			; KEYMAN.bas 117: For i = 0 To nk - 1
 			dw kw_ztov, var_loadkey_i
 			dw kw_addl, var_nk, -1, for23_l
 			dw kw_forupv_n, var_loadkey_i, for23_l, for23_e
 for23_t:
 
-			; KEYMAN.bas 117: If pnm(i) = name Then off = poff(i) : LoadKey = plen(i) : Exit Function
+			; KEYMAN.bas 118: If pnm(i) = name Then off = poff(i) : LoadKey = plen(i) : Exit Function
 			dw kw_sget, arr_pnm, var_loadkey_i, stmp0, 13
 			dw kw_strcmpeq, stmp0, var_loadkey_name
 			dw kw_goto_iffalse_n, if24_1
-			dw kw_aget, arr_poff, var_loadkey_i, var_loadkey_off
+ntc_rf3:
+			dw kw_aget, arr_poff, var_loadkey_i, 0
 			dw kw_aget, arr_plen, var_loadkey_i, var_loadkey_loadkey
 			dw p_loadkey_r
 if24_1:
 
-			; KEYMAN.bas 118: Next
+			; KEYMAN.bas 119: Next
 			dw kw_next1v_n, var_loadkey_i, for23_l, for23_t
 for23_e:
 
-			; KEYMAN.bas 119: LoadKey = 0
+			; KEYMAN.bas 120: LoadKey = 0
 			dw kw_ztov, var_loadkey_loadkey
 
-			; KEYMAN.bas 120: If nk >= 8 Then Exit Function
+			; KEYMAN.bas 121: If nk >= 8 Then Exit Function
 			dw kw_scpgevl, var_nk, 8
 			dw kw_goto_iffalse_n, if25_1
 			dw p_loadkey_r
 if25_1:
 
-			; KEYMAN.bas 121: h = FileSystem.Open("KEYS/" + name + ".KEY", FileSystem.ForReadRaw)
+			; KEYMAN.bas 122: h = FileSystem.Open("KEYS/" + name + ".KEY", FileSystem.ForReadRaw)
 			dw kw_strcpy, stmp0, str21
 			dw kw_strcat, stmp0, var_loadkey_name
 			dw kw_strcat, stmp0, str22
 			dw fn_filesystem_open, stmp0, lit_4, var_loadkey_h
 
-			; KEYMAN.bas 122: If h < 0 Then Exit Function
+			; KEYMAN.bas 123: If h < 0 Then Exit Function
 			dw kw_scpltvl, var_loadkey_h, 0
 			dw kw_goto_iffalse_n, if26_1
 			dw p_loadkey_r
 if26_1:
 
-			; KEYMAN.bas 123: If ptop + KEYMAXB > POOLSZ Then FileSystem.Close h : Exit Function
+			; KEYMAN.bas 124: If ptop + KEYMAXB > POOLSZ Then FileSystem.Close h : Exit Function
 			dw kw_addl, var_ptop, 8192, tmp0
 			dw kw_scpgtvl, tmp0, 16384
 			dw kw_goto_iffalse_n, if27_1
@@ -467,14 +471,14 @@ if26_1:
 			dw p_loadkey_r
 if27_1:
 
-			; KEYMAN.bas 124: n = FileSystem.Read(h, VarPtr(pool(ptop)), KEYMAXB)
+			; KEYMAN.bas 125: n = FileSystem.Read(h, VarPtr(pool(ptop)), KEYMAXB)
 			dw kw_add, vp_arr_pool, var_ptop, tmp1
 			dw fn_filesystem_read, var_loadkey_h, tmp1, lit_8192, var_loadkey_n
 
-			; KEYMAN.bas 125: FileSystem.Close h
+			; KEYMAN.bas 126: FileSystem.Close h
 			dw fn_filesystem_close, var_loadkey_h, var_filesystem_close_close
 
-			; KEYMAN.bas 126: If n <= 0 Or n >= KEYMAXB Then Exit Function
+			; KEYMAN.bas 127: If n <= 0 Or n >= KEYMAXB Then Exit Function
 			dw kw_scplevl, var_loadkey_n, 0
 			dw kw_ftov, tmp0
 			dw kw_scpgevl, var_loadkey_n, 8192
@@ -484,17 +488,18 @@ if27_1:
 			dw p_loadkey_r
 if28_1:
 
-			; KEYMAN.bas 127: pnm(nk) = name : poff(nk) = ptop : plen(nk) = n
+			; KEYMAN.bas 128: pnm(nk) = name : poff(nk) = ptop : plen(nk) = n
 			dw kw_sset, arr_pnm, var_nk, var_loadkey_name, 13
 			dw kw_aset, arr_poff, var_nk, var_ptop
 			dw kw_aset, arr_plen, var_nk, var_loadkey_n
 
-			; KEYMAN.bas 128: off = ptop : ptop = ptop + n : nk = nk + 1
-			dw kw_vtov, var_ptop, var_loadkey_off
+			; KEYMAN.bas 129: off = ptop : ptop = ptop + n : nk = nk + 1
+ntc_rf4:
+			dw kw_vtov, var_ptop, 0
 			dw kw_add, var_ptop, var_loadkey_n, var_ptop
 			dw kw_inc, var_nk
 
-			; KEYMAN.bas 129: LoadKey = n
+			; KEYMAN.bas 130: LoadKey = n
 			dw kw_vtov, var_loadkey_n, var_loadkey_loadkey
 			dw p_loadkey_r
 
@@ -504,38 +509,38 @@ if28_1:
 
 p_keys:
 
-			; KEYMAN.bas 133: Dim i As Integer, s As String Max 120
+			; KEYMAN.bas 134: Dim i As Integer, s As String Max 120
 
-			; KEYMAN.bas 134: s = ""
+			; KEYMAN.bas 135: s = ""
 			dw kw_strcpy, var_keys_s, str23
 
-			; KEYMAN.bas 135: For i = 0 To nk - 1
+			; KEYMAN.bas 136: For i = 0 To nk - 1
 			dw kw_ztov, var_keys_i
 			dw kw_addl, var_nk, -1, for29_l
 			dw kw_forupv_n, var_keys_i, for29_l, for29_e
 for29_t:
 
-			; KEYMAN.bas 136: If s <> "" Then s = s + " "
+			; KEYMAN.bas 137: If s <> "" Then s = s + " "
 			dw kw_strcmpne, var_keys_s, str23
 			dw kw_goto_iffalse_n, if30_1
 			dw kw_strcat, var_keys_s, str24
 if30_1:
 
-			; KEYMAN.bas 137: s = s + pnm(i)
+			; KEYMAN.bas 138: s = s + pnm(i)
 			dw kw_sget, arr_pnm, var_keys_i, stmp1, 13
 			dw kw_strcat, var_keys_s, stmp1
 
-			; KEYMAN.bas 138: Next
+			; KEYMAN.bas 139: Next
 			dw kw_next1v_n, var_keys_i, for29_l, for29_t
 for29_e:
 
-			; KEYMAN.bas 139: If s = "" Then s = "(none loaded yet)"
+			; KEYMAN.bas 140: If s = "" Then s = "(none loaded yet)"
 			dw kw_strcmpeq, var_keys_s, str23
 			dw kw_goto_iffalse_n, if31_1
 			dw kw_strcpy, var_keys_s, str25
 if31_1:
 
-			; KEYMAN.bas 140: Keys = s
+			; KEYMAN.bas 141: Keys = s
 			dw kw_strcpy, var_keys_keys, var_keys_s
 			dw p_keys_r
 
@@ -545,102 +550,102 @@ if31_1:
 
 p_layer:
 
-			; KEYMAN.bas 145: Dim j As Integer, mm As String Max 4
+			; KEYMAN.bas 146: Dim j As Integer, mm As String Max 4
 
-			; KEYMAN.bas 146: Layer = 0
+			; KEYMAN.bas 147: Layer = 0
 			dw kw_ztov, var_layer_layer
 
-			; KEYMAN.bas 147: j = InStr(s, ":")
+			; KEYMAN.bas 148: j = InStr(s, ":")
 			dw kw_strinstr, lit_1, var_layer_s, str26, var_layer_j
 
-			; KEYMAN.bas 148: If j = 0 Then Exit Function
+			; KEYMAN.bas 149: If j = 0 Then Exit Function
 			dw kw_cpeqvl, var_layer_j, 0
 			dw kw_goto_iffalse_n, if32_1
 			dw p_layer_r
 if32_1:
 
-			; KEYMAN.bas 149: mm = LCase$(Left$(s, j - 1))
+			; KEYMAN.bas 150: mm = LCase$(Left$(s, j - 1))
 			dw kw_addl, var_layer_j, -1, tmp1
 			dw kw_strleft, stmp0, var_layer_s, tmp1
 			dw kw_strlcase, stmp0, stmp0
 			dw kw_strcpy, var_layer_mm, stmp0
 
-			; KEYMAN.bas 150: knm(i) = UCase$(Mid$(s, j + 1))
+			; KEYMAN.bas 151: knm(i) = UCase$(Mid$(s, j + 1))
 			dw kw_addl, var_layer_j, 1, tmp2
 			dw kw_strmid, stmp1, var_layer_s, tmp2, lit_255
 			dw kw_strucase, stmp1, stmp1
 			dw kw_sset, arr_knm, var_layer_i, stmp1, 13
 
-			; KEYMAN.bas 151: If knm(i) = "" Then Exit Function
+			; KEYMAN.bas 152: If knm(i) = "" Then Exit Function
 			dw kw_sget, arr_knm, var_layer_i, stmp0, 13
 			dw kw_strcmpeq, stmp0, str23
 			dw kw_goto_iffalse_n, if33_1
 			dw p_layer_r
 if33_1:
 
-			; KEYMAN.bas 152: If mm = "z" Then
+			; KEYMAN.bas 153: If mm = "z" Then
 			dw kw_strcmpeq, var_layer_mm, str27
 			dw kw_goto_iffalse_n, if34_1
 
-			; KEYMAN.bas 153: mth(i) = 0
+			; KEYMAN.bas 154: mth(i) = 0
 			dw kw_asetl, arr_mth, var_layer_i, 0
 
-			; KEYMAN.bas 154: ElseIf mm = "u" Then
+			; KEYMAN.bas 155: ElseIf mm = "u" Then
 			dw if34_e_go
 if34_1:
 			dw kw_strcmpeq, var_layer_mm, str28
 			dw kw_goto_iffalse_n, if34_2
 
-			; KEYMAN.bas 155: mth(i) = 1
+			; KEYMAN.bas 156: mth(i) = 1
 			dw kw_asetl, arr_mth, var_layer_i, 1
 
-			; KEYMAN.bas 156: ElseIf mm = "b" Then
+			; KEYMAN.bas 157: ElseIf mm = "b" Then
 			dw if34_e_go
 if34_2:
 			dw kw_strcmpeq, var_layer_mm, str29
 			dw kw_goto_iffalse_n, if34_3
 
-			; KEYMAN.bas 157: mth(i) = 2
+			; KEYMAN.bas 158: mth(i) = 2
 			dw kw_asetl, arr_mth, var_layer_i, 2
 
-			; KEYMAN.bas 158: ElseIf mm = "mz" Then
+			; KEYMAN.bas 159: ElseIf mm = "mz" Then
 			dw if34_e_go
 if34_3:
 			dw kw_strcmpeq, var_layer_mm, str30
 			dw kw_goto_iffalse_n, if34_4
 
-			; KEYMAN.bas 159: mth(i) = 3
+			; KEYMAN.bas 160: mth(i) = 3
 			dw kw_asetl, arr_mth, var_layer_i, 3
 
-			; KEYMAN.bas 160: ElseIf mm = "mu" Then
+			; KEYMAN.bas 161: ElseIf mm = "mu" Then
 			dw if34_e_go
 if34_4:
 			dw kw_strcmpeq, var_layer_mm, str31
 			dw kw_goto_iffalse_n, if34_5
 
-			; KEYMAN.bas 161: mth(i) = 4
+			; KEYMAN.bas 162: mth(i) = 4
 			dw kw_asetl, arr_mth, var_layer_i, 4
 
-			; KEYMAN.bas 162: ElseIf mm = "mb" Then
+			; KEYMAN.bas 163: ElseIf mm = "mb" Then
 			dw if34_e_go
 if34_5:
 			dw kw_strcmpeq, var_layer_mm, str32
 			dw kw_goto_iffalse_n, if34_6
 
-			; KEYMAN.bas 163: mth(i) = 5
+			; KEYMAN.bas 164: mth(i) = 5
 			dw kw_asetl, arr_mth, var_layer_i, 5
 
-			; KEYMAN.bas 164: Else
+			; KEYMAN.bas 165: Else
 			dw if34_e_go
 if34_6:
 
-			; KEYMAN.bas 165: Exit Function
+			; KEYMAN.bas 166: Exit Function
 			dw p_layer_r
 
-			; KEYMAN.bas 166: End If
+			; KEYMAN.bas 167: End If
 if34_e:
 
-			; KEYMAN.bas 167: Layer = 1
+			; KEYMAN.bas 168: Layer = 1
 			dw kw_ltov, 1, var_layer_layer
 			dw p_layer_r
 
@@ -650,15 +655,15 @@ if34_e:
 
 p_split:
 
-			; KEYMAN.bas 172: Dim j As Integer, t As String Max 24
+			; KEYMAN.bas 173: Dim j As Integer, t As String Max 24
 
-			; KEYMAN.bas 173: np = 0
+			; KEYMAN.bas 174: np = 0
 			dw kw_ztov, var_np
 
-			; KEYMAN.bas 174: s = Trim$(s)
+			; KEYMAN.bas 175: s = Trim$(s)
 			dw kw_strtrim, var_split_s, var_split_s
 
-			; KEYMAN.bas 175: Do While s <> "" And np < 8
+			; KEYMAN.bas 176: Do While s <> "" And np < 8
 do35_t:
 			dw kw_strcmpne, var_split_s, str23
 			dw kw_ftov, tmp0
@@ -667,10 +672,10 @@ do35_t:
 			dw kw_andvv, tmp0, tmp1, tmp0
 			dw kw_goto_ifzero_n, tmp0, do35_e
 
-			; KEYMAN.bas 176: j = InStr(s, " ")
+			; KEYMAN.bas 177: j = InStr(s, " ")
 			dw kw_strinstr, lit_1, var_split_s, str24, var_split_j
 
-			; KEYMAN.bas 177: If j = 0 Then t = s : s = "" Else t = Left$(s, j - 1) : s = Trim$(Mid$(s, j + 1))
+			; KEYMAN.bas 178: If j = 0 Then t = s : s = "" Else t = Left$(s, j - 1) : s = Trim$(Mid$(s, j + 1))
 			dw kw_cpeqvl, var_split_j, 0
 			dw kw_goto_iffalse_n, if36_1
 			dw kw_strcpy, var_split_t, var_split_s
@@ -685,14 +690,14 @@ if36_1:
 			dw kw_strtrim, var_split_s, stmp0
 if36_e:
 
-			; KEYMAN.bas 178: If t <> "" Then parts(np) = t : np = np + 1
+			; KEYMAN.bas 179: If t <> "" Then parts(np) = t : np = np + 1
 			dw kw_strcmpne, var_split_t, str23
 			dw kw_goto_iffalse_n, do35_t
 			dw kw_sset, arr_parts, var_np, var_split_t, 25
 			dw kw_inc, var_np
 if37_1:
 
-			; KEYMAN.bas 179: Loop
+			; KEYMAN.bas 180: Loop
 			dw do35_t_go
 do35_e:
 			dw p_split_r
@@ -703,8 +708,9 @@ do35_e:
 
 p_slotread:
 
-			; KEYMAN.bas 187: SlotRead = Copy10(3, slot, addr, dst, cnt)
-			dw p_copy10_c, lit_3, var_slotread_slot, var_slotread_addr, var_slotread_dst, var_slotread_cnt
+			; KEYMAN.bas 188: SlotRead = Copy10(3, slot, addr, dst, cnt)
+ntc_rf5:
+			dw p_copy10_c, lit_3, 0, 0, var_slotread_dst, 0
 			dw kw_vtov, var_copy10_copy10, var_slotread_slotread
 			dw p_slotread_r
 
@@ -714,8 +720,9 @@ p_slotread:
 
 p_slotwrite:
 
-			; KEYMAN.bas 190: SlotWrite = Copy10(4, slot, addr, srcm, cnt)
-			dw p_copy10_c, lit_4, var_slotwrite_slot, var_slotwrite_addr, var_slotwrite_srcm, var_slotwrite_cnt
+			; KEYMAN.bas 191: SlotWrite = Copy10(4, slot, addr, srcm, cnt)
+ntc_rf6:
+			dw p_copy10_c, lit_4, 0, 0, var_slotwrite_srcm, 0
 			dw kw_vtov, var_copy10_copy10, var_slotwrite_slotwrite
 			dw p_slotwrite_r
 
@@ -725,26 +732,26 @@ p_slotwrite:
 
 p_copy10:
 
-			; KEYMAN.bas 193: Dim cc As Integer, rr As Integer, lim As Integer
+			; KEYMAN.bas 194: Dim cc As Integer, rr As Integer, lim As Integer
 
-			; KEYMAN.bas 194: Copy10 = 0
+			; KEYMAN.bas 195: Copy10 = 0
 			dw kw_ztov, var_copy10_copy10
 
-			; KEYMAN.bas 195: Do While cnt > 0
+			; KEYMAN.bas 196: Do While cnt > 0
 do38_t:
 			dw kw_scpgtvl, var_copy10_cnt, 0
 			dw kw_goto_iffalse_n, do38_e
 
-			; KEYMAN.bas 196: cc = cnt
+			; KEYMAN.bas 197: cc = cnt
 			dw kw_vtov, var_copy10_cnt, var_copy10_cc
 
-			; KEYMAN.bas 197: If cc > 2048 Then cc = 2048
+			; KEYMAN.bas 198: If cc > 2048 Then cc = 2048
 			dw kw_scpgtvl, var_copy10_cc, 2048
 			dw kw_goto_iffalse_n, if39_1
 			dw kw_ltov, 2048, var_copy10_cc
 if39_1:
 
-			; KEYMAN.bas 198: lim = 16384 - (addr And &H3FFF) : If cc > lim Then cc = lim
+			; KEYMAN.bas 199: lim = 16384 - (addr And &H3FFF) : If cc > lim Then cc = lim
 			dw kw_andvl, var_copy10_addr, 16383, tmp1
 			dw kw_sublv, 16384, tmp1, var_copy10_lim
 			dw kw_scpgtvv, var_copy10_cc, var_copy10_lim
@@ -752,7 +759,7 @@ if39_1:
 			dw kw_vtov, var_copy10_lim, var_copy10_cc
 if40_1:
 
-			; KEYMAN.bas 199: lim = 16384 - (mem And &H3FFF) : If cc > lim Then cc = lim
+			; KEYMAN.bas 200: lim = 16384 - (mem And &H3FFF) : If cc > lim Then cc = lim
 			dw kw_andvl, var_copy10_mem, 16383, tmp1
 			dw kw_sublv, 16384, tmp1, var_copy10_lim
 			dw kw_scpgtvv, var_copy10_cc, var_copy10_lim
@@ -760,29 +767,31 @@ if40_1:
 			dw kw_vtov, var_copy10_lim, var_copy10_cc
 if41_1:
 
-			; KEYMAN.bas 200: CybSys.SetWord 2, slot : CybSys.SetWord 4, addr : CybSys.SetWord 6, mem : CybSys.SetWord 8, cc
-			dw p_cybsys_setword_c, lit_2, var_copy10_slot
+			; KEYMAN.bas 201: CybSys.SetWord 2, slot : CybSys.SetWord 4, addr : CybSys.SetWord 6, mem : CybSys.SetWord 8, cc
+ntc_rf7:
+			dw p_cybsys_setword_c, lit_2, 0
 			dw p_cybsys_setword_c, lit_4, var_copy10_addr
 			dw p_cybsys_setword_c, lit_6, var_copy10_mem
 			dw p_cybsys_setword_c, lit_8, var_copy10_cc
 
-			; KEYMAN.bas 201: rr = CybSys.Ask(10, kind)                    ' Ask sets Byte(1) = kind (3 read, 4 write)
-			dw p_cybsys_ask_c, lit_10, var_copy10_kind
+			; KEYMAN.bas 202: rr = CybSys.Ask(10, kind)                    ' Ask sets Byte(1) = kind (3 read, 4 write)
+ntc_rf8:
+			dw p_cybsys_ask_c, lit_10, 0
 			dw kw_vtov, var_cybsys_ask_ask, var_copy10_rr
 
-			; KEYMAN.bas 202: If rr <> 0 Then Copy10 = rr : Exit Function
+			; KEYMAN.bas 203: If rr <> 0 Then Copy10 = rr : Exit Function
 			dw kw_cpnevl, var_copy10_rr, 0
 			dw kw_goto_iffalse_n, if42_1
 			dw kw_vtov, var_copy10_rr, var_copy10_copy10
 			dw p_copy10_r
 if42_1:
 
-			; KEYMAN.bas 203: addr = addr + cc : mem = mem + cc : cnt = cnt - cc
+			; KEYMAN.bas 204: addr = addr + cc : mem = mem + cc : cnt = cnt - cc
 			dw kw_add, var_copy10_addr, var_copy10_cc, var_copy10_addr
 			dw kw_add, var_copy10_mem, var_copy10_cc, var_copy10_mem
 			dw kw_subvv, var_copy10_cnt, var_copy10_cc, var_copy10_cnt
 
-			; KEYMAN.bas 204: Loop
+			; KEYMAN.bas 205: Loop
 			dw do38_t_go
 do38_e:
 			dw p_copy10_r
@@ -793,23 +802,23 @@ do38_e:
 
 p_hexv:
 
-			; KEYMAN.bas 208: Dim q As Integer, c As Integer, v As Integer
+			; KEYMAN.bas 209: Dim q As Integer, c As Integer, v As Integer
 
-			; KEYMAN.bas 209: v = 0
+			; KEYMAN.bas 210: v = 0
 			dw kw_ztov, var_hexv_v
 
-			; KEYMAN.bas 210: For q = 1 To Len(h)
+			; KEYMAN.bas 211: For q = 1 To Len(h)
 			dw kw_ltov, 1, var_hexv_q
 			dw kw_strlen, var_hexv_h, for43_l
 			dw kw_forupv_n, var_hexv_q, for43_l, for43_e
 for43_t:
 
-			; KEYMAN.bas 211: c = Asc(UCase$(Mid$(h, q, 1)))
+			; KEYMAN.bas 212: c = Asc(UCase$(Mid$(h, q, 1)))
 			dw kw_strmid, stmp0, var_hexv_h, var_hexv_q, lit_1
 			dw kw_strucase, stmp0, stmp0
 			dw kw_strasc, stmp0, var_hexv_c
 
-			; KEYMAN.bas 212: If c >= 65 Then c = c - 55 Else c = c - 48
+			; KEYMAN.bas 213: If c >= 65 Then c = c - 55 Else c = c - 48
 			dw kw_scpgevl, var_hexv_c, 65
 			dw kw_goto_iffalse_n, if44_1
 			dw kw_addl, var_hexv_c, -55, var_hexv_c
@@ -818,15 +827,15 @@ if44_1:
 			dw kw_addl, var_hexv_c, -48, var_hexv_c
 if44_e:
 
-			; KEYMAN.bas 213: v = v * 16 + c
+			; KEYMAN.bas 214: v = v * 16 + c
 			dw kw_mulvl, var_hexv_v, 16, tmp0
 			dw kw_add, tmp0, var_hexv_c, var_hexv_v
 
-			; KEYMAN.bas 214: Next
+			; KEYMAN.bas 215: Next
 			dw kw_next1v_n, var_hexv_q, for43_l, for43_t
 for43_e:
 
-			; KEYMAN.bas 215: HexV = v
+			; KEYMAN.bas 216: HexV = v
 			dw kw_vtov, var_hexv_v, var_hexv_hexv
 			dw p_hexv_r
 
@@ -836,19 +845,20 @@ for43_e:
 
 p_hex4:
 
-			; KEYMAN.bas 220: Dim s As String Max 4, i As Integer, d As Integer, v As Long
+			; KEYMAN.bas 221: Dim s As String Max 4, i As Integer, d As Integer, v As Long
 
-			; KEYMAN.bas 221: v = n And &HFFFF
-			dw kw_l_itol, var_hex4_n, var_hex4_v
+			; KEYMAN.bas 222: v = n And &HFFFF
+ntc_rf9:
+			dw kw_l_itol, 0, var_hex4_v
 
-			; KEYMAN.bas 222: s = ""
+			; KEYMAN.bas 223: s = ""
 			dw kw_strcpy, var_hex4_s, str23
 
-			; KEYMAN.bas 223: For i = 0 To 3
+			; KEYMAN.bas 224: For i = 0 To 3
 			dw kw_ztov, var_hex4_i
 for45_t:
 
-			; KEYMAN.bas 224: d = (v \ (16 ^ (3 - i))) And 15
+			; KEYMAN.bas 225: d = (v \ (16 ^ (3 - i))) And 15
 			dw kw_sublv, 3, var_hex4_i, tmp3
 			dw kw_pow, lit_16, tmp3, tmp2
 			dw kw_l_itol, tmp2, ltmp2
@@ -856,16 +866,16 @@ for45_t:
 			dw kw_l_and, ltmp1, llit_15, ltmp1
 			dw kw_l_ltoi, ltmp1, var_hex4_d
 
-			; KEYMAN.bas 225: s = s + Mid$("0123456789ABCDEF", d + 1, 1)
+			; KEYMAN.bas 226: s = s + Mid$("0123456789ABCDEF", d + 1, 1)
 			dw kw_addl, var_hex4_d, 1, tmp3
 			dw kw_strmid, stmp2, str33, tmp3, lit_1
 			dw kw_strcat, var_hex4_s, stmp2
 
-			; KEYMAN.bas 226: Next
+			; KEYMAN.bas 227: Next
 			dw kw_next1l_n, var_hex4_i, 3, for45_t
 for45_e:
 
-			; KEYMAN.bas 227: Hex4 = s
+			; KEYMAN.bas 228: Hex4 = s
 			dw kw_strcpy, var_hex4_hex4, var_hex4_s
 			dw p_hex4_r
 
@@ -875,10 +885,10 @@ for45_e:
 
 p_zc_open:
 
-			; Zc.cls 43: Open = Z_ERR
+			; Zc.cls 44: Open = Z_ERR
 			dw kw_ltov, -1, var_zc_open_open
 
-			; Zc.cls 44: If keylen <= 0 Or method < 0 Or method > 5 Then Exit Function
+			; Zc.cls 45: If keylen <= 0 Or method < 0 Or method > 5 Then Exit Function
 			dw kw_scplevl, var_zc_open_keylen, 0
 			dw kw_ftov, tmp0
 			dw kw_scpltvl, var_zc_open_method, 0
@@ -891,38 +901,38 @@ p_zc_open:
 			dw p_zc_open_r
 if46_1:
 
-			; Zc.cls 45: m_arrKey = keyptr
+			; Zc.cls 46: m_arrKey = keyptr
 			dw kw_vtov, var_zc_open_keyptr, var_zc_m_arrkey
 
-			; Zc.cls 46: m_intMicro = 0 : If method >= 3 Then m_intMicro = 1
+			; Zc.cls 47: m_intMicro = 0 : If method >= 3 Then m_intMicro = 1
 			dw kw_ztov, var_zc_m_intmicro
 			dw kw_scpgevl, var_zc_open_method, 3
 			dw kw_goto_iffalse_n, if47_1
 			dw kw_ltov, 1, var_zc_m_intmicro
 if47_1:
 
-			; Zc.cls 47: m_intKind = method : If method >= 3 Then m_intKind = method - 3
+			; Zc.cls 48: m_intKind = method : If method >= 3 Then m_intKind = method - 3
 			dw kw_vtov, var_zc_open_method, var_zc_m_intkind
 			dw kw_scpgevl, var_zc_open_method, 3
 			dw kw_goto_iffalse_n, if48_1
 			dw kw_addl, var_zc_open_method, -3, var_zc_m_intkind
 if48_1:
 
-			; Zc.cls 48: If m_intMicro = 1 Then
+			; Zc.cls 49: If m_intMicro = 1 Then
 			dw kw_cpeqvl, var_zc_m_intmicro, 1
 			dw kw_goto_iffalse_n, if49_1
 
-			; Zc.cls 49: m_intKeyLen = keylen : If m_intKeyLen > 128 Then m_intKeyLen = 128     ' first 128 bytes = 256 nibbles
+			; Zc.cls 50: m_intKeyLen = keylen : If m_intKeyLen > 128 Then m_intKeyLen = 128     ' first 128 bytes = 256 nibbles
 			dw kw_vtov, var_zc_open_keylen, var_zc_m_intkeylen
 			dw kw_scpgtvl, var_zc_m_intkeylen, 128
 			dw kw_goto_iffalse_n, if50_1
 			dw kw_ltov, 128, var_zc_m_intkeylen
 if50_1:
 
-			; Zc.cls 50: m_intX = m_intKeyLen * 2
+			; Zc.cls 51: m_intX = m_intKeyLen * 2
 			dw kw_2x, var_zc_m_intkeylen, var_zc_m_intx
 
-			; Zc.cls 51: m_intCap = 256 : m_intAB = 1 : m_intVB = 4 : m_intUnit = 2 : m_intPMax = 15 : m_intBMax = 255
+			; Zc.cls 52: m_intCap = 256 : m_intAB = 1 : m_intVB = 4 : m_intUnit = 2 : m_intPMax = 15 : m_intBMax = 255
 			dw kw_ltov, 256, var_zc_m_intcap
 			dw kw_ltov, 1, var_zc_m_intab
 			dw kw_ltov, 4, var_zc_m_intvb
@@ -930,17 +940,17 @@ if50_1:
 			dw kw_ltov, 15, var_zc_m_intpmax
 			dw kw_ltov, 255, var_zc_m_intbmax
 
-			; Zc.cls 52: Else
+			; Zc.cls 53: Else
 			dw if49_e_go
 if49_1:
 
-			; Zc.cls 53: m_intKeyLen = keylen
+			; Zc.cls 54: m_intKeyLen = keylen
 			dw kw_vtov, var_zc_open_keylen, var_zc_m_intkeylen
 
-			; Zc.cls 54: m_intX = keylen                                                        ' (0 means 65536 as a span: see Eff)
+			; Zc.cls 55: m_intX = keylen                                                        ' (0 means 65536 as a span: see Eff)
 			dw kw_vtov, var_zc_open_keylen, var_zc_m_intx
 
-			; Zc.cls 55: m_intCap = 0 : m_intAB = 2 : m_intVB = 8 : m_intUnit = 1 : m_intPMax = 255 : m_intBMax = 512
+			; Zc.cls 56: m_intCap = 0 : m_intAB = 2 : m_intVB = 8 : m_intUnit = 1 : m_intPMax = 255 : m_intBMax = 512
 			dw kw_ztov, var_zc_m_intcap
 			dw kw_ltov, 2, var_zc_m_intab
 			dw kw_ltov, 8, var_zc_m_intvb
@@ -948,10 +958,10 @@ if49_1:
 			dw kw_ltov, 255, var_zc_m_intpmax
 			dw kw_ltov, 512, var_zc_m_intbmax
 
-			; Zc.cls 56: End If
+			; Zc.cls 57: End If
 if49_e:
 
-			; Zc.cls 57: Open = 0
+			; Zc.cls 58: Open = 0
 			dw kw_ztov, var_zc_open_open
 			dw p_zc_open_r
 
@@ -961,8 +971,9 @@ if49_e:
 
 p_zc_pad:
 
-			; Zc.cls 65: m_intPad = n
-			dw kw_vtov, var_zc_pad_n, var_zc_m_intpad
+			; Zc.cls 66: m_intPad = n
+ntc_rf10:
+			dw kw_vtov, 0, var_zc_m_intpad
 			dw p_zc_pad_r
 
 ; ============================================================
@@ -971,97 +982,103 @@ p_zc_pad:
 
 p_zc_pickps:
 
-			; Zc.cls 71: Dim p As Integer, need As Integer, b As Integer
+			; Zc.cls 72: Dim p As Integer, need As Integer, b As Integer
 
-			; Zc.cls 72: PickPS = 0
+			; Zc.cls 73: PickPS = 0
 			dw kw_ztov, var_zc_pickps_pickps
 
-			; Zc.cls 73: If m_intPad <= 0 Then
+			; Zc.cls 74: If m_intPad <= 0 Then
 			dw kw_scplevl, var_zc_m_intpad, 0
 			dw kw_goto_iffalse_n, if51_1
 
-			; Zc.cls 74: pl = RandVal(10, m_intPMax, 1, hw)
+			; Zc.cls 75: pl = RandVal(10, m_intPMax, 1, hw)
 			dw p_zc_randval_c, lit_10, var_zc_m_intpmax, lit_1, var_zc_pickps_hw
-			dw kw_vtov, var_zc_randval_randval, var_zc_pickps_pl
+ntc_rf11:
+			dw kw_vtov, var_zc_randval_randval, 0
 
-			; Zc.cls 75: sl = RandVal(10, m_intPMax, 1, hw)
+			; Zc.cls 76: sl = RandVal(10, m_intPMax, 1, hw)
 			dw p_zc_randval_c, lit_10, var_zc_m_intpmax, lit_1, var_zc_pickps_hw
-			dw kw_vtov, var_zc_randval_randval, var_zc_pickps_sl
+ntc_rf12:
+			dw kw_vtov, var_zc_randval_randval, 0
 
-			; Zc.cls 76: If pl >= 0 And sl >= 0 Then PickPS = 1
-			dw kw_scpgevl, var_zc_pickps_pl, 0
+			; Zc.cls 77: If pl >= 0 And sl >= 0 Then PickPS = 1
+ntc_rf13:
+			dw kw_scpgevl, 0, 0
 			dw kw_ftov, tmp0
-			dw kw_scpgevl, var_zc_pickps_sl, 0
+ntc_rf14:
+			dw kw_scpgevl, 0, 0
 			dw kw_ftov, tmp1
 			dw kw_andvv, tmp0, tmp1, tmp0
 			dw kw_goto_ifzero_n, tmp0, if52_1
 			dw kw_ltov, 1, var_zc_pickps_pickps
 if52_1:
 
-			; Zc.cls 77: Exit Function
+			; Zc.cls 78: Exit Function
 			dw p_zc_pickps_r
 
-			; Zc.cls 78: End If
+			; Zc.cls 79: End If
 if51_1:
 
-			; Zc.cls 79: For p = 10 To m_intPMax
+			; Zc.cls 80: For p = 10 To m_intPMax
 			dw kw_ltov, 10, var_zc_pickps_p
 			dw kw_vtov, var_zc_m_intpmax, for53_l
 			dw kw_forupv_n, var_zc_pickps_p, for53_l, for53_e
 for53_t:
 
-			; Zc.cls 80: If Present(0, hw, p) = 1 Then
+			; Zc.cls 81: If Present(0, hw, p) = 1 Then
 			dw p_zc_present_c, lit_0, var_zc_pickps_hw, var_zc_pickps_p
 			dw kw_vtov, var_zc_present_present, tmp0
 			dw kw_cpeqvl, tmp0, 1
 			dw kw_goto_iffalse_n, if54_1
 
-			; Zc.cls 81: b = baseNoPfxSfx + p
+			; Zc.cls 82: b = baseNoPfxSfx + p
 			dw kw_add, var_zc_pickps_basenopfxsfx, var_zc_pickps_p, var_zc_pickps_b
 
-			; Zc.cls 82: need = (m_intPad - (b Mod m_intPad)) Mod m_intPad
+			; Zc.cls 83: need = (m_intPad - (b Mod m_intPad)) Mod m_intPad
 			dw kw_modvv, var_zc_pickps_b, var_zc_m_intpad, tmp1
 			dw kw_subvv, var_zc_m_intpad, tmp1, tmp0
 			dw kw_modvv, tmp0, var_zc_m_intpad, var_zc_pickps_need
 
-			; Zc.cls 83: Do While need < 10
+			; Zc.cls 84: Do While need < 10
 do55_t:
 			dw kw_scpltvl, var_zc_pickps_need, 10
 			dw kw_goto_iffalse_n, do55_e
 
-			; Zc.cls 84: need = need + m_intPad
+			; Zc.cls 85: need = need + m_intPad
 			dw kw_add, var_zc_pickps_need, var_zc_m_intpad, var_zc_pickps_need
 
-			; Zc.cls 85: Loop
+			; Zc.cls 86: Loop
 			dw do55_t_go
 do55_e:
 
-			; Zc.cls 86: If need <= m_intPMax Then
+			; Zc.cls 87: If need <= m_intPMax Then
 			dw kw_scplevv, var_zc_pickps_need, var_zc_m_intpmax
 			dw kw_goto_iffalse_n, if56_1
 
-			; Zc.cls 87: If Present(0, hw, need) = 1 Then
+			; Zc.cls 88: If Present(0, hw, need) = 1 Then
 			dw p_zc_present_c, lit_0, var_zc_pickps_hw, var_zc_pickps_need
 			dw kw_vtov, var_zc_present_present, tmp0
 			dw kw_cpeqvl, tmp0, 1
 			dw kw_goto_iffalse_n, if57_1
 
-			; Zc.cls 88: pl = p : sl = need : PickPS = 1 : Exit Function
-			dw kw_vtov, var_zc_pickps_p, var_zc_pickps_pl
-			dw kw_vtov, var_zc_pickps_need, var_zc_pickps_sl
+			; Zc.cls 89: pl = p : sl = need : PickPS = 1 : Exit Function
+ntc_rf15:
+			dw kw_vtov, var_zc_pickps_p, 0
+ntc_rf16:
+			dw kw_vtov, var_zc_pickps_need, 0
 			dw kw_ltov, 1, var_zc_pickps_pickps
 			dw p_zc_pickps_r
 
-			; Zc.cls 89: End If
+			; Zc.cls 90: End If
 if57_1:
 
-			; Zc.cls 90: End If
+			; Zc.cls 91: End If
 if56_1:
 
-			; Zc.cls 91: End If
+			; Zc.cls 92: End If
 if54_1:
 
-			; Zc.cls 92: Next
+			; Zc.cls 93: Next
 			dw kw_next1v_n, var_zc_pickps_p, for53_l, for53_t
 for53_e:
 			dw p_zc_pickps_r
@@ -1072,26 +1089,26 @@ for53_e:
 
 p_zc_el:
 
-			; Zc.cls 97: Dim b As Integer
+			; Zc.cls 98: Dim b As Integer
 
-			; Zc.cls 98: If m_intMicro = 0 Then
+			; Zc.cls 99: If m_intMicro = 0 Then
 			dw kw_cpeqvl, var_zc_m_intmicro, 0
 			dw kw_goto_iffalse_n, if58_1
 
-			; Zc.cls 99: El = Peek(m_arrKey + p)
+			; Zc.cls 100: El = Peek(m_arrKey + p)
 			dw kw_add, var_zc_m_arrkey, var_zc_el_p, tmp2
 			dw kw_vptrtov8, tmp2, var_zc_el_el
 
-			; Zc.cls 100: Else
+			; Zc.cls 101: Else
 			dw if58_e_go
 if58_1:
 
-			; Zc.cls 101: b = Peek(m_arrKey + p \ 2)
+			; Zc.cls 102: b = Peek(m_arrKey + p \ 2)
 			dw kw_divvl, var_zc_el_p, 2, tmp3
 			dw kw_add, var_zc_m_arrkey, tmp3, tmp2
 			dw kw_vptrtov8, tmp2, var_zc_el_b
 
-			; Zc.cls 102: If (p And 1) = 0 Then El = (b \ 16) And 15 Else El = b And 15
+			; Zc.cls 103: If (p And 1) = 0 Then El = (b \ 16) And 15 Else El = b And 15
 			dw kw_andvl, var_zc_el_p, 1, tmp2
 			dw kw_cpeqvl, tmp2, 0
 			dw kw_goto_iffalse_n, if59_1
@@ -1102,7 +1119,7 @@ if59_1:
 			dw kw_andvl, var_zc_el_b, 15, var_zc_el_el
 if59_e:
 
-			; Zc.cls 103: End If
+			; Zc.cls 104: End If
 if58_e:
 			dw p_zc_el_r
 
@@ -1112,9 +1129,9 @@ if58_e:
 
 p_zc_eff:
 
-			; Zc.cls 109: Dim x As Long, cap As Long, pct As Long, t1 As Long, es As Long, win As Long
+			; Zc.cls 110: Dim x As Long, cap As Long, pct As Long, t1 As Long, es As Long, win As Long
 
-			; Zc.cls 110: If m_intCap = 0 Then cap = 65536 Else cap = m_intCap
+			; Zc.cls 111: If m_intCap = 0 Then cap = 65536 Else cap = m_intCap
 			dw kw_cpeqvl, var_zc_m_intcap, 0
 			dw kw_goto_iffalse_n, if60_1
 			dw kw_l_mov, llit_65536, var_zc_eff_cap
@@ -1123,7 +1140,7 @@ if60_1:
 			dw kw_l_itol, var_zc_m_intcap, var_zc_eff_cap
 if60_e:
 
-			; Zc.cls 111: x = m_intX : If m_intMicro = 0 And m_intX = 0 Then x = 65536
+			; Zc.cls 112: x = m_intX : If m_intMicro = 0 And m_intX = 0 Then x = 65536
 			dw kw_l_itol, var_zc_m_intx, var_zc_eff_x
 			dw kw_cpeqvl, var_zc_m_intmicro, 0
 			dw kw_ftov, tmp0
@@ -1134,61 +1151,62 @@ if60_e:
 			dw kw_l_mov, llit_65536, var_zc_eff_x
 if61_1:
 
-			; Zc.cls 112: If m_intMicro = 0 Then x = m_intKeyLen
+			; Zc.cls 113: If m_intMicro = 0 Then x = m_intKeyLen
 			dw kw_cpeqvl, var_zc_m_intmicro, 0
 			dw kw_goto_iffalse_n, if62_1
 			dw kw_l_itol, var_zc_m_intkeylen, var_zc_eff_x
 if62_1:
 
-			; Zc.cls 113: pct = (x * 2) \ 100
+			; Zc.cls 114: pct = (x * 2) \ 100
 			dw kw_l_mul, var_zc_eff_x, llit_2, ltmp0
 			dw kw_l_div, ltmp0, llit_100, var_zc_eff_pct
 
-			; Zc.cls 114: t1 = cap + (cap * 2) \ 100
+			; Zc.cls 115: t1 = cap + (cap * 2) \ 100
 			dw kw_l_mul, var_zc_eff_cap, llit_2, ltmp1
 			dw kw_l_div, ltmp1, llit_100, ltmp1
 			dw kw_l_add, var_zc_eff_cap, ltmp1, var_zc_eff_t1
 
-			; Zc.cls 115: es = cap : win = cap
+			; Zc.cls 116: es = cap : win = cap
 			dw kw_l_mov, var_zc_eff_cap, var_zc_eff_es
 			dw kw_l_mov, var_zc_eff_cap, var_zc_eff_win
 
-			; Zc.cls 116: If x < t1 Then
+			; Zc.cls 117: If x < t1 Then
 			dw kw_l_cplt, var_zc_eff_x, var_zc_eff_t1
 			dw kw_goto_iffalse_n, if63_1
 
-			; Zc.cls 117: es = x - pct : win = pct
+			; Zc.cls 118: es = x - pct : win = pct
 			dw kw_l_sub, var_zc_eff_x, var_zc_eff_pct, var_zc_eff_es
 			dw kw_l_mov, var_zc_eff_pct, var_zc_eff_win
 
-			; Zc.cls 118: ElseIf x < cap * 2 Then
+			; Zc.cls 119: ElseIf x < cap * 2 Then
 			dw if63_e_go
 if63_1:
 			dw kw_l_mul, var_zc_eff_cap, llit_2, ltmp1
 			dw kw_l_cplt, var_zc_eff_x, ltmp1
 			dw kw_goto_iffalse_n, if63_2
 
-			; Zc.cls 119: es = cap : win = cap * 2 - x - pct
+			; Zc.cls 120: es = cap : win = cap * 2 - x - pct
 			dw kw_l_mov, var_zc_eff_cap, var_zc_eff_es
 			dw kw_l_mul, var_zc_eff_cap, llit_2, ltmp0
 			dw kw_l_sub, ltmp0, var_zc_eff_x, ltmp0
 			dw kw_l_sub, ltmp0, var_zc_eff_pct, var_zc_eff_win
 
-			; Zc.cls 120: End If
+			; Zc.cls 121: End If
 if63_2:
 if63_e:
 
-			; Zc.cls 121: If win < 0 Then win = 0
+			; Zc.cls 122: If win < 0 Then win = 0
 			dw kw_l_cplt, var_zc_eff_win, llit_0
 			dw kw_goto_iffalse_n, if64_1
 			dw kw_l_mov, llit_0, var_zc_eff_win
 if64_1:
 
-			; Zc.cls 122: w = win And &HFFFF
+			; Zc.cls 123: w = win And &HFFFF
 			dw kw_l_and, var_zc_eff_win, llit_65535, ltmp0
-			dw kw_l_ltoi, ltmp0, var_zc_eff_w
+ntc_rf17:
+			dw kw_l_ltoi, ltmp0, 0
 
-			; Zc.cls 123: Eff = es And &HFFFF
+			; Zc.cls 124: Eff = es And &HFFFF
 			dw kw_l_and, var_zc_eff_es, llit_65535, ltmp0
 			dw kw_l_ltoi, ltmp0, var_zc_eff_eff
 			dw p_zc_eff_r
@@ -1199,14 +1217,17 @@ if64_1:
 
 p_zc_usg:
 
-			; Zc.cls 128: If v < 0 Then Usg = v + 65536 Else Usg = v
-			dw kw_scpltvl, var_zc_usg_v, 0
+			; Zc.cls 129: If v < 0 Then Usg = v + 65536 Else Usg = v
+ntc_rf18:
+			dw kw_scpltvl, 0, 0
 			dw kw_goto_iffalse_n, if65_1
-			dw kw_l_itol, var_zc_usg_v, ltmp0
+ntc_rf19:
+			dw kw_l_itol, 0, ltmp0
 			dw kw_l_add, ltmp0, llit_65536, var_zc_usg_usg
 			dw if65_e_go
 if65_1:
-			dw kw_l_itol, var_zc_usg_v, var_zc_usg_usg
+ntc_rf20:
+			dw kw_l_itol, 0, var_zc_usg_usg
 if65_e:
 			dw p_zc_usg_r
 
@@ -1216,32 +1237,34 @@ if65_e:
 
 p_zc_offset:
 
-			; Zc.cls 134: Dim p As Long, m As Long
+			; Zc.cls 135: Dim p As Long, m As Long
 
-			; Zc.cls 135: If win = 0 Then
-			dw kw_cpeqvl, var_zc_offset_win, 0
+			; Zc.cls 136: If win = 0 Then
+ntc_rf21:
+			dw kw_cpeqvl, 0, 0
 			dw kw_goto_iffalse_n, if66_1
 
-			; Zc.cls 136: Offset = 0
+			; Zc.cls 137: Offset = 0
 			dw kw_ztov, var_zc_offset_offset
 
-			; Zc.cls 137: Else
+			; Zc.cls 138: Else
 			dw if66_e_go
 if66_1:
 
-			; Zc.cls 138: p = Usg(ptr) : m = Usg(win) + 1
+			; Zc.cls 139: p = Usg(ptr) : m = Usg(win) + 1
 			dw p_zc_usg_c, var_zc_offset_ptr
 			dw kw_l_mov, var_zc_usg_usg, var_zc_offset_p
-			dw p_zc_usg_c, var_zc_offset_win
+ntc_rf22:
+			dw p_zc_usg_c, 0
 			dw kw_l_mov, var_zc_usg_usg, ltmp0
 			dw kw_l_add, ltmp0, llit_1, var_zc_offset_m
 
-			; Zc.cls 139: Offset = (p Mod m) And &HFFFF
+			; Zc.cls 140: Offset = (p Mod m) And &HFFFF
 			dw kw_l_mod, var_zc_offset_p, var_zc_offset_m, ltmp0
 			dw kw_l_and, ltmp0, llit_65535, ltmp0
 			dw kw_l_ltoi, ltmp0, var_zc_offset_offset
 
-			; Zc.cls 140: End If
+			; Zc.cls 141: End If
 if66_e:
 			dw p_zc_offset_r
 
@@ -1251,30 +1274,33 @@ if66_e:
 
 p_zc_deref:
 
-			; Zc.cls 146: Dim a As Long, e As Long, k As Long, p As Long
+			; Zc.cls 147: Dim a As Long, e As Long, k As Long, p As Long
 
-			; Zc.cls 147: a = addr And &HFFFF
-			dw kw_l_itol, var_zc_deref_addr, var_zc_deref_a
+			; Zc.cls 148: a = addr And &HFFFF
+ntc_rf23:
+			dw kw_l_itol, 0, var_zc_deref_a
 
-			; Zc.cls 148: If m_intKind <> Z_Z Then
+			; Zc.cls 149: If m_intKind <> Z_Z Then
 			dw kw_cpnevl, var_zc_m_intkind, 0
 			dw kw_goto_iffalse_n, if67_1
 
-			; Zc.cls 149: e = es And &HFFFF : If e > 0 Then a = a Mod e
-			dw kw_l_itol, var_zc_deref_es, var_zc_deref_e
+			; Zc.cls 150: e = es And &HFFFF : If e > 0 Then a = a Mod e
+ntc_rf24:
+			dw kw_l_itol, 0, var_zc_deref_e
 			dw kw_l_cpgt, var_zc_deref_e, llit_0
 			dw kw_goto_iffalse_n, if68_1
 			dw kw_l_mod, var_zc_deref_a, var_zc_deref_e, var_zc_deref_a
 if68_1:
 
-			; Zc.cls 150: a = a + (lo And &HFFFF)
-			dw kw_l_itol, var_zc_deref_lo, ltmp1
+			; Zc.cls 151: a = a + (lo And &HFFFF)
+ntc_rf25:
+			dw kw_l_itol, 0, ltmp1
 			dw kw_l_add, var_zc_deref_a, ltmp1, var_zc_deref_a
 
-			; Zc.cls 151: End If
+			; Zc.cls 152: End If
 if67_1:
 
-			; Zc.cls 152: k = m_intX : If m_intMicro = 0 And m_intX = 0 Then k = 65536
+			; Zc.cls 153: k = m_intX : If m_intMicro = 0 And m_intX = 0 Then k = 65536
 			dw kw_l_itol, var_zc_m_intx, var_zc_deref_k
 			dw kw_cpeqvl, var_zc_m_intmicro, 0
 			dw kw_ftov, tmp0
@@ -1285,19 +1311,19 @@ if67_1:
 			dw kw_l_mov, llit_65536, var_zc_deref_k
 if69_1:
 
-			; Zc.cls 153: If m_intMicro = 0 Then k = m_intKeyLen
+			; Zc.cls 154: If m_intMicro = 0 Then k = m_intKeyLen
 			dw kw_cpeqvl, var_zc_m_intmicro, 0
 			dw kw_goto_iffalse_n, if70_1
 			dw kw_l_itol, var_zc_m_intkeylen, var_zc_deref_k
 if70_1:
 
-			; Zc.cls 154: If k > 0 Then a = a Mod k
+			; Zc.cls 155: If k > 0 Then a = a Mod k
 			dw kw_l_cpgt, var_zc_deref_k, llit_0
 			dw kw_goto_iffalse_n, if71_1
 			dw kw_l_mod, var_zc_deref_a, var_zc_deref_k, var_zc_deref_a
 if71_1:
 
-			; Zc.cls 155: Deref = El(a And &HFFFF)
+			; Zc.cls 156: Deref = El(a And &HFFFF)
 			dw kw_l_and, var_zc_deref_a, llit_65535, ltmp0
 			dw kw_l_ltoi, ltmp0, tmp0
 			dw p_zc_el_c, tmp0
@@ -1310,18 +1336,19 @@ if71_1:
 
 p_zc_scanpick:
 
-			; Zc.cls 160: Dim p As Integer, n As Integer, t As Integer
+			; Zc.cls 161: Dim p As Integer, n As Integer, t As Integer
 
-			; Zc.cls 161: n = 0
+			; Zc.cls 162: n = 0
 			dw kw_ztov, var_zc_scanpick_n
 
-			; Zc.cls 162: For p = lo To hi - 1
-			dw kw_vtov, var_zc_scanpick_lo, var_zc_scanpick_p
+			; Zc.cls 163: For p = lo To hi - 1
+ntc_rf26:
+			dw kw_vtov, 0, var_zc_scanpick_p
 			dw kw_addl, var_zc_scanpick_hi, -1, for72_l
 			dw kw_forupv_n, var_zc_scanpick_p, for72_l, for72_e
 for72_t:
 
-			; Zc.cls 163: If El(p) = val Then n = n + 1
+			; Zc.cls 164: If El(p) = val Then n = n + 1
 			dw p_zc_el_c, var_zc_scanpick_p
 			dw kw_vtov, var_zc_el_el, tmp0
 			dw kw_cpeqvv, tmp0, var_zc_scanpick_val
@@ -1329,50 +1356,51 @@ for72_t:
 			dw kw_inc, var_zc_scanpick_n
 if73_1:
 
-			; Zc.cls 164: Next
+			; Zc.cls 165: Next
 			dw kw_next1v_n, var_zc_scanpick_p, for72_l, for72_t
 for72_e:
 
-			; Zc.cls 165: If n = 0 Then ScanPick = -1 : Exit Function
+			; Zc.cls 166: If n = 0 Then ScanPick = -1 : Exit Function
 			dw kw_cpeqvl, var_zc_scanpick_n, 0
 			dw kw_goto_iffalse_n, if74_1
 			dw kw_ltov, -1, var_zc_scanpick_scanpick
 			dw p_zc_scanpick_r
 if74_1:
 
-			; Zc.cls 166: t = Rnd(n)
+			; Zc.cls 167: t = Rnd(n)
 			dw kw_rndv, var_zc_scanpick_n, var_zc_scanpick_t
 
-			; Zc.cls 167: For p = lo To hi - 1
-			dw kw_vtov, var_zc_scanpick_lo, var_zc_scanpick_p
+			; Zc.cls 168: For p = lo To hi - 1
+ntc_rf27:
+			dw kw_vtov, 0, var_zc_scanpick_p
 			dw kw_addl, var_zc_scanpick_hi, -1, for75_l
 			dw kw_forupv_n, var_zc_scanpick_p, for75_l, for75_e
 for75_t:
 
-			; Zc.cls 168: If El(p) = val Then
+			; Zc.cls 169: If El(p) = val Then
 			dw p_zc_el_c, var_zc_scanpick_p
 			dw kw_vtov, var_zc_el_el, tmp0
 			dw kw_cpeqvv, tmp0, var_zc_scanpick_val
 			dw kw_goto_iffalse_n, if76_1
 
-			; Zc.cls 169: If t = 0 Then ScanPick = p : Exit Function
+			; Zc.cls 170: If t = 0 Then ScanPick = p : Exit Function
 			dw kw_cpeqvl, var_zc_scanpick_t, 0
 			dw kw_goto_iffalse_n, if77_1
 			dw kw_vtov, var_zc_scanpick_p, var_zc_scanpick_scanpick
 			dw p_zc_scanpick_r
 if77_1:
 
-			; Zc.cls 170: t = t - 1
+			; Zc.cls 171: t = t - 1
 			dw kw_dec, var_zc_scanpick_t
 
-			; Zc.cls 171: End If
+			; Zc.cls 172: End If
 if76_1:
 
-			; Zc.cls 172: Next
+			; Zc.cls 173: Next
 			dw kw_next1v_n, var_zc_scanpick_p, for75_l, for75_t
 for75_e:
 
-			; Zc.cls 173: ScanPick = -1
+			; Zc.cls 174: ScanPick = -1
 			dw kw_ltov, -1, var_zc_scanpick_scanpick
 			dw p_zc_scanpick_r
 
@@ -1382,18 +1410,19 @@ for75_e:
 
 p_zc_present:
 
-			; Zc.cls 178: Dim p As Integer
+			; Zc.cls 179: Dim p As Integer
 
-			; Zc.cls 179: Present = 0
+			; Zc.cls 180: Present = 0
 			dw kw_ztov, var_zc_present_present
 
-			; Zc.cls 180: For p = lo To hi - 1
-			dw kw_vtov, var_zc_present_lo, var_zc_present_p
+			; Zc.cls 181: For p = lo To hi - 1
+ntc_rf28:
+			dw kw_vtov, 0, var_zc_present_p
 			dw kw_addl, var_zc_present_hi, -1, for78_l
 			dw kw_forupv_n, var_zc_present_p, for78_l, for78_e
 for78_t:
 
-			; Zc.cls 181: If El(p) = val Then Present = 1 : Exit Function
+			; Zc.cls 182: If El(p) = val Then Present = 1 : Exit Function
 			dw p_zc_el_c, var_zc_present_p
 			dw kw_vtov, var_zc_el_el, tmp2
 			dw kw_cpeqvv, tmp2, var_zc_present_val
@@ -1402,7 +1431,7 @@ for78_t:
 			dw p_zc_present_r
 if79_1:
 
-			; Zc.cls 182: Next
+			; Zc.cls 183: Next
 			dw kw_next1v_n, var_zc_present_p, for78_l, for78_t
 for78_e:
 			dw p_zc_present_r
@@ -1413,59 +1442,63 @@ for78_e:
 
 p_zc_putval:
 
-			; Zc.cls 188: Dim i As Integer, part As Integer, a As Integer, mask As Integer
+			; Zc.cls 189: Dim i As Integer, part As Integer, a As Integer, mask As Integer
 
-			; Zc.cls 189: mask = (1 * 2 ^ m_intVB) - 1
+			; Zc.cls 190: mask = (1 * 2 ^ m_intVB) - 1
 			dw kw_pow, lit_2, var_zc_m_intvb, tmp1
 			dw kw_vtov, tmp1, tmp0
 			dw kw_addl, tmp0, -1, var_zc_putval_mask
 
-			; Zc.cls 190: For i = 0 To parts - 1
+			; Zc.cls 191: For i = 0 To parts - 1
 			dw kw_ztov, var_zc_putval_i
-			dw kw_addl, var_zc_putval_parts, -1, for80_l
+ntc_rf29:
+			dw kw_addl, 0, -1, for80_l
 			dw kw_forupv_n, var_zc_putval_i, for80_l, for80_e
 for80_t:
 
-			; Zc.cls 191: part = (val \ (2 ^ (m_intVB * i))) And mask
+			; Zc.cls 192: part = (val \ (2 ^ (m_intVB * i))) And mask
 			dw kw_mulvv, var_zc_m_intvb, var_zc_putval_i, tmp2
 			dw kw_pow, lit_2, tmp2, tmp1
 			dw kw_divvv, var_zc_putval_val, tmp1, tmp0
 			dw kw_andvv, tmp0, var_zc_putval_mask, var_zc_putval_part
 
-			; Zc.cls 192: a = ScanPick(0, hw, part)
-			dw p_zc_scanpick_c, lit_0, var_zc_putval_hw, var_zc_putval_part
+			; Zc.cls 193: a = ScanPick(0, hw, part)
+ntc_rf30:
+			dw p_zc_scanpick_c, lit_0, 0, var_zc_putval_part
 			dw kw_vtov, var_zc_scanpick_scanpick, var_zc_putval_a
 
-			; Zc.cls 193: If a < 0 Then PutVal = -1 : Exit Function
+			; Zc.cls 194: If a < 0 Then PutVal = -1 : Exit Function
 			dw kw_scpltvl, var_zc_putval_a, 0
 			dw kw_goto_iffalse_n, if81_1
 			dw kw_ltov, -1, var_zc_putval_putval
 			dw p_zc_putval_r
 if81_1:
 
-			; Zc.cls 194: Poke outptr + pos, a And 255
-			dw kw_add, var_zc_putval_outptr, var_zc_putval_pos, tmp0
+			; Zc.cls 195: Poke outptr + pos, a And 255
+ntc_rf31:
+			dw kw_add, 0, var_zc_putval_pos, tmp0
 			dw kw_andvl, var_zc_putval_a, 255, tmp1
 			dw kw_vtovptr8, tmp1, tmp0
 
-			; Zc.cls 195: If m_intAB = 2 Then Poke outptr + pos + 1, (a \ 256) And 255
+			; Zc.cls 196: If m_intAB = 2 Then Poke outptr + pos + 1, (a \ 256) And 255
 			dw kw_cpeqvl, var_zc_m_intab, 2
 			dw kw_goto_iffalse_n, if82_1
-			dw kw_add, var_zc_putval_outptr, var_zc_putval_pos, tmp0
+ntc_rf32:
+			dw kw_add, 0, var_zc_putval_pos, tmp0
 			dw kw_inc, tmp0
 			dw kw_divvl, var_zc_putval_a, 256, tmp1
 			dw kw_andvl, tmp1, 255, tmp1
 			dw kw_vtovptr8, tmp1, tmp0
 if82_1:
 
-			; Zc.cls 196: pos = pos + m_intAB
+			; Zc.cls 197: pos = pos + m_intAB
 			dw kw_add, var_zc_putval_pos, var_zc_m_intab, var_zc_putval_pos
 
-			; Zc.cls 197: Next
+			; Zc.cls 198: Next
 			dw kw_next1v_n, var_zc_putval_i, for80_l, for80_t
 for80_e:
 
-			; Zc.cls 198: PutVal = pos
+			; Zc.cls 199: PutVal = pos
 			dw kw_vtov, var_zc_putval_pos, var_zc_putval_putval
 			dw p_zc_putval_r
 
@@ -1475,38 +1508,41 @@ for80_e:
 
 p_zc_getval:
 
-			; Zc.cls 203: Dim i As Integer, a As Integer, v As Long, k As Integer, mul As Long, ev As Long
+			; Zc.cls 204: Dim i As Integer, a As Integer, v As Long, k As Integer, mul As Long, ev As Long
 
-			; Zc.cls 204: v = 0
+			; Zc.cls 205: v = 0
 			dw kw_l_mov, llit_0, var_zc_getval_v
 
-			; Zc.cls 205: k = m_intX                                   ' element count: nibbles (micro) or bytes
+			; Zc.cls 206: k = m_intX                                   ' element count: nibbles (micro) or bytes
 			dw kw_vtov, var_zc_m_intx, var_zc_getval_k
 
-			; Zc.cls 206: For i = 0 To parts - 1
+			; Zc.cls 207: For i = 0 To parts - 1
 			dw kw_ztov, var_zc_getval_i
-			dw kw_addl, var_zc_getval_parts, -1, for83_l
+ntc_rf33:
+			dw kw_addl, 0, -1, for83_l
 			dw kw_forupv_n, var_zc_getval_i, for83_l, for83_e
 for83_t:
 
-			; Zc.cls 207: a = Peek(inptr + pos)
-			dw kw_add, var_zc_getval_inptr, var_zc_getval_pos, tmp0
+			; Zc.cls 208: a = Peek(inptr + pos)
+ntc_rf34:
+			dw kw_add, 0, var_zc_getval_pos, tmp0
 			dw kw_vptrtov8, tmp0, var_zc_getval_a
 
-			; Zc.cls 208: If m_intAB = 2 Then a = a + Peek(inptr + pos + 1) * 256
+			; Zc.cls 209: If m_intAB = 2 Then a = a + Peek(inptr + pos + 1) * 256
 			dw kw_cpeqvl, var_zc_m_intab, 2
 			dw kw_goto_iffalse_n, if84_1
-			dw kw_add, var_zc_getval_inptr, var_zc_getval_pos, tmp1
+ntc_rf35:
+			dw kw_add, 0, var_zc_getval_pos, tmp1
 			dw kw_inc, tmp1
 			dw kw_vptrtov8, tmp1, tmp1
 			dw kw_mulvl, tmp1, 256, tmp1
 			dw kw_add, var_zc_getval_a, tmp1, var_zc_getval_a
 if84_1:
 
-			; Zc.cls 209: mul = 1
+			; Zc.cls 210: mul = 1
 			dw kw_l_mov, llit_1, var_zc_getval_mul
 
-			; Zc.cls 210: If i > 0 Then mul = 2 ^ (m_intVB * i)
+			; Zc.cls 211: If i > 0 Then mul = 2 ^ (m_intVB * i)
 			dw kw_scpgtvl, var_zc_getval_i, 0
 			dw kw_goto_iffalse_n, if85_1
 			dw kw_mulvv, var_zc_m_intvb, var_zc_getval_i, tmp1
@@ -1514,23 +1550,23 @@ if84_1:
 			dw kw_l_itol, tmp0, var_zc_getval_mul
 if85_1:
 
-			; Zc.cls 211: ev = El((a And &HFFFF) Mod k)
+			; Zc.cls 212: ev = El((a And &HFFFF) Mod k)
 			dw kw_modvv, var_zc_getval_a, var_zc_getval_k, tmp0
 			dw p_zc_el_c, tmp0
 			dw kw_l_itol, var_zc_el_el, var_zc_getval_ev
 
-			; Zc.cls 212: v = v + ev * mul
+			; Zc.cls 213: v = v + ev * mul
 			dw kw_l_mul, var_zc_getval_ev, var_zc_getval_mul, ltmp1
 			dw kw_l_add, var_zc_getval_v, ltmp1, var_zc_getval_v
 
-			; Zc.cls 213: pos = pos + m_intAB
+			; Zc.cls 214: pos = pos + m_intAB
 			dw kw_add, var_zc_getval_pos, var_zc_m_intab, var_zc_getval_pos
 
-			; Zc.cls 214: Next
+			; Zc.cls 215: Next
 			dw kw_next1v_n, var_zc_getval_i, for83_l, for83_t
 for83_e:
 
-			; Zc.cls 215: GetVal = v And &HFFFF
+			; Zc.cls 216: GetVal = v And &HFFFF
 			dw kw_l_and, var_zc_getval_v, llit_65535, ltmp0
 			dw kw_l_ltoi, ltmp0, var_zc_getval_getval
 			dw p_zc_getval_r
@@ -1541,15 +1577,17 @@ for83_e:
 
 p_zc_putaddr:
 
-			; Zc.cls 220: Poke outptr + pos, a And 255
-			dw kw_add, var_zc_putaddr_outptr, var_zc_putaddr_pos, tmp0
+			; Zc.cls 221: Poke outptr + pos, a And 255
+ntc_rf36:
+			dw kw_add, 0, 0, tmp0
 			dw kw_andvl, var_zc_putaddr_a, 255, tmp1
 			dw kw_vtovptr8, tmp1, tmp0
 
-			; Zc.cls 221: If m_intAB = 2 Then Poke outptr + pos + 1, (a \ 256) And 255
+			; Zc.cls 222: If m_intAB = 2 Then Poke outptr + pos + 1, (a \ 256) And 255
 			dw kw_cpeqvl, var_zc_m_intab, 2
 			dw kw_goto_iffalse_n, if86_1
-			dw kw_add, var_zc_putaddr_outptr, var_zc_putaddr_pos, tmp0
+ntc_rf37:
+			dw kw_add, 0, 0, tmp0
 			dw kw_inc, tmp0
 			dw kw_divvl, var_zc_putaddr_a, 256, tmp1
 			dw kw_andvl, tmp1, 255, tmp1
@@ -1563,62 +1601,66 @@ if86_1:
 
 p_zc_randval:
 
-			; Zc.cls 226: Dim v As Integer, tries As Integer, i As Integer, part As Integer, ok As Integer, mask As Integer
+			; Zc.cls 227: Dim v As Integer, tries As Integer, i As Integer, part As Integer, ok As Integer, mask As Integer
 
-			; Zc.cls 227: mask = (1 * 2 ^ m_intVB) - 1
+			; Zc.cls 228: mask = (1 * 2 ^ m_intVB) - 1
 			dw kw_pow, lit_2, var_zc_m_intvb, tmp3
 			dw kw_vtov, tmp3, tmp2
 			dw kw_addl, tmp2, -1, var_zc_randval_mask
 
-			; Zc.cls 228: For tries = 0 To 3999
+			; Zc.cls 229: For tries = 0 To 3999
 			dw kw_ztov, var_zc_randval_tries
 for87_t:
 
-			; Zc.cls 229: v = lo + Rnd(hi - lo + 1)
-			dw kw_subvv, var_zc_randval_hi, var_zc_randval_lo, tmp3
+			; Zc.cls 230: v = lo + Rnd(hi - lo + 1)
+ntc_rf38:
+			dw kw_subvv, 0, 0, tmp3
 			dw kw_inc, tmp3
 			dw kw_rndv, tmp3, tmp3
-			dw kw_add, var_zc_randval_lo, tmp3, var_zc_randval_v
+ntc_rf39:
+			dw kw_add, 0, tmp3, var_zc_randval_v
 
-			; Zc.cls 230: ok = 1
+			; Zc.cls 231: ok = 1
 			dw kw_ltov, 1, var_zc_randval_ok
 
-			; Zc.cls 231: For i = 0 To parts - 1
+			; Zc.cls 232: For i = 0 To parts - 1
 			dw kw_ztov, var_zc_randval_i
-			dw kw_addl, var_zc_randval_parts, -1, for88_l
+ntc_rf40:
+			dw kw_addl, 0, -1, for88_l
 			dw kw_forupv_n, var_zc_randval_i, for88_l, for88_e
 for88_t:
 
-			; Zc.cls 232: part = (v \ (2 ^ (m_intVB * i))) And mask
+			; Zc.cls 233: part = (v \ (2 ^ (m_intVB * i))) And mask
 			dw kw_mulvv, var_zc_m_intvb, var_zc_randval_i, tmp4
 			dw kw_pow, lit_2, tmp4, tmp3
 			dw kw_divvv, var_zc_randval_v, tmp3, tmp2
 			dw kw_andvv, tmp2, var_zc_randval_mask, var_zc_randval_part
 
-			; Zc.cls 233: If Present(0, hw, part) = 0 Then ok = 0
-			dw p_zc_present_c, lit_0, var_zc_randval_hw, var_zc_randval_part
+			; Zc.cls 234: If Present(0, hw, part) = 0 Then ok = 0
+ntc_rf41:
+			dw p_zc_present_c, lit_0, 0, var_zc_randval_part
 			dw kw_vtov, var_zc_present_present, tmp2
 			dw kw_cpeqvl, tmp2, 0
 			dw kw_goto_iffalse_n, if89_1
 			dw kw_ztov, var_zc_randval_ok
 if89_1:
 
-			; Zc.cls 234: Next
+			; Zc.cls 235: Next
 			dw kw_next1v_n, var_zc_randval_i, for88_l, for88_t
 for88_e:
 
-			; Zc.cls 235: If ok = 1 Then RandVal = v : Exit Function
+			; Zc.cls 236: If ok = 1 Then RandVal = v : Exit Function
 			dw kw_cpeqvl, var_zc_randval_ok, 1
 			dw kw_goto_iffalse_n, if90_1
 			dw kw_vtov, var_zc_randval_v, var_zc_randval_randval
 			dw p_zc_randval_r
 if90_1:
 
-			; Zc.cls 236: Next
+			; Zc.cls 237: Next
 			dw kw_next1l_n, var_zc_randval_tries, 3999, for87_t
 for87_e:
 
-			; Zc.cls 237: RandVal = -1
+			; Zc.cls 238: RandVal = -1
 			dw kw_ltov, -1, var_zc_randval_randval
 			dw p_zc_randval_r
 
@@ -1628,20 +1670,20 @@ for87_e:
 
 p_zc_encode:
 
-			; Zc.cls 242: Dim pos As Integer, i As Integer, j As Integer, v As Integer, a As Integer, hw As Integer
+			; Zc.cls 243: Dim pos As Integer, i As Integer, j As Integer, v As Integer, a As Integer, hw As Integer
 
-			; Zc.cls 243: Dim es As Integer, win As Integer, lo As Integer, ptr As Integer, pl As Integer, sl As Integer
+			; Zc.cls 244: Dim es As Integer, win As Integer, lo As Integer, ptr As Integer, pl As Integer, sl As Integer
 
-			; Zc.cls 244: Dim tries As Integer, ok As Integer, bs As Integer, bstart As Integer, ne As Integer, nb As Integer
+			; Zc.cls 245: Dim tries As Integer, ok As Integer, bs As Integer, bstart As Integer, ne As Integer, nb As Integer
 
-			; Zc.cls 245: Encode = Z_ERR
+			; Zc.cls 246: Encode = Z_ERR
 			dw kw_ltov, -1, var_zc_encode_encode
 
-			; Zc.cls 246: es = Eff(win)
+			; Zc.cls 247: es = Eff(win)
 			dw p_zc_eff_c, var_zc_encode_win
 			dw kw_vtov, var_zc_eff_eff, var_zc_encode_es
 
-			; Zc.cls 247: hw = m_intKeyLen * m_intUnit : If m_intCap <> 0 And hw > m_intCap Then hw = m_intCap
+			; Zc.cls 248: hw = m_intKeyLen * m_intUnit : If m_intCap <> 0 And hw > m_intCap Then hw = m_intCap
 			dw kw_mulvv, var_zc_m_intkeylen, var_zc_m_intunit, var_zc_encode_hw
 			dw kw_cpnevl, var_zc_m_intcap, 0
 			dw kw_ftov, tmp0
@@ -1652,7 +1694,7 @@ p_zc_encode:
 			dw kw_vtov, var_zc_m_intcap, var_zc_encode_hw
 if91_1:
 
-			; Zc.cls 248: If m_intCap = 0 And hw > m_intKeyLen Then hw = m_intKeyLen
+			; Zc.cls 249: If m_intCap = 0 And hw > m_intKeyLen Then hw = m_intKeyLen
 			dw kw_cpeqvl, var_zc_m_intcap, 0
 			dw kw_ftov, tmp0
 			dw kw_scpgtvv, var_zc_encode_hw, var_zc_m_intkeylen
@@ -1662,80 +1704,81 @@ if91_1:
 			dw kw_vtov, var_zc_m_intkeylen, var_zc_encode_hw
 if92_1:
 
-			; Zc.cls 249: pos = 0
+			; Zc.cls 250: pos = 0
 			dw kw_ztov, var_zc_encode_pos
 
-			; Zc.cls 250: If m_intKind = Z_Z Then
+			; Zc.cls 251: If m_intKind = Z_Z Then
 			dw kw_cpeqvl, var_zc_m_intkind, 0
 			dw kw_goto_iffalse_n, if93_1
 
-			; Zc.cls 251: For i = 0 To inlen - 1
+			; Zc.cls 252: For i = 0 To inlen - 1
 			dw kw_ztov, var_zc_encode_i
 			dw kw_addl, var_zc_encode_inlen, -1, for94_l
 			dw kw_forupv_n, var_zc_encode_i, for94_l, if93_e
 for94_t:
 
-			; Zc.cls 252: For j = 0 To m_intUnit - 1
+			; Zc.cls 253: For j = 0 To m_intUnit - 1
 			dw kw_ztov, var_zc_encode_j
 			dw kw_addl, var_zc_m_intunit, -1, for95_l
 			dw kw_forupv_n, var_zc_encode_j, for95_l, for95_e
 for95_t:
 
-			; Zc.cls 253: v = Elem(inptr, i, j)
+			; Zc.cls 254: v = Elem(inptr, i, j)
 			dw p_zc_elem_c, var_zc_encode_inptr, var_zc_encode_i, var_zc_encode_j
 			dw kw_vtov, var_zc_elem_elem, var_zc_encode_v
 
-			; Zc.cls 254: a = ScanPick(0, hw, v)
+			; Zc.cls 255: a = ScanPick(0, hw, v)
 			dw p_zc_scanpick_c, lit_0, var_zc_encode_hw, var_zc_encode_v
 			dw kw_vtov, var_zc_scanpick_scanpick, var_zc_encode_a
 
-			; Zc.cls 255: If a < 0 Then Exit Function
+			; Zc.cls 256: If a < 0 Then Exit Function
 			dw kw_scpltvl, var_zc_encode_a, 0
 			dw kw_goto_iffalse_n, if96_1
 			dw p_zc_encode_r
 if96_1:
 
-			; Zc.cls 256: If pos + m_intAB > outmax Then Exit Function
+			; Zc.cls 257: If pos + m_intAB > outmax Then Exit Function
 			dw kw_add, var_zc_encode_pos, var_zc_m_intab, tmp0
-			dw kw_scpgtvv, tmp0, var_zc_encode_outmax
+ntc_rf42:
+			dw kw_scpgtvv, tmp0, 0
 			dw kw_goto_iffalse_n, if97_1
 			dw p_zc_encode_r
 if97_1:
 
-			; Zc.cls 257: PutAddr outptr, pos, a
+			; Zc.cls 258: PutAddr outptr, pos, a
 			dw p_zc_putaddr_c, var_zc_encode_outptr, var_zc_encode_pos, var_zc_encode_a
 
-			; Zc.cls 258: pos = pos + m_intAB
+			; Zc.cls 259: pos = pos + m_intAB
 			dw kw_add, var_zc_encode_pos, var_zc_m_intab, var_zc_encode_pos
 
-			; Zc.cls 259: Next
+			; Zc.cls 260: Next
 			dw kw_next1v_n, var_zc_encode_j, for95_l, for95_t
 for95_e:
 
-			; Zc.cls 260: Next
+			; Zc.cls 261: Next
 			dw kw_next1v_n, var_zc_encode_i, for94_l, for94_t
 for94_e:
 
-			; Zc.cls 261: ElseIf m_intKind = Z_U Then
+			; Zc.cls 262: ElseIf m_intKind = Z_U Then
 			dw if93_e_go
 if93_1:
 			dw kw_cpeqvl, var_zc_m_intkind, 1
 			dw kw_goto_iffalse_n, if93_2
 
-			; Zc.cls 262: lo = PickOffset(inptr, 0, inlen, es, win)
+			; Zc.cls 263: lo = PickOffset(inptr, 0, inlen, es, win)
 			dw p_zc_pickoffset_c, var_zc_encode_inptr, lit_0, var_zc_encode_inlen, var_zc_encode_es, var_zc_encode_win
 			dw kw_vtov, var_zc_pickoffset_pickoffset, var_zc_encode_lo
 
-			; Zc.cls 263: If lo < 0 Then Exit Function
+			; Zc.cls 264: If lo < 0 Then Exit Function
 			dw kw_scpltvl, var_zc_encode_lo, 0
 			dw kw_goto_iffalse_n, if98_1
 			dw p_zc_encode_r
 if98_1:
 
-			; Zc.cls 264: ptr = m_intLastPtr
+			; Zc.cls 265: ptr = m_intLastPtr
 			dw kw_vtov, var_zc_m_intlastptr, var_zc_encode_ptr
 
-			; Zc.cls 265: If PickPS(4 * m_intAB + inlen * m_intUnit * m_intAB, hw, pl, sl) = 0 Then Exit Function
+			; Zc.cls 266: If PickPS(4 * m_intAB + inlen * m_intUnit * m_intAB, hw, pl, sl) = 0 Then Exit Function
 			dw kw_4x, var_zc_m_intab, tmp0
 			dw kw_mulvv, var_zc_encode_inlen, var_zc_m_intunit, tmp1
 			dw kw_mulvv, tmp1, var_zc_m_intab, tmp1
@@ -1747,135 +1790,137 @@ if98_1:
 			dw p_zc_encode_r
 if99_1:
 
-			; Zc.cls 266: pos = PutVal(outptr, pos, ptr, 2, hw)
+			; Zc.cls 267: pos = PutVal(outptr, pos, ptr, 2, hw)
 			dw p_zc_putval_c, var_zc_encode_outptr, var_zc_encode_pos, var_zc_encode_ptr, lit_2, var_zc_encode_hw
 			dw kw_vtov, var_zc_putval_putval, var_zc_encode_pos
 
-			; Zc.cls 267: If pos < 0 Then Exit Function
+			; Zc.cls 268: If pos < 0 Then Exit Function
 			dw kw_scpltvl, var_zc_encode_pos, 0
 			dw kw_goto_iffalse_n, if100_1
 			dw p_zc_encode_r
 if100_1:
 
-			; Zc.cls 268: pos = PutVal(outptr, pos, pl, 1, hw)
+			; Zc.cls 269: pos = PutVal(outptr, pos, pl, 1, hw)
 			dw p_zc_putval_c, var_zc_encode_outptr, var_zc_encode_pos, var_zc_encode_pl, lit_1, var_zc_encode_hw
 			dw kw_vtov, var_zc_putval_putval, var_zc_encode_pos
 
-			; Zc.cls 269: If pos < 0 Then Exit Function
+			; Zc.cls 270: If pos < 0 Then Exit Function
 			dw kw_scpltvl, var_zc_encode_pos, 0
 			dw kw_goto_iffalse_n, if101_1
 			dw p_zc_encode_r
 if101_1:
 
-			; Zc.cls 270: pos = PutVal(outptr, pos, sl, 1, hw)
+			; Zc.cls 271: pos = PutVal(outptr, pos, sl, 1, hw)
 			dw p_zc_putval_c, var_zc_encode_outptr, var_zc_encode_pos, var_zc_encode_sl, lit_1, var_zc_encode_hw
 			dw kw_vtov, var_zc_putval_putval, var_zc_encode_pos
 
-			; Zc.cls 271: If pos < 0 Then Exit Function
+			; Zc.cls 272: If pos < 0 Then Exit Function
 			dw kw_scpltvl, var_zc_encode_pos, 0
 			dw kw_goto_iffalse_n, if102_1
 			dw p_zc_encode_r
 if102_1:
 
-			; Zc.cls 272: For i = 0 To pl - 1
+			; Zc.cls 273: For i = 0 To pl - 1
 			dw kw_ztov, var_zc_encode_i
 			dw kw_addl, var_zc_encode_pl, -1, for103_l
 			dw kw_forupv_n, var_zc_encode_i, for103_l, for103_e
 for103_t:
 
-			; Zc.cls 273: Poke outptr + pos, Rnd(256) : pos = pos + 1
+			; Zc.cls 274: Poke outptr + pos, Rnd(256) : pos = pos + 1
 			dw kw_add, var_zc_encode_outptr, var_zc_encode_pos, tmp0
 			dw kw_rndl, 256, tmp1
 			dw kw_vtovptr8, tmp1, tmp0
 			dw kw_inc, var_zc_encode_pos
 
-			; Zc.cls 274: Next
+			; Zc.cls 275: Next
 			dw kw_next1v_n, var_zc_encode_i, for103_l, for103_t
 for103_e:
 
-			; Zc.cls 275: For i = 0 To inlen - 1
+			; Zc.cls 276: For i = 0 To inlen - 1
 			dw kw_ztov, var_zc_encode_i
 			dw kw_addl, var_zc_encode_inlen, -1, for104_l
 			dw kw_forupv_n, var_zc_encode_i, for104_l, for104_e
 for104_t:
 
-			; Zc.cls 276: For j = 0 To m_intUnit - 1
+			; Zc.cls 277: For j = 0 To m_intUnit - 1
 			dw kw_ztov, var_zc_encode_j
 			dw kw_addl, var_zc_m_intunit, -1, for105_l
 			dw kw_forupv_n, var_zc_encode_j, for105_l, for105_e
 for105_t:
 
-			; Zc.cls 277: v = Elem(inptr, i, j)
+			; Zc.cls 278: v = Elem(inptr, i, j)
 			dw p_zc_elem_c, var_zc_encode_inptr, var_zc_encode_i, var_zc_encode_j
 			dw kw_vtov, var_zc_elem_elem, var_zc_encode_v
 
-			; Zc.cls 278: a = ScanPick(lo, lo + es, v)
+			; Zc.cls 279: a = ScanPick(lo, lo + es, v)
 			dw kw_add, var_zc_encode_lo, var_zc_encode_es, tmp1
 			dw p_zc_scanpick_c, var_zc_encode_lo, tmp1, var_zc_encode_v
 			dw kw_vtov, var_zc_scanpick_scanpick, var_zc_encode_a
 
-			; Zc.cls 279: If a < 0 Then Exit Function
+			; Zc.cls 280: If a < 0 Then Exit Function
 			dw kw_scpltvl, var_zc_encode_a, 0
 			dw kw_goto_iffalse_n, if106_1
 			dw p_zc_encode_r
 if106_1:
 
-			; Zc.cls 280: If pos + m_intAB > outmax Then Exit Function
+			; Zc.cls 281: If pos + m_intAB > outmax Then Exit Function
 			dw kw_add, var_zc_encode_pos, var_zc_m_intab, tmp0
-			dw kw_scpgtvv, tmp0, var_zc_encode_outmax
+ntc_rf43:
+			dw kw_scpgtvv, tmp0, 0
 			dw kw_goto_iffalse_n, if107_1
 			dw p_zc_encode_r
 if107_1:
 
-			; Zc.cls 281: PutAddr outptr, pos, a - lo
+			; Zc.cls 282: PutAddr outptr, pos, a - lo
 			dw kw_subvv, var_zc_encode_a, var_zc_encode_lo, tmp2
 			dw p_zc_putaddr_c, var_zc_encode_outptr, var_zc_encode_pos, tmp2
 
-			; Zc.cls 282: pos = pos + m_intAB
+			; Zc.cls 283: pos = pos + m_intAB
 			dw kw_add, var_zc_encode_pos, var_zc_m_intab, var_zc_encode_pos
 
-			; Zc.cls 283: Next
+			; Zc.cls 284: Next
 			dw kw_next1v_n, var_zc_encode_j, for105_l, for105_t
 for105_e:
 
-			; Zc.cls 284: Next
+			; Zc.cls 285: Next
 			dw kw_next1v_n, var_zc_encode_i, for104_l, for104_t
 for104_e:
 
-			; Zc.cls 285: For i = 0 To sl - 1
+			; Zc.cls 286: For i = 0 To sl - 1
 			dw kw_ztov, var_zc_encode_i
 			dw kw_addl, var_zc_encode_sl, -1, for108_l
 			dw kw_forupv_n, var_zc_encode_i, for108_l, if93_e
 for108_t:
 
-			; Zc.cls 286: Poke outptr + pos, Rnd(256) : pos = pos + 1
+			; Zc.cls 287: Poke outptr + pos, Rnd(256) : pos = pos + 1
 			dw kw_add, var_zc_encode_outptr, var_zc_encode_pos, tmp0
 			dw kw_rndl, 256, tmp1
 			dw kw_vtovptr8, tmp1, tmp0
 			dw kw_inc, var_zc_encode_pos
 
-			; Zc.cls 287: Next
+			; Zc.cls 288: Next
 			dw kw_next1v_n, var_zc_encode_i, for108_l, for108_t
 for108_e:
 
-			; Zc.cls 288: Else
+			; Zc.cls 289: Else
 			dw if93_e_go
 if93_2:
 
-			; Zc.cls 289: pos = EncB(inptr, inlen, outptr, outmax, es, win, hw)
-			dw p_zc_encb_c, var_zc_encode_inptr, var_zc_encode_inlen, var_zc_encode_outptr, var_zc_encode_outmax, var_zc_encode_es, var_zc_encode_win, var_zc_encode_hw
+			; Zc.cls 290: pos = EncB(inptr, inlen, outptr, outmax, es, win, hw)
+ntc_rf44:
+			dw p_zc_encb_c, var_zc_encode_inptr, var_zc_encode_inlen, var_zc_encode_outptr, 0, var_zc_encode_es, var_zc_encode_win, var_zc_encode_hw
 			dw kw_vtov, var_zc_encb_encb, var_zc_encode_pos
 
-			; Zc.cls 290: If pos < 0 Then Exit Function
+			; Zc.cls 291: If pos < 0 Then Exit Function
 			dw kw_scpltvl, var_zc_encode_pos, 0
 			dw kw_goto_iffalse_n, if109_1
 			dw p_zc_encode_r
 if109_1:
 
-			; Zc.cls 291: End If
+			; Zc.cls 292: End If
 if93_e:
 
-			; Zc.cls 292: Encode = pos
+			; Zc.cls 293: Encode = pos
 			dw kw_vtov, var_zc_encode_pos, var_zc_encode_encode
 			dw p_zc_encode_r
 
@@ -1885,18 +1930,18 @@ if93_e:
 
 p_zc_encb:
 
-			; Zc.cls 297: Dim pos As Integer, i As Integer, j As Integer, v As Integer, a As Integer, pl As Integer, sl As Integer
+			; Zc.cls 298: Dim pos As Integer, i As Integer, j As Integer, v As Integer, a As Integer, pl As Integer, sl As Integer
 
-			; Zc.cls 298: Dim bstart As Integer, bs As Integer, nb As Integer, lo As Integer
+			; Zc.cls 299: Dim bstart As Integer, bs As Integer, nb As Integer, lo As Integer
 
-			; Zc.cls 299: Dim bstarts(63) As Integer, bsizes(63) As Integer, blos(63) As Integer, bptrs(63) As Integer
+			; Zc.cls 300: Dim bstarts(63) As Integer, bsizes(63) As Integer, blos(63) As Integer, bptrs(63) As Integer
 
-			; Zc.cls 300: pos = 0 : nb = 0 : bstart = 0
+			; Zc.cls 301: pos = 0 : nb = 0 : bstart = 0
 			dw kw_ztov, var_zc_encb_pos
 			dw kw_ztov, var_zc_encb_nb
 			dw kw_ztov, var_zc_encb_bstart
 
-			; Zc.cls 301: Do While bstart < inlen Or nb = 0
+			; Zc.cls 302: Do While bstart < inlen Or nb = 0
 do110_t:
 			dw kw_scpltvv, var_zc_encb_bstart, var_zc_encb_inlen
 			dw kw_ftov, tmp0
@@ -1905,53 +1950,54 @@ do110_t:
 			dw kw_orvv, tmp0, tmp1, tmp0
 			dw kw_goto_ifzero_n, tmp0, do110_e
 
-			; Zc.cls 302: bs = BMIN + Rnd(m_intBMax - BMIN + 1)
+			; Zc.cls 303: bs = BMIN + Rnd(m_intBMax - BMIN + 1)
 			dw kw_addl, var_zc_m_intbmax, -128, tmp1
 			dw kw_inc, tmp1
 			dw kw_rndv, tmp1, tmp1
 			dw kw_addl, tmp1, 128, var_zc_encb_bs
 
-			; Zc.cls 303: If bs > inlen - bstart Then bs = inlen - bstart
+			; Zc.cls 304: If bs > inlen - bstart Then bs = inlen - bstart
 			dw kw_subvv, var_zc_encb_inlen, var_zc_encb_bstart, tmp1
 			dw kw_scpgtvv, var_zc_encb_bs, tmp1
 			dw kw_goto_iffalse_n, if111_1
 			dw kw_subvv, var_zc_encb_inlen, var_zc_encb_bstart, var_zc_encb_bs
 if111_1:
 
-			; Zc.cls 304: lo = PickOffset(inptr, bstart, bstart + bs, es, win)
+			; Zc.cls 305: lo = PickOffset(inptr, bstart, bstart + bs, es, win)
 			dw kw_add, var_zc_encb_bstart, var_zc_encb_bs, tmp2
-			dw p_zc_pickoffset_c, var_zc_encb_inptr, var_zc_encb_bstart, tmp2, var_zc_encb_es, var_zc_encb_win
+ntc_rf45:
+			dw p_zc_pickoffset_c, 0, var_zc_encb_bstart, tmp2, 0, 0
 			dw kw_vtov, var_zc_pickoffset_pickoffset, var_zc_encb_lo
 
-			; Zc.cls 305: If lo < 0 Then EncB = -1 : Exit Function
+			; Zc.cls 306: If lo < 0 Then EncB = -1 : Exit Function
 			dw kw_scpltvl, var_zc_encb_lo, 0
 			dw kw_goto_iffalse_n, if112_1
 			dw kw_ltov, -1, var_zc_encb_encb
 			dw p_zc_encb_r
 if112_1:
 
-			; Zc.cls 306: bstarts(nb) = bstart : bsizes(nb) = bs : blos(nb) = lo : bptrs(nb) = m_intLastPtr
+			; Zc.cls 307: bstarts(nb) = bstart : bsizes(nb) = bs : blos(nb) = lo : bptrs(nb) = m_intLastPtr
 			dw kw_aset, arr_zc_encb_bstarts, var_zc_encb_nb, var_zc_encb_bstart
 			dw kw_aset, arr_zc_encb_bsizes, var_zc_encb_nb, var_zc_encb_bs
 			dw kw_aset, arr_zc_encb_blos, var_zc_encb_nb, var_zc_encb_lo
 			dw kw_aset, arr_zc_encb_bptrs, var_zc_encb_nb, var_zc_m_intlastptr
 
-			; Zc.cls 307: bstart = bstart + bs : nb = nb + 1
+			; Zc.cls 308: bstart = bstart + bs : nb = nb + 1
 			dw kw_add, var_zc_encb_bstart, var_zc_encb_bs, var_zc_encb_bstart
 			dw kw_inc, var_zc_encb_nb
 
-			; Zc.cls 308: If nb > 63 Then EncB = -1 : Exit Function
+			; Zc.cls 309: If nb > 63 Then EncB = -1 : Exit Function
 			dw kw_scpgtvl, var_zc_encb_nb, 63
 			dw kw_goto_iffalse_n, do110_t
 			dw kw_ltov, -1, var_zc_encb_encb
 			dw p_zc_encb_r
 if113_1:
 
-			; Zc.cls 309: Loop
+			; Zc.cls 310: Loop
 			dw do110_t_go
 do110_e:
 
-			; Zc.cls 310: If PickPS(6 * m_intAB + nb * 4 * m_intAB + inlen * m_intUnit * m_intAB, hw, pl, sl) = 0 Then EncB = -1 : Exit Function
+			; Zc.cls 311: If PickPS(6 * m_intAB + nb * 4 * m_intAB + inlen * m_intUnit * m_intAB, hw, pl, sl) = 0 Then EncB = -1 : Exit Function
 			dw kw_mulvl, var_zc_m_intab, 6, tmp0
 			dw kw_4x, var_zc_encb_nb, tmp1
 			dw kw_mulvv, tmp1, var_zc_m_intab, tmp1
@@ -1967,140 +2013,140 @@ do110_e:
 			dw p_zc_encb_r
 if114_1:
 
-			; Zc.cls 311: pos = PutVal(outptr, pos, bptrs(0), 2, hw)
+			; Zc.cls 312: pos = PutVal(outptr, pos, bptrs(0), 2, hw)
 			dw p_zc_putval_c, var_zc_encb_outptr, var_zc_encb_pos, arr_zc_encb_bptrs, lit_2, var_zc_encb_hw
 			dw kw_vtov, var_zc_putval_putval, var_zc_encb_pos
 
-			; Zc.cls 312: If pos < 0 Then EncB = -1 : Exit Function
+			; Zc.cls 313: If pos < 0 Then EncB = -1 : Exit Function
 			dw kw_scpltvl, var_zc_encb_pos, 0
 			dw kw_goto_iffalse_n, if115_1
 			dw kw_ltov, -1, var_zc_encb_encb
 			dw p_zc_encb_r
 if115_1:
 
-			; Zc.cls 313: pos = PutVal(outptr, pos, bsizes(0), 2, hw)
+			; Zc.cls 314: pos = PutVal(outptr, pos, bsizes(0), 2, hw)
 			dw p_zc_putval_c, var_zc_encb_outptr, var_zc_encb_pos, arr_zc_encb_bsizes, lit_2, var_zc_encb_hw
 			dw kw_vtov, var_zc_putval_putval, var_zc_encb_pos
 
-			; Zc.cls 314: If pos < 0 Then EncB = -1 : Exit Function
+			; Zc.cls 315: If pos < 0 Then EncB = -1 : Exit Function
 			dw kw_scpltvl, var_zc_encb_pos, 0
 			dw kw_goto_iffalse_n, if116_1
 			dw kw_ltov, -1, var_zc_encb_encb
 			dw p_zc_encb_r
 if116_1:
 
-			; Zc.cls 315: pos = PutVal(outptr, pos, pl, 1, hw)
+			; Zc.cls 316: pos = PutVal(outptr, pos, pl, 1, hw)
 			dw p_zc_putval_c, var_zc_encb_outptr, var_zc_encb_pos, var_zc_encb_pl, lit_1, var_zc_encb_hw
 			dw kw_vtov, var_zc_putval_putval, var_zc_encb_pos
 
-			; Zc.cls 316: If pos < 0 Then EncB = -1 : Exit Function
+			; Zc.cls 317: If pos < 0 Then EncB = -1 : Exit Function
 			dw kw_scpltvl, var_zc_encb_pos, 0
 			dw kw_goto_iffalse_n, if117_1
 			dw kw_ltov, -1, var_zc_encb_encb
 			dw p_zc_encb_r
 if117_1:
 
-			; Zc.cls 317: pos = PutVal(outptr, pos, sl, 1, hw)
+			; Zc.cls 318: pos = PutVal(outptr, pos, sl, 1, hw)
 			dw p_zc_putval_c, var_zc_encb_outptr, var_zc_encb_pos, var_zc_encb_sl, lit_1, var_zc_encb_hw
 			dw kw_vtov, var_zc_putval_putval, var_zc_encb_pos
 
-			; Zc.cls 318: If pos < 0 Then EncB = -1 : Exit Function
+			; Zc.cls 319: If pos < 0 Then EncB = -1 : Exit Function
 			dw kw_scpltvl, var_zc_encb_pos, 0
 			dw kw_goto_iffalse_n, if118_1
 			dw kw_ltov, -1, var_zc_encb_encb
 			dw p_zc_encb_r
 if118_1:
 
-			; Zc.cls 319: For i = 0 To pl - 1
+			; Zc.cls 320: For i = 0 To pl - 1
 			dw kw_ztov, var_zc_encb_i
 			dw kw_addl, var_zc_encb_pl, -1, for119_l
 			dw kw_forupv_n, var_zc_encb_i, for119_l, for119_e
 for119_t:
 
-			; Zc.cls 320: Poke outptr + pos, Rnd(256) : pos = pos + 1
+			; Zc.cls 321: Poke outptr + pos, Rnd(256) : pos = pos + 1
 			dw kw_add, var_zc_encb_outptr, var_zc_encb_pos, tmp0
 			dw kw_rndl, 256, tmp1
 			dw kw_vtovptr8, tmp1, tmp0
 			dw kw_inc, var_zc_encb_pos
 
-			; Zc.cls 321: Next
+			; Zc.cls 322: Next
 			dw kw_next1v_n, var_zc_encb_i, for119_l, for119_t
 for119_e:
 
-			; Zc.cls 322: For i = 0 To nb - 1
+			; Zc.cls 323: For i = 0 To nb - 1
 			dw kw_ztov, var_zc_encb_i
 			dw kw_addl, var_zc_encb_nb, -1, for120_l
 			dw kw_forupv_n, var_zc_encb_i, for120_l, for120_e
 for120_t:
 
-			; Zc.cls 323: If i + 1 < nb Then
+			; Zc.cls 324: If i + 1 < nb Then
 			dw kw_addl, var_zc_encb_i, 1, tmp0
 			dw kw_scpltvv, tmp0, var_zc_encb_nb
 			dw kw_goto_iffalse_n, if121_1
 
-			; Zc.cls 324: pos = PutVal(outptr, pos, bptrs(i + 1), 2, hw)
+			; Zc.cls 325: pos = PutVal(outptr, pos, bptrs(i + 1), 2, hw)
 			dw kw_addl, var_zc_encb_i, 1, tmp2
 			dw kw_aget, arr_zc_encb_bptrs, tmp2, tmp2
 			dw p_zc_putval_c, var_zc_encb_outptr, var_zc_encb_pos, tmp2, lit_2, var_zc_encb_hw
 			dw kw_vtov, var_zc_putval_putval, var_zc_encb_pos
 
-			; Zc.cls 325: If pos < 0 Then EncB = -1 : Exit Function
+			; Zc.cls 326: If pos < 0 Then EncB = -1 : Exit Function
 			dw kw_scpltvl, var_zc_encb_pos, 0
 			dw kw_goto_iffalse_n, if122_1
 			dw kw_ltov, -1, var_zc_encb_encb
 			dw p_zc_encb_r
 if122_1:
 
-			; Zc.cls 326: pos = PutVal(outptr, pos, bsizes(i + 1), 2, hw)
+			; Zc.cls 327: pos = PutVal(outptr, pos, bsizes(i + 1), 2, hw)
 			dw kw_addl, var_zc_encb_i, 1, tmp2
 			dw kw_aget, arr_zc_encb_bsizes, tmp2, tmp2
 			dw p_zc_putval_c, var_zc_encb_outptr, var_zc_encb_pos, tmp2, lit_2, var_zc_encb_hw
 			dw kw_vtov, var_zc_putval_putval, var_zc_encb_pos
 
-			; Zc.cls 327: If pos < 0 Then EncB = -1 : Exit Function
+			; Zc.cls 328: If pos < 0 Then EncB = -1 : Exit Function
 			dw kw_scpltvl, var_zc_encb_pos, 0
 			dw kw_goto_iffalse_n, if121_e
 			dw kw_ltov, -1, var_zc_encb_encb
 			dw p_zc_encb_r
 if123_1:
 
-			; Zc.cls 328: Else
+			; Zc.cls 329: Else
 			dw if121_e_go
 if121_1:
 
-			; Zc.cls 329: pos = PutVal(outptr, pos, RandVal(0, m_intBMax, 2, hw), 2, hw)
+			; Zc.cls 330: pos = PutVal(outptr, pos, RandVal(0, m_intBMax, 2, hw), 2, hw)
 			dw p_zc_randval_c, lit_0, var_zc_m_intbmax, lit_2, var_zc_encb_hw
 			dw kw_vtov, var_zc_randval_randval, tmp2
 			dw p_zc_putval_c, var_zc_encb_outptr, var_zc_encb_pos, tmp2, lit_2, var_zc_encb_hw
 			dw kw_vtov, var_zc_putval_putval, var_zc_encb_pos
 
-			; Zc.cls 330: If pos < 0 Then EncB = -1 : Exit Function
+			; Zc.cls 331: If pos < 0 Then EncB = -1 : Exit Function
 			dw kw_scpltvl, var_zc_encb_pos, 0
 			dw kw_goto_iffalse_n, if124_1
 			dw kw_ltov, -1, var_zc_encb_encb
 			dw p_zc_encb_r
 if124_1:
 
-			; Zc.cls 331: pos = PutVal(outptr, pos, RandVal(0, m_intBMax, 2, hw), 2, hw)
+			; Zc.cls 332: pos = PutVal(outptr, pos, RandVal(0, m_intBMax, 2, hw), 2, hw)
 			dw p_zc_randval_c, lit_0, var_zc_m_intbmax, lit_2, var_zc_encb_hw
 			dw kw_vtov, var_zc_randval_randval, tmp2
 			dw p_zc_putval_c, var_zc_encb_outptr, var_zc_encb_pos, tmp2, lit_2, var_zc_encb_hw
 			dw kw_vtov, var_zc_putval_putval, var_zc_encb_pos
 
-			; Zc.cls 332: If pos < 0 Then EncB = -1 : Exit Function
+			; Zc.cls 333: If pos < 0 Then EncB = -1 : Exit Function
 			dw kw_scpltvl, var_zc_encb_pos, 0
 			dw kw_goto_iffalse_n, if125_1
 			dw kw_ltov, -1, var_zc_encb_encb
 			dw p_zc_encb_r
 if125_1:
 
-			; Zc.cls 333: End If
+			; Zc.cls 334: End If
 if121_e:
 
-			; Zc.cls 334: lo = blos(i)
+			; Zc.cls 335: lo = blos(i)
 			dw kw_aget, arr_zc_encb_blos, var_zc_encb_i, var_zc_encb_lo
 
-			; Zc.cls 335: For j = bstarts(i) To bstarts(i) + bsizes(i) - 1
+			; Zc.cls 336: For j = bstarts(i) To bstarts(i) + bsizes(i) - 1
 			dw kw_aget, arr_zc_encb_bstarts, var_zc_encb_i, var_zc_encb_j
 			dw kw_aget, arr_zc_encb_bstarts, var_zc_encb_i, tmp0
 			dw kw_aget, arr_zc_encb_bsizes, var_zc_encb_i, tmp1
@@ -2109,70 +2155,73 @@ if121_e:
 			dw kw_forupv_n, var_zc_encb_j, for126_l, for126_e
 for126_t:
 
-			; Zc.cls 336: For v = 0 To m_intUnit - 1
+			; Zc.cls 337: For v = 0 To m_intUnit - 1
 			dw kw_ztov, var_zc_encb_v
 			dw kw_addl, var_zc_m_intunit, -1, for127_l
 			dw kw_forupv_n, var_zc_encb_v, for127_l, for127_e
 for127_t:
 
-			; Zc.cls 337: a = ScanPick(lo, lo + es, Elem(inptr, j, v))
-			dw kw_add, var_zc_encb_lo, var_zc_encb_es, tmp1
-			dw p_zc_elem_c, var_zc_encb_inptr, var_zc_encb_j, var_zc_encb_v
+			; Zc.cls 338: a = ScanPick(lo, lo + es, Elem(inptr, j, v))
+ntc_rf46:
+			dw kw_add, var_zc_encb_lo, 0, tmp1
+ntc_rf47:
+			dw p_zc_elem_c, 0, var_zc_encb_j, var_zc_encb_v
 			dw kw_vtov, var_zc_elem_elem, tmp2
 			dw p_zc_scanpick_c, var_zc_encb_lo, tmp1, tmp2
 			dw kw_vtov, var_zc_scanpick_scanpick, var_zc_encb_a
 
-			; Zc.cls 338: If a < 0 Then EncB = -1 : Exit Function
+			; Zc.cls 339: If a < 0 Then EncB = -1 : Exit Function
 			dw kw_scpltvl, var_zc_encb_a, 0
 			dw kw_goto_iffalse_n, if128_1
 			dw kw_ltov, -1, var_zc_encb_encb
 			dw p_zc_encb_r
 if128_1:
 
-			; Zc.cls 339: If pos + m_intAB > outmax Then EncB = -1 : Exit Function
+			; Zc.cls 340: If pos + m_intAB > outmax Then EncB = -1 : Exit Function
 			dw kw_add, var_zc_encb_pos, var_zc_m_intab, tmp0
-			dw kw_scpgtvv, tmp0, var_zc_encb_outmax
+ntc_rf48:
+			dw kw_scpgtvv, tmp0, 0
 			dw kw_goto_iffalse_n, if129_1
 			dw kw_ltov, -1, var_zc_encb_encb
 			dw p_zc_encb_r
 if129_1:
 
-			; Zc.cls 340: PutAddr outptr, pos, a - lo
+			; Zc.cls 341: PutAddr outptr, pos, a - lo
 			dw kw_subvv, var_zc_encb_a, var_zc_encb_lo, tmp2
 			dw p_zc_putaddr_c, var_zc_encb_outptr, var_zc_encb_pos, tmp2
 
-			; Zc.cls 341: pos = pos + m_intAB
+			; Zc.cls 342: pos = pos + m_intAB
 			dw kw_add, var_zc_encb_pos, var_zc_m_intab, var_zc_encb_pos
 
-			; Zc.cls 342: Next
+			; Zc.cls 343: Next
 			dw kw_next1v_n, var_zc_encb_v, for127_l, for127_t
 for127_e:
 
-			; Zc.cls 343: Next
+			; Zc.cls 344: Next
 			dw kw_next1v_n, var_zc_encb_j, for126_l, for126_t
 for126_e:
 
-			; Zc.cls 344: Next
+			; Zc.cls 345: Next
 			dw kw_next1v_n, var_zc_encb_i, for120_l, for120_t
 for120_e:
 
-			; Zc.cls 345: For i = 0 To sl - 1
+			; Zc.cls 346: For i = 0 To sl - 1
 			dw kw_ztov, var_zc_encb_i
 			dw kw_addl, var_zc_encb_sl, -1, for130_l
 			dw kw_forupv_n, var_zc_encb_i, for130_l, for130_e
 for130_t:
 
-			; Zc.cls 346: Poke outptr + pos, Rnd(256) : pos = pos + 1
+			; Zc.cls 347: Poke outptr + pos, Rnd(256) : pos = pos + 1
 			dw kw_add, var_zc_encb_outptr, var_zc_encb_pos, tmp0
 			dw kw_rndl, 256, tmp1
 			dw kw_vtovptr8, tmp1, tmp0
 			dw kw_inc, var_zc_encb_pos
 
-			; Zc.cls 347: Next
+			; Zc.cls 348: Next
 			dw kw_next1v_n, var_zc_encb_i, for130_l, for130_t
 for130_e:
 
-			; Zc.cls 348: EncB = pos
+			; Zc.cls 349: EncB = pos
 			dw kw_vtov, var_zc_encb_pos, var_zc_encb_encb
 			dw p_zc_encb_r
 
@@ -2182,37 +2231,39 @@ for130_e:
 
 p_zc_elem:
 
-			; Zc.cls 355: Dim b As Integer
+			; Zc.cls 356: Dim b As Integer
 
-			; Zc.cls 356: b = Peek(inptr + i)
-			dw kw_add, var_zc_elem_inptr, var_zc_elem_i, tmp2
+			; Zc.cls 357: b = Peek(inptr + i)
+ntc_rf49:
+			dw kw_add, 0, 0, tmp2
 			dw kw_vptrtov8, tmp2, var_zc_elem_b
 
-			; Zc.cls 357: If m_intMicro = 0 Then
+			; Zc.cls 358: If m_intMicro = 0 Then
 			dw kw_cpeqvl, var_zc_m_intmicro, 0
 			dw kw_goto_iffalse_n, if131_1
 
-			; Zc.cls 358: Elem = b
+			; Zc.cls 359: Elem = b
 			dw kw_vtov, var_zc_elem_b, var_zc_elem_elem
 
-			; Zc.cls 359: ElseIf j = 0 Then
+			; Zc.cls 360: ElseIf j = 0 Then
 			dw if131_e_go
 if131_1:
-			dw kw_cpeqvl, var_zc_elem_j, 0
+ntc_rf50:
+			dw kw_cpeqvl, 0, 0
 			dw kw_goto_iffalse_n, if131_2
 
-			; Zc.cls 360: Elem = (b \ 16) And 15
+			; Zc.cls 361: Elem = (b \ 16) And 15
 			dw kw_divvl, var_zc_elem_b, 16, tmp2
 			dw kw_andvl, tmp2, 15, var_zc_elem_elem
 
-			; Zc.cls 361: Else
+			; Zc.cls 362: Else
 			dw if131_e_go
 if131_2:
 
-			; Zc.cls 362: Elem = b And 15
+			; Zc.cls 363: Elem = b And 15
 			dw kw_andvl, var_zc_elem_b, 15, var_zc_elem_elem
 
-			; Zc.cls 363: End If
+			; Zc.cls 364: End If
 if131_e:
 			dw p_zc_elem_r
 
@@ -2222,9 +2273,9 @@ if131_e:
 
 p_zc_pickoffset:
 
-			; Zc.cls 369: Dim tries As Integer, ptr As Integer, lo As Integer, i As Integer, j As Integer, ok As Integer, hw As Integer
+			; Zc.cls 370: Dim tries As Integer, ptr As Integer, lo As Integer, i As Integer, j As Integer, ok As Integer, hw As Integer
 
-			; Zc.cls 370: hw = m_intKeyLen * m_intUnit : If m_intCap <> 0 And hw > m_intCap Then hw = m_intCap
+			; Zc.cls 371: hw = m_intKeyLen * m_intUnit : If m_intCap <> 0 And hw > m_intCap Then hw = m_intCap
 			dw kw_mulvv, var_zc_m_intkeylen, var_zc_m_intunit, var_zc_pickoffset_hw
 			dw kw_cpnevl, var_zc_m_intcap, 0
 			dw kw_ftov, tmp0
@@ -2235,7 +2286,7 @@ p_zc_pickoffset:
 			dw kw_vtov, var_zc_m_intcap, var_zc_pickoffset_hw
 if132_1:
 
-			; Zc.cls 371: If m_intCap = 0 And hw > m_intKeyLen Then hw = m_intKeyLen
+			; Zc.cls 372: If m_intCap = 0 And hw > m_intKeyLen Then hw = m_intKeyLen
 			dw kw_cpeqvl, var_zc_m_intcap, 0
 			dw kw_ftov, tmp0
 			dw kw_scpgtvv, var_zc_pickoffset_hw, var_zc_m_intkeylen
@@ -2245,43 +2296,48 @@ if132_1:
 			dw kw_vtov, var_zc_m_intkeylen, var_zc_pickoffset_hw
 if133_1:
 
-			; Zc.cls 372: For tries = 0 To 299
+			; Zc.cls 373: For tries = 0 To 299
 			dw kw_ztov, var_zc_pickoffset_tries
 for134_t:
 
-			; Zc.cls 373: ptr = RandVal(0, win, 2, hw)               ' a pointer in [0, win]: offset = ptr (ptr mod win+1), small - no 16-bit overflow
-			dw p_zc_randval_c, lit_0, var_zc_pickoffset_win, lit_2, var_zc_pickoffset_hw
+			; Zc.cls 374: ptr = RandVal(0, win, 2, hw)               ' a pointer in [0, win]: offset = ptr (ptr mod win+1), small - no 16-bit overflow
+ntc_rf51:
+			dw p_zc_randval_c, lit_0, 0, lit_2, var_zc_pickoffset_hw
 			dw kw_vtov, var_zc_randval_randval, var_zc_pickoffset_ptr
 
-			; Zc.cls 374: If ptr < 0 Then PickOffset = -1 : Exit Function
+			; Zc.cls 375: If ptr < 0 Then PickOffset = -1 : Exit Function
 			dw kw_scpltvl, var_zc_pickoffset_ptr, 0
 			dw kw_goto_iffalse_n, if135_1
 			dw kw_ltov, -1, var_zc_pickoffset_pickoffset
 			dw p_zc_pickoffset_r
 if135_1:
 
-			; Zc.cls 375: lo = Offset(ptr, win)
-			dw p_zc_offset_c, var_zc_pickoffset_ptr, var_zc_pickoffset_win
+			; Zc.cls 376: lo = Offset(ptr, win)
+ntc_rf52:
+			dw p_zc_offset_c, var_zc_pickoffset_ptr, 0
 			dw kw_vtov, var_zc_offset_offset, var_zc_pickoffset_lo
 
-			; Zc.cls 376: ok = 1
+			; Zc.cls 377: ok = 1
 			dw kw_ltov, 1, var_zc_pickoffset_ok
 
-			; Zc.cls 377: For i = start To fin - 1
-			dw kw_vtov, var_zc_pickoffset_start, var_zc_pickoffset_i
+			; Zc.cls 378: For i = start To fin - 1
+ntc_rf53:
+			dw kw_vtov, 0, var_zc_pickoffset_i
 			dw kw_addl, var_zc_pickoffset_fin, -1, for136_l
 			dw kw_forupv_n, var_zc_pickoffset_i, for136_l, for136_e
 for136_t:
 
-			; Zc.cls 378: For j = 0 To m_intUnit - 1
+			; Zc.cls 379: For j = 0 To m_intUnit - 1
 			dw kw_ztov, var_zc_pickoffset_j
 			dw kw_addl, var_zc_m_intunit, -1, for137_l
 			dw kw_forupv_n, var_zc_pickoffset_j, for137_l, for137_e
 for137_t:
 
-			; Zc.cls 379: If Present(lo, lo + es, Elem(inptr, i, j)) = 0 Then ok = 0
-			dw kw_add, var_zc_pickoffset_lo, var_zc_pickoffset_es, tmp1
-			dw p_zc_elem_c, var_zc_pickoffset_inptr, var_zc_pickoffset_i, var_zc_pickoffset_j
+			; Zc.cls 380: If Present(lo, lo + es, Elem(inptr, i, j)) = 0 Then ok = 0
+ntc_rf54:
+			dw kw_add, var_zc_pickoffset_lo, 0, tmp1
+ntc_rf55:
+			dw p_zc_elem_c, 0, var_zc_pickoffset_i, var_zc_pickoffset_j
 			dw kw_vtov, var_zc_elem_elem, tmp2
 			dw p_zc_present_c, var_zc_pickoffset_lo, tmp1, tmp2
 			dw kw_vtov, var_zc_present_present, tmp0
@@ -2290,15 +2346,15 @@ for137_t:
 			dw kw_ztov, var_zc_pickoffset_ok
 if138_1:
 
-			; Zc.cls 380: Next
+			; Zc.cls 381: Next
 			dw kw_next1v_n, var_zc_pickoffset_j, for137_l, for137_t
 for137_e:
 
-			; Zc.cls 381: Next
+			; Zc.cls 382: Next
 			dw kw_next1v_n, var_zc_pickoffset_i, for136_l, for136_t
 for136_e:
 
-			; Zc.cls 382: If ok = 1 Then m_intLastPtr = ptr : PickOffset = lo : Exit Function
+			; Zc.cls 383: If ok = 1 Then m_intLastPtr = ptr : PickOffset = lo : Exit Function
 			dw kw_cpeqvl, var_zc_pickoffset_ok, 1
 			dw kw_goto_iffalse_n, if139_1
 			dw kw_vtov, var_zc_pickoffset_ptr, var_zc_m_intlastptr
@@ -2306,11 +2362,11 @@ for136_e:
 			dw p_zc_pickoffset_r
 if139_1:
 
-			; Zc.cls 383: Next
+			; Zc.cls 384: Next
 			dw kw_next1l_n, var_zc_pickoffset_tries, 299, for134_t
 for134_e:
 
-			; Zc.cls 384: PickOffset = -1
+			; Zc.cls 385: PickOffset = -1
 			dw kw_ltov, -1, var_zc_pickoffset_pickoffset
 			dw p_zc_pickoffset_r
 
@@ -2320,245 +2376,248 @@ for134_e:
 
 p_zc_decode:
 
-			; Zc.cls 394: Dim pos As Integer, es As Integer, win As Integer, lo As Integer, pl As Integer, sl As Integer
+			; Zc.cls 395: Dim pos As Integer, es As Integer, win As Integer, lo As Integer, pl As Integer, sl As Integer
 
-			; Zc.cls 395: Dim fin As Integer, a As Integer, ne As Integer, nelem As Integer
+			; Zc.cls 396: Dim fin As Integer, a As Integer, ne As Integer, nelem As Integer
 
-			; Zc.cls 396: Dim sz As Integer, nptr As Integer, nsz As Integer, i As Integer, got As Integer
+			; Zc.cls 397: Dim sz As Integer, nptr As Integer, nsz As Integer, i As Integer, got As Integer
 
-			; Zc.cls 397: Decode = Z_ERR
+			; Zc.cls 398: Decode = Z_ERR
 			dw kw_ltov, -1, var_zc_decode_decode
 
-			; Zc.cls 398: es = Eff(win)
+			; Zc.cls 399: es = Eff(win)
 			dw p_zc_eff_c, var_zc_decode_win
 			dw kw_vtov, var_zc_eff_eff, var_zc_decode_es
 
-			; Zc.cls 399: nelem = 0
+			; Zc.cls 400: nelem = 0
 			dw kw_ztov, var_zc_decode_nelem
 
-			; Zc.cls 400: If m_intKind = Z_Z Then
+			; Zc.cls 401: If m_intKind = Z_Z Then
 			dw kw_cpeqvl, var_zc_m_intkind, 0
 			dw kw_goto_iffalse_n, if141_1
 
-			; Zc.cls 401: pos = 0
+			; Zc.cls 402: pos = 0
 			dw kw_ztov, var_zc_decode_pos
 
-			; Zc.cls 402: Do While pos + m_intAB <= inlen
+			; Zc.cls 403: Do While pos + m_intAB <= inlen
 do142_t:
 			dw kw_add, var_zc_decode_pos, var_zc_m_intab, tmp0
 			dw kw_scplevv, tmp0, var_zc_decode_inlen
 			dw kw_goto_iffalse_n, if141_e
 
-			; Zc.cls 403: a = ReadAddr(inptr, pos)
+			; Zc.cls 404: a = ReadAddr(inptr, pos)
 			dw p_zc_readaddr_c, var_zc_decode_inptr, var_zc_decode_pos
 			dw kw_vtov, var_zc_readaddr_readaddr, var_zc_decode_a
 
-			; Zc.cls 404: ne = Deref(0, a, es)
+			; Zc.cls 405: ne = Deref(0, a, es)
 			dw p_zc_deref_c, lit_0, var_zc_decode_a, var_zc_decode_es
 			dw kw_vtov, var_zc_deref_deref, var_zc_decode_ne
 
-			; Zc.cls 405: If StoreElem(outptr, nelem, ne, outmax) = 0 Then Exit Function
-			dw p_zc_storeelem_c, var_zc_decode_outptr, var_zc_decode_nelem, var_zc_decode_ne, var_zc_decode_outmax
+			; Zc.cls 406: If StoreElem(outptr, nelem, ne, outmax) = 0 Then Exit Function
+ntc_rf56:
+			dw p_zc_storeelem_c, 0, var_zc_decode_nelem, var_zc_decode_ne, 0
 			dw kw_vtov, var_zc_storeelem_storeelem, tmp0
 			dw kw_cpeqvl, tmp0, 0
 			dw kw_goto_iffalse_n, if143_1
 			dw p_zc_decode_r
 if143_1:
 
-			; Zc.cls 406: nelem = nelem + 1
+			; Zc.cls 407: nelem = nelem + 1
 			dw kw_inc, var_zc_decode_nelem
 
-			; Zc.cls 407: pos = pos + m_intAB
+			; Zc.cls 408: pos = pos + m_intAB
 			dw kw_add, var_zc_decode_pos, var_zc_m_intab, var_zc_decode_pos
 
-			; Zc.cls 408: Loop
+			; Zc.cls 409: Loop
 			dw do142_t_go
 do142_e:
 
-			; Zc.cls 409: ElseIf m_intKind = Z_U Then
+			; Zc.cls 410: ElseIf m_intKind = Z_U Then
 			dw if141_e_go
 if141_1:
 			dw kw_cpeqvl, var_zc_m_intkind, 1
 			dw kw_goto_iffalse_n, if141_2
 
-			; Zc.cls 410: If inlen < 4 * m_intAB Then Exit Function
+			; Zc.cls 411: If inlen < 4 * m_intAB Then Exit Function
 			dw kw_4x, var_zc_m_intab, tmp1
 			dw kw_scpltvv, var_zc_decode_inlen, tmp1
 			dw kw_goto_iffalse_n, if144_1
 			dw p_zc_decode_r
 if144_1:
 
-			; Zc.cls 411: lo = Offset(GetVal(inptr, 0, 2), win)
+			; Zc.cls 412: lo = Offset(GetVal(inptr, 0, 2), win)
 			dw p_zc_getval_c, var_zc_decode_inptr, lit_0, lit_2
 			dw kw_vtov, var_zc_getval_getval, tmp0
 			dw p_zc_offset_c, tmp0, var_zc_decode_win
 			dw kw_vtov, var_zc_offset_offset, var_zc_decode_lo
 
-			; Zc.cls 412: pl = GetVal(inptr, 2 * m_intAB, 1)
+			; Zc.cls 413: pl = GetVal(inptr, 2 * m_intAB, 1)
 			dw kw_2x, var_zc_m_intab, tmp1
 			dw p_zc_getval_c, var_zc_decode_inptr, tmp1, lit_1
 			dw kw_vtov, var_zc_getval_getval, var_zc_decode_pl
 
-			; Zc.cls 413: sl = GetVal(inptr, 3 * m_intAB, 1)
+			; Zc.cls 414: sl = GetVal(inptr, 3 * m_intAB, 1)
 			dw kw_mulvl, var_zc_m_intab, 3, tmp1
 			dw p_zc_getval_c, var_zc_decode_inptr, tmp1, lit_1
 			dw kw_vtov, var_zc_getval_getval, var_zc_decode_sl
 
-			; Zc.cls 414: pos = 4 * m_intAB + pl
+			; Zc.cls 415: pos = 4 * m_intAB + pl
 			dw kw_4x, var_zc_m_intab, tmp0
 			dw kw_add, tmp0, var_zc_decode_pl, var_zc_decode_pos
 
-			; Zc.cls 415: fin = inlen - sl
+			; Zc.cls 416: fin = inlen - sl
 			dw kw_subvv, var_zc_decode_inlen, var_zc_decode_sl, var_zc_decode_fin
 
-			; Zc.cls 416: Do While pos + m_intAB <= fin
+			; Zc.cls 417: Do While pos + m_intAB <= fin
 do145_t:
 			dw kw_add, var_zc_decode_pos, var_zc_m_intab, tmp0
 			dw kw_scplevv, tmp0, var_zc_decode_fin
 			dw kw_goto_iffalse_n, if141_e
 
-			; Zc.cls 417: a = ReadAddr(inptr, pos)
+			; Zc.cls 418: a = ReadAddr(inptr, pos)
 			dw p_zc_readaddr_c, var_zc_decode_inptr, var_zc_decode_pos
 			dw kw_vtov, var_zc_readaddr_readaddr, var_zc_decode_a
 
-			; Zc.cls 418: ne = Deref(lo, a, es)
+			; Zc.cls 419: ne = Deref(lo, a, es)
 			dw p_zc_deref_c, var_zc_decode_lo, var_zc_decode_a, var_zc_decode_es
 			dw kw_vtov, var_zc_deref_deref, var_zc_decode_ne
 
-			; Zc.cls 419: If StoreElem(outptr, nelem, ne, outmax) = 0 Then Exit Function
-			dw p_zc_storeelem_c, var_zc_decode_outptr, var_zc_decode_nelem, var_zc_decode_ne, var_zc_decode_outmax
+			; Zc.cls 420: If StoreElem(outptr, nelem, ne, outmax) = 0 Then Exit Function
+ntc_rf57:
+			dw p_zc_storeelem_c, 0, var_zc_decode_nelem, var_zc_decode_ne, 0
 			dw kw_vtov, var_zc_storeelem_storeelem, tmp0
 			dw kw_cpeqvl, tmp0, 0
 			dw kw_goto_iffalse_n, if146_1
 			dw p_zc_decode_r
 if146_1:
 
-			; Zc.cls 420: nelem = nelem + 1
+			; Zc.cls 421: nelem = nelem + 1
 			dw kw_inc, var_zc_decode_nelem
 
-			; Zc.cls 421: pos = pos + m_intAB
+			; Zc.cls 422: pos = pos + m_intAB
 			dw kw_add, var_zc_decode_pos, var_zc_m_intab, var_zc_decode_pos
 
-			; Zc.cls 422: Loop
+			; Zc.cls 423: Loop
 			dw do145_t_go
 do145_e:
 
-			; Zc.cls 423: Else
+			; Zc.cls 424: Else
 			dw if141_e_go
 if141_2:
 
-			; Zc.cls 424: If inlen < 6 * m_intAB Then Exit Function
+			; Zc.cls 425: If inlen < 6 * m_intAB Then Exit Function
 			dw kw_mulvl, var_zc_m_intab, 6, tmp1
 			dw kw_scpltvv, var_zc_decode_inlen, tmp1
 			dw kw_goto_iffalse_n, if147_1
 			dw p_zc_decode_r
 if147_1:
 
-			; Zc.cls 425: lo = Offset(GetVal(inptr, 0, 2), win)
+			; Zc.cls 426: lo = Offset(GetVal(inptr, 0, 2), win)
 			dw p_zc_getval_c, var_zc_decode_inptr, lit_0, lit_2
 			dw kw_vtov, var_zc_getval_getval, tmp0
 			dw p_zc_offset_c, tmp0, var_zc_decode_win
 			dw kw_vtov, var_zc_offset_offset, var_zc_decode_lo
 
-			; Zc.cls 426: sz = GetVal(inptr, 2 * m_intAB, 2)
+			; Zc.cls 427: sz = GetVal(inptr, 2 * m_intAB, 2)
 			dw kw_2x, var_zc_m_intab, tmp1
 			dw p_zc_getval_c, var_zc_decode_inptr, tmp1, lit_2
 			dw kw_vtov, var_zc_getval_getval, var_zc_decode_sz
 
-			; Zc.cls 427: pl = GetVal(inptr, 4 * m_intAB, 1)
+			; Zc.cls 428: pl = GetVal(inptr, 4 * m_intAB, 1)
 			dw kw_4x, var_zc_m_intab, tmp1
 			dw p_zc_getval_c, var_zc_decode_inptr, tmp1, lit_1
 			dw kw_vtov, var_zc_getval_getval, var_zc_decode_pl
 
-			; Zc.cls 428: sl = GetVal(inptr, 5 * m_intAB, 1)
+			; Zc.cls 429: sl = GetVal(inptr, 5 * m_intAB, 1)
 			dw kw_mulvl, var_zc_m_intab, 5, tmp1
 			dw p_zc_getval_c, var_zc_decode_inptr, tmp1, lit_1
 			dw kw_vtov, var_zc_getval_getval, var_zc_decode_sl
 
-			; Zc.cls 429: pos = 6 * m_intAB + pl
+			; Zc.cls 430: pos = 6 * m_intAB + pl
 			dw kw_mulvl, var_zc_m_intab, 6, tmp0
 			dw kw_add, tmp0, var_zc_decode_pl, var_zc_decode_pos
 
-			; Zc.cls 430: fin = inlen - sl
+			; Zc.cls 431: fin = inlen - sl
 			dw kw_subvv, var_zc_decode_inlen, var_zc_decode_sl, var_zc_decode_fin
 
-			; Zc.cls 431: Do While pos + 4 * m_intAB <= fin
+			; Zc.cls 432: Do While pos + 4 * m_intAB <= fin
 do148_t:
 			dw kw_4x, var_zc_m_intab, tmp1
 			dw kw_add, var_zc_decode_pos, tmp1, tmp0
 			dw kw_scplevv, tmp0, var_zc_decode_fin
 			dw kw_goto_iffalse_n, do148_e
 
-			; Zc.cls 432: nptr = GetVal(inptr, pos, 2)
+			; Zc.cls 433: nptr = GetVal(inptr, pos, 2)
 			dw p_zc_getval_c, var_zc_decode_inptr, var_zc_decode_pos, lit_2
 			dw kw_vtov, var_zc_getval_getval, var_zc_decode_nptr
 
-			; Zc.cls 433: nsz = GetVal(inptr, pos + 2 * m_intAB, 2)
+			; Zc.cls 434: nsz = GetVal(inptr, pos + 2 * m_intAB, 2)
 			dw kw_2x, var_zc_m_intab, tmp2
 			dw kw_add, var_zc_decode_pos, tmp2, tmp1
 			dw p_zc_getval_c, var_zc_decode_inptr, tmp1, lit_2
 			dw kw_vtov, var_zc_getval_getval, var_zc_decode_nsz
 
-			; Zc.cls 434: pos = pos + 4 * m_intAB
+			; Zc.cls 435: pos = pos + 4 * m_intAB
 			dw kw_4x, var_zc_m_intab, tmp1
 			dw kw_add, var_zc_decode_pos, tmp1, var_zc_decode_pos
 
-			; Zc.cls 435: For i = 0 To sz * m_intUnit - 1
+			; Zc.cls 436: For i = 0 To sz * m_intUnit - 1
 			dw kw_ztov, var_zc_decode_i
 			dw kw_mulvv, var_zc_decode_sz, var_zc_m_intunit, tmp0
 			dw kw_addl, tmp0, -1, for149_l
 			dw kw_forupv_n, var_zc_decode_i, for149_l, for149_e
 for149_t:
 
-			; Zc.cls 436: If pos + m_intAB <= fin Then
+			; Zc.cls 437: If pos + m_intAB <= fin Then
 			dw kw_add, var_zc_decode_pos, var_zc_m_intab, tmp0
 			dw kw_scplevv, tmp0, var_zc_decode_fin
 			dw kw_goto_iffalse_n, if150_1
 
-			; Zc.cls 437: a = ReadAddr(inptr, pos)
+			; Zc.cls 438: a = ReadAddr(inptr, pos)
 			dw p_zc_readaddr_c, var_zc_decode_inptr, var_zc_decode_pos
 			dw kw_vtov, var_zc_readaddr_readaddr, var_zc_decode_a
 
-			; Zc.cls 438: ne = Deref(lo, a, es)
+			; Zc.cls 439: ne = Deref(lo, a, es)
 			dw p_zc_deref_c, var_zc_decode_lo, var_zc_decode_a, var_zc_decode_es
 			dw kw_vtov, var_zc_deref_deref, var_zc_decode_ne
 
-			; Zc.cls 439: If StoreElem(outptr, nelem, ne, outmax) = 0 Then Exit Function
-			dw p_zc_storeelem_c, var_zc_decode_outptr, var_zc_decode_nelem, var_zc_decode_ne, var_zc_decode_outmax
+			; Zc.cls 440: If StoreElem(outptr, nelem, ne, outmax) = 0 Then Exit Function
+ntc_rf58:
+			dw p_zc_storeelem_c, 0, var_zc_decode_nelem, var_zc_decode_ne, 0
 			dw kw_vtov, var_zc_storeelem_storeelem, tmp0
 			dw kw_cpeqvl, tmp0, 0
 			dw kw_goto_iffalse_n, if151_1
 			dw p_zc_decode_r
 if151_1:
 
-			; Zc.cls 440: nelem = nelem + 1
+			; Zc.cls 441: nelem = nelem + 1
 			dw kw_inc, var_zc_decode_nelem
 
-			; Zc.cls 441: End If
+			; Zc.cls 442: End If
 if150_1:
 
-			; Zc.cls 442: pos = pos + m_intAB
+			; Zc.cls 443: pos = pos + m_intAB
 			dw kw_add, var_zc_decode_pos, var_zc_m_intab, var_zc_decode_pos
 
-			; Zc.cls 443: Next
+			; Zc.cls 444: Next
 			dw kw_next1v_n, var_zc_decode_i, for149_l, for149_t
 for149_e:
 
-			; Zc.cls 444: lo = Offset(nptr, win)
+			; Zc.cls 445: lo = Offset(nptr, win)
 			dw p_zc_offset_c, var_zc_decode_nptr, var_zc_decode_win
 			dw kw_vtov, var_zc_offset_offset, var_zc_decode_lo
 
-			; Zc.cls 445: sz = nsz
+			; Zc.cls 446: sz = nsz
 			dw kw_vtov, var_zc_decode_nsz, var_zc_decode_sz
 
-			; Zc.cls 446: Loop
+			; Zc.cls 447: Loop
 			dw do148_t_go
 do148_e:
 
-			; Zc.cls 447: End If
+			; Zc.cls 448: End If
 if141_e:
 
-			; Zc.cls 448: If m_intMicro = 1 Then Decode = nelem \ 2 Else Decode = nelem
+			; Zc.cls 449: If m_intMicro = 1 Then Decode = nelem \ 2 Else Decode = nelem
 			dw kw_cpeqvl, var_zc_m_intmicro, 1
 			dw kw_goto_iffalse_n, if152_1
 			dw kw_divvl, var_zc_decode_nelem, 2, var_zc_decode_decode
@@ -2574,23 +2633,25 @@ if152_e:
 
 p_zc_readaddr:
 
-			; Zc.cls 453: Dim a As Integer
+			; Zc.cls 454: Dim a As Integer
 
-			; Zc.cls 454: a = Peek(inptr + pos)
-			dw kw_add, var_zc_readaddr_inptr, var_zc_readaddr_pos, tmp0
+			; Zc.cls 455: a = Peek(inptr + pos)
+ntc_rf59:
+			dw kw_add, 0, 0, tmp0
 			dw kw_vptrtov8, tmp0, var_zc_readaddr_a
 
-			; Zc.cls 455: If m_intAB = 2 Then a = a + Peek(inptr + pos + 1) * 256
+			; Zc.cls 456: If m_intAB = 2 Then a = a + Peek(inptr + pos + 1) * 256
 			dw kw_cpeqvl, var_zc_m_intab, 2
 			dw kw_goto_iffalse_n, if153_1
-			dw kw_add, var_zc_readaddr_inptr, var_zc_readaddr_pos, tmp1
+ntc_rf60:
+			dw kw_add, 0, 0, tmp1
 			dw kw_inc, tmp1
 			dw kw_vptrtov8, tmp1, tmp1
 			dw kw_mulvl, tmp1, 256, tmp1
 			dw kw_add, var_zc_readaddr_a, tmp1, var_zc_readaddr_a
 if153_1:
 
-			; Zc.cls 456: ReadAddr = a
+			; Zc.cls 457: ReadAddr = a
 			dw kw_vtov, var_zc_readaddr_a, var_zc_readaddr_readaddr
 			dw p_zc_readaddr_r
 
@@ -2600,70 +2661,75 @@ if153_1:
 
 p_zc_storeelem:
 
-			; Zc.cls 462: Dim bi As Integer, prev As Integer
+			; Zc.cls 463: Dim bi As Integer, prev As Integer
 
-			; Zc.cls 463: StoreElem = 1
+			; Zc.cls 464: StoreElem = 1
 			dw kw_ltov, 1, var_zc_storeelem_storeelem
 
-			; Zc.cls 464: If m_intMicro = 0 Then
+			; Zc.cls 465: If m_intMicro = 0 Then
 			dw kw_cpeqvl, var_zc_m_intmicro, 0
 			dw kw_goto_iffalse_n, if154_1
 
-			; Zc.cls 465: If nelem >= outmax Then StoreElem = 0 : Exit Function
-			dw kw_scpgevv, var_zc_storeelem_nelem, var_zc_storeelem_outmax
+			; Zc.cls 466: If nelem >= outmax Then StoreElem = 0 : Exit Function
+ntc_rf61:
+			dw kw_scpgevv, var_zc_storeelem_nelem, 0
 			dw kw_goto_iffalse_n, if155_1
 			dw kw_ztov, var_zc_storeelem_storeelem
 			dw p_zc_storeelem_r
 if155_1:
 
-			; Zc.cls 466: Poke outptr + nelem, ne And 255
+			; Zc.cls 467: Poke outptr + nelem, ne And 255
 			dw kw_add, var_zc_storeelem_outptr, var_zc_storeelem_nelem, tmp0
-			dw kw_andvl, var_zc_storeelem_ne, 255, tmp1
+ntc_rf62:
+			dw kw_andvl, 0, 255, tmp1
 			dw kw_vtovptr8, tmp1, tmp0
 
-			; Zc.cls 467: Else
+			; Zc.cls 468: Else
 			dw if154_e_go
 if154_1:
 
-			; Zc.cls 468: bi = nelem \ 2
+			; Zc.cls 469: bi = nelem \ 2
 			dw kw_divvl, var_zc_storeelem_nelem, 2, var_zc_storeelem_bi
 
-			; Zc.cls 469: If bi >= outmax Then StoreElem = 0 : Exit Function
-			dw kw_scpgevv, var_zc_storeelem_bi, var_zc_storeelem_outmax
+			; Zc.cls 470: If bi >= outmax Then StoreElem = 0 : Exit Function
+ntc_rf63:
+			dw kw_scpgevv, var_zc_storeelem_bi, 0
 			dw kw_goto_iffalse_n, if156_1
 			dw kw_ztov, var_zc_storeelem_storeelem
 			dw p_zc_storeelem_r
 if156_1:
 
-			; Zc.cls 470: If (nelem And 1) = 0 Then
+			; Zc.cls 471: If (nelem And 1) = 0 Then
 			dw kw_andvl, var_zc_storeelem_nelem, 1, tmp0
 			dw kw_cpeqvl, tmp0, 0
 			dw kw_goto_iffalse_n, if157_1
 
-			; Zc.cls 471: Poke outptr + bi, (ne And 15) * 16
+			; Zc.cls 472: Poke outptr + bi, (ne And 15) * 16
 			dw kw_add, var_zc_storeelem_outptr, var_zc_storeelem_bi, tmp0
-			dw kw_andvl, var_zc_storeelem_ne, 15, tmp1
+ntc_rf64:
+			dw kw_andvl, 0, 15, tmp1
 			dw kw_mulvl, tmp1, 16, tmp1
 			dw kw_vtovptr8, tmp1, tmp0
 
-			; Zc.cls 472: Else
+			; Zc.cls 473: Else
 			dw if157_e_go
 if157_1:
 
-			; Zc.cls 473: prev = Peek(outptr + bi)
+			; Zc.cls 474: prev = Peek(outptr + bi)
 			dw kw_add, var_zc_storeelem_outptr, var_zc_storeelem_bi, tmp0
 			dw kw_vptrtov8, tmp0, var_zc_storeelem_prev
 
-			; Zc.cls 474: Poke outptr + bi, prev Or (ne And 15)
+			; Zc.cls 475: Poke outptr + bi, prev Or (ne And 15)
 			dw kw_add, var_zc_storeelem_outptr, var_zc_storeelem_bi, tmp0
-			dw kw_andvl, var_zc_storeelem_ne, 15, tmp2
+ntc_rf65:
+			dw kw_andvl, 0, 15, tmp2
 			dw kw_orvv, var_zc_storeelem_prev, tmp2, tmp1
 			dw kw_vtovptr8, tmp1, tmp0
 
-			; Zc.cls 475: End If
+			; Zc.cls 476: End If
 if157_e:
 
-			; Zc.cls 476: End If
+			; Zc.cls 477: End If
 if154_e:
 			dw p_zc_storeelem_r
 
@@ -2673,11 +2739,12 @@ if154_e:
 
 p_cybsys_ask:
 
-			; CybSys.cls 19: b(0) = op : b(1) = v
-			dw kw_vtolptr8, var_cybsys_ask_op, arr_cybsys_b
+			; CybSys.cls 20: b(0) = op : b(1) = v
+ntc_rf66:
+			dw kw_vtolptr8, 0, arr_cybsys_b
 			dw kw_vtolptr8, var_cybsys_ask_v, arr_cybsys_b+1
 
-			; CybSys.cls 20: Ask = Bdos(131, VarPtr(b))
+			; CybSys.cls 21: Ask = Bdos(131, VarPtr(b))
 			dw p_cybsys_bdos_c, lit_131, vp_arr_cybsys_b
 			dw kw_vtov, var_cybsys_bdos_bdos, var_cybsys_ask_ask
 			dw p_cybsys_ask_r
@@ -2688,15 +2755,15 @@ p_cybsys_ask:
 
 p_cybsys_clock:
 
-			; CybSys.cls 91: b(6) = 0 : b(7) = 0
+			; CybSys.cls 92: b(6) = 0 : b(7) = 0
 			dw kw_ltolptr8, 0, arr_cybsys_b+6
 			dw kw_ltolptr8, 0, arr_cybsys_b+7
 
-			; CybSys.cls 92: Clock = Ask(20, 3)
+			; CybSys.cls 93: Clock = Ask(20, 3)
 			dw p_cybsys_ask_c, lit_20, lit_3
 			dw kw_vtov, var_cybsys_ask_ask, var_cybsys_clock_clock
 
-			; CybSys.cls 93: Clock = b(6) + b(7) * 256
+			; CybSys.cls 94: Clock = b(6) + b(7) * 256
 			dw kw_lptrtov8, arr_cybsys_b+6, tmp0
 			dw kw_lptrtov8, arr_cybsys_b+7, tmp1
 			dw kw_mulvl, tmp1, 256, tmp1
@@ -2709,7 +2776,7 @@ p_cybsys_clock:
 
 p_cybsys_setword:
 
-			; CybSys.cls 197: b(i) = v And 255 : b(i + 1) = ((v And &HFF00) \ 256) And 255   ' (And first: #8000 on, negative)
+			; CybSys.cls 198: b(i) = v And 255 : b(i + 1) = ((v And &HFF00) \ 256) And 255   ' (And first: #8000 on, negative)
 			dw kw_andvl, var_cybsys_setword_v, 255, tmp1
 			dw kw_aset8, arr_cybsys_b, var_cybsys_setword_i, tmp1
 			dw kw_addl, var_cybsys_setword_i, 1, tmp0
@@ -2725,8 +2792,9 @@ p_cybsys_setword:
 
 p_cybsys_portopen:
 
-			; CybSys.cls 254: PortOpen = Pt(28, nm, 0)
-			dw p_cybsys_pt_c, lit_28, var_cybsys_portopen_nm, lit_0
+			; CybSys.cls 255: PortOpen = Pt(28, nm, 0)
+ntc_rf67:
+			dw p_cybsys_pt_c, lit_28, 0, lit_0
 			dw kw_vtov, var_cybsys_pt_pt, var_cybsys_portopen_portopen
 			dw p_cybsys_portopen_r
 
@@ -2736,8 +2804,9 @@ p_cybsys_portopen:
 
 p_cybsys_portclose:
 
-			; CybSys.cls 257: PortClose = Pt(29, nm, 0)
-			dw p_cybsys_pt_c, lit_29, var_cybsys_portclose_nm, lit_0
+			; CybSys.cls 258: PortClose = Pt(29, nm, 0)
+ntc_rf68:
+			dw p_cybsys_pt_c, lit_29, 0, lit_0
 			dw kw_vtov, var_cybsys_pt_pt, var_cybsys_portclose_portclose
 			dw p_cybsys_portclose_r
 
@@ -2747,11 +2816,12 @@ p_cybsys_portclose:
 
 p_cybsys_portget:
 
-			; CybSys.cls 275: PortGet = Pt(32, nm, 0)
-			dw p_cybsys_pt_c, lit_32, var_cybsys_portget_nm, lit_0
+			; CybSys.cls 276: PortGet = Pt(32, nm, 0)
+ntc_rf69:
+			dw p_cybsys_pt_c, lit_32, 0, lit_0
 			dw kw_vtov, var_cybsys_pt_pt, var_cybsys_portget_portget
 
-			; CybSys.cls 276: If PortGet = 0 Then pc = b(13)
+			; CybSys.cls 277: If PortGet = 0 Then pc = b(13)
 			dw kw_cpeqvl, var_cybsys_portget_portget, 0
 			dw kw_goto_iffalse_n, if171_1
 			dw kw_lptrtov8, arr_cybsys_b+13, var_cybsys_pc
@@ -2764,7 +2834,7 @@ if171_1:
 
 p_cybsys_portmessage:
 
-			; CybSys.cls 279: PortMessage = GetMsg()
+			; CybSys.cls 280: PortMessage = GetMsg()
 			dw p_cybsys_getmsg_c
 			dw kw_strcpy, var_cybsys_portmessage_portmessage, var_cybsys_getmsg_getmsg
 			dw p_cybsys_portmessage_r
@@ -2775,7 +2845,7 @@ p_cybsys_portmessage:
 
 p_cybsys_portcaller:
 
-			; CybSys.cls 282: PortCaller = pc
+			; CybSys.cls 283: PortCaller = pc
 			dw kw_vtov, var_cybsys_pc, var_cybsys_portcaller_portcaller
 			dw p_cybsys_portcaller_r
 
@@ -2785,11 +2855,12 @@ p_cybsys_portcaller:
 
 p_cybsys_portreply:
 
-			; CybSys.cls 285: PutMsg msg
+			; CybSys.cls 286: PutMsg msg
 			dw p_cybsys_putmsg_c, var_cybsys_portreply_msg
 
-			; CybSys.cls 286: PortReply = Pt(33, nm, pn)
-			dw p_cybsys_pt_c, lit_33, var_cybsys_portreply_nm, var_cybsys_pn
+			; CybSys.cls 287: PortReply = Pt(33, nm, pn)
+ntc_rf70:
+			dw p_cybsys_pt_c, lit_33, 0, var_cybsys_pn
 			dw kw_vtov, var_cybsys_pt_pt, var_cybsys_portreply_portreply
 			dw p_cybsys_portreply_r
 
@@ -2799,19 +2870,20 @@ p_cybsys_portreply:
 
 p_cybsys_pt:
 
-			; CybSys.cls 307: Dim k As Integer, a As Integer
+			; CybSys.cls 308: Dim k As Integer, a As Integer
 
-			; CybSys.cls 308: nm = UCase$(nm)
+			; CybSys.cls 309: nm = UCase$(nm)
 			dw kw_strucase, var_cybsys_pt_nm, var_cybsys_pt_nm
 
-			; CybSys.cls 309: b(0) = op
-			dw kw_vtolptr8, var_cybsys_pt_op, arr_cybsys_b
+			; CybSys.cls 310: b(0) = op
+ntc_rf71:
+			dw kw_vtolptr8, 0, arr_cybsys_b
 
-			; CybSys.cls 310: For k = 1 To 8
+			; CybSys.cls 311: For k = 1 To 8
 			dw kw_ltov, 1, var_cybsys_pt_k
 for175_t:
 
-			; CybSys.cls 311: If k <= Len(nm) Then b(k + 1) = Asc(Mid$(nm, k, 1)) Else b(k + 1) = 32
+			; CybSys.cls 312: If k <= Len(nm) Then b(k + 1) = Asc(Mid$(nm, k, 1)) Else b(k + 1) = 32
 			dw kw_strlen, var_cybsys_pt_nm, tmp1
 			dw kw_scplevv, var_cybsys_pt_k, tmp1
 			dw kw_goto_iffalse_n, if176_1
@@ -2825,14 +2897,14 @@ if176_1:
 			dw kw_aset8, arr_cybsys_b, tmp0, lit_32
 if176_e:
 
-			; CybSys.cls 312: Next
+			; CybSys.cls 313: Next
 			dw kw_next1l_n, var_cybsys_pt_k, 8, for175_t
 for175_e:
 
-			; CybSys.cls 313: a = VarPtr(pm)
+			; CybSys.cls 314: a = VarPtr(pm)
 			dw kw_vtov, vp_arr_cybsys_pm, var_cybsys_pt_a
 
-			; CybSys.cls 314: b(10) = a And 255 : b(11) = ((a And &HFF00) \ 256) And 255
+			; CybSys.cls 315: b(10) = a And 255 : b(11) = ((a And &HFF00) \ 256) And 255
 			dw kw_andvl, var_cybsys_pt_a, 255, tmp1
 			dw kw_vtolptr8, tmp1, arr_cybsys_b+10
 			dw kw_andvl, var_cybsys_pt_a, -256, tmp1
@@ -2840,14 +2912,15 @@ for175_e:
 			dw kw_andvl, tmp1, 255, tmp1
 			dw kw_vtolptr8, tmp1, arr_cybsys_b+11
 
-			; CybSys.cls 315: b(12) = n
-			dw kw_vtolptr8, var_cybsys_pt_n, arr_cybsys_b+12
+			; CybSys.cls 316: b(12) = n
+ntc_rf72:
+			dw kw_vtolptr8, 0, arr_cybsys_b+12
 
-			; CybSys.cls 316: Pt = Bdos(131, VarPtr(b))
+			; CybSys.cls 317: Pt = Bdos(131, VarPtr(b))
 			dw p_cybsys_bdos_c, lit_131, vp_arr_cybsys_b
 			dw kw_vtov, var_cybsys_bdos_bdos, var_cybsys_pt_pt
 
-			; CybSys.cls 317: pn = b(12)
+			; CybSys.cls 318: pn = b(12)
 			dw kw_lptrtov8, arr_cybsys_b+12, var_cybsys_pn
 			dw p_cybsys_pt_r
 
@@ -2857,30 +2930,32 @@ for175_e:
 
 p_cybsys_putmsg:
 
-			; CybSys.cls 320: Dim k As Integer
+			; CybSys.cls 321: Dim k As Integer
 
-			; CybSys.cls 321: pn = Len(msg)
-			dw kw_strlen, var_cybsys_putmsg_msg, var_cybsys_pn
+			; CybSys.cls 322: pn = Len(msg)
+ntc_rf73:
+			dw kw_strlen, 0, var_cybsys_pn
 
-			; CybSys.cls 322: If pn > 128 Then pn = 128
+			; CybSys.cls 323: If pn > 128 Then pn = 128
 			dw kw_scpgtvl, var_cybsys_pn, 128
 			dw kw_goto_iffalse_n, if177_1
 			dw kw_ltov, 128, var_cybsys_pn
 if177_1:
 
-			; CybSys.cls 323: For k = 1 To pn
+			; CybSys.cls 324: For k = 1 To pn
 			dw kw_ltov, 1, var_cybsys_putmsg_k
 			dw kw_vtov, var_cybsys_pn, for178_l
 			dw kw_forupv_n, var_cybsys_putmsg_k, for178_l, for178_e
 for178_t:
 
-			; CybSys.cls 324: pm(k - 1) = Asc(Mid$(msg, k, 1))
+			; CybSys.cls 325: pm(k - 1) = Asc(Mid$(msg, k, 1))
 			dw kw_addl, var_cybsys_putmsg_k, -1, tmp0
-			dw kw_strmid, stmp1, var_cybsys_putmsg_msg, var_cybsys_putmsg_k, lit_1
+ntc_rf74:
+			dw kw_strmid, stmp1, 0, var_cybsys_putmsg_k, lit_1
 			dw kw_strasc, stmp1, tmp1
 			dw kw_aset8, arr_cybsys_pm, tmp0, tmp1
 
-			; CybSys.cls 325: Next
+			; CybSys.cls 326: Next
 			dw kw_next1v_n, var_cybsys_putmsg_k, for178_l, for178_t
 for178_e:
 			dw p_cybsys_putmsg_r
@@ -2891,23 +2966,23 @@ for178_e:
 
 p_cybsys_getmsg:
 
-			; CybSys.cls 328: Dim k As Integer
+			; CybSys.cls 329: Dim k As Integer
 
-			; CybSys.cls 329: GetMsg = ""
+			; CybSys.cls 330: GetMsg = ""
 			dw kw_strcpy, var_cybsys_getmsg_getmsg, str23
 
-			; CybSys.cls 330: For k = 0 To pn - 1
+			; CybSys.cls 331: For k = 0 To pn - 1
 			dw kw_ztov, var_cybsys_getmsg_k
 			dw kw_addl, var_cybsys_pn, -1, for179_l
 			dw kw_forupv_n, var_cybsys_getmsg_k, for179_l, for179_e
 for179_t:
 
-			; CybSys.cls 331: GetMsg = GetMsg + Chr$(pm(k))
+			; CybSys.cls 332: GetMsg = GetMsg + Chr$(pm(k))
 			dw kw_aget8, arr_cybsys_pm, var_cybsys_getmsg_k, tmp1
 			dw kw_strchr, stmp1, tmp1
 			dw kw_strcat, var_cybsys_getmsg_getmsg, stmp1
 
-			; CybSys.cls 332: Next
+			; CybSys.cls 333: Next
 			dw kw_next1v_n, var_cybsys_getmsg_k, for179_l, for179_t
 for179_e:
 			dw p_cybsys_getmsg_r
@@ -2918,8 +2993,8 @@ for179_e:
 
 p_cybsys_bdos:
 
-			; CybSys.cls 363: #asm
-			dw asm_2_363_n
+			; CybSys.cls 364: #asm
+			dw asm_2_364_n
 			dw p_cybsys_bdos_r
 
 ; ============================================================
@@ -3030,19 +3105,8 @@ p_answer_r:		; end of answer
 			jp ntc_xn
 p_chain_c:		; call chain (normal)
 			pop hl			; c
-			ld de, var_chain_c
-			ld b, 128
-p_chain_si0:
-			ld a, (hl)
-			ld (de), a
-			or a
-			jr z, p_chain_si0_e
-			inc hl
-			inc de
-			djnz p_chain_si0
-			xor a
-			ld (de), a
-p_chain_si0_e:
+			ld (ntc_rf1 + 2), hl		; (by reference: var_chain_c)
+			ld (ntc_rf2 + 2), hl		; (by reference: var_chain_c)
 			pop hl			; inlen
 			ld e, (hl)
 			inc hl
@@ -3080,11 +3144,8 @@ p_loadkey_si0:
 			ld (de), a
 p_loadkey_si0_e:
 			pop hl			; off
-			ld (p_loadkey_a1), hl
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_loadkey_off), de
+			ld (ntc_rf3 + 6), hl		; (by reference: var_loadkey_off)
+			ld (ntc_rf4 + 4), hl		; (by reference: var_loadkey_off)
 			ld hl, 0
 			ld (var_loadkey_loadkey), hl
 			ld (var_loadkey_i), hl
@@ -3094,11 +3155,6 @@ p_loadkey_si0_e:
 			ld sp, p_loadkey
 			jp ntc_xn
 p_loadkey_r:		; end of loadkey
-			ld hl, (p_loadkey_a1)
-			ld de, (var_loadkey_off)
-			ld (hl), e
-			inc hl
-			ld (hl), d
 			ld sp, (p_loadkey_rs)
 			jp ntc_xn
 p_keys_c:		; call keys (normal)
@@ -3172,18 +3228,16 @@ p_split_r:		; end of split
 			jp ntc_xn
 p_slotread_c:		; call slotread (normal)
 			pop hl			; slot
-			ld de, var_slotread_slot		; (the block of 4 parameters)
-			ldi
-			ldi
+			ld (ntc_rf5 + 4), hl		; (by reference: var_slotread_slot)
 			pop hl			; addr
-			ldi
-			ldi
+			ld (ntc_rf5 + 6), hl		; (by reference: var_slotread_addr)
 			pop hl			; dst
-			ldi
-			ldi
+			ld e, (hl)
+			inc hl
+			ld d, (hl)
+			ld (var_slotread_dst), de
 			pop hl			; cnt
-			ldi
-			ldi
+			ld (ntc_rf5 + 10), hl		; (by reference: var_slotread_cnt)
 			ld hl, 0
 			ld (var_slotread_slotread), hl
 			ld (p_slotread_rs), sp
@@ -3194,18 +3248,16 @@ p_slotread_r:		; end of slotread
 			jp ntc_xn
 p_slotwrite_c:		; call slotwrite (normal)
 			pop hl			; slot
-			ld de, var_slotwrite_slot		; (the block of 4 parameters)
-			ldi
-			ldi
+			ld (ntc_rf6 + 4), hl		; (by reference: var_slotwrite_slot)
 			pop hl			; addr
-			ldi
-			ldi
+			ld (ntc_rf6 + 6), hl		; (by reference: var_slotwrite_addr)
 			pop hl			; srcm
-			ldi
-			ldi
+			ld e, (hl)
+			inc hl
+			ld d, (hl)
+			ld (var_slotwrite_srcm), de
 			pop hl			; cnt
-			ldi
-			ldi
+			ld (ntc_rf6 + 10), hl		; (by reference: var_slotwrite_cnt)
 			ld hl, 0
 			ld (var_slotwrite_slotwrite), hl
 			ld (p_slotwrite_rs), sp
@@ -3216,13 +3268,11 @@ p_slotwrite_r:		; end of slotwrite
 			jp ntc_xn
 p_copy10_c:		; call copy10 (normal)
 			pop hl			; kind
-			ld de, var_copy10_kind		; (the block of 5 parameters)
-			ldi
-			ldi
+			ld (ntc_rf8 + 4), hl		; (by reference: var_copy10_kind)
 			pop hl			; slot
-			ldi
-			ldi
+			ld (ntc_rf7 + 4), hl		; (by reference: var_copy10_slot)
 			pop hl			; addr
+			ld de, var_copy10_addr		; (the block of 3 parameters)
 			ldi
 			ldi
 			pop hl			; mem
@@ -3270,10 +3320,7 @@ p_hexv_r:		; end of hexv
 			jp ntc_xn
 p_hex4_c:		; call hex4 (normal)
 			pop hl			; n
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_hex4_n), de
+			ld (ntc_rf9 + 2), hl		; (by reference: var_hex4_n)
 			xor a
 			ld (var_hex4_hex4), a
 			xor a
@@ -3310,10 +3357,7 @@ p_zc_open_r:		; end of open
 			jp ntc_xn
 p_zc_pad_c:		; call pad (normal)
 			pop hl			; n
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_zc_pad_n), de
+			ld (ntc_rf10 + 2), hl		; (by reference: var_zc_pad_n)
 			ld (p_zc_pad_rs), sp
 			ld sp, p_zc_pad
 			jp ntc_xn
@@ -3322,20 +3366,20 @@ p_zc_pad_r:		; end of pad
 			jp ntc_xn
 p_zc_pickps_c:		; call pickps (normal)
 			pop hl			; basenopfxsfx
-			ld de, var_zc_pickps_basenopfxsfx		; (the block of 4 parameters)
+			ld de, var_zc_pickps_basenopfxsfx		; (the block of 2 parameters)
 			ldi
 			ldi
 			pop hl			; hw
 			ldi
 			ldi
 			pop hl			; pl
-			ld (p_zc_pickps_a2), hl
-			ldi
-			ldi
+			ld (ntc_rf11 + 4), hl		; (by reference: var_zc_pickps_pl)
+			ld (ntc_rf13 + 2), hl		; (by reference: var_zc_pickps_pl)
+			ld (ntc_rf15 + 4), hl		; (by reference: var_zc_pickps_pl)
 			pop hl			; sl
-			ld (p_zc_pickps_a3), hl
-			ldi
-			ldi
+			ld (ntc_rf12 + 4), hl		; (by reference: var_zc_pickps_sl)
+			ld (ntc_rf14 + 2), hl		; (by reference: var_zc_pickps_sl)
+			ld (ntc_rf16 + 4), hl		; (by reference: var_zc_pickps_sl)
 			ld hl, 0
 			ld (var_zc_pickps_pickps), hl
 			ld (var_zc_pickps_p), hl
@@ -3345,16 +3389,6 @@ p_zc_pickps_c:		; call pickps (normal)
 			ld sp, p_zc_pickps
 			jp ntc_xn
 p_zc_pickps_r:		; end of pickps
-			ld hl, (p_zc_pickps_a2)
-			ld de, (var_zc_pickps_pl)
-			ld (hl), e
-			inc hl
-			ld (hl), d
-			ld hl, (p_zc_pickps_a3)
-			ld de, (var_zc_pickps_sl)
-			ld (hl), e
-			inc hl
-			ld (hl), d
 			ld sp, (p_zc_pickps_rs)
 			jp ntc_xn
 p_zc_el_c:		; call el (normal)
@@ -3374,11 +3408,7 @@ p_zc_el_r:		; end of el
 			jp ntc_xn
 p_zc_eff_c:		; call eff (normal)
 			pop hl			; w
-			ld (p_zc_eff_a0), hl
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_zc_eff_w), de
+			ld (ntc_rf17 + 4), hl		; (by reference: var_zc_eff_w)
 			ld hl, 0
 			ld (var_zc_eff_eff), hl
 			ld (var_zc_eff_x), hl
@@ -3397,19 +3427,13 @@ p_zc_eff_c:		; call eff (normal)
 			ld sp, p_zc_eff
 			jp ntc_xn
 p_zc_eff_r:		; end of eff
-			ld hl, (p_zc_eff_a0)
-			ld de, (var_zc_eff_w)
-			ld (hl), e
-			inc hl
-			ld (hl), d
 			ld sp, (p_zc_eff_rs)
 			jp ntc_xn
 p_zc_usg_c:		; call usg (normal)
 			pop hl			; v
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_zc_usg_v), de
+			ld (ntc_rf18 + 2), hl		; (by reference: var_zc_usg_v)
+			ld (ntc_rf19 + 2), hl		; (by reference: var_zc_usg_v)
+			ld (ntc_rf20 + 2), hl		; (by reference: var_zc_usg_v)
 			ld hl, 0
 			ld (var_zc_usg_usg), hl
 			ld (var_zc_usg_usg+2), hl
@@ -3421,12 +3445,13 @@ p_zc_usg_r:		; end of usg
 			jp ntc_xn
 p_zc_offset_c:		; call offset (normal)
 			pop hl			; ptr
-			ld de, var_zc_offset_ptr		; (the block of 2 parameters)
-			ldi
-			ldi
+			ld e, (hl)
+			inc hl
+			ld d, (hl)
+			ld (var_zc_offset_ptr), de
 			pop hl			; win
-			ldi
-			ldi
+			ld (ntc_rf21 + 2), hl		; (by reference: var_zc_offset_win)
+			ld (ntc_rf22 + 2), hl		; (by reference: var_zc_offset_win)
 			ld hl, 0
 			ld (var_zc_offset_offset), hl
 			ld (var_zc_offset_p), hl
@@ -3441,15 +3466,11 @@ p_zc_offset_r:		; end of offset
 			jp ntc_xn
 p_zc_deref_c:		; call deref (normal)
 			pop hl			; lo
-			ld de, var_zc_deref_lo		; (the block of 3 parameters)
-			ldi
-			ldi
+			ld (ntc_rf25 + 2), hl		; (by reference: var_zc_deref_lo)
 			pop hl			; addr
-			ldi
-			ldi
+			ld (ntc_rf23 + 2), hl		; (by reference: var_zc_deref_addr)
 			pop hl			; es
-			ldi
-			ldi
+			ld (ntc_rf24 + 2), hl		; (by reference: var_zc_deref_es)
 			ld hl, 0
 			ld (var_zc_deref_deref), hl
 			ld (var_zc_deref_a), hl
@@ -3468,10 +3489,10 @@ p_zc_deref_r:		; end of deref
 			jp ntc_xn
 p_zc_scanpick_c:		; call scanpick (normal)
 			pop hl			; lo
-			ld de, var_zc_scanpick_lo		; (the block of 3 parameters)
-			ldi
-			ldi
+			ld (ntc_rf26 + 2), hl		; (by reference: var_zc_scanpick_lo)
+			ld (ntc_rf27 + 2), hl		; (by reference: var_zc_scanpick_lo)
 			pop hl			; hi
+			ld de, var_zc_scanpick_hi		; (the block of 2 parameters)
 			ldi
 			ldi
 			pop hl			; val
@@ -3490,10 +3511,9 @@ p_zc_scanpick_r:		; end of scanpick
 			jp ntc_xn
 p_zc_present_c:		; call present (normal)
 			pop hl			; lo
-			ld de, var_zc_present_lo		; (the block of 3 parameters)
-			ldi
-			ldi
+			ld (ntc_rf28 + 2), hl		; (by reference: var_zc_present_lo)
 			pop hl			; hi
+			ld de, var_zc_present_hi		; (the block of 2 parameters)
 			ldi
 			ldi
 			pop hl			; val
@@ -3510,21 +3530,19 @@ p_zc_present_r:		; end of present
 			jp ntc_xn
 p_zc_putval_c:		; call putval (normal)
 			pop hl			; outptr
-			ld de, var_zc_putval_outptr		; (the block of 5 parameters)
-			ldi
-			ldi
+			ld (ntc_rf31 + 2), hl		; (by reference: var_zc_putval_outptr)
+			ld (ntc_rf32 + 2), hl		; (by reference: var_zc_putval_outptr)
 			pop hl			; pos
+			ld de, var_zc_putval_pos		; (the block of 2 parameters)
 			ldi
 			ldi
 			pop hl			; val
 			ldi
 			ldi
 			pop hl			; parts
-			ldi
-			ldi
+			ld (ntc_rf29 + 2), hl		; (by reference: var_zc_putval_parts)
 			pop hl			; hw
-			ldi
-			ldi
+			ld (ntc_rf30 + 4), hl		; (by reference: var_zc_putval_hw)
 			ld hl, 0
 			ld (var_zc_putval_putval), hl
 			ld (var_zc_putval_i), hl
@@ -3539,15 +3557,15 @@ p_zc_putval_r:		; end of putval
 			jp ntc_xn
 p_zc_getval_c:		; call getval (normal)
 			pop hl			; inptr
-			ld de, var_zc_getval_inptr		; (the block of 3 parameters)
-			ldi
-			ldi
+			ld (ntc_rf34 + 2), hl		; (by reference: var_zc_getval_inptr)
+			ld (ntc_rf35 + 2), hl		; (by reference: var_zc_getval_inptr)
 			pop hl			; pos
-			ldi
-			ldi
+			ld e, (hl)
+			inc hl
+			ld d, (hl)
+			ld (var_zc_getval_pos), de
 			pop hl			; parts
-			ldi
-			ldi
+			ld (ntc_rf33 + 2), hl		; (by reference: var_zc_getval_parts)
 			ld hl, 0
 			ld (var_zc_getval_getval), hl
 			ld (var_zc_getval_i), hl
@@ -3567,15 +3585,16 @@ p_zc_getval_r:		; end of getval
 			jp ntc_xn
 p_zc_putaddr_c:		; call putaddr (normal)
 			pop hl			; outptr
-			ld de, var_zc_putaddr_outptr		; (the block of 3 parameters)
-			ldi
-			ldi
+			ld (ntc_rf36 + 2), hl		; (by reference: var_zc_putaddr_outptr)
+			ld (ntc_rf37 + 2), hl		; (by reference: var_zc_putaddr_outptr)
 			pop hl			; pos
-			ldi
-			ldi
+			ld (ntc_rf36 + 4), hl		; (by reference: var_zc_putaddr_pos)
+			ld (ntc_rf37 + 4), hl		; (by reference: var_zc_putaddr_pos)
 			pop hl			; a
-			ldi
-			ldi
+			ld e, (hl)
+			inc hl
+			ld d, (hl)
+			ld (var_zc_putaddr_a), de
 			ld (p_zc_putaddr_rs), sp
 			ld sp, p_zc_putaddr
 			jp ntc_xn
@@ -3584,18 +3603,14 @@ p_zc_putaddr_r:		; end of putaddr
 			jp ntc_xn
 p_zc_randval_c:		; call randval (normal)
 			pop hl			; lo
-			ld de, var_zc_randval_lo		; (the block of 4 parameters)
-			ldi
-			ldi
+			ld (ntc_rf38 + 4), hl		; (by reference: var_zc_randval_lo)
+			ld (ntc_rf39 + 2), hl		; (by reference: var_zc_randval_lo)
 			pop hl			; hi
-			ldi
-			ldi
+			ld (ntc_rf38 + 2), hl		; (by reference: var_zc_randval_hi)
 			pop hl			; parts
-			ldi
-			ldi
+			ld (ntc_rf40 + 2), hl		; (by reference: var_zc_randval_parts)
 			pop hl			; hw
-			ldi
-			ldi
+			ld (ntc_rf41 + 4), hl		; (by reference: var_zc_randval_hw)
 			ld hl, 0
 			ld (var_zc_randval_randval), hl
 			ld (var_zc_randval_v), hl
@@ -3612,7 +3627,7 @@ p_zc_randval_r:		; end of randval
 			jp ntc_xn
 p_zc_encode_c:		; call encode (normal)
 			pop hl			; inptr
-			ld de, var_zc_encode_inptr		; (the block of 4 parameters)
+			ld de, var_zc_encode_inptr		; (the block of 3 parameters)
 			ldi
 			ldi
 			pop hl			; inlen
@@ -3622,8 +3637,9 @@ p_zc_encode_c:		; call encode (normal)
 			ldi
 			ldi
 			pop hl			; outmax
-			ldi
-			ldi
+			ld (ntc_rf42 + 4), hl		; (by reference: var_zc_encode_outmax)
+			ld (ntc_rf43 + 4), hl		; (by reference: var_zc_encode_outmax)
+			ld (ntc_rf44 + 8), hl		; (by reference: var_zc_encode_outmax)
 			ld hl, 0
 			ld (var_zc_encode_encode), hl
 			ld (var_zc_encode_pos), hl
@@ -3652,27 +3668,27 @@ p_zc_encode_r:		; end of encode
 			jp ntc_xn
 p_zc_encb_c:		; call encb (normal)
 			pop hl			; inptr
-			ld de, var_zc_encb_inptr		; (the block of 7 parameters)
-			ldi
-			ldi
+			ld (ntc_rf45 + 2), hl		; (by reference: var_zc_encb_inptr)
+			ld (ntc_rf47 + 2), hl		; (by reference: var_zc_encb_inptr)
 			pop hl			; inlen
+			ld de, var_zc_encb_inlen		; (the block of 2 parameters)
 			ldi
 			ldi
 			pop hl			; outptr
 			ldi
 			ldi
 			pop hl			; outmax
-			ldi
-			ldi
+			ld (ntc_rf48 + 4), hl		; (by reference: var_zc_encb_outmax)
 			pop hl			; es
-			ldi
-			ldi
+			ld (ntc_rf45 + 8), hl		; (by reference: var_zc_encb_es)
+			ld (ntc_rf46 + 4), hl		; (by reference: var_zc_encb_es)
 			pop hl			; win
-			ldi
-			ldi
+			ld (ntc_rf45 + 10), hl		; (by reference: var_zc_encb_win)
 			pop hl			; hw
-			ldi
-			ldi
+			ld e, (hl)
+			inc hl
+			ld d, (hl)
+			ld (var_zc_encb_hw), de
 			ld hl, 0
 			ld (var_zc_encb_encb), hl
 			ld (var_zc_encb_pos), hl
@@ -3714,15 +3730,11 @@ p_zc_encb_r:		; end of encb
 			jp ntc_xn
 p_zc_elem_c:		; call elem (normal)
 			pop hl			; inptr
-			ld de, var_zc_elem_inptr		; (the block of 3 parameters)
-			ldi
-			ldi
+			ld (ntc_rf49 + 2), hl		; (by reference: var_zc_elem_inptr)
 			pop hl			; i
-			ldi
-			ldi
+			ld (ntc_rf49 + 4), hl		; (by reference: var_zc_elem_i)
 			pop hl			; j
-			ldi
-			ldi
+			ld (ntc_rf50 + 2), hl		; (by reference: var_zc_elem_j)
 			ld hl, 0
 			ld (var_zc_elem_elem), hl
 			ld (var_zc_elem_b), hl
@@ -3734,21 +3746,19 @@ p_zc_elem_r:		; end of elem
 			jp ntc_xn
 p_zc_pickoffset_c:		; call pickoffset (normal)
 			pop hl			; inptr
-			ld de, var_zc_pickoffset_inptr		; (the block of 5 parameters)
-			ldi
-			ldi
+			ld (ntc_rf55 + 2), hl		; (by reference: var_zc_pickoffset_inptr)
 			pop hl			; start
-			ldi
-			ldi
+			ld (ntc_rf53 + 2), hl		; (by reference: var_zc_pickoffset_start)
 			pop hl			; fin
-			ldi
-			ldi
+			ld e, (hl)
+			inc hl
+			ld d, (hl)
+			ld (var_zc_pickoffset_fin), de
 			pop hl			; es
-			ldi
-			ldi
+			ld (ntc_rf54 + 4), hl		; (by reference: var_zc_pickoffset_es)
 			pop hl			; win
-			ldi
-			ldi
+			ld (ntc_rf51 + 4), hl		; (by reference: var_zc_pickoffset_win)
+			ld (ntc_rf52 + 4), hl		; (by reference: var_zc_pickoffset_win)
 			ld hl, 0
 			ld (var_zc_pickoffset_pickoffset), hl
 			ld (var_zc_pickoffset_tries), hl
@@ -3766,18 +3776,20 @@ p_zc_pickoffset_r:		; end of pickoffset
 			jp ntc_xn
 p_zc_decode_c:		; call decode (normal)
 			pop hl			; inptr
-			ld de, var_zc_decode_inptr		; (the block of 4 parameters)
+			ld de, var_zc_decode_inptr		; (the block of 2 parameters)
 			ldi
 			ldi
 			pop hl			; inlen
 			ldi
 			ldi
 			pop hl			; outptr
-			ldi
-			ldi
+			ld (ntc_rf56 + 2), hl		; (by reference: var_zc_decode_outptr)
+			ld (ntc_rf57 + 2), hl		; (by reference: var_zc_decode_outptr)
+			ld (ntc_rf58 + 2), hl		; (by reference: var_zc_decode_outptr)
 			pop hl			; outmax
-			ldi
-			ldi
+			ld (ntc_rf56 + 8), hl		; (by reference: var_zc_decode_outmax)
+			ld (ntc_rf57 + 8), hl		; (by reference: var_zc_decode_outmax)
+			ld (ntc_rf58 + 8), hl		; (by reference: var_zc_decode_outmax)
 			ld hl, 0
 			ld (var_zc_decode_decode), hl
 			ld (var_zc_decode_pos), hl
@@ -3803,12 +3815,11 @@ p_zc_decode_r:		; end of decode
 			jp ntc_xn
 p_zc_readaddr_c:		; call readaddr (normal)
 			pop hl			; inptr
-			ld de, var_zc_readaddr_inptr		; (the block of 2 parameters)
-			ldi
-			ldi
+			ld (ntc_rf59 + 2), hl		; (by reference: var_zc_readaddr_inptr)
+			ld (ntc_rf60 + 2), hl		; (by reference: var_zc_readaddr_inptr)
 			pop hl			; pos
-			ldi
-			ldi
+			ld (ntc_rf59 + 4), hl		; (by reference: var_zc_readaddr_pos)
+			ld (ntc_rf60 + 4), hl		; (by reference: var_zc_readaddr_pos)
 			ld hl, 0
 			ld (var_zc_readaddr_readaddr), hl
 			ld (var_zc_readaddr_a), hl
@@ -3820,18 +3831,19 @@ p_zc_readaddr_r:		; end of readaddr
 			jp ntc_xn
 p_zc_storeelem_c:		; call storeelem (normal)
 			pop hl			; outptr
-			ld de, var_zc_storeelem_outptr		; (the block of 4 parameters)
+			ld de, var_zc_storeelem_outptr		; (the block of 2 parameters)
 			ldi
 			ldi
 			pop hl			; nelem
 			ldi
 			ldi
 			pop hl			; ne
-			ldi
-			ldi
+			ld (ntc_rf62 + 2), hl		; (by reference: var_zc_storeelem_ne)
+			ld (ntc_rf64 + 2), hl		; (by reference: var_zc_storeelem_ne)
+			ld (ntc_rf65 + 2), hl		; (by reference: var_zc_storeelem_ne)
 			pop hl			; outmax
-			ldi
-			ldi
+			ld (ntc_rf61 + 4), hl		; (by reference: var_zc_storeelem_outmax)
+			ld (ntc_rf63 + 4), hl		; (by reference: var_zc_storeelem_outmax)
 			ld hl, 0
 			ld (var_zc_storeelem_storeelem), hl
 			ld (var_zc_storeelem_bi), hl
@@ -3844,12 +3856,12 @@ p_zc_storeelem_r:		; end of storeelem
 			jp ntc_xn
 p_cybsys_ask_c:		; call ask (normal)
 			pop hl			; op
-			ld de, var_cybsys_ask_op		; (the block of 2 parameters)
-			ldi
-			ldi
+			ld (ntc_rf66 + 2), hl		; (by reference: var_cybsys_ask_op)
 			pop hl			; v
-			ldi
-			ldi
+			ld e, (hl)
+			inc hl
+			ld d, (hl)
+			ld (var_cybsys_ask_v), de
 			ld hl, 0
 			ld (var_cybsys_ask_ask), hl
 			ld (p_cybsys_ask_rs), sp
@@ -3883,19 +3895,7 @@ p_cybsys_setword_r:		; end of setword
 			jp ntc_xn
 p_cybsys_portopen_c:		; call portopen (normal)
 			pop hl			; nm
-			ld de, var_cybsys_portopen_nm
-			ld b, 128
-p_cybsys_portopen_si0:
-			ld a, (hl)
-			ld (de), a
-			or a
-			jr z, p_cybsys_portopen_si0_e
-			inc hl
-			inc de
-			djnz p_cybsys_portopen_si0
-			xor a
-			ld (de), a
-p_cybsys_portopen_si0_e:
+			ld (ntc_rf67 + 4), hl		; (by reference: var_cybsys_portopen_nm)
 			ld hl, 0
 			ld (var_cybsys_portopen_portopen), hl
 			ld (p_cybsys_portopen_rs), sp
@@ -3906,19 +3906,7 @@ p_cybsys_portopen_r:		; end of portopen
 			jp ntc_xn
 p_cybsys_portclose_c:		; call portclose (normal)
 			pop hl			; nm
-			ld de, var_cybsys_portclose_nm
-			ld b, 128
-p_cybsys_portclose_si0:
-			ld a, (hl)
-			ld (de), a
-			or a
-			jr z, p_cybsys_portclose_si0_e
-			inc hl
-			inc de
-			djnz p_cybsys_portclose_si0
-			xor a
-			ld (de), a
-p_cybsys_portclose_si0_e:
+			ld (ntc_rf68 + 4), hl		; (by reference: var_cybsys_portclose_nm)
 			ld hl, 0
 			ld (var_cybsys_portclose_portclose), hl
 			ld (p_cybsys_portclose_rs), sp
@@ -3929,19 +3917,7 @@ p_cybsys_portclose_r:		; end of portclose
 			jp ntc_xn
 p_cybsys_portget_c:		; call portget (normal)
 			pop hl			; nm
-			ld de, var_cybsys_portget_nm
-			ld b, 128
-p_cybsys_portget_si0:
-			ld a, (hl)
-			ld (de), a
-			or a
-			jr z, p_cybsys_portget_si0_e
-			inc hl
-			inc de
-			djnz p_cybsys_portget_si0
-			xor a
-			ld (de), a
-p_cybsys_portget_si0_e:
+			ld (ntc_rf69 + 4), hl		; (by reference: var_cybsys_portget_nm)
 			ld hl, 0
 			ld (var_cybsys_portget_portget), hl
 			ld (p_cybsys_portget_rs), sp
@@ -3970,20 +3946,9 @@ p_cybsys_portcaller_r:		; end of portcaller
 			jp ntc_xn
 p_cybsys_portreply_c:		; call portreply (normal)
 			pop hl			; nm
-			ld de, var_cybsys_portreply_nm
-			ld b, 128
-p_cybsys_portreply_si0:
-			ld a, (hl)
-			ld (de), a
-			or a
-			jr z, p_cybsys_portreply_si0_e
-			inc hl
-			inc de
-			djnz p_cybsys_portreply_si0
-			xor a
-			ld (de), a
-p_cybsys_portreply_si0_e:
+			ld (ntc_rf70 + 4), hl		; (by reference: var_cybsys_portreply_nm)
 			pop hl			; msg
+			ld (p_cybsys_portreply_a1), hl
 			ld de, var_cybsys_portreply_msg
 			ld b, 128
 p_cybsys_portreply_si1:
@@ -4003,14 +3968,28 @@ p_cybsys_portreply_si1_e:
 			ld sp, p_cybsys_portreply
 			jp ntc_xn
 p_cybsys_portreply_r:		; end of portreply
+			ld de, (p_cybsys_portreply_a1)
+			ld hl, var_cybsys_portreply_msg
+			dec de
+			ld a, (de)		; the destination's capacity
+			ld b, a
+			inc de
+p_cybsys_portreply_so1:
+			ld a, (hl)
+			ld (de), a
+			or a
+			jr z, p_cybsys_portreply_so1_e
+			inc hl
+			inc de
+			djnz p_cybsys_portreply_so1
+			xor a
+			ld (de), a
+p_cybsys_portreply_so1_e:
 			ld sp, (p_cybsys_portreply_rs)
 			jp ntc_xn
 p_cybsys_pt_c:		; call pt (normal)
 			pop hl			; op
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_cybsys_pt_op), de
+			ld (ntc_rf71 + 2), hl		; (by reference: var_cybsys_pt_op)
 			pop hl			; nm
 			ld de, var_cybsys_pt_nm
 			ld b, 128
@@ -4026,10 +4005,7 @@ p_cybsys_pt_si1:
 			ld (de), a
 p_cybsys_pt_si1_e:
 			pop hl			; n
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_cybsys_pt_n), de
+			ld (ntc_rf72 + 2), hl		; (by reference: var_cybsys_pt_n)
 			ld hl, 0
 			ld (var_cybsys_pt_pt), hl
 			ld (var_cybsys_pt_k), hl
@@ -4042,19 +4018,8 @@ p_cybsys_pt_r:		; end of pt
 			jp ntc_xn
 p_cybsys_putmsg_c:		; call putmsg (normal)
 			pop hl			; msg
-			ld de, var_cybsys_putmsg_msg
-			ld b, 128
-p_cybsys_putmsg_si0:
-			ld a, (hl)
-			ld (de), a
-			or a
-			jr z, p_cybsys_putmsg_si0_e
-			inc hl
-			inc de
-			djnz p_cybsys_putmsg_si0
-			xor a
-			ld (de), a
-p_cybsys_putmsg_si0_e:
+			ld (ntc_rf73 + 2), hl		; (by reference: var_cybsys_putmsg_msg)
+			ld (ntc_rf74 + 4), hl		; (by reference: var_cybsys_putmsg_msg)
 			ld hl, 0
 			ld (var_cybsys_putmsg_k), hl
 			ld (p_cybsys_putmsg_rs), sp
@@ -4095,19 +4060,19 @@ p_cybsys_bdos_r:		; end of bdos
 ; Inline assembly (#asm ... #endasm)
 ; ============================================================
 
-asm_2_363_n:		; #asm, CybSys.cls line 363 (normal)
-            ld (var_cybsys_hsp), sp		; CybSys.cls 364
-            ld sp, (ntc_csp)		; CybSys.cls 365
-            ld a, (var_cybsys_bdos_f)		; CybSys.cls 366
-            ld c, a		; CybSys.cls 367
-            ld de, (var_cybsys_bdos_d)		; CybSys.cls 368
-            ei                      ; (CP/M's BDOS: interrupts on) [369]
-            call 5		; CybSys.cls 370
-            di                      ; (off before SP is the threaded code again: it comes back with them on) [371]
-            ld l, a		; CybSys.cls 372
-            ld h, 0		; CybSys.cls 373
-            ld (var_cybsys_bdos_bdos), hl		; CybSys.cls 374
-            ld sp, (var_cybsys_hsp)		; CybSys.cls 375
+asm_2_364_n:		; #asm, CybSys.cls line 364 (normal)
+            ld (var_cybsys_hsp), sp		; CybSys.cls 365
+            ld sp, (ntc_csp)		; CybSys.cls 366
+            ld a, (var_cybsys_bdos_f)		; CybSys.cls 367
+            ld c, a		; CybSys.cls 368
+            ld de, (var_cybsys_bdos_d)		; CybSys.cls 369
+            ei                      ; (CP/M's BDOS: interrupts on) [370]
+            call 5		; CybSys.cls 371
+            di                      ; (off before SP is the threaded code again: it comes back with them on) [372]
+            ld l, a		; CybSys.cls 373
+            ld h, 0		; CybSys.cls 374
+            ld (var_cybsys_bdos_bdos), hl		; CybSys.cls 375
+            ld sp, (var_cybsys_hsp)		; CybSys.cls 376
 			ret			; end of #asm
 
 fn_filesystem_open:		; function open (asm keyword), FileSystem.cls line 175
@@ -4210,8 +4175,6 @@ var_m_src:			dw 0
 var_slotwrite_slotwrite:			dw 0
 p_chain_rs:			dw 0
 var_chain_inlen:			dw 0
-			db 128			; capacity
-var_chain_c:			ds 129
 var_chain_i:			dw 0
 var_chain_li:			dw 0
 var_chain_src:			dw 0
@@ -4226,10 +4189,8 @@ var_zc_open_open:			dw 0
 var_zc_encode_encode:			dw 0
 var_zc_decode_decode:			dw 0
 p_loadkey_rs:			dw 0
-var_loadkey_off:			dw 0
 			db 128			; capacity
 var_loadkey_name:			ds 129
-p_loadkey_a1:			dw 0
 var_loadkey_i:			dw 0
 var_loadkey_h:			dw 0
 var_loadkey_n:			dw 0
@@ -4254,22 +4215,14 @@ var_split_j:			dw 0
 			db 24			; capacity
 var_split_t:			ds 25
 p_slotread_rs:			dw 0
-var_slotread_slot:			dw 0, 0, 0, 0		; parameters, one block
-var_slotread_addr		equ var_slotread_slot + 2
-var_slotread_dst		equ var_slotread_slot + 4
-var_slotread_cnt		equ var_slotread_slot + 6
+var_slotread_dst:			dw 0
 var_copy10_copy10:			dw 0
 p_slotwrite_rs:			dw 0
-var_slotwrite_slot:			dw 0, 0, 0, 0		; parameters, one block
-var_slotwrite_addr		equ var_slotwrite_slot + 2
-var_slotwrite_srcm		equ var_slotwrite_slot + 4
-var_slotwrite_cnt		equ var_slotwrite_slot + 6
+var_slotwrite_srcm:			dw 0
 p_copy10_rs:			dw 0
-var_copy10_kind:			dw 0, 0, 0, 0, 0		; parameters, one block
-var_copy10_slot		equ var_copy10_kind + 2
-var_copy10_addr		equ var_copy10_kind + 4
-var_copy10_mem		equ var_copy10_kind + 6
-var_copy10_cnt		equ var_copy10_kind + 8
+var_copy10_addr:			dw 0, 0, 0		; parameters, one block
+var_copy10_mem		equ var_copy10_addr + 2
+var_copy10_cnt		equ var_copy10_addr + 4
 var_copy10_cc:			dw 0
 var_copy10_rr:			dw 0
 var_copy10_lim:			dw 0
@@ -4282,7 +4235,6 @@ var_hexv_c:			dw 0
 var_hexv_v:			dw 0
 for43_l:			dw 0
 p_hex4_rs:			dw 0
-var_hex4_n:			dw 0
 			db 4			; capacity
 var_hex4_s:			ds 5
 var_hex4_i:			dw 0
@@ -4304,15 +4256,10 @@ var_zc_m_intunit:			dw 0
 var_zc_m_intpmax:			dw 0
 var_zc_m_intbmax:			dw 0
 p_zc_pad_rs:			dw 0
-var_zc_pad_n:			dw 0
 var_zc_m_intpad:			dw 0
 p_zc_pickps_rs:			dw 0
-var_zc_pickps_basenopfxsfx:			dw 0, 0, 0, 0		; parameters, one block
+var_zc_pickps_basenopfxsfx:			dw 0, 0		; parameters, one block
 var_zc_pickps_hw		equ var_zc_pickps_basenopfxsfx + 2
-var_zc_pickps_pl		equ var_zc_pickps_basenopfxsfx + 4
-var_zc_pickps_sl		equ var_zc_pickps_basenopfxsfx + 6
-p_zc_pickps_a2:			dw 0
-p_zc_pickps_a3:			dw 0
 var_zc_pickps_pickps:			dw 0
 var_zc_pickps_p:			dw 0
 var_zc_pickps_need:			dw 0
@@ -4325,8 +4272,6 @@ var_zc_el_p:			dw 0
 var_zc_el_el:			dw 0
 var_zc_el_b:			dw 0
 p_zc_eff_rs:			dw 0
-var_zc_eff_w:			dw 0
-p_zc_eff_a0:			dw 0
 var_zc_eff_eff:			dw 0
 var_zc_eff_x:			dw 0, 0
 var_zc_eff_cap:			dw 0, 0
@@ -4335,27 +4280,21 @@ var_zc_eff_t1:			dw 0, 0
 var_zc_eff_es:			dw 0, 0
 var_zc_eff_win:			dw 0, 0
 p_zc_usg_rs:			dw 0
-var_zc_usg_v:			dw 0
 var_zc_usg_usg:			dw 0, 0
 p_zc_offset_rs:			dw 0
-var_zc_offset_ptr:			dw 0, 0		; parameters, one block
-var_zc_offset_win		equ var_zc_offset_ptr + 2
+var_zc_offset_ptr:			dw 0
 var_zc_offset_offset:			dw 0
 var_zc_offset_p:			dw 0, 0
 var_zc_offset_m:			dw 0, 0
 p_zc_deref_rs:			dw 0
-var_zc_deref_lo:			dw 0, 0, 0		; parameters, one block
-var_zc_deref_addr		equ var_zc_deref_lo + 2
-var_zc_deref_es		equ var_zc_deref_lo + 4
 var_zc_deref_deref:			dw 0
 var_zc_deref_a:			dw 0, 0
 var_zc_deref_e:			dw 0, 0
 var_zc_deref_k:			dw 0, 0
 var_zc_deref_p:			dw 0, 0
 p_zc_scanpick_rs:			dw 0
-var_zc_scanpick_lo:			dw 0, 0, 0		; parameters, one block
-var_zc_scanpick_hi		equ var_zc_scanpick_lo + 2
-var_zc_scanpick_val		equ var_zc_scanpick_lo + 4
+var_zc_scanpick_hi:			dw 0, 0		; parameters, one block
+var_zc_scanpick_val		equ var_zc_scanpick_hi + 2
 var_zc_scanpick_scanpick:			dw 0
 var_zc_scanpick_p:			dw 0
 var_zc_scanpick_n:			dw 0
@@ -4363,17 +4302,13 @@ var_zc_scanpick_t:			dw 0
 for72_l:			dw 0
 for75_l:			dw 0
 p_zc_present_rs:			dw 0
-var_zc_present_lo:			dw 0, 0, 0		; parameters, one block
-var_zc_present_hi		equ var_zc_present_lo + 2
-var_zc_present_val		equ var_zc_present_lo + 4
+var_zc_present_hi:			dw 0, 0		; parameters, one block
+var_zc_present_val		equ var_zc_present_hi + 2
 var_zc_present_p:			dw 0
 for78_l:			dw 0
 p_zc_putval_rs:			dw 0
-var_zc_putval_outptr:			dw 0, 0, 0, 0, 0		; parameters, one block
-var_zc_putval_pos		equ var_zc_putval_outptr + 2
-var_zc_putval_val		equ var_zc_putval_outptr + 4
-var_zc_putval_parts		equ var_zc_putval_outptr + 6
-var_zc_putval_hw		equ var_zc_putval_outptr + 8
+var_zc_putval_pos:			dw 0, 0		; parameters, one block
+var_zc_putval_val		equ var_zc_putval_pos + 2
 var_zc_putval_putval:			dw 0
 var_zc_putval_i:			dw 0
 var_zc_putval_part:			dw 0
@@ -4381,9 +4316,7 @@ var_zc_putval_a:			dw 0
 var_zc_putval_mask:			dw 0
 for80_l:			dw 0
 p_zc_getval_rs:			dw 0
-var_zc_getval_inptr:			dw 0, 0, 0		; parameters, one block
-var_zc_getval_pos		equ var_zc_getval_inptr + 2
-var_zc_getval_parts		equ var_zc_getval_inptr + 4
+var_zc_getval_pos:			dw 0
 var_zc_getval_getval:			dw 0
 var_zc_getval_i:			dw 0
 var_zc_getval_a:			dw 0
@@ -4393,14 +4326,8 @@ var_zc_getval_mul:			dw 0, 0
 var_zc_getval_ev:			dw 0, 0
 for83_l:			dw 0
 p_zc_putaddr_rs:			dw 0
-var_zc_putaddr_outptr:			dw 0, 0, 0		; parameters, one block
-var_zc_putaddr_pos		equ var_zc_putaddr_outptr + 2
-var_zc_putaddr_a		equ var_zc_putaddr_outptr + 4
+var_zc_putaddr_a:			dw 0
 p_zc_randval_rs:			dw 0
-var_zc_randval_lo:			dw 0, 0, 0, 0		; parameters, one block
-var_zc_randval_hi		equ var_zc_randval_lo + 2
-var_zc_randval_parts		equ var_zc_randval_lo + 4
-var_zc_randval_hw		equ var_zc_randval_lo + 6
 var_zc_randval_v:			dw 0
 var_zc_randval_tries:			dw 0
 var_zc_randval_i:			dw 0
@@ -4409,10 +4336,9 @@ var_zc_randval_ok:			dw 0
 var_zc_randval_mask:			dw 0
 for88_l:			dw 0
 p_zc_encode_rs:			dw 0
-var_zc_encode_inptr:			dw 0, 0, 0, 0		; parameters, one block
+var_zc_encode_inptr:			dw 0, 0, 0		; parameters, one block
 var_zc_encode_inlen		equ var_zc_encode_inptr + 2
 var_zc_encode_outptr		equ var_zc_encode_inptr + 4
-var_zc_encode_outmax		equ var_zc_encode_inptr + 6
 var_zc_encode_pos:			dw 0
 var_zc_encode_i:			dw 0
 var_zc_encode_j:			dw 0
@@ -4442,13 +4368,9 @@ for105_l:			dw 0
 for108_l:			dw 0
 var_zc_encb_encb:			dw 0
 p_zc_encb_rs:			dw 0
-var_zc_encb_inptr:			dw 0, 0, 0, 0, 0, 0, 0		; parameters, one block
-var_zc_encb_inlen		equ var_zc_encb_inptr + 2
-var_zc_encb_outptr		equ var_zc_encb_inptr + 4
-var_zc_encb_outmax		equ var_zc_encb_inptr + 6
-var_zc_encb_es		equ var_zc_encb_inptr + 8
-var_zc_encb_win		equ var_zc_encb_inptr + 10
-var_zc_encb_hw		equ var_zc_encb_inptr + 12
+var_zc_encb_inlen:			dw 0, 0		; parameters, one block
+var_zc_encb_outptr		equ var_zc_encb_inlen + 2
+var_zc_encb_hw:			dw 0
 var_zc_encb_pos:			dw 0
 var_zc_encb_i:			dw 0
 var_zc_encb_j:			dw 0
@@ -4466,16 +4388,9 @@ for126_l:			dw 0
 for127_l:			dw 0
 for130_l:			dw 0
 p_zc_elem_rs:			dw 0
-var_zc_elem_inptr:			dw 0, 0, 0		; parameters, one block
-var_zc_elem_i		equ var_zc_elem_inptr + 2
-var_zc_elem_j		equ var_zc_elem_inptr + 4
 var_zc_elem_b:			dw 0
 p_zc_pickoffset_rs:			dw 0
-var_zc_pickoffset_inptr:			dw 0, 0, 0, 0, 0		; parameters, one block
-var_zc_pickoffset_start		equ var_zc_pickoffset_inptr + 2
-var_zc_pickoffset_fin		equ var_zc_pickoffset_inptr + 4
-var_zc_pickoffset_es		equ var_zc_pickoffset_inptr + 6
-var_zc_pickoffset_win		equ var_zc_pickoffset_inptr + 8
+var_zc_pickoffset_fin:			dw 0
 var_zc_pickoffset_tries:			dw 0
 var_zc_pickoffset_ptr:			dw 0
 var_zc_pickoffset_lo:			dw 0
@@ -4486,10 +4401,8 @@ var_zc_pickoffset_hw:			dw 0
 for136_l:			dw 0
 for137_l:			dw 0
 p_zc_decode_rs:			dw 0
-var_zc_decode_inptr:			dw 0, 0, 0, 0		; parameters, one block
+var_zc_decode_inptr:			dw 0, 0		; parameters, one block
 var_zc_decode_inlen		equ var_zc_decode_inptr + 2
-var_zc_decode_outptr		equ var_zc_decode_inptr + 4
-var_zc_decode_outmax		equ var_zc_decode_inptr + 6
 var_zc_decode_pos:			dw 0
 var_zc_decode_es:			dw 0
 var_zc_decode_win:			dw 0
@@ -4509,34 +4422,23 @@ var_zc_readaddr_readaddr:			dw 0
 var_zc_storeelem_storeelem:			dw 0
 for149_l:			dw 0
 p_zc_readaddr_rs:			dw 0
-var_zc_readaddr_inptr:			dw 0, 0		; parameters, one block
-var_zc_readaddr_pos		equ var_zc_readaddr_inptr + 2
 var_zc_readaddr_a:			dw 0
 p_zc_storeelem_rs:			dw 0
-var_zc_storeelem_outptr:			dw 0, 0, 0, 0		; parameters, one block
+var_zc_storeelem_outptr:			dw 0, 0		; parameters, one block
 var_zc_storeelem_nelem		equ var_zc_storeelem_outptr + 2
-var_zc_storeelem_ne		equ var_zc_storeelem_outptr + 4
-var_zc_storeelem_outmax		equ var_zc_storeelem_outptr + 6
 var_zc_storeelem_bi:			dw 0
 var_zc_storeelem_prev:			dw 0
 p_cybsys_ask_rs:			dw 0
-var_cybsys_ask_op:			dw 0, 0		; parameters, one block
-var_cybsys_ask_v		equ var_cybsys_ask_op + 2
+var_cybsys_ask_v:			dw 0
 var_cybsys_bdos_bdos:			dw 0
 p_cybsys_clock_rs:			dw 0
 p_cybsys_setword_rs:			dw 0
 var_cybsys_setword_i:			dw 0, 0		; parameters, one block
 var_cybsys_setword_v		equ var_cybsys_setword_i + 2
 p_cybsys_portopen_rs:			dw 0
-			db 128			; capacity
-var_cybsys_portopen_nm:			ds 129
 var_cybsys_pt_pt:			dw 0
 p_cybsys_portclose_rs:			dw 0
-			db 128			; capacity
-var_cybsys_portclose_nm:			ds 129
 p_cybsys_portget_rs:			dw 0
-			db 128			; capacity
-var_cybsys_portget_nm:			ds 129
 var_cybsys_pc:			dw 0
 p_cybsys_portmessage_rs:			dw 0
 			db 128			; capacity
@@ -4544,20 +4446,15 @@ var_cybsys_getmsg_getmsg:			ds 129
 p_cybsys_portcaller_rs:			dw 0
 p_cybsys_portreply_rs:			dw 0
 			db 128			; capacity
-var_cybsys_portreply_nm:			ds 129
-			db 128			; capacity
 var_cybsys_portreply_msg:			ds 129
+p_cybsys_portreply_a1:			dw 0
 var_cybsys_pn:			dw 0
 p_cybsys_pt_rs:			dw 0
-var_cybsys_pt_op:			dw 0
-var_cybsys_pt_n:			dw 0
 			db 128			; capacity
 var_cybsys_pt_nm:			ds 129
 var_cybsys_pt_k:			dw 0
 var_cybsys_pt_a:			dw 0
 p_cybsys_putmsg_rs:			dw 0
-			db 128			; capacity
-var_cybsys_putmsg_msg:			ds 129
 var_cybsys_putmsg_k:			dw 0
 for178_l:			dw 0
 p_cybsys_getmsg_rs:			dw 0

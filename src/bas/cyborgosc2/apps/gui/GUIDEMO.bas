@@ -3,6 +3,7 @@
 ' itself. It only says what it wants and reads the values back (GuiCli); GUI draws it.
 ' (c) 2026 Cyborg Unicorn Pty Ltd - MIT License
 '   RUN 2 GUI : RUN 3 GUIDEMO       then Control + 2 for GUI's screen. The close gadget ends it.
+Option ByRef
 Option Explicit
 
 Dim w As Integer, bf As Integer, bp As Integer, ct As Integer, ln As Integer, lf As Integer

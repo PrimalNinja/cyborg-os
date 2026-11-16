@@ -1,6 +1,6 @@
 #!/bin/bash
 # build.sh - CyborgOS-Next: the commands (the cyborgos platform: .CYB) and the boot archive CYBORGOS.ARC
-# the NEX carries (Option NexData in src/bas/cyborgos/Main.bas: 7 blocks of 16K), then the NEX itself.
+# the NEX carries (Option SaveNex in src/bas/cyborgos/Main.bas: its pages, 16K each), then the NEX itself.
 #   bash tools/nexarc/build.sh <NTC checkout: its test/ holds cli.js, ntcrun.py (src/test/ in an older NTC)>
 # Needs node, python3 (with the z80 module for the boot check) and sjasmplus on the PATH.
 # Out: build/next/CYBORGOS.ARC (the archive), build/next/cmds/*.COM, build/next/CYBORGOS.NEX, .ASM, .sym
@@ -12,7 +12,7 @@ OUT=$HERE/build/next; mkdir -p $OUT/cmds
 if [ -f $NTC/test/cli.js ]; then cd $NTC/test; else cd $NTC/src/test; fi
 CLS=$(ls $C/*.cls)
 # the commands on the Next's boot archive (A:): CYBORGOS.Z names the ones RAMDISC Z SYSTEM A copies to Z:
-# (RAMDISC itself stays on A:). BLOCKS x 16K - the same count as Option NexData in Main.bas. Left off
+# (RAMDISC itself stays on A:). BLOCKS x 16K - the same count as the pages Option SaveNex names in Main.bas. Left off
 # for now: FLOPPY (CPC hardware), PS, WAIT, MODE; NET, IPCONFIG, NETSTAT are on the card only (CARDONLY)
 BLOCKS=10
 LIST=${LIST_OVERRIDE:-"RAMDISC DIR CD CV FG KILL MEM TOP TYPE HELP RESET ERA COPY RENAME MKDIR RMDIR DRIVE"}   # (LIST_OVERRIDE: a test build)

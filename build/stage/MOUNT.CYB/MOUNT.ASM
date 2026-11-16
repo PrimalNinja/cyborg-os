@@ -6,7 +6,8 @@
 			DEVICE AMSTRADCPC6128		; for SAVEAMSDOS at the end
 			org #0100
 
-NTC_TERM	equ 1		; Option Terminal: 0 none, 1 VT52, 2 ANSI (CP/M)
+NTC_TERM	equ 1		; Option Terminal: 0 none, 1 VT52, 2 ANSI, 3 ADM-3A, 4 Televideo (CP/M)
+NTC_TERM_RT	equ 0		; 1: the program calls StdIO.SetTerminal (the terminal is chosen while it runs)
 NTC_STRMAX	equ 60		; the longest string (library buffers, temps)
 NTC_MEMBANKS	equ 64		; Option Memory: the most 64K banks the Memory class looks for
 NTC_ROMENABLE	equ 0		; Option RomEnable (cpcfw, cpcmin): the start code starts the ROMs
@@ -36,13 +37,13 @@ ntc_start:
 main_thread:
 			dw kw_bssinit, ntc_bss, ntc_bss_size		; the arrays: do they fit, clear them
 
-			; MOUNT.bas 11: a = UCase$(Trim$(System.CommandLine()))
+			; MOUNT.bas 12: a = UCase$(Trim$(System.CommandLine()))
 			dw fn_system_commandline, var_system_commandline_commandline
 			dw kw_strcpy, stmp0, var_system_commandline_commandline
 			dw kw_strtrim, stmp0, stmp0
 			dw kw_strucase, var_a, stmp0
 
-			; MOUNT.bas 12: If Not CybVol.Uni() Then Print "MOUNT needs UniDOS" : End
+			; MOUNT.bas 13: If Not CybVol.Uni() Then Print "MOUNT needs UniDOS" : End
 			dw p_cybvol_uni_c
 			dw kw_vtov, var_cybvol_uni_uni, tmp0
 			dw kw_notv, tmp0, tmp0
@@ -52,17 +53,17 @@ main_thread:
 			dw kw_stop
 if1_1:
 
-			; MOUNT.bas 13: If a = "" Then CybVol.Show True : End
+			; MOUNT.bas 14: If a = "" Then CybVol.Show True : End
 			dw kw_strcmpeq, var_a, str1
 			dw kw_goto_iffalse_n, if2_1
 			dw p_cybvol_show_c, lit_m1
 			dw kw_stop
 if2_1:
 
-			; MOUNT.bas 14: i = InStr(a, " ")
+			; MOUNT.bas 15: i = InStr(a, " ")
 			dw kw_strinstr, lit_1, var_a, str2, var_i
 
-			; MOUNT.bas 15: If i = 0 Then Print "MOUNT device letter (MOUNT SD E), MOUNT - letter, MOUNT alone: the list" : End
+			; MOUNT.bas 16: If i = 0 Then Print "MOUNT device letter (MOUNT SD E), MOUNT - letter, MOUNT alone: the list" : End
 			dw kw_cpeqvl, var_i, 0
 			dw kw_goto_iffalse_n, if3_1
 			dw kw_printstrvar, str3
@@ -70,7 +71,7 @@ if2_1:
 			dw kw_stop
 if3_1:
 
-			; MOUNT.bas 16: d = Left$(a, i - 1) : v = Trim$(Mid$(a, i + 1))
+			; MOUNT.bas 17: d = Left$(a, i - 1) : v = Trim$(Mid$(a, i + 1))
 			dw kw_addl, var_i, -1, tmp1
 			dw kw_strleft, stmp0, var_a, tmp1
 			dw kw_strcpy, var_d, stmp0
@@ -79,7 +80,7 @@ if3_1:
 			dw kw_strtrim, stmp0, stmp0
 			dw kw_strcpy, var_v, stmp0
 
-			; MOUNT.bas 17: If Right$(v, 1) = ":" Then v = Left$(v, Len(v) - 1)
+			; MOUNT.bas 18: If Right$(v, 1) = ":" Then v = Left$(v, Len(v) - 1)
 			dw kw_strright, stmp0, var_v, lit_1
 			dw kw_strcmpeq, stmp0, str4
 			dw kw_goto_iffalse_n, if4_1
@@ -89,7 +90,7 @@ if3_1:
 			dw kw_strcpy, var_v, stmp0
 if4_1:
 
-			; MOUNT.bas 18: If Len(v) <> 1 Or v < "C" Or v > "P" Then Print v; ": not a letter MOUNT gives (C-P)" : End
+			; MOUNT.bas 19: If Len(v) <> 1 Or v < "C" Or v > "P" Then Print v; ": not a letter MOUNT gives (C-P)" : End
 			dw kw_strlen, var_v, tmp0
 			dw kw_cpnevl, tmp0, 1
 			dw kw_ftov, tmp0
@@ -106,7 +107,7 @@ if4_1:
 			dw kw_stop
 if5_1:
 
-			; MOUNT.bas 19: If v = CybSys.BootDrive() Then Print v; ": is the boot drive" : End
+			; MOUNT.bas 20: If v = CybSys.BootDrive() Then Print v; ": is the boot drive" : End
 			dw p_cybsys_bootdrive_c
 			dw kw_strcpy, stmp1, var_cybsys_bootdrive_bootdrive
 			dw kw_strcmpeq, var_v, stmp1
@@ -117,11 +118,11 @@ if5_1:
 			dw kw_stop
 if6_1:
 
-			; MOUNT.bas 20: If d = "-" Then
+			; MOUNT.bas 21: If d = "-" Then
 			dw kw_strcmpeq, var_d, str9
 			dw kw_goto_iffalse_n, if7_1
 
-			; MOUNT.bas 21: If CybVol.SetPath(v, "") Then Print v; ": its path dropped"
+			; MOUNT.bas 22: If CybVol.SetPath(v, "") Then Print v; ": its path dropped"
 			dw p_cybvol_setpath_c, var_v, str1
 			dw kw_goto_ifzero_n, var_cybvol_setpath_setpath, if8_1
 			dw kw_printstrvar, var_v
@@ -129,18 +130,18 @@ if6_1:
 			dw kw_printnl
 if8_1:
 
-			; MOUNT.bas 22: End
+			; MOUNT.bas 23: End
 			dw kw_stop
 
-			; MOUNT.bas 23: End If
+			; MOUNT.bas 24: End If
 if7_1:
 
-			; MOUNT.bas 24: If InStr(d, ":") = 0 Then
+			; MOUNT.bas 25: If InStr(d, ":") = 0 Then
 			dw kw_strinstr, lit_1, var_d, str4, tmp0
 			dw kw_cpeqvl, tmp0, 0
 			dw kw_goto_iffalse_n, if9_1
 
-			; MOUNT.bas 25: If Not CybVol.IsDevice(d) Then Print d; ": no such device (MOUNT alone lists them)" : End
+			; MOUNT.bas 26: If Not CybVol.IsDevice(d) Then Print d; ": no such device (MOUNT alone lists them)" : End
 			dw p_cybvol_isdevice_c, var_d
 			dw kw_vtov, var_cybvol_isdevice_isdevice, tmp0
 			dw kw_notv, tmp0, tmp0
@@ -151,23 +152,23 @@ if7_1:
 			dw kw_stop
 if10_1:
 
-			; MOUNT.bas 26: d = d + ":"
+			; MOUNT.bas 27: d = d + ":"
 			dw kw_strcat, var_d, str4
 
-			; MOUNT.bas 27: End If
+			; MOUNT.bas 28: End If
 if9_1:
 
-			; MOUNT.bas 28: If CybVol.SetPath(v, d) Then
+			; MOUNT.bas 29: If CybVol.SetPath(v, d) Then
 			dw p_cybvol_setpath_c, var_v, var_d
 			dw kw_goto_ifzero_n, var_cybvol_setpath_setpath, if11_1
 
-			; MOUNT.bas 29: Print v; ": --> "; CybVol.PathOf(v);
+			; MOUNT.bas 30: Print v; ": --> "; CybVol.PathOf(v);
 			dw kw_printstrvar, var_v
 			dw p_cybvol_pathof_c, var_v
 			dw kw_printstrvar, str12
 			dw kw_printstrvar, var_cybvol_pathof_pathof
 
-			; MOUNT.bas 30: If CybSys.Shared(v) > 0 Then Print " (a slot is on "; v; ": it sees it now)";
+			; MOUNT.bas 31: If CybSys.Shared(v) > 0 Then Print " (a slot is on "; v; ": it sees it now)";
 			dw p_cybsys_shared_c, var_v
 			dw kw_vtov, var_cybsys_shared_shared, tmp0
 			dw kw_scpgtvl, tmp0, 0
@@ -177,13 +178,13 @@ if9_1:
 			dw kw_printstrvar, str14
 if12_1:
 
-			; MOUNT.bas 31: Print
+			; MOUNT.bas 32: Print
 			dw kw_printnl
 
-			; MOUNT.bas 32: End If
+			; MOUNT.bas 33: End If
 if11_1:
 
-			; MOUNT.bas 33: End
+			; MOUNT.bas 34: End
 			dw kw_stop
 
 ; ============================================================
@@ -192,10 +193,10 @@ if11_1:
 
 p_cybvol_uni:
 
-			; CybVol.cls 10: b(0) = &HC0
+			; CybVol.cls 11: b(0) = &HC0
 			dw kw_ltolptr8, 192, arr_cybvol_b
 
-			; CybVol.cls 11: Uni = (Bdos(30, VarPtr(b)) = 0)
+			; CybVol.cls 12: Uni = (Bdos(30, VarPtr(b)) = 0)
 			dw p_cybvol_bdos_c, lit_30, vp_arr_cybvol_b
 			dw kw_vtov, var_cybvol_bdos_bdos, tmp1
 			dw kw_cpeqvl, tmp1, 0
@@ -208,7 +209,7 @@ p_cybvol_uni:
 
 p_cybvol_here:
 
-			; CybVol.cls 16: Here = FileSystem.CurrentVolume()
+			; CybVol.cls 17: Here = FileSystem.CurrentVolume()
 			dw fn_filesystem_currentvolume, var_filesystem_currentvolume_currentvolume
 			dw kw_strcpy, var_cybvol_here_here, var_filesystem_currentvolume_currentvolume
 			dw p_cybvol_here_r
@@ -219,13 +220,13 @@ p_cybvol_here:
 
 p_cybvol_show:
 
-			; CybVol.cls 21: Dim c As Integer, s As String Max 32, v As String Max 2
+			; CybVol.cls 22: Dim c As Integer, s As String Max 32, v As String Max 2
 
-			; CybVol.cls 22: v = Here()
+			; CybVol.cls 23: v = Here()
 			dw p_cybvol_here_c
 			dw kw_strcpy, var_cybvol_show_v, var_cybvol_here_here
 
-			; CybVol.cls 23: Print "drive "; v; ":"; IIf(PathOf(v) <> "", " --> " + PathOf(v), "")
+			; CybVol.cls 24: Print "drive "; v; ":"; IIf(PathOf(v) <> "", " --> " + PathOf(v), "")
 			dw kw_printstrvar, str15
 			dw kw_printstrvar, var_cybvol_show_v
 			dw p_cybvol_pathof_c, var_cybvol_show_v
@@ -249,8 +250,9 @@ ch13_e:
 			dw kw_printstrvar, stmp0
 			dw kw_printnl
 
-			; CybVol.cls 24: If Not all Or Not Uni() Then Exit Sub
-			dw kw_notv, var_cybvol_show_all, tmp0
+			; CybVol.cls 25: If Not all Or Not Uni() Then Exit Sub
+ntc_rf1:
+			dw kw_notv, 0, tmp0
 			dw p_cybvol_uni_c
 			dw kw_vtov, var_cybvol_uni_uni, tmp1
 			dw kw_notv, tmp1, tmp1
@@ -259,16 +261,16 @@ ch13_e:
 			dw p_cybvol_show_r
 if14_1:
 
-			; CybVol.cls 25: For c = 65 To 80
+			; CybVol.cls 26: For c = 65 To 80
 			dw kw_ltov, 65, var_cybvol_show_c
 for15_t:
 
-			; CybVol.cls 26: s = PathOf(Chr$(c))
+			; CybVol.cls 27: s = PathOf(Chr$(c))
 			dw kw_strchr, stmp0, var_cybvol_show_c
 			dw p_cybvol_pathof_c, stmp0
 			dw kw_strcpy, var_cybvol_show_s, var_cybvol_pathof_pathof
 
-			; CybVol.cls 27: If s <> "" Then Print "  "; Chr$(c); ": --> "; s
+			; CybVol.cls 28: If s <> "" Then Print "  "; Chr$(c); ": --> "; s
 			dw kw_strcmpne, var_cybvol_show_s, str1
 			dw kw_goto_iffalse_n, if16_1
 			dw kw_strchr, stmp0, var_cybvol_show_c
@@ -279,11 +281,11 @@ for15_t:
 			dw kw_printnl
 if16_1:
 
-			; CybVol.cls 28: Next
+			; CybVol.cls 29: Next
 			dw kw_next1l_n, var_cybvol_show_c, 80, for15_t
 for15_e:
 
-			; CybVol.cls 29: Devices
+			; CybVol.cls 30: Devices
 			dw p_cybvol_devices_c
 			dw p_cybvol_show_r
 
@@ -293,12 +295,12 @@ for15_e:
 
 p_cybvol_devices:
 
-			; CybVol.cls 34: Dim n As String Max 12, j As Integer
+			; CybVol.cls 35: Dim n As String Max 12, j As Integer
 
-			; CybVol.cls 35: b(0) = &HC3
+			; CybVol.cls 36: b(0) = &HC3
 			dw kw_ltolptr8, 195, arr_cybvol_b
 
-			; CybVol.cls 36: If Bdos(30, VarPtr(b)) <> 0 Then Exit Sub
+			; CybVol.cls 37: If Bdos(30, VarPtr(b)) <> 0 Then Exit Sub
 			dw p_cybvol_bdos_c, lit_30, vp_arr_cybvol_b
 			dw kw_vtov, var_cybvol_bdos_bdos, tmp0
 			dw kw_cpnevl, tmp0, 0
@@ -306,14 +308,14 @@ p_cybvol_devices:
 			dw p_cybvol_devices_r
 if17_1:
 
-			; CybVol.cls 37: Print "Devices:";
+			; CybVol.cls 38: Print "Devices:";
 			dw kw_printstrvar, str18
 
-			; CybVol.cls 38: j = 2 : n = ""
+			; CybVol.cls 39: j = 2 : n = ""
 			dw kw_ltov, 2, var_cybvol_devices_j
 			dw kw_strcpy, var_cybvol_devices_n, str1
 
-			; CybVol.cls 39: Do While j < 66 And b(j) <> 255
+			; CybVol.cls 40: Do While j < 66 And b(j) <> 255
 do18_t:
 			dw kw_scpltvl, var_cybvol_devices_j, 66
 			dw kw_ftov, tmp0
@@ -323,13 +325,13 @@ do18_t:
 			dw kw_andvv, tmp0, tmp1, tmp0
 			dw kw_goto_ifzero_n, tmp0, do18_e
 
-			; CybVol.cls 40: n = n + Chr$(b(j) And 127)
+			; CybVol.cls 41: n = n + Chr$(b(j) And 127)
 			dw kw_aget8, arr_cybvol_b, var_cybvol_devices_j, tmp1
 			dw kw_andvl, tmp1, 127, tmp1
 			dw kw_strchr, stmp1, tmp1
 			dw kw_strcat, var_cybvol_devices_n, stmp1
 
-			; CybVol.cls 41: If b(j) > 127 Then Print " "; n; ":"; : n = ""
+			; CybVol.cls 42: If b(j) > 127 Then Print " "; n; ":"; : n = ""
 			dw kw_aget8, arr_cybvol_b, var_cybvol_devices_j, tmp0
 			dw kw_scpgtvl, tmp0, 127
 			dw kw_goto_iffalse_n, if19_1
@@ -339,14 +341,14 @@ do18_t:
 			dw kw_strcpy, var_cybvol_devices_n, str1
 if19_1:
 
-			; CybVol.cls 42: j = j + 1
+			; CybVol.cls 43: j = j + 1
 			dw kw_inc, var_cybvol_devices_j
 
-			; CybVol.cls 43: Loop
+			; CybVol.cls 44: Loop
 			dw do18_t_go
 do18_e:
 
-			; CybVol.cls 44: Print
+			; CybVol.cls 45: Print
 			dw kw_printnl
 			dw p_cybvol_devices_r
 
@@ -356,22 +358,22 @@ do18_e:
 
 p_cybvol_isdevice:
 
-			; CybVol.cls 49: Dim j As Integer, t As String Max 9
+			; CybVol.cls 50: Dim j As Integer, t As String Max 9
 
-			; CybVol.cls 50: IsDevice = False
+			; CybVol.cls 51: IsDevice = False
 			dw kw_ztov, var_cybvol_isdevice_isdevice
 
-			; CybVol.cls 51: If InStr(d, "/") > 0 Then Exit Function
+			; CybVol.cls 52: If InStr(d, "/") > 0 Then Exit Function
 			dw kw_strinstr, lit_1, var_cybvol_isdevice_d, str19, tmp0
 			dw kw_scpgtvl, tmp0, 0
 			dw kw_goto_iffalse_n, if20_1
 			dw p_cybvol_isdevice_r
 if20_1:
 
-			; CybVol.cls 52: b(0) = &HC3
+			; CybVol.cls 53: b(0) = &HC3
 			dw kw_ltolptr8, 195, arr_cybvol_b
 
-			; CybVol.cls 53: If Bdos(30, VarPtr(b)) <> 0 Then Exit Function
+			; CybVol.cls 54: If Bdos(30, VarPtr(b)) <> 0 Then Exit Function
 			dw p_cybvol_bdos_c, lit_30, vp_arr_cybvol_b
 			dw kw_vtov, var_cybvol_bdos_bdos, tmp0
 			dw kw_cpnevl, tmp0, 0
@@ -379,11 +381,11 @@ if20_1:
 			dw p_cybvol_isdevice_r
 if21_1:
 
-			; CybVol.cls 54: t = "" : j = 2
+			; CybVol.cls 55: t = "" : j = 2
 			dw kw_strcpy, var_cybvol_isdevice_t, str1
 			dw kw_ltov, 2, var_cybvol_isdevice_j
 
-			; CybVol.cls 55: Do While j < 66 And b(j) <> 255
+			; CybVol.cls 56: Do While j < 66 And b(j) <> 255
 do22_t:
 			dw kw_scpltvl, var_cybvol_isdevice_j, 66
 			dw kw_ftov, tmp0
@@ -393,34 +395,34 @@ do22_t:
 			dw kw_andvv, tmp0, tmp1, tmp0
 			dw kw_goto_ifzero_n, tmp0, do22_e
 
-			; CybVol.cls 56: t = t + Chr$(b(j) And 127)
+			; CybVol.cls 57: t = t + Chr$(b(j) And 127)
 			dw kw_aget8, arr_cybvol_b, var_cybvol_isdevice_j, tmp1
 			dw kw_andvl, tmp1, 127, tmp1
 			dw kw_strchr, stmp1, tmp1
 			dw kw_strcat, var_cybvol_isdevice_t, stmp1
 
-			; CybVol.cls 57: If b(j) > 127 Then
+			; CybVol.cls 58: If b(j) > 127 Then
 			dw kw_aget8, arr_cybvol_b, var_cybvol_isdevice_j, tmp0
 			dw kw_scpgtvl, tmp0, 127
 			dw kw_goto_iffalse_n, if23_1
 
-			; CybVol.cls 58: If t = d Then IsDevice = True : Exit Function
+			; CybVol.cls 59: If t = d Then IsDevice = True : Exit Function
 			dw kw_strcmpeq, var_cybvol_isdevice_t, var_cybvol_isdevice_d
 			dw kw_goto_iffalse_n, if24_1
 			dw kw_ltov, -1, var_cybvol_isdevice_isdevice
 			dw p_cybvol_isdevice_r
 if24_1:
 
-			; CybVol.cls 59: t = ""
+			; CybVol.cls 60: t = ""
 			dw kw_strcpy, var_cybvol_isdevice_t, str1
 
-			; CybVol.cls 60: End If
+			; CybVol.cls 61: End If
 if23_1:
 
-			; CybVol.cls 61: j = j + 1
+			; CybVol.cls 62: j = j + 1
 			dw kw_inc, var_cybvol_isdevice_j
 
-			; CybVol.cls 62: Loop
+			; CybVol.cls 63: Loop
 			dw do22_t_go
 do22_e:
 			dw p_cybvol_isdevice_r
@@ -431,20 +433,20 @@ do22_e:
 
 p_cybvol_isram:
 
-			; CybVol.cls 67: Dim j As Integer
+			; CybVol.cls 68: Dim j As Integer
 
-			; CybVol.cls 68: IsRam = False
+			; CybVol.cls 69: IsRam = False
 			dw kw_ztov, var_cybvol_isram_isram
 
-			; CybVol.cls 69: For j = 0 To 7
+			; CybVol.cls 70: For j = 0 To 7
 			dw kw_ztov, var_cybvol_isram_j
 for25_t:
 
-			; CybVol.cls 70: q(0) = 3 : q(1) = j
+			; CybVol.cls 71: q(0) = 3 : q(1) = j
 			dw kw_ltolptr8, 3, arr_cybvol_q
 			dw kw_vtolptr8, var_cybvol_isram_j, arr_cybvol_q+1
 
-			; CybVol.cls 71: If Bdos(130, VarPtr(q)) <> 0 Then Exit Function
+			; CybVol.cls 72: If Bdos(130, VarPtr(q)) <> 0 Then Exit Function
 			dw p_cybvol_bdos_c, lit_130, vp_arr_cybvol_q
 			dw kw_vtov, var_cybvol_bdos_bdos, tmp2
 			dw kw_cpnevl, tmp2, 0
@@ -452,16 +454,17 @@ for25_t:
 			dw p_cybvol_isram_r
 if26_1:
 
-			; CybVol.cls 72: If q(3) = Asc(d) Then IsRam = True : Exit Function
+			; CybVol.cls 73: If q(3) = Asc(d) Then IsRam = True : Exit Function
 			dw kw_lptrtov8, arr_cybvol_q+3, tmp2
-			dw kw_strasc, var_cybvol_isram_d, tmp3
+ntc_rf2:
+			dw kw_strasc, 0, tmp3
 			dw kw_cpeqvv, tmp2, tmp3
 			dw kw_goto_iffalse_n, if27_1
 			dw kw_ltov, -1, var_cybvol_isram_isram
 			dw p_cybvol_isram_r
 if27_1:
 
-			; CybVol.cls 73: Next
+			; CybVol.cls 74: Next
 			dw kw_next1l_n, var_cybvol_isram_j, 7, for25_t
 for25_e:
 			dw p_cybvol_isram_r
@@ -472,23 +475,23 @@ for25_e:
 
 p_cybvol_pathof:
 
-			; CybVol.cls 78: Dim j As Integer, t As String Max 32
+			; CybVol.cls 79: Dim j As Integer, t As String Max 32
 
-			; CybVol.cls 79: PathOf = ""
+			; CybVol.cls 80: PathOf = ""
 			dw kw_strcpy, var_cybvol_pathof_pathof, str1
 
-			; CybVol.cls 80: b(0) = &HC1 : b(1) = Asc(d)
+			; CybVol.cls 81: b(0) = &HC1 : b(1) = Asc(d)
 			dw kw_ltolptr8, 193, arr_cybvol_b
 			dw kw_strasc, var_cybvol_pathof_d, tmp3
 			dw kw_vtolptr8, tmp3, arr_cybvol_b+1
 
-			; CybVol.cls 81: If IsRam(d) Then Exit Function
+			; CybVol.cls 82: If IsRam(d) Then Exit Function
 			dw p_cybvol_isram_c, var_cybvol_pathof_d
 			dw kw_goto_ifzero_n, var_cybvol_isram_isram, if28_1
 			dw p_cybvol_pathof_r
 if28_1:
 
-			; CybVol.cls 82: If Bdos(30, VarPtr(b)) <> 0 Then Exit Function
+			; CybVol.cls 83: If Bdos(30, VarPtr(b)) <> 0 Then Exit Function
 			dw p_cybvol_bdos_c, lit_30, vp_arr_cybvol_b
 			dw kw_vtov, var_cybvol_bdos_bdos, tmp2
 			dw kw_cpnevl, tmp2, 0
@@ -496,26 +499,26 @@ if28_1:
 			dw p_cybvol_pathof_r
 if29_1:
 
-			; CybVol.cls 83: t = ""
+			; CybVol.cls 84: t = ""
 			dw kw_strcpy, var_cybvol_pathof_t, str1
 
-			; CybVol.cls 84: For j = 1 To b(2)
+			; CybVol.cls 85: For j = 1 To b(2)
 			dw kw_ltov, 1, var_cybvol_pathof_j
 			dw kw_lptrtov8, arr_cybvol_b+2, for30_l
 			dw kw_forupv_n, var_cybvol_pathof_j, for30_l, for30_e
 for30_t:
 
-			; CybVol.cls 85: t = t + Chr$(b(j + 2))
+			; CybVol.cls 86: t = t + Chr$(b(j + 2))
 			dw kw_addl, var_cybvol_pathof_j, 2, tmp3
 			dw kw_aget8, arr_cybvol_b, tmp3, tmp3
 			dw kw_strchr, stmp3, tmp3
 			dw kw_strcat, var_cybvol_pathof_t, stmp3
 
-			; CybVol.cls 86: Next
+			; CybVol.cls 87: Next
 			dw kw_next1v_n, var_cybvol_pathof_j, for30_l, for30_t
 for30_e:
 
-			; CybVol.cls 87: PathOf = t
+			; CybVol.cls 88: PathOf = t
 			dw kw_strcpy, var_cybvol_pathof_pathof, var_cybvol_pathof_t
 			dw p_cybvol_pathof_r
 
@@ -525,32 +528,37 @@ for30_e:
 
 p_cybvol_setpath:
 
-			; CybVol.cls 92: Dim j As Integer
+			; CybVol.cls 93: Dim j As Integer
 
-			; CybVol.cls 93: SetPath = False
+			; CybVol.cls 94: SetPath = False
 			dw kw_ztov, var_cybvol_setpath_setpath
 
-			; CybVol.cls 94: If d = "Z" Then Print "Z: is CyborgOS's own" : Exit Function
-			dw kw_strcmpeq, var_cybvol_setpath_d, str20
+			; CybVol.cls 95: If d = "Z" Then Print "Z: is CyborgOS's own" : Exit Function
+ntc_rf3:
+			dw kw_strcmpeq, 0, str20
 			dw kw_goto_iffalse_n, if31_1
 			dw kw_printstrvar, str21
 			dw kw_printnl
 			dw p_cybvol_setpath_r
 if31_1:
 
-			; CybVol.cls 95: If IsRam(d) Then Print d; ": is a RAM disc (RAMDISC "; d; " 0 drops it)" : Exit Function
-			dw p_cybvol_isram_c, var_cybvol_setpath_d
+			; CybVol.cls 96: If IsRam(d) Then Print d; ": is a RAM disc (RAMDISC "; d; " 0 drops it)" : Exit Function
+ntc_rf4:
+			dw p_cybvol_isram_c, 0
 			dw kw_goto_ifzero_n, var_cybvol_isram_isram, if32_1
-			dw kw_printstrvar, var_cybvol_setpath_d
+ntc_rf5:
+			dw kw_printstrvar, 0
 			dw kw_printstrvar, str22
-			dw kw_printstrvar, var_cybvol_setpath_d
+ntc_rf6:
+			dw kw_printstrvar, 0
 			dw kw_printstrvar, str23
 			dw kw_printnl
 			dw p_cybvol_setpath_r
 if32_1:
 
-			; CybVol.cls 96: If Len(p) > 31 Then Print "A path is 31 characters at most" : Exit Function
-			dw kw_strlen, var_cybvol_setpath_p, tmp0
+			; CybVol.cls 97: If Len(p) > 31 Then Print "A path is 31 characters at most" : Exit Function
+ntc_rf7:
+			dw kw_strlen, 0, tmp0
 			dw kw_scpgtvl, tmp0, 31
 			dw kw_goto_iffalse_n, if33_1
 			dw kw_printstrvar, str24
@@ -558,57 +566,63 @@ if32_1:
 			dw p_cybvol_setpath_r
 if33_1:
 
-			; CybVol.cls 97: b(0) = &HC2 : b(1) = Asc(d) : b(2) = Len(p)
+			; CybVol.cls 98: b(0) = &HC2 : b(1) = Asc(d) : b(2) = Len(p)
 			dw kw_ltolptr8, 194, arr_cybvol_b
-			dw kw_strasc, var_cybvol_setpath_d, tmp1
+ntc_rf8:
+			dw kw_strasc, 0, tmp1
 			dw kw_vtolptr8, tmp1, arr_cybvol_b+1
-			dw kw_strlen, var_cybvol_setpath_p, tmp1
+ntc_rf9:
+			dw kw_strlen, 0, tmp1
 			dw kw_vtolptr8, tmp1, arr_cybvol_b+2
 
-			; CybVol.cls 98: For j = 1 To Len(p)
+			; CybVol.cls 99: For j = 1 To Len(p)
 			dw kw_ltov, 1, var_cybvol_setpath_j
-			dw kw_strlen, var_cybvol_setpath_p, for34_l
+ntc_rf10:
+			dw kw_strlen, 0, for34_l
 			dw kw_forupv_n, var_cybvol_setpath_j, for34_l, for34_e
 for34_t:
 
-			; CybVol.cls 99: b(j + 2) = Asc(Mid$(p, j, 1))
+			; CybVol.cls 100: b(j + 2) = Asc(Mid$(p, j, 1))
 			dw kw_addl, var_cybvol_setpath_j, 2, tmp0
-			dw kw_strmid, stmp1, var_cybvol_setpath_p, var_cybvol_setpath_j, lit_1
+ntc_rf11:
+			dw kw_strmid, stmp1, 0, var_cybvol_setpath_j, lit_1
 			dw kw_strasc, stmp1, tmp1
 			dw kw_aset8, arr_cybvol_b, tmp0, tmp1
 
-			; CybVol.cls 100: Next
+			; CybVol.cls 101: Next
 			dw kw_next1v_n, var_cybvol_setpath_j, for34_l, for34_t
 for34_e:
 
-			; CybVol.cls 101: j = Bdos(30, VarPtr(b))
+			; CybVol.cls 102: j = Bdos(30, VarPtr(b))
 			dw p_cybvol_bdos_c, lit_30, vp_arr_cybvol_b
 			dw kw_vtov, var_cybvol_bdos_bdos, var_cybvol_setpath_j
 
-			; CybVol.cls 102: If j = 0 Then SetPath = True : Exit Function
+			; CybVol.cls 103: If j = 0 Then SetPath = True : Exit Function
 			dw kw_cpeqvl, var_cybvol_setpath_j, 0
 			dw kw_goto_iffalse_n, if35_1
 			dw kw_ltov, -1, var_cybvol_setpath_setpath
 			dw p_cybvol_setpath_r
 if35_1:
 
-			; CybVol.cls 103: If j = 255 Then
+			; CybVol.cls 104: If j = 255 Then
 			dw kw_cpeqvl, var_cybvol_setpath_j, 255
 			dw kw_goto_iffalse_n, if36_1
 
-			; CybVol.cls 104: Print "Paths need UniDOS"
+			; CybVol.cls 105: Print "Paths need UniDOS"
 			dw kw_printstrvar, str25
 			dw kw_printnl
 
-			; CybVol.cls 105: ElseIf Right$(p, 1) = ":" Then
+			; CybVol.cls 106: ElseIf Right$(p, 1) = ":" Then
 			dw if36_e_go
 if36_1:
-			dw kw_strright, stmp0, var_cybvol_setpath_p, lit_1
+ntc_rf12:
+			dw kw_strright, stmp0, 0, lit_1
 			dw kw_strcmpeq, stmp0, str4
 			dw kw_goto_iffalse_n, if36_2
 
-			; CybVol.cls 106: Print p; " not there (UniDOS: "; Trim$(Str$(j)); ")"     ' (a device with nothing in it: FTP:, DSK:)
-			dw kw_printstrvar, var_cybvol_setpath_p
+			; CybVol.cls 107: Print p; " not there (UniDOS: "; Trim$(Str$(j)); ")"     ' (a device with nothing in it: FTP:, DSK:)
+ntc_rf13:
+			dw kw_printstrvar, 0
 			dw kw_strstr, stmp0, var_cybvol_setpath_j
 			dw kw_strtrim, stmp0, stmp0
 			dw kw_printstrvar, str26
@@ -616,12 +630,13 @@ if36_1:
 			dw kw_printstrvar, str27
 			dw kw_printnl
 
-			; CybVol.cls 107: Else
+			; CybVol.cls 108: Else
 			dw if36_e_go
 if36_2:
 
-			; CybVol.cls 108: Print p; ": not a folder (UniDOS: "; Trim$(Str$(j)); ")"
-			dw kw_printstrvar, var_cybvol_setpath_p
+			; CybVol.cls 109: Print p; ": not a folder (UniDOS: "; Trim$(Str$(j)); ")"
+ntc_rf14:
+			dw kw_printstrvar, 0
 			dw kw_strstr, stmp0, var_cybvol_setpath_j
 			dw kw_strtrim, stmp0, stmp0
 			dw kw_printstrvar, str28
@@ -629,7 +644,7 @@ if36_2:
 			dw kw_printstrvar, str27
 			dw kw_printnl
 
-			; CybVol.cls 109: End If
+			; CybVol.cls 110: End If
 if36_e:
 			dw p_cybvol_setpath_r
 
@@ -639,8 +654,8 @@ if36_e:
 
 p_cybvol_bdos:
 
-			; CybVol.cls 161: #asm
-			dw asm_1_161_n
+			; CybVol.cls 162: #asm
+			dw asm_1_162_n
 			dw p_cybvol_bdos_r
 
 ; ============================================================
@@ -649,11 +664,12 @@ p_cybvol_bdos:
 
 p_cybsys_ask:
 
-			; CybSys.cls 19: b(0) = op : b(1) = v
-			dw kw_vtolptr8, var_cybsys_ask_op, arr_cybsys_b
+			; CybSys.cls 20: b(0) = op : b(1) = v
+ntc_rf15:
+			dw kw_vtolptr8, 0, arr_cybsys_b
 			dw kw_vtolptr8, var_cybsys_ask_v, arr_cybsys_b+1
 
-			; CybSys.cls 20: Ask = Bdos(131, VarPtr(b))
+			; CybSys.cls 21: Ask = Bdos(131, VarPtr(b))
 			dw p_cybsys_bdos_c, lit_131, vp_arr_cybsys_b
 			dw kw_vtov, var_cybsys_bdos_bdos, var_cybsys_ask_ask
 			dw p_cybsys_ask_r
@@ -664,11 +680,11 @@ p_cybsys_ask:
 
 p_cybsys_shared:
 
-			; CybSys.cls 149: b(2) = Asc(d)
+			; CybSys.cls 150: b(2) = Asc(d)
 			dw kw_strasc, var_cybsys_shared_d, tmp2
 			dw kw_vtolptr8, tmp2, arr_cybsys_b+2
 
-			; CybSys.cls 150: Shared = Ask(20, 7)
+			; CybSys.cls 151: Shared = Ask(20, 7)
 			dw p_cybsys_ask_c, lit_20, lit_7
 			dw kw_vtov, var_cybsys_ask_ask, var_cybsys_shared_shared
 			dw p_cybsys_shared_r
@@ -679,7 +695,7 @@ p_cybsys_shared:
 
 p_cybsys_bootdrive:
 
-			; CybSys.cls 156: BootDrive = Chr$(Ask(20, 6))
+			; CybSys.cls 157: BootDrive = Chr$(Ask(20, 6))
 			dw p_cybsys_ask_c, lit_20, lit_6
 			dw kw_vtov, var_cybsys_ask_ask, tmp2
 			dw kw_strchr, var_cybsys_bootdrive_bootdrive, tmp2
@@ -691,8 +707,8 @@ p_cybsys_bootdrive:
 
 p_cybsys_bdos:
 
-			; CybSys.cls 363: #asm
-			dw asm_2_363_n
+			; CybSys.cls 364: #asm
+			dw asm_2_364_n
 			dw p_cybsys_bdos_r
 
 ; ============================================================
@@ -733,10 +749,7 @@ p_cybvol_here_r:		; end of here
 			jp ntc_xn
 p_cybvol_show_c:		; call show (normal)
 			pop hl			; all
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_cybvol_show_all), de
+			ld (ntc_rf1 + 2), hl		; (by reference: var_cybvol_show_all)
 			ld hl, 0
 			ld (var_cybvol_show_c), hl
 			xor a
@@ -788,19 +801,7 @@ p_cybvol_isdevice_r:		; end of isdevice
 			jp ntc_xn
 p_cybvol_isram_c:		; call isram (normal)
 			pop hl			; d
-			ld de, var_cybvol_isram_d
-			ld b, 60
-p_cybvol_isram_si0:
-			ld a, (hl)
-			ld (de), a
-			or a
-			jr z, p_cybvol_isram_si0_e
-			inc hl
-			inc de
-			djnz p_cybvol_isram_si0
-			xor a
-			ld (de), a
-p_cybvol_isram_si0_e:
+			ld (ntc_rf2 + 2), hl		; (by reference: var_cybvol_isram_d)
 			ld hl, 0
 			ld (var_cybvol_isram_isram), hl
 			ld (var_cybvol_isram_j), hl
@@ -839,33 +840,19 @@ p_cybvol_pathof_r:		; end of pathof
 			jp ntc_xn
 p_cybvol_setpath_c:		; call setpath (normal)
 			pop hl			; d
-			ld de, var_cybvol_setpath_d
-			ld b, 60
-p_cybvol_setpath_si0:
-			ld a, (hl)
-			ld (de), a
-			or a
-			jr z, p_cybvol_setpath_si0_e
-			inc hl
-			inc de
-			djnz p_cybvol_setpath_si0
-			xor a
-			ld (de), a
-p_cybvol_setpath_si0_e:
+			ld (ntc_rf3 + 2), hl		; (by reference: var_cybvol_setpath_d)
+			ld (ntc_rf4 + 2), hl		; (by reference: var_cybvol_setpath_d)
+			ld (ntc_rf5 + 2), hl		; (by reference: var_cybvol_setpath_d)
+			ld (ntc_rf6 + 2), hl		; (by reference: var_cybvol_setpath_d)
+			ld (ntc_rf8 + 2), hl		; (by reference: var_cybvol_setpath_d)
 			pop hl			; p
-			ld de, var_cybvol_setpath_p
-			ld b, 60
-p_cybvol_setpath_si1:
-			ld a, (hl)
-			ld (de), a
-			or a
-			jr z, p_cybvol_setpath_si1_e
-			inc hl
-			inc de
-			djnz p_cybvol_setpath_si1
-			xor a
-			ld (de), a
-p_cybvol_setpath_si1_e:
+			ld (ntc_rf7 + 2), hl		; (by reference: var_cybvol_setpath_p)
+			ld (ntc_rf9 + 2), hl		; (by reference: var_cybvol_setpath_p)
+			ld (ntc_rf10 + 2), hl		; (by reference: var_cybvol_setpath_p)
+			ld (ntc_rf11 + 4), hl		; (by reference: var_cybvol_setpath_p)
+			ld (ntc_rf12 + 4), hl		; (by reference: var_cybvol_setpath_p)
+			ld (ntc_rf13 + 2), hl		; (by reference: var_cybvol_setpath_p)
+			ld (ntc_rf14 + 2), hl		; (by reference: var_cybvol_setpath_p)
 			ld hl, 0
 			ld (var_cybvol_setpath_setpath), hl
 			ld (var_cybvol_setpath_j), hl
@@ -893,12 +880,12 @@ p_cybvol_bdos_r:		; end of bdos
 			jp ntc_xn
 p_cybsys_ask_c:		; call ask (normal)
 			pop hl			; op
-			ld de, var_cybsys_ask_op		; (the block of 2 parameters)
-			ldi
-			ldi
+			ld (ntc_rf15 + 2), hl		; (by reference: var_cybsys_ask_op)
 			pop hl			; v
-			ldi
-			ldi
+			ld e, (hl)
+			inc hl
+			ld d, (hl)
+			ld (var_cybsys_ask_v), de
 			ld hl, 0
 			ld (var_cybsys_ask_ask), hl
 			ld (p_cybsys_ask_rs), sp
@@ -960,34 +947,34 @@ p_cybsys_bdos_r:		; end of bdos
 ; Inline assembly (#asm ... #endasm)
 ; ============================================================
 
-asm_1_161_n:		; #asm, CybVol.cls line 161 (normal)
-            ld (var_cybvol_hsp), sp		; CybVol.cls 162
-            ld sp, (ntc_csp)		; CybVol.cls 163
-            ld a, (var_cybvol_bdos_fn)		; CybVol.cls 164
-            ld c, a		; CybVol.cls 165
-            ld de, (var_cybvol_bdos_dd)		; CybVol.cls 166
-            ei                      ; (CP/M's BDOS: interrupts on) [167]
-            call 5		; CybVol.cls 168
-            di                      ; (off before SP is the threaded code again: it comes back with them on) [169]
-            ld l, a		; CybVol.cls 170
-            ld h, 0		; CybVol.cls 171
-            ld (var_cybvol_bdos_bdos), hl		; CybVol.cls 172
-            ld sp, (var_cybvol_hsp)		; CybVol.cls 173
+asm_1_162_n:		; #asm, CybVol.cls line 162 (normal)
+            ld (var_cybvol_hsp), sp		; CybVol.cls 163
+            ld sp, (ntc_csp)		; CybVol.cls 164
+            ld a, (var_cybvol_bdos_fn)		; CybVol.cls 165
+            ld c, a		; CybVol.cls 166
+            ld de, (var_cybvol_bdos_dd)		; CybVol.cls 167
+            ei                      ; (CP/M's BDOS: interrupts on) [168]
+            call 5		; CybVol.cls 169
+            di                      ; (off before SP is the threaded code again: it comes back with them on) [170]
+            ld l, a		; CybVol.cls 171
+            ld h, 0		; CybVol.cls 172
+            ld (var_cybvol_bdos_bdos), hl		; CybVol.cls 173
+            ld sp, (var_cybvol_hsp)		; CybVol.cls 174
 			ret			; end of #asm
 
-asm_2_363_n:		; #asm, CybSys.cls line 363 (normal)
-            ld (var_cybsys_hsp), sp		; CybSys.cls 364
-            ld sp, (ntc_csp)		; CybSys.cls 365
-            ld a, (var_cybsys_bdos_f)		; CybSys.cls 366
-            ld c, a		; CybSys.cls 367
-            ld de, (var_cybsys_bdos_d)		; CybSys.cls 368
-            ei                      ; (CP/M's BDOS: interrupts on) [369]
-            call 5		; CybSys.cls 370
-            di                      ; (off before SP is the threaded code again: it comes back with them on) [371]
-            ld l, a		; CybSys.cls 372
-            ld h, 0		; CybSys.cls 373
-            ld (var_cybsys_bdos_bdos), hl		; CybSys.cls 374
-            ld sp, (var_cybsys_hsp)		; CybSys.cls 375
+asm_2_364_n:		; #asm, CybSys.cls line 364 (normal)
+            ld (var_cybsys_hsp), sp		; CybSys.cls 365
+            ld sp, (ntc_csp)		; CybSys.cls 366
+            ld a, (var_cybsys_bdos_f)		; CybSys.cls 367
+            ld c, a		; CybSys.cls 368
+            ld de, (var_cybsys_bdos_d)		; CybSys.cls 369
+            ei                      ; (CP/M's BDOS: interrupts on) [370]
+            call 5		; CybSys.cls 371
+            di                      ; (off before SP is the threaded code again: it comes back with them on) [372]
+            ld l, a		; CybSys.cls 373
+            ld h, 0		; CybSys.cls 374
+            ld (var_cybsys_bdos_bdos), hl		; CybSys.cls 375
+            ld sp, (var_cybsys_hsp)		; CybSys.cls 376
 			ret			; end of #asm
 
 fn_system_commandline:		; function commandline (asm keyword), System.cls line 68
@@ -1032,7 +1019,6 @@ var_cybvol_here_here:			ds 61
 			db 60			; capacity
 var_filesystem_currentvolume_currentvolume:			ds 61
 p_cybvol_show_rs:			dw 0
-var_cybvol_show_all:			dw 0
 var_cybvol_show_c:			dw 0
 			db 32			; capacity
 var_cybvol_show_s:			ds 33
@@ -1049,8 +1035,6 @@ var_cybvol_isdevice_j:			dw 0
 			db 9			; capacity
 var_cybvol_isdevice_t:			ds 10
 p_cybvol_isram_rs:			dw 0
-			db 60			; capacity
-var_cybvol_isram_d:			ds 61
 var_cybvol_isram_isram:			dw 0
 var_cybvol_isram_j:			dw 0
 p_cybvol_pathof_rs:			dw 0
@@ -1061,10 +1045,6 @@ var_cybvol_pathof_j:			dw 0
 var_cybvol_pathof_t:			ds 33
 for30_l:			dw 0
 p_cybvol_setpath_rs:			dw 0
-			db 60			; capacity
-var_cybvol_setpath_d:			ds 61
-			db 60			; capacity
-var_cybvol_setpath_p:			ds 61
 var_cybvol_setpath_j:			dw 0
 for34_l:			dw 0
 p_cybvol_bdos_rs:			dw 0
@@ -1072,8 +1052,7 @@ var_cybvol_bdos_fn:			dw 0, 0		; parameters, one block
 var_cybvol_bdos_dd		equ var_cybvol_bdos_fn + 2
 var_cybvol_hsp:			dw 0
 p_cybsys_ask_rs:			dw 0
-var_cybsys_ask_op:			dw 0, 0		; parameters, one block
-var_cybsys_ask_v		equ var_cybsys_ask_op + 2
+var_cybsys_ask_v:			dw 0
 var_cybsys_ask_ask:			dw 0
 var_cybsys_bdos_bdos:			dw 0
 p_cybsys_shared_rs:			dw 0

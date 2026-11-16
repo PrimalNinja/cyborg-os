@@ -3,6 +3,7 @@
 '   ERA [v:]pattern                   * any characters, ? any one (*.BAK, T*): each file that fits
 ' Any file the drive has (its own directory: UniDOS's folder, a RAM disc's). A folder is left
 ' alone (RMDIR)
+Option ByRef
 Option Explicit
 Dim a As String Max 40, v As String Max 2, f As String Max 40, sn As String Max 12
 Dim i As Integer, r As Integer, k As Integer

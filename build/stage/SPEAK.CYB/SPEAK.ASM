@@ -6,7 +6,8 @@
 			DEVICE AMSTRADCPC6128		; for SAVEAMSDOS at the end
 			org #0100
 
-NTC_TERM	equ 1		; Option Terminal: 0 none, 1 VT52, 2 ANSI (CP/M)
+NTC_TERM	equ 1		; Option Terminal: 0 none, 1 VT52, 2 ANSI, 3 ADM-3A, 4 Televideo (CP/M)
+NTC_TERM_RT	equ 0		; 1: the program calls StdIO.SetTerminal (the terminal is chosen while it runs)
 NTC_STRMAX	equ 72		; the longest string (library buffers, temps)
 NTC_MEMBANKS	equ 64		; Option Memory: the most 64K banks the Memory class looks for
 NTC_ROMENABLE	equ 0		; Option RomEnable (cpcfw, cpcmin): the start code starts the ROMs
@@ -36,18 +37,18 @@ ntc_start:
 main_thread:
 			dw kw_bssinit, ntc_bss, ntc_bss_size		; the arrays: do they fit, clear them
 
-			; SPEAK.bas 15: a = UCase$(Trim$(CybSys.Tail()))
+			; SPEAK.bas 16: a = UCase$(Trim$(CybSys.Tail()))
 			dw p_cybsys_tail_c
 			dw kw_strcpy, stmp0, var_cybsys_tail_tail
 			dw kw_strtrim, stmp0, stmp0
 			dw kw_strucase, var_a, stmp0
 
-			; SPEAK.bas 16: port = &HFBEE : mask = &H40 : u = 0
+			; SPEAK.bas 17: port = &HFBEE : mask = &H40 : u = 0
 			dw kw_ltov, -1042, var_port
 			dw kw_ltov, 64, var_mask
 			dw kw_ztov, var_u
 
-			; SPEAK.bas 17: If Left$(a, 4) = "DKT " Then port = &HFBFE : mask = &H80 : u = 1 : a = Trim$(Mid$(a, 5))
+			; SPEAK.bas 18: If Left$(a, 4) = "DKT " Then port = &HFBFE : mask = &H80 : u = 1 : a = Trim$(Mid$(a, 5))
 			dw kw_strleft, stmp0, var_a, lit_4
 			dw kw_strcmpeq, stmp0, str0
 			dw kw_goto_iffalse_n, if1_1
@@ -58,7 +59,7 @@ main_thread:
 			dw kw_strtrim, var_a, stmp0
 if1_1:
 
-			; SPEAK.bas 18: If Left$(a, 4) = "SSA " Then a = Trim$(Mid$(a, 5))
+			; SPEAK.bas 19: If Left$(a, 4) = "SSA " Then a = Trim$(Mid$(a, 5))
 			dw kw_strleft, stmp0, var_a, lit_4
 			dw kw_strcmpeq, stmp0, str1
 			dw kw_goto_iffalse_n, if2_1
@@ -66,25 +67,25 @@ if1_1:
 			dw kw_strtrim, var_a, stmp0
 if2_1:
 
-			; SPEAK.bas 19: If a = "" Then
+			; SPEAK.bas 20: If a = "" Then
 			dw kw_strcmpeq, var_a, str2
 			dw kw_goto_iffalse_n, if3_1
 
-			; SPEAK.bas 20: Print "SPEAK [SSA | DKT] word ...   HELLO, TEST, CYBORG, or allophone numbers (0-63)"
+			; SPEAK.bas 21: Print "SPEAK [SSA | DKT] word ...   HELLO, TEST, CYBORG, or allophone numbers (0-63)"
 			dw kw_printstrvar, str3
 			dw kw_printnl
 
-			; SPEAK.bas 21: End
+			; SPEAK.bas 22: End
 			dw kw_stop
 
-			; SPEAK.bas 22: End If
+			; SPEAK.bas 23: End If
 if3_1:
 
-			; SPEAK.bas 23: r = CybSys.Claim("SPEECH", u)
+			; SPEAK.bas 24: r = CybSys.Claim("SPEECH", u)
 			dw p_cybsys_claim_c, str4, var_u
 			dw kw_vtov, var_cybsys_claim_claim, var_r
 
-			; SPEAK.bas 24: If r <> 0 And r <> 255 Then Print "The speech card is claimed by slot "; Trim$(Str$(r)); " (CLAIMS)" : End
+			; SPEAK.bas 25: If r <> 0 And r <> 255 Then Print "The speech card is claimed by slot "; Trim$(Str$(r)); " (CLAIMS)" : End
 			dw kw_cpnevl, var_r, 0
 			dw kw_ftov, tmp0
 			dw kw_cpnevl, var_r, 255
@@ -100,18 +101,18 @@ if3_1:
 			dw kw_stop
 if4_1:
 
-			; SPEAK.bas 25: n = 0
+			; SPEAK.bas 26: n = 0
 			dw kw_ztov, var_n
 
-			; SPEAK.bas 26: Do While a <> ""
+			; SPEAK.bas 27: Do While a <> ""
 do5_t:
 			dw kw_strcmpne, var_a, str2
 			dw kw_goto_iffalse_n, do5_e
 
-			; SPEAK.bas 27: i = InStr(a, " ")
+			; SPEAK.bas 28: i = InStr(a, " ")
 			dw kw_strinstr, lit_1, var_a, str7, var_i
 
-			; SPEAK.bas 28: If i = 0 Then w = a : a = "" Else w = Left$(a, i - 1) : a = Trim$(Mid$(a, i + 1))
+			; SPEAK.bas 29: If i = 0 Then w = a : a = "" Else w = Left$(a, i - 1) : a = Trim$(Mid$(a, i + 1))
 			dw kw_cpeqvl, var_i, 0
 			dw kw_goto_iffalse_n, if6_1
 			dw kw_strcpy, var_w, var_a
@@ -126,32 +127,32 @@ if6_1:
 			dw kw_strtrim, var_a, stmp0
 if6_e:
 
-			; SPEAK.bas 29: If w = "HELLO" Then
+			; SPEAK.bas 30: If w = "HELLO" Then
 			dw kw_strcmpeq, var_w, str8
 			dw kw_goto_iffalse_n, if7_1
 
-			; SPEAK.bas 30: Say "27 7 7 45 53 4"
+			; SPEAK.bas 31: Say "27 7 7 45 53 4"
 			dw p_say_c, str9
 
-			; SPEAK.bas 31: ElseIf w = "TEST" Then
+			; SPEAK.bas 32: ElseIf w = "TEST" Then
 			dw do5_t_go
 if7_1:
 			dw kw_strcmpeq, var_w, str10
 			dw kw_goto_iffalse_n, if7_2
 
-			; SPEAK.bas 32: Say "13 7 7 55 55 13 4"
+			; SPEAK.bas 33: Say "13 7 7 55 55 13 4"
 			dw p_say_c, str11
 
-			; SPEAK.bas 33: ElseIf w = "CYBORG" Then
+			; SPEAK.bas 34: ElseIf w = "CYBORG" Then
 			dw do5_t_go
 if7_2:
 			dw kw_strcmpeq, var_w, str12
 			dw kw_goto_iffalse_n, if7_3
 
-			; SPEAK.bas 34: Say "55 55 6 1 28 58 34 4"
+			; SPEAK.bas 35: Say "55 55 6 1 28 58 34 4"
 			dw p_say_c, str13
 
-			; SPEAK.bas 35: ElseIf Val(w) > 0 Or w = "0" Then
+			; SPEAK.bas 36: ElseIf Val(w) > 0 Or w = "0" Then
 			dw do5_t_go
 if7_3:
 			dw kw_strval, var_w, tmp0
@@ -162,30 +163,30 @@ if7_3:
 			dw kw_orvv, tmp0, tmp1, tmp0
 			dw kw_goto_ifzero_n, tmp0, if7_4
 
-			; SPEAK.bas 36: Say w
+			; SPEAK.bas 37: Say w
 			dw p_say_c, var_w
 
-			; SPEAK.bas 37: Else
+			; SPEAK.bas 38: Else
 			dw do5_t_go
 if7_4:
 
-			; SPEAK.bas 38: Print "? "; w
+			; SPEAK.bas 39: Print "? "; w
 			dw kw_printstrvar, str15
 			dw kw_printstrvar, var_w
 			dw kw_printnl
 
-			; SPEAK.bas 39: End If
+			; SPEAK.bas 40: End If
 if7_e:
 
-			; SPEAK.bas 40: Loop
+			; SPEAK.bas 41: Loop
 			dw do5_t_go
 do5_e:
 
-			; SPEAK.bas 41: r = CybSys.Release("SPEECH", u)
+			; SPEAK.bas 42: r = CybSys.Release("SPEECH", u)
 			dw p_cybsys_release_c, str4, var_u
 			dw kw_vtov, var_cybsys_release_release, var_r
 
-			; SPEAK.bas 42: If n > 0 Then Print Trim$(Str$(n)); " allophones to &"; Hex$(port)
+			; SPEAK.bas 43: If n > 0 Then Print Trim$(Str$(n)); " allophones to &"; Hex$(port)
 			dw kw_scpgtvl, var_n, 0
 			dw kw_goto_iffalse_n, if8_1
 			dw kw_strstr, stmp0, var_n
@@ -197,7 +198,7 @@ do5_e:
 			dw kw_printnl
 if8_1:
 
-			; SPEAK.bas 43: End
+			; SPEAK.bas 44: End
 			dw kw_stop
 
 ; ============================================================
@@ -206,17 +207,17 @@ if8_1:
 
 p_say:
 
-			; SPEAK.bas 47: Dim j As Integer, v As String Max 8, t As Integer
+			; SPEAK.bas 48: Dim j As Integer, v As String Max 8, t As Integer
 
-			; SPEAK.bas 48: Do While s <> ""
+			; SPEAK.bas 49: Do While s <> ""
 do9_t:
 			dw kw_strcmpne, var_say_s, str2
 			dw kw_goto_iffalse_n, do9_e
 
-			; SPEAK.bas 49: j = InStr(s, " ")
+			; SPEAK.bas 50: j = InStr(s, " ")
 			dw kw_strinstr, lit_1, var_say_s, str7, var_say_j
 
-			; SPEAK.bas 50: If j = 0 Then v = s : s = "" Else v = Left$(s, j - 1) : s = Trim$(Mid$(s, j + 1))
+			; SPEAK.bas 51: If j = 0 Then v = s : s = "" Else v = Left$(s, j - 1) : s = Trim$(Mid$(s, j + 1))
 			dw kw_cpeqvl, var_say_j, 0
 			dw kw_goto_iffalse_n, if10_1
 			dw kw_strcpy, var_say_v, var_say_s
@@ -231,25 +232,25 @@ if10_1:
 			dw kw_strtrim, var_say_s, stmp0
 if10_e:
 
-			; SPEAK.bas 51: t = CybSys.Clock()
+			; SPEAK.bas 52: t = CybSys.Clock()
 			dw p_cybsys_clock_c
 			dw kw_vtov, var_cybsys_clock_clock, var_say_t
 
-			; SPEAK.bas 52: Do While (Inp(port) And mask) <> 0              ' not ready yet (a second at most)
+			; SPEAK.bas 53: Do While (Inp(port) And mask) <> 0              ' not ready yet (a second at most)
 do11_t:
 			dw kw_inp, var_port, tmp0
 			dw kw_andvv, tmp0, var_mask, tmp0
 			dw kw_cpnevl, tmp0, 0
 			dw kw_goto_iffalse_n, do11_e
 
-			; SPEAK.bas 53: If CybSys.Clock() - t > 300 Then
+			; SPEAK.bas 54: If CybSys.Clock() - t > 300 Then
 			dw p_cybsys_clock_c
 			dw kw_vtov, var_cybsys_clock_clock, tmp0
 			dw kw_subvv, tmp0, var_say_t, tmp0
 			dw kw_scpgtvl, tmp0, 300
 			dw kw_goto_iffalse_n, do11_t
 
-			; SPEAK.bas 54: Print "No speech card answering at &"; Hex$(port); " (its status: &"; Hex$(Inp(port) And 255); ")"
+			; SPEAK.bas 55: Print "No speech card answering at &"; Hex$(port); " (its status: &"; Hex$(Inp(port) And 255); ")"
 			dw kw_strhex, stmp0, var_port
 			dw kw_printstrvar, str17
 			dw kw_printstrvar, stmp0
@@ -261,29 +262,29 @@ do11_t:
 			dw kw_printstrvar, str19
 			dw kw_printnl
 
-			; SPEAK.bas 55: r = CybSys.Release("SPEECH", u)
+			; SPEAK.bas 56: r = CybSys.Release("SPEECH", u)
 			dw p_cybsys_release_c, str4, var_u
 			dw kw_vtov, var_cybsys_release_release, var_r
 
-			; SPEAK.bas 56: End
+			; SPEAK.bas 57: End
 			dw kw_stop
 
-			; SPEAK.bas 57: End If
+			; SPEAK.bas 58: End If
 if12_1:
 
-			; SPEAK.bas 58: Loop
+			; SPEAK.bas 59: Loop
 			dw do11_t_go
 do11_e:
 
-			; SPEAK.bas 59: Out port, Val(v) And 63
+			; SPEAK.bas 60: Out port, Val(v) And 63
 			dw kw_strval, var_say_v, tmp1
 			dw kw_andvl, tmp1, 63, tmp1
 			dw kw_out, var_port, tmp1
 
-			; SPEAK.bas 60: n = n + 1
+			; SPEAK.bas 61: n = n + 1
 			dw kw_inc, var_n
 
-			; SPEAK.bas 61: Loop
+			; SPEAK.bas 62: Loop
 			dw do9_t_go
 do9_e:
 			dw p_say_r
@@ -294,11 +295,12 @@ do9_e:
 
 p_cybsys_ask:
 
-			; CybSys.cls 19: b(0) = op : b(1) = v
-			dw kw_vtolptr8, var_cybsys_ask_op, arr_cybsys_b
+			; CybSys.cls 20: b(0) = op : b(1) = v
+ntc_rf1:
+			dw kw_vtolptr8, 0, arr_cybsys_b
 			dw kw_vtolptr8, var_cybsys_ask_v, arr_cybsys_b+1
 
-			; CybSys.cls 20: Ask = Bdos(131, VarPtr(b))
+			; CybSys.cls 21: Ask = Bdos(131, VarPtr(b))
 			dw p_cybsys_bdos_c, lit_131, vp_arr_cybsys_b
 			dw kw_vtov, var_cybsys_bdos_bdos, var_cybsys_ask_ask
 			dw p_cybsys_ask_r
@@ -309,15 +311,15 @@ p_cybsys_ask:
 
 p_cybsys_clock:
 
-			; CybSys.cls 91: b(6) = 0 : b(7) = 0
+			; CybSys.cls 92: b(6) = 0 : b(7) = 0
 			dw kw_ltolptr8, 0, arr_cybsys_b+6
 			dw kw_ltolptr8, 0, arr_cybsys_b+7
 
-			; CybSys.cls 92: Clock = Ask(20, 3)
+			; CybSys.cls 93: Clock = Ask(20, 3)
 			dw p_cybsys_ask_c, lit_20, lit_3
 			dw kw_vtov, var_cybsys_ask_ask, var_cybsys_clock_clock
 
-			; CybSys.cls 93: Clock = b(6) + b(7) * 256
+			; CybSys.cls 94: Clock = b(6) + b(7) * 256
 			dw kw_lptrtov8, arr_cybsys_b+6, tmp0
 			dw kw_lptrtov8, arr_cybsys_b+7, tmp1
 			dw kw_mulvl, tmp1, 256, tmp1
@@ -330,8 +332,9 @@ p_cybsys_clock:
 
 p_cybsys_claim:
 
-			; CybSys.cls 220: Claim = Cl(16, nm, u)
-			dw p_cybsys_cl_c, lit_16, var_cybsys_claim_nm, var_cybsys_claim_u
+			; CybSys.cls 221: Claim = Cl(16, nm, u)
+ntc_rf2:
+			dw p_cybsys_cl_c, lit_16, 0, 0
 			dw kw_vtov, var_cybsys_cl_cl, var_cybsys_claim_claim
 			dw p_cybsys_claim_r
 
@@ -341,8 +344,9 @@ p_cybsys_claim:
 
 p_cybsys_release:
 
-			; CybSys.cls 223: Release = Cl(17, nm, u)
-			dw p_cybsys_cl_c, lit_17, var_cybsys_release_nm, var_cybsys_release_u
+			; CybSys.cls 224: Release = Cl(17, nm, u)
+ntc_rf3:
+			dw p_cybsys_cl_c, lit_17, 0, 0
 			dw kw_vtov, var_cybsys_cl_cl, var_cybsys_release_release
 			dw p_cybsys_release_r
 
@@ -352,20 +356,22 @@ p_cybsys_release:
 
 p_cybsys_cl:
 
-			; CybSys.cls 232: Dim k As Integer
+			; CybSys.cls 233: Dim k As Integer
 
-			; CybSys.cls 233: nm = UCase$(nm)
+			; CybSys.cls 234: nm = UCase$(nm)
 			dw kw_strucase, var_cybsys_cl_nm, var_cybsys_cl_nm
 
-			; CybSys.cls 234: b(0) = op : b(1) = u
-			dw kw_vtolptr8, var_cybsys_cl_op, arr_cybsys_b
-			dw kw_vtolptr8, var_cybsys_cl_u, arr_cybsys_b+1
+			; CybSys.cls 235: b(0) = op : b(1) = u
+ntc_rf4:
+			dw kw_vtolptr8, 0, arr_cybsys_b
+ntc_rf5:
+			dw kw_vtolptr8, 0, arr_cybsys_b+1
 
-			; CybSys.cls 235: For k = 1 To 8
+			; CybSys.cls 236: For k = 1 To 8
 			dw kw_ltov, 1, var_cybsys_cl_k
 for20_t:
 
-			; CybSys.cls 236: If k <= Len(nm) Then b(k + 1) = Asc(Mid$(nm, k, 1)) Else b(k + 1) = 32
+			; CybSys.cls 237: If k <= Len(nm) Then b(k + 1) = Asc(Mid$(nm, k, 1)) Else b(k + 1) = 32
 			dw kw_strlen, var_cybsys_cl_nm, tmp1
 			dw kw_scplevv, var_cybsys_cl_k, tmp1
 			dw kw_goto_iffalse_n, if21_1
@@ -379,11 +385,11 @@ if21_1:
 			dw kw_aset8, arr_cybsys_b, tmp0, lit_32
 if21_e:
 
-			; CybSys.cls 237: Next
+			; CybSys.cls 238: Next
 			dw kw_next1l_n, var_cybsys_cl_k, 8, for20_t
 for20_e:
 
-			; CybSys.cls 238: Cl = Bdos(131, VarPtr(b))
+			; CybSys.cls 239: Cl = Bdos(131, VarPtr(b))
 			dw p_cybsys_bdos_c, lit_131, vp_arr_cybsys_b
 			dw kw_vtov, var_cybsys_bdos_bdos, var_cybsys_cl_cl
 			dw p_cybsys_cl_r
@@ -394,31 +400,31 @@ for20_e:
 
 p_cybsys_tail:
 
-			; CybSys.cls 340: Dim k As Integer, n As Integer, m As Integer, c As Integer
+			; CybSys.cls 341: Dim k As Integer, n As Integer, m As Integer, c As Integer
 
-			; CybSys.cls 341: Tail = Trim$(System.CommandLine())
+			; CybSys.cls 342: Tail = Trim$(System.CommandLine())
 			dw fn_system_commandline, var_system_commandline_commandline
 			dw kw_strcpy, stmp0, var_system_commandline_commandline
 			dw kw_strtrim, var_cybsys_tail_tail, stmp0
 
-			; CybSys.cls 342: m = Len(Tail)
+			; CybSys.cls 343: m = Len(Tail)
 			dw kw_strlen, var_cybsys_tail_tail, var_cybsys_tail_m
 
-			; CybSys.cls 343: n = Peek(&HF68F)
+			; CybSys.cls 344: n = Peek(&HF68F)
 			dw kw_lptrtov8, -2417, var_cybsys_tail_n
 
-			; CybSys.cls 344: If n > 70 Then n = 70
+			; CybSys.cls 345: If n > 70 Then n = 70
 			dw kw_scpgtvl, var_cybsys_tail_n, 70
 			dw kw_goto_iffalse_n, if35_1
 			dw kw_ltov, 70, var_cybsys_tail_n
 if35_1:
 
-			; CybSys.cls 345: Do While n > 0                                 ' (the line's end: spaces after it left out)
+			; CybSys.cls 346: Do While n > 0                                 ' (the line's end: spaces after it left out)
 do36_t:
 			dw kw_scpgtvl, var_cybsys_tail_n, 0
 			dw kw_goto_iffalse_n, do36_e
 
-			; CybSys.cls 346: If Peek(&HF68F + n) <> 32 Then Exit Do
+			; CybSys.cls 347: If Peek(&HF68F + n) <> 32 Then Exit Do
 			dw kw_addl, var_cybsys_tail_n, -2417, tmp0
 			dw kw_vptrtov8, tmp0, tmp0
 			dw kw_cpnevl, tmp0, 32
@@ -426,14 +432,14 @@ do36_t:
 			dw do36_e_go
 if37_1:
 
-			; CybSys.cls 347: n = n - 1
+			; CybSys.cls 348: n = n - 1
 			dw kw_dec, var_cybsys_tail_n
 
-			; CybSys.cls 348: Loop
+			; CybSys.cls 349: Loop
 			dw do36_t_go
 do36_e:
 
-			; CybSys.cls 349: If n < m Or m = 0 Then Exit Function
+			; CybSys.cls 350: If n < m Or m = 0 Then Exit Function
 			dw kw_scpltvv, var_cybsys_tail_n, var_cybsys_tail_m
 			dw kw_ftov, tmp0
 			dw kw_cpeqvl, var_cybsys_tail_m, 0
@@ -443,19 +449,19 @@ do36_e:
 			dw p_cybsys_tail_r
 if38_1:
 
-			; CybSys.cls 350: For k = 1 To m                                 ' its last m characters: the tail, in capitals?
+			; CybSys.cls 351: For k = 1 To m                                 ' its last m characters: the tail, in capitals?
 			dw kw_ltov, 1, var_cybsys_tail_k
 			dw kw_vtov, var_cybsys_tail_m, for39_l
 			dw kw_forupv_n, var_cybsys_tail_k, for39_l, for39_e
 for39_t:
 
-			; CybSys.cls 351: c = Peek(&HF68F + n - m + k)
+			; CybSys.cls 352: c = Peek(&HF68F + n - m + k)
 			dw kw_addl, var_cybsys_tail_n, -2417, tmp0
 			dw kw_subvv, tmp0, var_cybsys_tail_m, tmp0
 			dw kw_add, tmp0, var_cybsys_tail_k, tmp0
 			dw kw_vptrtov8, tmp0, var_cybsys_tail_c
 
-			; CybSys.cls 352: If c >= 97 And c <= 122 Then c = c - 32
+			; CybSys.cls 353: If c >= 97 And c <= 122 Then c = c - 32
 			dw kw_scpgevl, var_cybsys_tail_c, 97
 			dw kw_ftov, tmp0
 			dw kw_scplevl, var_cybsys_tail_c, 122
@@ -465,7 +471,7 @@ for39_t:
 			dw kw_addl, var_cybsys_tail_c, -32, var_cybsys_tail_c
 if40_1:
 
-			; CybSys.cls 353: If c <> Asc(Mid$(Tail, k, 1)) Then Exit Function
+			; CybSys.cls 354: If c <> Asc(Mid$(Tail, k, 1)) Then Exit Function
 			dw kw_strmid, stmp1, var_cybsys_tail_tail, var_cybsys_tail_k, lit_1
 			dw kw_strasc, stmp1, tmp1
 			dw kw_cpnevv, var_cybsys_tail_c, tmp1
@@ -473,20 +479,20 @@ if40_1:
 			dw p_cybsys_tail_r
 if41_1:
 
-			; CybSys.cls 354: Next
+			; CybSys.cls 355: Next
 			dw kw_next1v_n, var_cybsys_tail_k, for39_l, for39_t
 for39_e:
 
-			; CybSys.cls 355: Tail = ""
+			; CybSys.cls 356: Tail = ""
 			dw kw_strcpy, var_cybsys_tail_tail, str2
 
-			; CybSys.cls 356: For k = 1 To m
+			; CybSys.cls 357: For k = 1 To m
 			dw kw_ltov, 1, var_cybsys_tail_k
 			dw kw_vtov, var_cybsys_tail_m, for42_l
 			dw kw_forupv_n, var_cybsys_tail_k, for42_l, for42_e
 for42_t:
 
-			; CybSys.cls 357: Tail = Tail + Chr$(Peek(&HF68F + n - m + k))
+			; CybSys.cls 358: Tail = Tail + Chr$(Peek(&HF68F + n - m + k))
 			dw kw_addl, var_cybsys_tail_n, -2417, tmp1
 			dw kw_subvv, tmp1, var_cybsys_tail_m, tmp1
 			dw kw_add, tmp1, var_cybsys_tail_k, tmp1
@@ -494,7 +500,7 @@ for42_t:
 			dw kw_strchr, stmp1, tmp1
 			dw kw_strcat, var_cybsys_tail_tail, stmp1
 
-			; CybSys.cls 358: Next
+			; CybSys.cls 359: Next
 			dw kw_next1v_n, var_cybsys_tail_k, for42_l, for42_t
 for42_e:
 			dw p_cybsys_tail_r
@@ -505,8 +511,8 @@ for42_e:
 
 p_cybsys_bdos:
 
-			; CybSys.cls 363: #asm
-			dw asm_1_363_n
+			; CybSys.cls 364: #asm
+			dw asm_1_364_n
 			dw p_cybsys_bdos_r
 
 ; ============================================================
@@ -563,12 +569,12 @@ p_say_r:		; end of say
 			jp ntc_xn
 p_cybsys_ask_c:		; call ask (normal)
 			pop hl			; op
-			ld de, var_cybsys_ask_op		; (the block of 2 parameters)
-			ldi
-			ldi
+			ld (ntc_rf1 + 2), hl		; (by reference: var_cybsys_ask_op)
 			pop hl			; v
-			ldi
-			ldi
+			ld e, (hl)
+			inc hl
+			ld d, (hl)
+			ld (var_cybsys_ask_v), de
 			ld hl, 0
 			ld (var_cybsys_ask_ask), hl
 			ld (p_cybsys_ask_rs), sp
@@ -588,24 +594,9 @@ p_cybsys_clock_r:		; end of clock
 			jp ntc_xn
 p_cybsys_claim_c:		; call claim (normal)
 			pop hl			; nm
-			ld de, var_cybsys_claim_nm
-			ld b, 72
-p_cybsys_claim_si0:
-			ld a, (hl)
-			ld (de), a
-			or a
-			jr z, p_cybsys_claim_si0_e
-			inc hl
-			inc de
-			djnz p_cybsys_claim_si0
-			xor a
-			ld (de), a
-p_cybsys_claim_si0_e:
+			ld (ntc_rf2 + 4), hl		; (by reference: var_cybsys_claim_nm)
 			pop hl			; u
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_cybsys_claim_u), de
+			ld (ntc_rf2 + 6), hl		; (by reference: var_cybsys_claim_u)
 			ld hl, 0
 			ld (var_cybsys_claim_claim), hl
 			ld (p_cybsys_claim_rs), sp
@@ -616,24 +607,9 @@ p_cybsys_claim_r:		; end of claim
 			jp ntc_xn
 p_cybsys_release_c:		; call release (normal)
 			pop hl			; nm
-			ld de, var_cybsys_release_nm
-			ld b, 72
-p_cybsys_release_si0:
-			ld a, (hl)
-			ld (de), a
-			or a
-			jr z, p_cybsys_release_si0_e
-			inc hl
-			inc de
-			djnz p_cybsys_release_si0
-			xor a
-			ld (de), a
-p_cybsys_release_si0_e:
+			ld (ntc_rf3 + 4), hl		; (by reference: var_cybsys_release_nm)
 			pop hl			; u
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_cybsys_release_u), de
+			ld (ntc_rf3 + 6), hl		; (by reference: var_cybsys_release_u)
 			ld hl, 0
 			ld (var_cybsys_release_release), hl
 			ld (p_cybsys_release_rs), sp
@@ -644,10 +620,7 @@ p_cybsys_release_r:		; end of release
 			jp ntc_xn
 p_cybsys_cl_c:		; call cl (normal)
 			pop hl			; op
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_cybsys_cl_op), de
+			ld (ntc_rf4 + 2), hl		; (by reference: var_cybsys_cl_op)
 			pop hl			; nm
 			ld de, var_cybsys_cl_nm
 			ld b, 72
@@ -663,10 +636,7 @@ p_cybsys_cl_si1:
 			ld (de), a
 p_cybsys_cl_si1_e:
 			pop hl			; u
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_cybsys_cl_u), de
+			ld (ntc_rf5 + 2), hl		; (by reference: var_cybsys_cl_u)
 			ld hl, 0
 			ld (var_cybsys_cl_cl), hl
 			ld (var_cybsys_cl_k), hl
@@ -711,19 +681,19 @@ p_cybsys_bdos_r:		; end of bdos
 ; Inline assembly (#asm ... #endasm)
 ; ============================================================
 
-asm_1_363_n:		; #asm, CybSys.cls line 363 (normal)
-            ld (var_cybsys_hsp), sp		; CybSys.cls 364
-            ld sp, (ntc_csp)		; CybSys.cls 365
-            ld a, (var_cybsys_bdos_f)		; CybSys.cls 366
-            ld c, a		; CybSys.cls 367
-            ld de, (var_cybsys_bdos_d)		; CybSys.cls 368
-            ei                      ; (CP/M's BDOS: interrupts on) [369]
-            call 5		; CybSys.cls 370
-            di                      ; (off before SP is the threaded code again: it comes back with them on) [371]
-            ld l, a		; CybSys.cls 372
-            ld h, 0		; CybSys.cls 373
-            ld (var_cybsys_bdos_bdos), hl		; CybSys.cls 374
-            ld sp, (var_cybsys_hsp)		; CybSys.cls 375
+asm_1_364_n:		; #asm, CybSys.cls line 364 (normal)
+            ld (var_cybsys_hsp), sp		; CybSys.cls 365
+            ld sp, (ntc_csp)		; CybSys.cls 366
+            ld a, (var_cybsys_bdos_f)		; CybSys.cls 367
+            ld c, a		; CybSys.cls 368
+            ld de, (var_cybsys_bdos_d)		; CybSys.cls 369
+            ei                      ; (CP/M's BDOS: interrupts on) [370]
+            call 5		; CybSys.cls 371
+            di                      ; (off before SP is the threaded code again: it comes back with them on) [372]
+            ld l, a		; CybSys.cls 373
+            ld h, 0		; CybSys.cls 374
+            ld (var_cybsys_bdos_bdos), hl		; CybSys.cls 375
+            ld sp, (var_cybsys_hsp)		; CybSys.cls 376
 			ret			; end of #asm
 
 fn_system_commandline:		; function commandline (asm keyword), System.cls line 68
@@ -759,23 +729,14 @@ var_say_v:			ds 9
 var_say_t:			dw 0
 var_cybsys_clock_clock:			dw 0
 p_cybsys_ask_rs:			dw 0
-var_cybsys_ask_op:			dw 0, 0		; parameters, one block
-var_cybsys_ask_v		equ var_cybsys_ask_op + 2
+var_cybsys_ask_v:			dw 0
 var_cybsys_ask_ask:			dw 0
 var_cybsys_bdos_bdos:			dw 0
 p_cybsys_clock_rs:			dw 0
 p_cybsys_claim_rs:			dw 0
-var_cybsys_claim_u:			dw 0
-			db 72			; capacity
-var_cybsys_claim_nm:			ds 73
 var_cybsys_cl_cl:			dw 0
 p_cybsys_release_rs:			dw 0
-var_cybsys_release_u:			dw 0
-			db 72			; capacity
-var_cybsys_release_nm:			ds 73
 p_cybsys_cl_rs:			dw 0
-var_cybsys_cl_op:			dw 0
-var_cybsys_cl_u:			dw 0
 			db 72			; capacity
 var_cybsys_cl_nm:			ds 73
 var_cybsys_cl_k:			dw 0

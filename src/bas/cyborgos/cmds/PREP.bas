@@ -4,6 +4,7 @@
 ' A volume that has a FILES.DIR already is left as it is. Made, then looked for again. The new
 ' FILES.DIR is one 128 byte record of unused entries (zeros), not an empty file: a disc ROM may
 ' not open a file with nothing in it.
+Option ByRef
 Option Explicit
 Dim z(127) As Byte                ' (arrays start at 0)
 Dim a As String Max 40, v As String Max 2

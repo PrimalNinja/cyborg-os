@@ -18,6 +18,7 @@
 ' slot 6, borrowed), the tile cache #E000-#EC5F (the hash table, the tiles' copies, a flag, the
 ' text being drawn), the stub from #EF00.
 ' GUI is an Option Turbo program: interrupts are off while slot 6 is borrowed.
+Option ByRef
 Option Explicit
 
 Private hsp As Integer, adr As Integer, cx0 As Integer, cy0 As Integer, cx1 As Integer, cy1 As Integer
@@ -56,7 +57,7 @@ End Sub
 
 ' the tilemap's first palette, colour i (RRRGGGBB): NextReg #43 selects it (its other bits kept), #40
 ' the colour, #41 its value - #43 back as it was
-Private Function PalGet(ByVal i As Integer) As Integer
+Private Function PalGet(i As Integer) As Integer
   Dim p As Integer
   p = RegGet(&H43)
   Reg &H43, (p And &H8F) Or &H30
@@ -65,7 +66,7 @@ Private Function PalGet(ByVal i As Integer) As Integer
   Reg &H43, p
 End Function
 
-Private Sub PalSet(ByVal i As Integer, ByVal v As Integer)
+Private Sub PalSet(i As Integer, v As Integer)
   Dim p As Integer
   p = RegGet(&H43)
   Reg &H43, (p And &H8F) Or &H30
@@ -116,7 +117,7 @@ gz_r0:      ld (hl), 0
 End Sub
 
 ' the shadow's address of byte column xb, line y
-Private Sub At(ByVal xb As Integer, ByVal y As Integer)
+Private Sub At(ByVal xb As Integer, y As Integer)
   adr = &H8000 + (y \ 8) * 80 + (y And 7) * 2048 + xb
 End Sub
 
@@ -164,7 +165,7 @@ gzr_byte:
   Flush
 End Sub
 
-Public Sub Fill(ByVal xb As Integer, ByVal y As Integer, ByVal wb As Integer, ByVal h As Integer, ByVal v As Integer)
+Public Sub Fill(ByVal xb As Integer, ByVal y As Integer, ByVal wb As Integer, h As Integer, v As Integer)
   Rect xb, y, wb, h, 0, v, v
 End Sub
 
@@ -227,7 +228,7 @@ gzt_line:
 End Sub
 
 ' Ptr x, y: the pointer (sprite 0) shown at x (0-639), y (0-199) if hidden, hidden if shown
-Public Sub Ptr(ByVal x As Integer, ByVal y As Integer)
+Public Sub Ptr(ByVal x As Integer, y As Integer)
   If pshow Then SpriteHide : pshow = 0 : Exit Sub
   SpriteAt x \ 2, y + 32
   pshow = 1
@@ -546,12 +547,12 @@ Private Sub SpriteHide()
   Out &H57, 0
 End Sub
 
-Private Sub Reg(ByVal r As Integer, ByVal v As Integer)
+Private Sub Reg(r As Integer, ByVal v As Integer)
   Out &H243B, r
   Out &H253B, v
 End Sub
 
-Private Function RegGet(ByVal r As Integer) As Integer
+Private Function RegGet(r As Integer) As Integer
   Out &H243B, r
   RegGet = Inp(&H253B)
 End Function

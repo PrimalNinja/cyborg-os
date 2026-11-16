@@ -15,6 +15,7 @@
 ' Keys: F fill the bowl, T the TV, C clean, M medicine (the ill ones), . and , the next / last rat
 ' (the one chosen: @, its state below), N the chosen one to the naughty bed (top middle: a while
 ' there, and less of what it was doing), + praise (more of what it is doing), - scold, Q quit (saved)
+Option ByRef
 Option Explicit
 Option Terminal VT52
 Const MAXR = 100                              ' rats at most
@@ -187,7 +188,7 @@ Sub Live()
   Next
 End Sub
 
-Function Who(ByVal i As Integer) As String
+Function Who(i As Integer) As String
   If sx(i) = 0 Then Who = "#" + Trim$(Str$(i + 1)) + " (M)" Else Who = "#" + Trim$(Str$(i + 1)) + " (F)"
 End Function
 
@@ -236,7 +237,7 @@ End Function
 
 ' the rat rat i likes best of those that can (kind: 0 a partner - the other sex, adult, free; 1 a
 ' friend - grown, awake; 2 a rival - an adult male it dislikes): -1 none
-Function Best(ByVal i As Integer, ByVal kind As Integer) As Integer
+Function Best(ByVal i As Integer, kind As Integer) As Integer
   Dim q As Integer, b As Integer, v As Integer
   Best = -1 : b = -1
   For q = 0 To nr - 1
@@ -254,7 +255,7 @@ Function Best(ByVal i As Integer, ByVal kind As Integer) As Integer
 End Function
 
 ' rat i's mother has babies in the pen still: how many
-Function Babies(ByVal i As Integer) As Integer
+Function Babies(i As Integer) As Integer
   Dim q As Integer, n As Integer
   n = 0
   For q = 0 To nr - 1
@@ -324,7 +325,7 @@ Sub Decide(ByVal i As Integer)
 End Sub
 
 ' i courts q: a rival - a male who likes her as much, and dislikes i - fights i for her in the ring
-Sub Court(ByVal i As Integer, ByVal q As Integer)
+Sub Court(i As Integer, q As Integer)
   Dim f As Integer, m As Integer, c As Integer
   If sx(i) = 1 Then f = i : m = q Else f = q : m = i
   For c = 0 To nr - 1
@@ -347,7 +348,7 @@ Sub Pair(ByVal m As Integer, ByVal f As Integer)
 End Sub
 
 ' i and q fight in the ring (for f, a female: the winner then mates her; -1 none)
-Sub Fight(ByVal i As Integer, ByVal q As Integer, ByVal f As Integer)
+Sub Fight(ByVal i As Integer, ByVal q As Integer, f As Integer)
   g(i) = 11 : mt(i) = q : tx(i) = cx(5) + 1 : ty(i) = cy(5) - 1 : st(i) = 1 : fv(i) = f
   g(q) = 11 : mt(q) = i : tx(q) = cx(5) + 4 : ty(q) = cy(5) - 1 : st(q) = 1 : fv(q) = f
   If ms = "" Or Left$(ms, 1) <> "#" Then ms = Who(i) + " picks a fight with " + Who(q) + "."
@@ -511,7 +512,7 @@ Sub Keys()
   End Select
 End Sub
 
-Sub NextSel(ByVal d As Integer)
+Sub NextSel(d As Integer)
   Dim q As Integer
   For q = 1 To nr
     sel = (sel + d + nr) Mod nr

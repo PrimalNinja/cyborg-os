@@ -6,7 +6,8 @@
 			DEVICE AMSTRADCPC6128		; for SAVEAMSDOS at the end
 			org #0100
 
-NTC_TERM	equ 1		; Option Terminal: 0 none, 1 VT52, 2 ANSI (CP/M)
+NTC_TERM	equ 1		; Option Terminal: 0 none, 1 VT52, 2 ANSI, 3 ADM-3A, 4 Televideo (CP/M)
+NTC_TERM_RT	equ 0		; 1: the program calls StdIO.SetTerminal (the terminal is chosen while it runs)
 NTC_STRMAX	equ 128		; the longest string (library buffers, temps)
 NTC_MEMBANKS	equ 64		; Option Memory: the most 64K banks the Memory class looks for
 NTC_ROMENABLE	equ 0		; Option RomEnable (cpcfw, cpcmin): the start code starts the ROMs
@@ -36,14 +37,14 @@ ntc_start:
 main_thread:
 			dw kw_bssinit, ntc_bss, ntc_bss_size		; the arrays: do they fit, clear them
 
-			; MIND.bas 24: f = UCase$(Trim$(CybSys.Tail()))
+			; MIND.bas 25: f = UCase$(Trim$(CybSys.Tail()))
 			dw p_cybsys_tail_c
 			dw kw_strcpy, stmp0, var_cybsys_tail_tail
 			dw kw_strtrim, stmp0, stmp0
 			dw kw_strucase, stmp0, stmp0
 			dw kw_strcpy, var_f, stmp0
 
-			; MIND.bas 25: If f = "" Then Print "MIND [v:]file[.MDL]: a generative model served on a port named after it" : End
+			; MIND.bas 26: If f = "" Then Print "MIND [v:]file[.MDL]: a generative model served on a port named after it" : End
 			dw kw_strcmpeq, var_f, str0
 			dw kw_goto_iffalse_n, if1_1
 			dw kw_printstrvar, str1
@@ -51,10 +52,10 @@ main_thread:
 			dw kw_stop
 if1_1:
 
-			; MIND.bas 26: k = InStr(f, " ")
+			; MIND.bas 27: k = InStr(f, " ")
 			dw kw_strinstr, lit_1, var_f, str2, var_k
 
-			; MIND.bas 27: If k > 0 Then f = Left$(f, k - 1)                 ' (one word: the file)
+			; MIND.bas 28: If k > 0 Then f = Left$(f, k - 1)                 ' (one word: the file)
 			dw kw_scpgtvl, var_k, 0
 			dw kw_goto_iffalse_n, if2_1
 			dw kw_addl, var_k, -1, tmp1
@@ -62,10 +63,10 @@ if1_1:
 			dw kw_strcpy, var_f, stmp0
 if2_1:
 
-			; MIND.bas 28: v = ""
+			; MIND.bas 29: v = ""
 			dw kw_strcpy, var_v, str0
 
-			; MIND.bas 29: If Mid$(f, 2, 1) = ":" Then v = Left$(f, 2) : f = Mid$(f, 3)
+			; MIND.bas 30: If Mid$(f, 2, 1) = ":" Then v = Left$(f, 2) : f = Mid$(f, 3)
 			dw kw_strmid, stmp0, var_f, lit_2, lit_1
 			dw kw_strcmpeq, stmp0, str3
 			dw kw_goto_iffalse_n, if3_1
@@ -75,13 +76,13 @@ if2_1:
 			dw kw_strcpy, var_f, stmp0
 if3_1:
 
-			; MIND.bas 30: port = f                                          ' the port: the name without a volume or extension
+			; MIND.bas 31: port = f                                          ' the port: the name without a volume or extension
 			dw kw_strcpy, var_port, var_f
 
-			; MIND.bas 31: k = InStr(port, ".")
+			; MIND.bas 32: k = InStr(port, ".")
 			dw kw_strinstr, lit_1, var_port, str4, var_k
 
-			; MIND.bas 32: If k > 0 Then port = Left$(port, k - 1)
+			; MIND.bas 33: If k > 0 Then port = Left$(port, k - 1)
 			dw kw_scpgtvl, var_k, 0
 			dw kw_goto_iffalse_n, if4_1
 			dw kw_addl, var_k, -1, tmp1
@@ -89,23 +90,23 @@ if3_1:
 			dw kw_strcpy, var_port, stmp0
 if4_1:
 
-			; MIND.bas 33: port = Left$(port, 8)
+			; MIND.bas 34: port = Left$(port, 8)
 			dw kw_strleft, stmp0, var_port, lit_8
 			dw kw_strcpy, var_port, stmp0
 
-			; MIND.bas 34: If InStr(f, ".") = 0 Then f = f + ".MDL"
+			; MIND.bas 35: If InStr(f, ".") = 0 Then f = f + ".MDL"
 			dw kw_strinstr, lit_1, var_f, str4, tmp0
 			dw kw_cpeqvl, tmp0, 0
 			dw kw_goto_iffalse_n, if5_1
 			dw kw_strcat, var_f, str5
 if5_1:
 
-			; MIND.bas 35: n = FileSystem.Load(v + f, VarPtr(mdl(0)), 32000)
+			; MIND.bas 36: n = FileSystem.Load(v + f, VarPtr(mdl(0)), 32000)
 			dw kw_strcpy, stmp0, var_v
 			dw kw_strcat, stmp0, var_f
 			dw fn_filesystem_load, stmp0, vp_arr_mdl, lit_32000, var_n
 
-			; MIND.bas 36: If n <= 0 Then Print "MIND: no "; v; f : End
+			; MIND.bas 37: If n <= 0 Then Print "MIND: no "; v; f : End
 			dw kw_scplevl, var_n, 0
 			dw kw_goto_iffalse_n, if6_1
 			dw kw_printstrvar, str6
@@ -115,7 +116,7 @@ if5_1:
 			dw kw_stop
 if6_1:
 
-			; MIND.bas 37: If Net.Load(VarPtr(mdl(0)), n) = 0 Then Print "MIND: "; v; f; " isn't a model this serves" : End
+			; MIND.bas 38: If Net.Load(VarPtr(mdl(0)), n) = 0 Then Print "MIND: "; v; f; " isn't a model this serves" : End
 			dw p_net_load_c, vp_arr_mdl, var_n
 			dw kw_vtov, var_net_load_load, tmp0
 			dw kw_cpeqvl, tmp0, 0
@@ -128,17 +129,17 @@ if6_1:
 			dw kw_stop
 if7_1:
 
-			; MIND.bas 38: Net.Reset
+			; MIND.bas 39: Net.Reset
 			dw p_net_reset_c
 
-			; MIND.bas 39: Net.Seed 12345
+			; MIND.bas 40: Net.Seed 12345
 			dw p_net_seed_c, lit_12345
 
-			; MIND.bas 41: r = CybSys.PortOpen(port)
+			; MIND.bas 42: r = CybSys.PortOpen(port)
 			dw p_cybsys_portopen_c, var_port
 			dw kw_vtov, var_cybsys_portopen_portopen, var_r
 
-			; MIND.bas 42: If r <> 0 Then Print "MIND: the port "; port; " is taken (a MIND for it already?)" : End
+			; MIND.bas 43: If r <> 0 Then Print "MIND: the port "; port; " is taken (a MIND for it already?)" : End
 			dw kw_cpnevl, var_r, 0
 			dw kw_goto_iffalse_n, if8_1
 			dw kw_printstrvar, str9
@@ -148,7 +149,7 @@ if7_1:
 			dw kw_stop
 if8_1:
 
-			; MIND.bas 43: Print "MIND: "; port; " served ("; Net.Vocab(); " classes,"; Net.Hidden(); " hidden,"; Net.Layers(); " layers) - Q ends it"
+			; MIND.bas 44: Print "MIND: "; port; " served ("; Net.Vocab(); " classes,"; Net.Hidden(); " hidden,"; Net.Layers(); " layers) - Q ends it"
 			dw kw_printstrvar, str7
 			dw kw_printstrvar, var_port
 			dw p_net_vocab_c
@@ -163,41 +164,41 @@ if8_1:
 			dw kw_printstrvar, str14
 			dw kw_printnl
 
-			; MIND.bas 44: Do
+			; MIND.bas 45: Do
 do9_t:
 
-			; MIND.bas 45: r = CybSys.PortGet(port)
+			; MIND.bas 46: r = CybSys.PortGet(port)
 			dw p_cybsys_portget_c, var_port
 			dw kw_vtov, var_cybsys_portget_portget, var_r
 
-			; MIND.bas 46: If r = 0 Then
+			; MIND.bas 47: If r = 0 Then
 			dw kw_cpeqvl, var_r, 0
 			dw kw_goto_iffalse_n, if10_1
 
-			; MIND.bas 47: msg = CybSys.PortMessage()
+			; MIND.bas 48: msg = CybSys.PortMessage()
 			dw p_cybsys_portmessage_c
 			dw kw_strcpy, var_msg, var_cybsys_portmessage_portmessage
 
-			; MIND.bas 48: rp = Serve(msg)
+			; MIND.bas 49: rp = Serve(msg)
 			dw p_serve_c, var_msg
 			dw kw_strcpy, var_rp, var_serve_serve
 
-			; MIND.bas 49: r = CybSys.PortReply(port, rp)
+			; MIND.bas 50: r = CybSys.PortReply(port, rp)
 			dw p_cybsys_portreply_c, var_port, var_rp
 			dw kw_vtov, var_cybsys_portreply_portreply, var_r
 
-			; MIND.bas 50: nq = nq + 1
+			; MIND.bas 51: nq = nq + 1
 			dw kw_inc, var_nq
 
-			; MIND.bas 51: Else
+			; MIND.bas 52: Else
 			dw do9_t_go
 if10_1:
 
-			; MIND.bas 52: ch = Inkey
+			; MIND.bas 53: ch = Inkey
 			dw kw_inkey, tmp0
 			dw kw_vtov, tmp0, var_ch
 
-			; MIND.bas 53: If ch = 81 Or ch = 113 Then Exit Do
+			; MIND.bas 54: If ch = 81 Or ch = 113 Then Exit Do
 			dw kw_cpeqvl, var_ch, 81
 			dw kw_ftov, tmp0
 			dw kw_cpeqvl, var_ch, 113
@@ -207,18 +208,18 @@ if10_1:
 			dw do9_e_go
 if11_1:
 
-			; MIND.bas 54: End If
+			; MIND.bas 55: End If
 if10_e:
 
-			; MIND.bas 55: Loop
+			; MIND.bas 56: Loop
 			dw do9_t_go
 do9_e:
 
-			; MIND.bas 56: r = CybSys.PortClose(port)
+			; MIND.bas 57: r = CybSys.PortClose(port)
 			dw p_cybsys_portclose_c, var_port
 			dw kw_vtov, var_cybsys_portclose_portclose, var_r
 
-			; MIND.bas 57: Print "MIND: "; port; " closed,"; nq; " messages"
+			; MIND.bas 58: Print "MIND: "; port; " closed,"; nq; " messages"
 			dw kw_printstrvar, str7
 			dw kw_printstrvar, var_port
 			dw kw_printstrvar, str15
@@ -226,7 +227,7 @@ do9_e:
 			dw kw_printstrvar, str16
 			dw kw_printnl
 
-			; MIND.bas 58: End
+			; MIND.bas 59: End
 			dw kw_stop
 
 ; ============================================================
@@ -235,26 +236,26 @@ do9_e:
 
 p_serve:
 
-			; MIND.bas 62: Dim c As String Max 8, a As String Max 120, j As Integer, code As Integer, amp As Integer, pr As Integer
+			; MIND.bas 63: Dim c As String Max 8, a As String Max 120, j As Integer, code As Integer, amp As Integer, pr As Integer
 
-			; MIND.bas 63: Dim s As String Max 4
+			; MIND.bas 64: Dim s As String Max 4
 
-			; MIND.bas 64: Serve = "?"
+			; MIND.bas 65: Serve = "?"
 			dw kw_strcpy, var_serve_serve, str17
 
-			; MIND.bas 65: m = Trim$(m)
+			; MIND.bas 66: m = Trim$(m)
 			dw kw_strtrim, var_serve_m, var_serve_m
 
-			; MIND.bas 66: If m = "" Then Exit Function
+			; MIND.bas 67: If m = "" Then Exit Function
 			dw kw_strcmpeq, var_serve_m, str0
 			dw kw_goto_iffalse_n, if12_1
 			dw p_serve_r
 if12_1:
 
-			; MIND.bas 67: j = InStr(m, " ")
+			; MIND.bas 68: j = InStr(m, " ")
 			dw kw_strinstr, lit_1, var_serve_m, str2, var_serve_j
 
-			; MIND.bas 68: If j = 0 Then c = UCase$(m) : a = "" Else c = UCase$(Left$(m, j - 1)) : a = Trim$(Mid$(m, j + 1))
+			; MIND.bas 69: If j = 0 Then c = UCase$(m) : a = "" Else c = UCase$(Left$(m, j - 1)) : a = Trim$(Mid$(m, j + 1))
 			dw kw_cpeqvl, var_serve_j, 0
 			dw kw_goto_iffalse_n, if13_1
 			dw kw_strucase, stmp0, var_serve_m
@@ -272,11 +273,11 @@ if13_1:
 			dw kw_strcpy, var_serve_a, stmp0
 if13_e:
 
-			; MIND.bas 69: If c = "?" Then
+			; MIND.bas 70: If c = "?" Then
 			dw kw_strcmpeq, var_serve_c, str17
 			dw kw_goto_iffalse_n, if14_1
 
-			; MIND.bas 70: Serve = Trim$(Str$(Net.Vocab())) + " " + Trim$(Str$(Net.Hidden())) + " " + Trim$(Str$(Net.Layers()))
+			; MIND.bas 71: Serve = Trim$(Str$(Net.Vocab())) + " " + Trim$(Str$(Net.Hidden())) + " " + Trim$(Str$(Net.Layers()))
 			dw p_net_vocab_c
 			dw kw_vtov, var_net_vocab_vocab, tmp0
 			dw kw_strstr, stmp0, tmp0
@@ -295,57 +296,57 @@ if13_e:
 			dw kw_strcpy, var_serve_serve, stmp0
 			dw kw_strcat, var_serve_serve, stmp1
 
-			; MIND.bas 71: ElseIf c = "R" Then
+			; MIND.bas 72: ElseIf c = "R" Then
 			dw if14_e_go
 if14_1:
 			dw kw_strcmpeq, var_serve_c, str18
 			dw kw_goto_iffalse_n, if14_2
 
-			; MIND.bas 72: Net.Reset : Serve = "ok"
+			; MIND.bas 73: Net.Reset : Serve = "ok"
 			dw p_net_reset_c
 			dw kw_strcpy, var_serve_serve, str19
 
-			; MIND.bas 73: ElseIf c = "S" Then
+			; MIND.bas 74: ElseIf c = "S" Then
 			dw if14_e_go
 if14_2:
 			dw kw_strcmpeq, var_serve_c, str20
 			dw kw_goto_iffalse_n, if14_3
 
-			; MIND.bas 74: Net.Seed Val(a) : Serve = "ok"
+			; MIND.bas 75: Net.Seed Val(a) : Serve = "ok"
 			dw kw_strval, var_serve_a, tmp0
 			dw p_net_seed_c, tmp0
 			dw kw_strcpy, var_serve_serve, str19
 
-			; MIND.bas 75: ElseIf c = "F" Then
+			; MIND.bas 76: ElseIf c = "F" Then
 			dw if14_e_go
 if14_3:
 			dw kw_strcmpeq, var_serve_c, str21
 			dw kw_goto_iffalse_n, if14_4
 
-			; MIND.bas 76: code = Val(a)
+			; MIND.bas 77: code = Val(a)
 			dw kw_strval, var_serve_a, var_serve_code
 
-			; MIND.bas 77: pr = Net.Feed(Net.Index(Chr$(code)))
+			; MIND.bas 78: pr = Net.Feed(Net.Index(Chr$(code)))
 			dw kw_strchr, stmp0, var_serve_code
 			dw p_net_index_c, stmp0
 			dw kw_vtov, var_net_index_index, tmp0
 			dw p_net_feed_c, tmp0
 			dw kw_vtov, var_net_feed_feed, var_serve_pr
 
-			; MIND.bas 78: Serve = CodeOf(pr)
+			; MIND.bas 79: Serve = CodeOf(pr)
 			dw p_codeof_c, var_serve_pr
 			dw kw_strcpy, var_serve_serve, var_codeof_codeof
 
-			; MIND.bas 79: ElseIf c = "G" Then
+			; MIND.bas 80: ElseIf c = "G" Then
 			dw if14_e_go
 if14_4:
 			dw kw_strcmpeq, var_serve_c, str22
 			dw kw_goto_iffalse_n, if14_5
 
-			; MIND.bas 80: j = InStr(a, " ")
+			; MIND.bas 81: j = InStr(a, " ")
 			dw kw_strinstr, lit_1, var_serve_a, str2, var_serve_j
 
-			; MIND.bas 81: If j = 0 Then code = Val(a) : amp = 0 Else code = Val(Left$(a, j - 1)) : amp = Val(Mid$(a, j + 1))
+			; MIND.bas 82: If j = 0 Then code = Val(a) : amp = 0 Else code = Val(Left$(a, j - 1)) : amp = Val(Mid$(a, j + 1))
 			dw kw_cpeqvl, var_serve_j, 0
 			dw kw_goto_iffalse_n, if15_1
 			dw kw_strval, var_serve_a, var_serve_code
@@ -360,30 +361,30 @@ if15_1:
 			dw kw_strval, stmp0, var_serve_amp
 if15_e:
 
-			; MIND.bas 82: If amp < 0 Then amp = 0
+			; MIND.bas 83: If amp < 0 Then amp = 0
 			dw kw_scpltvl, var_serve_amp, 0
 			dw kw_goto_iffalse_n, if16_1
 			dw kw_ztov, var_serve_amp
 if16_1:
 
-			; MIND.bas 83: If amp > 20 Then amp = 20
+			; MIND.bas 84: If amp > 20 Then amp = 20
 			dw kw_scpgtvl, var_serve_amp, 20
 			dw kw_goto_iffalse_n, if17_1
 			dw kw_ltov, 20, var_serve_amp
 if17_1:
 
-			; MIND.bas 84: pr = Net.FeedNoise(Net.Index(Chr$(code)), amp)
+			; MIND.bas 85: pr = Net.FeedNoise(Net.Index(Chr$(code)), amp)
 			dw kw_strchr, stmp0, var_serve_code
 			dw p_net_index_c, stmp0
 			dw kw_vtov, var_net_index_index, tmp0
 			dw p_net_feednoise_c, tmp0, var_serve_amp
 			dw kw_vtov, var_net_feednoise_feednoise, var_serve_pr
 
-			; MIND.bas 85: Serve = CodeOf(pr)
+			; MIND.bas 86: Serve = CodeOf(pr)
 			dw p_codeof_c, var_serve_pr
 			dw kw_strcpy, var_serve_serve, var_codeof_codeof
 
-			; MIND.bas 86: End If
+			; MIND.bas 87: End If
 if14_5:
 if14_e:
 			dw p_serve_r
@@ -394,13 +395,14 @@ if14_e:
 
 p_codeof:
 
-			; MIND.bas 91: Dim s As String Max 2
+			; MIND.bas 92: Dim s As String Max 2
 
-			; MIND.bas 92: s = Net.Char(i)
-			dw p_net_char_c, var_codeof_i
+			; MIND.bas 93: s = Net.Char(i)
+ntc_rf1:
+			dw p_net_char_c, 0
 			dw kw_strcpy, var_codeof_s, var_net_char_char
 
-			; MIND.bas 93: If Len(s) = 0 Then CodeOf = "0" Else CodeOf = Trim$(Str$(Asc(s)))
+			; MIND.bas 94: If Len(s) = 0 Then CodeOf = "0" Else CodeOf = Trim$(Str$(Asc(s)))
 			dw kw_strlen, var_codeof_s, tmp0
 			dw kw_cpeqvl, tmp0, 0
 			dw kw_goto_iffalse_n, if18_1
@@ -419,8 +421,9 @@ if18_e:
 
 p_cybsys_portopen:
 
-			; CybSys.cls 254: PortOpen = Pt(28, nm, 0)
-			dw p_cybsys_pt_c, lit_28, var_cybsys_portopen_nm, lit_0
+			; CybSys.cls 255: PortOpen = Pt(28, nm, 0)
+ntc_rf2:
+			dw p_cybsys_pt_c, lit_28, 0, lit_0
 			dw kw_vtov, var_cybsys_pt_pt, var_cybsys_portopen_portopen
 			dw p_cybsys_portopen_r
 
@@ -430,8 +433,9 @@ p_cybsys_portopen:
 
 p_cybsys_portclose:
 
-			; CybSys.cls 257: PortClose = Pt(29, nm, 0)
-			dw p_cybsys_pt_c, lit_29, var_cybsys_portclose_nm, lit_0
+			; CybSys.cls 258: PortClose = Pt(29, nm, 0)
+ntc_rf3:
+			dw p_cybsys_pt_c, lit_29, 0, lit_0
 			dw kw_vtov, var_cybsys_pt_pt, var_cybsys_portclose_portclose
 			dw p_cybsys_portclose_r
 
@@ -441,11 +445,12 @@ p_cybsys_portclose:
 
 p_cybsys_portget:
 
-			; CybSys.cls 275: PortGet = Pt(32, nm, 0)
-			dw p_cybsys_pt_c, lit_32, var_cybsys_portget_nm, lit_0
+			; CybSys.cls 276: PortGet = Pt(32, nm, 0)
+ntc_rf4:
+			dw p_cybsys_pt_c, lit_32, 0, lit_0
 			dw kw_vtov, var_cybsys_pt_pt, var_cybsys_portget_portget
 
-			; CybSys.cls 276: If PortGet = 0 Then pc = b(13)
+			; CybSys.cls 277: If PortGet = 0 Then pc = b(13)
 			dw kw_cpeqvl, var_cybsys_portget_portget, 0
 			dw kw_goto_iffalse_n, if32_1
 			dw kw_lptrtov8, arr_cybsys_b+13, var_cybsys_pc
@@ -458,7 +463,7 @@ if32_1:
 
 p_cybsys_portmessage:
 
-			; CybSys.cls 279: PortMessage = GetMsg()
+			; CybSys.cls 280: PortMessage = GetMsg()
 			dw p_cybsys_getmsg_c
 			dw kw_strcpy, var_cybsys_portmessage_portmessage, var_cybsys_getmsg_getmsg
 			dw p_cybsys_portmessage_r
@@ -469,11 +474,12 @@ p_cybsys_portmessage:
 
 p_cybsys_portreply:
 
-			; CybSys.cls 285: PutMsg msg
+			; CybSys.cls 286: PutMsg msg
 			dw p_cybsys_putmsg_c, var_cybsys_portreply_msg
 
-			; CybSys.cls 286: PortReply = Pt(33, nm, pn)
-			dw p_cybsys_pt_c, lit_33, var_cybsys_portreply_nm, var_cybsys_pn
+			; CybSys.cls 287: PortReply = Pt(33, nm, pn)
+ntc_rf5:
+			dw p_cybsys_pt_c, lit_33, 0, var_cybsys_pn
 			dw kw_vtov, var_cybsys_pt_pt, var_cybsys_portreply_portreply
 			dw p_cybsys_portreply_r
 
@@ -483,19 +489,20 @@ p_cybsys_portreply:
 
 p_cybsys_pt:
 
-			; CybSys.cls 307: Dim k As Integer, a As Integer
+			; CybSys.cls 308: Dim k As Integer, a As Integer
 
-			; CybSys.cls 308: nm = UCase$(nm)
+			; CybSys.cls 309: nm = UCase$(nm)
 			dw kw_strucase, var_cybsys_pt_nm, var_cybsys_pt_nm
 
-			; CybSys.cls 309: b(0) = op
-			dw kw_vtolptr8, var_cybsys_pt_op, arr_cybsys_b
+			; CybSys.cls 310: b(0) = op
+ntc_rf6:
+			dw kw_vtolptr8, 0, arr_cybsys_b
 
-			; CybSys.cls 310: For k = 1 To 8
+			; CybSys.cls 311: For k = 1 To 8
 			dw kw_ltov, 1, var_cybsys_pt_k
 for36_t:
 
-			; CybSys.cls 311: If k <= Len(nm) Then b(k + 1) = Asc(Mid$(nm, k, 1)) Else b(k + 1) = 32
+			; CybSys.cls 312: If k <= Len(nm) Then b(k + 1) = Asc(Mid$(nm, k, 1)) Else b(k + 1) = 32
 			dw kw_strlen, var_cybsys_pt_nm, tmp1
 			dw kw_scplevv, var_cybsys_pt_k, tmp1
 			dw kw_goto_iffalse_n, if37_1
@@ -509,14 +516,14 @@ if37_1:
 			dw kw_aset8, arr_cybsys_b, tmp0, lit_32
 if37_e:
 
-			; CybSys.cls 312: Next
+			; CybSys.cls 313: Next
 			dw kw_next1l_n, var_cybsys_pt_k, 8, for36_t
 for36_e:
 
-			; CybSys.cls 313: a = VarPtr(pm)
+			; CybSys.cls 314: a = VarPtr(pm)
 			dw kw_vtov, vp_arr_cybsys_pm, var_cybsys_pt_a
 
-			; CybSys.cls 314: b(10) = a And 255 : b(11) = ((a And &HFF00) \ 256) And 255
+			; CybSys.cls 315: b(10) = a And 255 : b(11) = ((a And &HFF00) \ 256) And 255
 			dw kw_andvl, var_cybsys_pt_a, 255, tmp1
 			dw kw_vtolptr8, tmp1, arr_cybsys_b+10
 			dw kw_andvl, var_cybsys_pt_a, -256, tmp1
@@ -524,14 +531,15 @@ for36_e:
 			dw kw_andvl, tmp1, 255, tmp1
 			dw kw_vtolptr8, tmp1, arr_cybsys_b+11
 
-			; CybSys.cls 315: b(12) = n
-			dw kw_vtolptr8, var_cybsys_pt_n, arr_cybsys_b+12
+			; CybSys.cls 316: b(12) = n
+ntc_rf7:
+			dw kw_vtolptr8, 0, arr_cybsys_b+12
 
-			; CybSys.cls 316: Pt = Bdos(131, VarPtr(b))
+			; CybSys.cls 317: Pt = Bdos(131, VarPtr(b))
 			dw p_cybsys_bdos_c, lit_131, vp_arr_cybsys_b
 			dw kw_vtov, var_cybsys_bdos_bdos, var_cybsys_pt_pt
 
-			; CybSys.cls 317: pn = b(12)
+			; CybSys.cls 318: pn = b(12)
 			dw kw_lptrtov8, arr_cybsys_b+12, var_cybsys_pn
 			dw p_cybsys_pt_r
 
@@ -541,30 +549,32 @@ for36_e:
 
 p_cybsys_putmsg:
 
-			; CybSys.cls 320: Dim k As Integer
+			; CybSys.cls 321: Dim k As Integer
 
-			; CybSys.cls 321: pn = Len(msg)
-			dw kw_strlen, var_cybsys_putmsg_msg, var_cybsys_pn
+			; CybSys.cls 322: pn = Len(msg)
+ntc_rf8:
+			dw kw_strlen, 0, var_cybsys_pn
 
-			; CybSys.cls 322: If pn > 128 Then pn = 128
+			; CybSys.cls 323: If pn > 128 Then pn = 128
 			dw kw_scpgtvl, var_cybsys_pn, 128
 			dw kw_goto_iffalse_n, if38_1
 			dw kw_ltov, 128, var_cybsys_pn
 if38_1:
 
-			; CybSys.cls 323: For k = 1 To pn
+			; CybSys.cls 324: For k = 1 To pn
 			dw kw_ltov, 1, var_cybsys_putmsg_k
 			dw kw_vtov, var_cybsys_pn, for39_l
 			dw kw_forupv_n, var_cybsys_putmsg_k, for39_l, for39_e
 for39_t:
 
-			; CybSys.cls 324: pm(k - 1) = Asc(Mid$(msg, k, 1))
+			; CybSys.cls 325: pm(k - 1) = Asc(Mid$(msg, k, 1))
 			dw kw_addl, var_cybsys_putmsg_k, -1, tmp0
-			dw kw_strmid, stmp1, var_cybsys_putmsg_msg, var_cybsys_putmsg_k, lit_1
+ntc_rf9:
+			dw kw_strmid, stmp1, 0, var_cybsys_putmsg_k, lit_1
 			dw kw_strasc, stmp1, tmp1
 			dw kw_aset8, arr_cybsys_pm, tmp0, tmp1
 
-			; CybSys.cls 325: Next
+			; CybSys.cls 326: Next
 			dw kw_next1v_n, var_cybsys_putmsg_k, for39_l, for39_t
 for39_e:
 			dw p_cybsys_putmsg_r
@@ -575,23 +585,23 @@ for39_e:
 
 p_cybsys_getmsg:
 
-			; CybSys.cls 328: Dim k As Integer
+			; CybSys.cls 329: Dim k As Integer
 
-			; CybSys.cls 329: GetMsg = ""
+			; CybSys.cls 330: GetMsg = ""
 			dw kw_strcpy, var_cybsys_getmsg_getmsg, str0
 
-			; CybSys.cls 330: For k = 0 To pn - 1
+			; CybSys.cls 331: For k = 0 To pn - 1
 			dw kw_ztov, var_cybsys_getmsg_k
 			dw kw_addl, var_cybsys_pn, -1, for40_l
 			dw kw_forupv_n, var_cybsys_getmsg_k, for40_l, for40_e
 for40_t:
 
-			; CybSys.cls 331: GetMsg = GetMsg + Chr$(pm(k))
+			; CybSys.cls 332: GetMsg = GetMsg + Chr$(pm(k))
 			dw kw_aget8, arr_cybsys_pm, var_cybsys_getmsg_k, tmp1
 			dw kw_strchr, stmp1, tmp1
 			dw kw_strcat, var_cybsys_getmsg_getmsg, stmp1
 
-			; CybSys.cls 332: Next
+			; CybSys.cls 333: Next
 			dw kw_next1v_n, var_cybsys_getmsg_k, for40_l, for40_t
 for40_e:
 			dw p_cybsys_getmsg_r
@@ -602,32 +612,32 @@ for40_e:
 
 p_cybsys_tail:
 
-			; CybSys.cls 340: Dim k As Integer, n As Integer, m As Integer, c As Integer
+			; CybSys.cls 341: Dim k As Integer, n As Integer, m As Integer, c As Integer
 
-			; CybSys.cls 341: Tail = Trim$(System.CommandLine())
+			; CybSys.cls 342: Tail = Trim$(System.CommandLine())
 			dw fn_system_commandline, var_system_commandline_commandline
 			dw kw_strcpy, stmp0, var_system_commandline_commandline
 			dw kw_strtrim, stmp0, stmp0
 			dw kw_strcpy, var_cybsys_tail_tail, stmp0
 
-			; CybSys.cls 342: m = Len(Tail)
+			; CybSys.cls 343: m = Len(Tail)
 			dw kw_strlen, var_cybsys_tail_tail, var_cybsys_tail_m
 
-			; CybSys.cls 343: n = Peek(&HF68F)
+			; CybSys.cls 344: n = Peek(&HF68F)
 			dw kw_lptrtov8, -2417, var_cybsys_tail_n
 
-			; CybSys.cls 344: If n > 70 Then n = 70
+			; CybSys.cls 345: If n > 70 Then n = 70
 			dw kw_scpgtvl, var_cybsys_tail_n, 70
 			dw kw_goto_iffalse_n, if41_1
 			dw kw_ltov, 70, var_cybsys_tail_n
 if41_1:
 
-			; CybSys.cls 345: Do While n > 0                                 ' (the line's end: spaces after it left out)
+			; CybSys.cls 346: Do While n > 0                                 ' (the line's end: spaces after it left out)
 do42_t:
 			dw kw_scpgtvl, var_cybsys_tail_n, 0
 			dw kw_goto_iffalse_n, do42_e
 
-			; CybSys.cls 346: If Peek(&HF68F + n) <> 32 Then Exit Do
+			; CybSys.cls 347: If Peek(&HF68F + n) <> 32 Then Exit Do
 			dw kw_addl, var_cybsys_tail_n, -2417, tmp0
 			dw kw_vptrtov8, tmp0, tmp0
 			dw kw_cpnevl, tmp0, 32
@@ -635,14 +645,14 @@ do42_t:
 			dw do42_e_go
 if43_1:
 
-			; CybSys.cls 347: n = n - 1
+			; CybSys.cls 348: n = n - 1
 			dw kw_dec, var_cybsys_tail_n
 
-			; CybSys.cls 348: Loop
+			; CybSys.cls 349: Loop
 			dw do42_t_go
 do42_e:
 
-			; CybSys.cls 349: If n < m Or m = 0 Then Exit Function
+			; CybSys.cls 350: If n < m Or m = 0 Then Exit Function
 			dw kw_scpltvv, var_cybsys_tail_n, var_cybsys_tail_m
 			dw kw_ftov, tmp0
 			dw kw_cpeqvl, var_cybsys_tail_m, 0
@@ -652,19 +662,19 @@ do42_e:
 			dw p_cybsys_tail_r
 if44_1:
 
-			; CybSys.cls 350: For k = 1 To m                                 ' its last m characters: the tail, in capitals?
+			; CybSys.cls 351: For k = 1 To m                                 ' its last m characters: the tail, in capitals?
 			dw kw_ltov, 1, var_cybsys_tail_k
 			dw kw_vtov, var_cybsys_tail_m, for45_l
 			dw kw_forupv_n, var_cybsys_tail_k, for45_l, for45_e
 for45_t:
 
-			; CybSys.cls 351: c = Peek(&HF68F + n - m + k)
+			; CybSys.cls 352: c = Peek(&HF68F + n - m + k)
 			dw kw_addl, var_cybsys_tail_n, -2417, tmp0
 			dw kw_subvv, tmp0, var_cybsys_tail_m, tmp0
 			dw kw_add, tmp0, var_cybsys_tail_k, tmp0
 			dw kw_vptrtov8, tmp0, var_cybsys_tail_c
 
-			; CybSys.cls 352: If c >= 97 And c <= 122 Then c = c - 32
+			; CybSys.cls 353: If c >= 97 And c <= 122 Then c = c - 32
 			dw kw_scpgevl, var_cybsys_tail_c, 97
 			dw kw_ftov, tmp0
 			dw kw_scplevl, var_cybsys_tail_c, 122
@@ -674,7 +684,7 @@ for45_t:
 			dw kw_addl, var_cybsys_tail_c, -32, var_cybsys_tail_c
 if46_1:
 
-			; CybSys.cls 353: If c <> Asc(Mid$(Tail, k, 1)) Then Exit Function
+			; CybSys.cls 354: If c <> Asc(Mid$(Tail, k, 1)) Then Exit Function
 			dw kw_strmid, stmp1, var_cybsys_tail_tail, var_cybsys_tail_k, lit_1
 			dw kw_strasc, stmp1, tmp1
 			dw kw_cpnevv, var_cybsys_tail_c, tmp1
@@ -682,20 +692,20 @@ if46_1:
 			dw p_cybsys_tail_r
 if47_1:
 
-			; CybSys.cls 354: Next
+			; CybSys.cls 355: Next
 			dw kw_next1v_n, var_cybsys_tail_k, for45_l, for45_t
 for45_e:
 
-			; CybSys.cls 355: Tail = ""
+			; CybSys.cls 356: Tail = ""
 			dw kw_strcpy, var_cybsys_tail_tail, str0
 
-			; CybSys.cls 356: For k = 1 To m
+			; CybSys.cls 357: For k = 1 To m
 			dw kw_ltov, 1, var_cybsys_tail_k
 			dw kw_vtov, var_cybsys_tail_m, for48_l
 			dw kw_forupv_n, var_cybsys_tail_k, for48_l, for48_e
 for48_t:
 
-			; CybSys.cls 357: Tail = Tail + Chr$(Peek(&HF68F + n - m + k))
+			; CybSys.cls 358: Tail = Tail + Chr$(Peek(&HF68F + n - m + k))
 			dw kw_addl, var_cybsys_tail_n, -2417, tmp1
 			dw kw_subvv, tmp1, var_cybsys_tail_m, tmp1
 			dw kw_add, tmp1, var_cybsys_tail_k, tmp1
@@ -703,7 +713,7 @@ for48_t:
 			dw kw_strchr, stmp1, tmp1
 			dw kw_strcat, var_cybsys_tail_tail, stmp1
 
-			; CybSys.cls 358: Next
+			; CybSys.cls 359: Next
 			dw kw_next1v_n, var_cybsys_tail_k, for48_l, for48_t
 for48_e:
 			dw p_cybsys_tail_r
@@ -714,8 +724,8 @@ for48_e:
 
 p_cybsys_bdos:
 
-			; CybSys.cls 363: #asm
-			dw asm_1_363_n
+			; CybSys.cls 364: #asm
+			dw asm_1_364_n
 			dw p_cybsys_bdos_r
 
 ; ============================================================
@@ -1716,10 +1726,7 @@ p_serve_r:		; end of serve
 			jp ntc_xn
 p_codeof_c:		; call codeof (normal)
 			pop hl			; i
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_codeof_i), de
+			ld (ntc_rf1 + 2), hl		; (by reference: var_codeof_i)
 			xor a
 			ld (var_codeof_codeof), a
 			xor a
@@ -1732,19 +1739,7 @@ p_codeof_r:		; end of codeof
 			jp ntc_xn
 p_cybsys_portopen_c:		; call portopen (normal)
 			pop hl			; nm
-			ld de, var_cybsys_portopen_nm
-			ld b, 128
-p_cybsys_portopen_si0:
-			ld a, (hl)
-			ld (de), a
-			or a
-			jr z, p_cybsys_portopen_si0_e
-			inc hl
-			inc de
-			djnz p_cybsys_portopen_si0
-			xor a
-			ld (de), a
-p_cybsys_portopen_si0_e:
+			ld (ntc_rf2 + 4), hl		; (by reference: var_cybsys_portopen_nm)
 			ld hl, 0
 			ld (var_cybsys_portopen_portopen), hl
 			ld (p_cybsys_portopen_rs), sp
@@ -1755,19 +1750,7 @@ p_cybsys_portopen_r:		; end of portopen
 			jp ntc_xn
 p_cybsys_portclose_c:		; call portclose (normal)
 			pop hl			; nm
-			ld de, var_cybsys_portclose_nm
-			ld b, 128
-p_cybsys_portclose_si0:
-			ld a, (hl)
-			ld (de), a
-			or a
-			jr z, p_cybsys_portclose_si0_e
-			inc hl
-			inc de
-			djnz p_cybsys_portclose_si0
-			xor a
-			ld (de), a
-p_cybsys_portclose_si0_e:
+			ld (ntc_rf3 + 4), hl		; (by reference: var_cybsys_portclose_nm)
 			ld hl, 0
 			ld (var_cybsys_portclose_portclose), hl
 			ld (p_cybsys_portclose_rs), sp
@@ -1778,19 +1761,7 @@ p_cybsys_portclose_r:		; end of portclose
 			jp ntc_xn
 p_cybsys_portget_c:		; call portget (normal)
 			pop hl			; nm
-			ld de, var_cybsys_portget_nm
-			ld b, 128
-p_cybsys_portget_si0:
-			ld a, (hl)
-			ld (de), a
-			or a
-			jr z, p_cybsys_portget_si0_e
-			inc hl
-			inc de
-			djnz p_cybsys_portget_si0
-			xor a
-			ld (de), a
-p_cybsys_portget_si0_e:
+			ld (ntc_rf4 + 4), hl		; (by reference: var_cybsys_portget_nm)
 			ld hl, 0
 			ld (var_cybsys_portget_portget), hl
 			ld (p_cybsys_portget_rs), sp
@@ -1810,20 +1781,9 @@ p_cybsys_portmessage_r:		; end of portmessage
 			jp ntc_xn
 p_cybsys_portreply_c:		; call portreply (normal)
 			pop hl			; nm
-			ld de, var_cybsys_portreply_nm
-			ld b, 128
-p_cybsys_portreply_si0:
-			ld a, (hl)
-			ld (de), a
-			or a
-			jr z, p_cybsys_portreply_si0_e
-			inc hl
-			inc de
-			djnz p_cybsys_portreply_si0
-			xor a
-			ld (de), a
-p_cybsys_portreply_si0_e:
+			ld (ntc_rf5 + 4), hl		; (by reference: var_cybsys_portreply_nm)
 			pop hl			; msg
+			ld (p_cybsys_portreply_a1), hl
 			ld de, var_cybsys_portreply_msg
 			ld b, 128
 p_cybsys_portreply_si1:
@@ -1843,14 +1803,28 @@ p_cybsys_portreply_si1_e:
 			ld sp, p_cybsys_portreply
 			jp ntc_xn
 p_cybsys_portreply_r:		; end of portreply
+			ld de, (p_cybsys_portreply_a1)
+			ld hl, var_cybsys_portreply_msg
+			dec de
+			ld a, (de)		; the destination's capacity
+			ld b, a
+			inc de
+p_cybsys_portreply_so1:
+			ld a, (hl)
+			ld (de), a
+			or a
+			jr z, p_cybsys_portreply_so1_e
+			inc hl
+			inc de
+			djnz p_cybsys_portreply_so1
+			xor a
+			ld (de), a
+p_cybsys_portreply_so1_e:
 			ld sp, (p_cybsys_portreply_rs)
 			jp ntc_xn
 p_cybsys_pt_c:		; call pt (normal)
 			pop hl			; op
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_cybsys_pt_op), de
+			ld (ntc_rf6 + 2), hl		; (by reference: var_cybsys_pt_op)
 			pop hl			; nm
 			ld de, var_cybsys_pt_nm
 			ld b, 128
@@ -1866,10 +1840,7 @@ p_cybsys_pt_si1:
 			ld (de), a
 p_cybsys_pt_si1_e:
 			pop hl			; n
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_cybsys_pt_n), de
+			ld (ntc_rf7 + 2), hl		; (by reference: var_cybsys_pt_n)
 			ld hl, 0
 			ld (var_cybsys_pt_pt), hl
 			ld (var_cybsys_pt_k), hl
@@ -1882,19 +1853,8 @@ p_cybsys_pt_r:		; end of pt
 			jp ntc_xn
 p_cybsys_putmsg_c:		; call putmsg (normal)
 			pop hl			; msg
-			ld de, var_cybsys_putmsg_msg
-			ld b, 128
-p_cybsys_putmsg_si0:
-			ld a, (hl)
-			ld (de), a
-			or a
-			jr z, p_cybsys_putmsg_si0_e
-			inc hl
-			inc de
-			djnz p_cybsys_putmsg_si0
-			xor a
-			ld (de), a
-p_cybsys_putmsg_si0_e:
+			ld (ntc_rf8 + 2), hl		; (by reference: var_cybsys_putmsg_msg)
+			ld (ntc_rf9 + 4), hl		; (by reference: var_cybsys_putmsg_msg)
 			ld hl, 0
 			ld (var_cybsys_putmsg_k), hl
 			ld (p_cybsys_putmsg_rs), sp
@@ -2250,19 +2210,19 @@ p_tiny_tobyte_r:		; end of tobyte
 ; Inline assembly (#asm ... #endasm)
 ; ============================================================
 
-asm_1_363_n:		; #asm, CybSys.cls line 363 (normal)
-            ld (var_cybsys_hsp), sp		; CybSys.cls 364
-            ld sp, (ntc_csp)		; CybSys.cls 365
-            ld a, (var_cybsys_bdos_f)		; CybSys.cls 366
-            ld c, a		; CybSys.cls 367
-            ld de, (var_cybsys_bdos_d)		; CybSys.cls 368
-            ei                      ; (CP/M's BDOS: interrupts on) [369]
-            call 5		; CybSys.cls 370
-            di                      ; (off before SP is the threaded code again: it comes back with them on) [371]
-            ld l, a		; CybSys.cls 372
-            ld h, 0		; CybSys.cls 373
-            ld (var_cybsys_bdos_bdos), hl		; CybSys.cls 374
-            ld sp, (var_cybsys_hsp)		; CybSys.cls 375
+asm_1_364_n:		; #asm, CybSys.cls line 364 (normal)
+            ld (var_cybsys_hsp), sp		; CybSys.cls 365
+            ld sp, (ntc_csp)		; CybSys.cls 366
+            ld a, (var_cybsys_bdos_f)		; CybSys.cls 367
+            ld c, a		; CybSys.cls 368
+            ld de, (var_cybsys_bdos_d)		; CybSys.cls 369
+            ei                      ; (CP/M's BDOS: interrupts on) [370]
+            call 5		; CybSys.cls 371
+            di                      ; (off before SP is the threaded code again: it comes back with them on) [372]
+            ld l, a		; CybSys.cls 373
+            ld h, 0		; CybSys.cls 374
+            ld (var_cybsys_bdos_bdos), hl		; CybSys.cls 375
+            ld sp, (var_cybsys_hsp)		; CybSys.cls 376
 			ret			; end of #asm
 
 fn_system_commandline:		; function commandline (asm keyword), System.cls line 68
@@ -2447,77 +2407,77 @@ fn_tiny_sigm_tb_sigm:    db 32,32,32,33,33,33,33,34,34,34,34,35,35,35,35,36		; T
                         db 28,28,29,29,29,29,30,30,30,30,31,31,31,31,32,32		; Tiny.cls 230
 			ret			; end of #asm
 
-fn_trit_dot:		; function dot (asm keyword), Trit.cls line 292
-            pop hl		; Trit.cls 293
-            ld c, (hl)		; Trit.cls 294
-            inc hl		; Trit.cls 295
-            ld b, (hl)              ; BC = the weights [296]
-            pop hl		; Trit.cls 297
-            ld e, (hl)		; Trit.cls 298
-            inc hl		; Trit.cls 299
-            ld d, (hl)		; Trit.cls 300
-            ld (var_trit_m_intw), de		; Trit.cls 301
-            ld ix, (var_trit_m_intw)       ; IX = x (no push: SP is the thread) [302]
-            pop hl		; Trit.cls 303
-            ld a, (hl)		; Trit.cls 304
-            inc hl		; Trit.cls 305
-            ld h, (hl)		; Trit.cls 306
-            ld l, a		; Trit.cls 307
-            srl h		; Trit.cls 308
-            rr l		; Trit.cls 309
-            srl h		; Trit.cls 310
-            rr l		; Trit.cls 311
-            ld (var_trit_m_intn), hl       ; n / 4 weight bytes [312]
-            pop hl		; Trit.cls 313
-            ld (var_trit_m_intx), hl       ; where the answer goes [314]
-            ld hl, 0                ; HL: the sum [315]
-            ld de, (var_trit_m_intn)		; Trit.cls 316
-            ld a, d		; Trit.cls 317
-            or e		; Trit.cls 318
-            jr z, fn_trit_dot_td_done		; Trit.cls 319
-fn_trit_dot_td_byte:    ld a, (bc)		; Trit.cls 320
-            inc bc		; Trit.cls 321
-            or a		; Trit.cls 322
-            jr nz, fn_trit_dot_td_four		; Trit.cls 323
-            ld de, 4                ; four zero weights: x skipped whole [324]
-            add ix, de		; Trit.cls 325
-            jr fn_trit_dot_td_next		; Trit.cls 326
-fn_trit_dot_td_four:    ld d, a                 ; D = the four fields, used up from the low end [327]
-            ld e, 4		; Trit.cls 328
-fn_trit_dot_td_field:   ld a, d		; Trit.cls 329
-            srl d		; Trit.cls 330
-            srl d		; Trit.cls 331
-            and 3		; Trit.cls 332
-            jr z, fn_trit_dot_td_skip           ; 00: nothing [333]
-            cp 2		; Trit.cls 334
-            jr z, fn_trit_dot_td_skip           ; 10 (the spare code): nothing [335]
-            ld (var_trit_m_intw), bc		; Trit.cls 336
-            ld c, (ix+0)            ; x(i), sign-extended into BC [337]
-            ld b, 0		; Trit.cls 338
-            bit 7, c		; Trit.cls 339
-            jr z, fn_trit_dot_td_pos		; Trit.cls 340
-            dec b		; Trit.cls 341
-fn_trit_dot_td_pos:     cp 1		; Trit.cls 342
-            jr nz, fn_trit_dot_td_sub		; Trit.cls 343
-            add hl, bc		; Trit.cls 344
-            jr fn_trit_dot_td_acc		; Trit.cls 345
-fn_trit_dot_td_sub:     or a		; Trit.cls 346
-            sbc hl, bc		; Trit.cls 347
-fn_trit_dot_td_acc:     ld bc, (var_trit_m_intw)		; Trit.cls 348
-fn_trit_dot_td_skip:    inc ix		; Trit.cls 349
-            dec e		; Trit.cls 350
-            jr nz, fn_trit_dot_td_field		; Trit.cls 351
-fn_trit_dot_td_next:    ld de, (var_trit_m_intn)		; Trit.cls 352
-            dec de		; Trit.cls 353
-            ld (var_trit_m_intn), de		; Trit.cls 354
-            ld a, d		; Trit.cls 355
-            or e		; Trit.cls 356
-            jr nz, fn_trit_dot_td_byte		; Trit.cls 357
-fn_trit_dot_td_done:    ld de, (var_trit_m_intx)		; Trit.cls 358
-            ex de, hl		; Trit.cls 359
-            ld (hl), e		; Trit.cls 360
-            inc hl		; Trit.cls 361
-            ld (hl), d		; Trit.cls 362
+fn_trit_dot:		; function dot (asm keyword), Trit.cls line 550
+            pop hl		; Trit.cls 551
+            ld c, (hl)		; Trit.cls 552
+            inc hl		; Trit.cls 553
+            ld b, (hl)              ; BC = the weights [554]
+            pop hl		; Trit.cls 555
+            ld e, (hl)		; Trit.cls 556
+            inc hl		; Trit.cls 557
+            ld d, (hl)		; Trit.cls 558
+            ld (var_trit_m_intw), de		; Trit.cls 559
+            ld ix, (var_trit_m_intw)       ; IX = x (no push: SP is the thread) [560]
+            pop hl		; Trit.cls 561
+            ld a, (hl)		; Trit.cls 562
+            inc hl		; Trit.cls 563
+            ld h, (hl)		; Trit.cls 564
+            ld l, a		; Trit.cls 565
+            srl h		; Trit.cls 566
+            rr l		; Trit.cls 567
+            srl h		; Trit.cls 568
+            rr l		; Trit.cls 569
+            ld (var_trit_m_intn), hl       ; n / 4 weight bytes [570]
+            pop hl		; Trit.cls 571
+            ld (var_trit_m_intx), hl       ; where the answer goes [572]
+            ld hl, 0                ; HL: the sum [573]
+            ld de, (var_trit_m_intn)		; Trit.cls 574
+            ld a, d		; Trit.cls 575
+            or e		; Trit.cls 576
+            jr z, fn_trit_dot_td_done		; Trit.cls 577
+fn_trit_dot_td_byte:    ld a, (bc)		; Trit.cls 578
+            inc bc		; Trit.cls 579
+            or a		; Trit.cls 580
+            jr nz, fn_trit_dot_td_four		; Trit.cls 581
+            ld de, 4                ; four zero weights: x skipped whole [582]
+            add ix, de		; Trit.cls 583
+            jr fn_trit_dot_td_next		; Trit.cls 584
+fn_trit_dot_td_four:    ld d, a                 ; D = the four fields, used up from the low end [585]
+            ld e, 4		; Trit.cls 586
+fn_trit_dot_td_field:   ld a, d		; Trit.cls 587
+            srl d		; Trit.cls 588
+            srl d		; Trit.cls 589
+            and 3		; Trit.cls 590
+            jr z, fn_trit_dot_td_skip           ; 00: nothing [591]
+            cp 2		; Trit.cls 592
+            jr z, fn_trit_dot_td_skip           ; 10 (the spare code): nothing [593]
+            ld (var_trit_m_intw), bc		; Trit.cls 594
+            ld c, (ix+0)            ; x(i), sign-extended into BC [595]
+            ld b, 0		; Trit.cls 596
+            bit 7, c		; Trit.cls 597
+            jr z, fn_trit_dot_td_pos		; Trit.cls 598
+            dec b		; Trit.cls 599
+fn_trit_dot_td_pos:     cp 1		; Trit.cls 600
+            jr nz, fn_trit_dot_td_sub		; Trit.cls 601
+            add hl, bc		; Trit.cls 602
+            jr fn_trit_dot_td_acc		; Trit.cls 603
+fn_trit_dot_td_sub:     or a		; Trit.cls 604
+            sbc hl, bc		; Trit.cls 605
+fn_trit_dot_td_acc:     ld bc, (var_trit_m_intw)		; Trit.cls 606
+fn_trit_dot_td_skip:    inc ix		; Trit.cls 607
+            dec e		; Trit.cls 608
+            jr nz, fn_trit_dot_td_field		; Trit.cls 609
+fn_trit_dot_td_next:    ld de, (var_trit_m_intn)		; Trit.cls 610
+            dec de		; Trit.cls 611
+            ld (var_trit_m_intn), de		; Trit.cls 612
+            ld a, d		; Trit.cls 613
+            or e		; Trit.cls 614
+            jr nz, fn_trit_dot_td_byte		; Trit.cls 615
+fn_trit_dot_td_done:    ld de, (var_trit_m_intx)		; Trit.cls 616
+            ex de, hl		; Trit.cls 617
+            ld (hl), e		; Trit.cls 618
+            inc hl		; Trit.cls 619
+            ld (hl), d		; Trit.cls 620
 			ret			; end of #asm
 
 fn_filesystem_load:		; function load (asm keyword), FileSystem.cls line 81
@@ -2592,42 +2552,30 @@ var_net_feed_feed:			dw 0
 var_codeof_codeof:			ds 129
 var_net_feednoise_feednoise:			dw 0
 p_codeof_rs:			dw 0
-var_codeof_i:			dw 0
 			db 2			; capacity
 var_codeof_s:			ds 3
 			db 128			; capacity
 var_net_char_char:			ds 129
 p_cybsys_portopen_rs:			dw 0
-			db 128			; capacity
-var_cybsys_portopen_nm:			ds 129
 var_cybsys_pt_pt:			dw 0
 p_cybsys_portclose_rs:			dw 0
-			db 128			; capacity
-var_cybsys_portclose_nm:			ds 129
 p_cybsys_portget_rs:			dw 0
-			db 128			; capacity
-var_cybsys_portget_nm:			ds 129
 var_cybsys_pc:			dw 0
 p_cybsys_portmessage_rs:			dw 0
 			db 128			; capacity
 var_cybsys_getmsg_getmsg:			ds 129
 p_cybsys_portreply_rs:			dw 0
 			db 128			; capacity
-var_cybsys_portreply_nm:			ds 129
-			db 128			; capacity
 var_cybsys_portreply_msg:			ds 129
+p_cybsys_portreply_a1:			dw 0
 var_cybsys_pn:			dw 0
 p_cybsys_pt_rs:			dw 0
-var_cybsys_pt_op:			dw 0
-var_cybsys_pt_n:			dw 0
 			db 128			; capacity
 var_cybsys_pt_nm:			ds 129
 var_cybsys_pt_k:			dw 0
 var_cybsys_pt_a:			dw 0
 var_cybsys_bdos_bdos:			dw 0
 p_cybsys_putmsg_rs:			dw 0
-			db 128			; capacity
-var_cybsys_putmsg_msg:			ds 129
 var_cybsys_putmsg_k:			dw 0
 for39_l:			dw 0
 p_cybsys_getmsg_rs:			dw 0

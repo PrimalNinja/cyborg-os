@@ -12,6 +12,7 @@
 ' The request: 64 bytes (CYBXFER1, S a slot / F a program, the target, the word, a name, the size, a
 ' slot's build stamp); SLOTD answers "GO" (or "NO why"), then the slot (DUMP's 128 bytes and the 64K)
 ' or the program comes, and the answer is a line: "OK n" or "NO why"
+Option ByRef
 Option Explicit
 Const PORT = 6464
 Dim a As String Max 72, w As String Max 16, tk As String Max 40, why As String Max 60
@@ -171,12 +172,12 @@ Sub SlotIn()
 End Sub
 
 ' a 0..65535 address as the matching signed Integer
-Function W16(ByVal v As Long) As Integer
+Function W16(v As Long) As Integer
   If v > 32767 Then W16 = CInt(v - 65536&) Else W16 = CInt(v)
 End Function
 
 ' slot t's memory from lo up to (not including) hi set to 0 (NOP) - 2K at a time
-Sub Clear(ByVal t As Integer, ByVal lo As Long, ByVal hi As Long)
+Sub Clear(t As Integer, ByVal lo As Long, hi As Long)
   Dim p As Long, cc As Long, q As Integer
   For q = 0 To 2047
     buf(q) = 0
@@ -253,16 +254,16 @@ Sub Reply(ByVal t As String)
   r = CybSys.Ask(25, c)
 End Sub
 
-Sub Shut(ByVal k As Integer)
+Sub Shut(k As Integer)
   r = CybSys.Ask(27, k)
 End Sub
 
-Function Bdos(ByVal fn As Integer, ByVal dd As Integer) As Integer
+Function Bdos(fn As Integer, dd As Integer) As Integer
   Bdos = CybSys.Bdos(fn, dd)
 End Function
 
 ' Put: n bytes from p into slot s at address a (the hypervisor's op 10 kind 4)
-Sub Put(ByVal s As Integer, ByVal a As Integer, ByVal p As Integer, ByVal n As Integer)
+Sub Put(s As Integer, ByVal a As Integer, ByVal p As Integer, n As Integer)
   CybSys.SetWord 2, s : CybSys.SetWord 4, a : CybSys.SetWord 6, p : CybSys.SetWord 8, n
   r = CybSys.Ask(10, 4)
 End Sub

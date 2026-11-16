@@ -2,6 +2,7 @@
 ' ../CybSys.cls): Get, Post (a small form), then Start - the first piece - More once, and Finish
 ' before the rest is read. url: a page that answers with what it was sent (test/echo.php).
 ' (c) 2026 Cyborg Unicorn Pty Ltd - MIT License
+Option ByRef
 Option Explicit
 Const BUF = &H8000
 Dim u As String Max 200, n As Integer, k As Integer, f As String Max 40, i As Integer

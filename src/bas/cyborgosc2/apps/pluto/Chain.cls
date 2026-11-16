@@ -8,6 +8,7 @@
 ' them right to left. The whole input and the growing output are held in RAM, so this is for small
 ' files (messages, keys): INMAX in, OUTMAX out. Keys up to KEYMAX. The engine (Zc) is the one
 ' checked byte for byte against the PC (tools/pluto/pluto.py, and Julian's C# / protocol creator).
+Option ByRef
 Option Explicit
 
 Const INMAX = 1024                             ' the input file: bytes at most
@@ -32,7 +33,7 @@ Private nl As Integer
 Const ALIGN = 128
 
 ' Run(mode): 0 encode, 1 decode. Prints what it did, or an error
-Public Sub Run(ByVal mode As Integer)
+Public Sub Run(mode As Integer)
   Dim tail As String Max 72, inf As String Max 16, outf As String Max 16
   Dim i As Integer, h As Integer, inlen As Integer, outlen As Integer, src As Integer, pad As Integer
   tail = Trim$(CybSys.Tail())
@@ -63,14 +64,14 @@ Public Sub Run(ByVal mode As Integer)
 End Sub
 
 ' write n bytes of the current buffer (ba if src=0 else bb)
-Private Function WriteBuf(ByVal h As Integer, ByVal src As Integer, ByVal n As Integer) As Integer
+Private Function WriteBuf(h As Integer, src As Integer, n As Integer) As Integer
   If src = 0 Then WriteBuf = FileSystem.Write(h, VarPtr(ba(0)), n) Else WriteBuf = FileSystem.Write(h, VarPtr(bb(0)), n)
 End Function
 
 ' one layer: encode / decode buffer src (ba if src=0 else bb) of length inlen into the other,
 ' leaving the new length in outlen. The layer used is i for encode, (nl-1-i) for decode (undo
 ' last first). Loads the key. Returns 0 on error (message printed)
-Private Function DoLayer(ByVal mode As Integer, ByVal i As Integer, ByVal src As Integer, ByRef inlen As Integer, ByRef outlen As Integer, ByVal pad As Integer) As Integer
+Private Function DoLayer(mode As Integer, i As Integer, src As Integer, ByRef inlen As Integer, ByRef outlen As Integer, pad As Integer) As Integer
   Dim li As Integer, kl As Integer, inp As Integer, outp As Integer, r As Integer
   DoLayer = 0
   li = i : If mode = 1 Then li = nl - 1 - i

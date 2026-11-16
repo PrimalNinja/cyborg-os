@@ -28,6 +28,71 @@ Packaging rule (what goes in the archive) - READ THIS BEFORE ZIPPING
 History (newest first)
 ======================
 
+20261116-7
+----------
+Built with NTC 20261116-9 (number parameters of a class in a page are in the page). CyborgOS has
+no class in a page, so its programs are the same bytes as 20261116-6's.
+- FIX: 20261116-6's files were built before its entry was written here, so its VER said
+  20261116-5. This build's VER says 20261116-7.
+
+20261116-6
+----------
+Built with NTC 20261116-8 (Option ByVal | ByRef).
+- Option ByRef at the top of every .bas and .cls (126 files).
+- ByVal taken off 499 parameters: the ones that by-reference in place handles for nothing - the
+  procedure never writes them, no #asm names them, every call gives a variable of the same type
+  or a constant, and (for a number) the body uses them 3 times or less.
+- ByVal KEPT, said explicitly, on 984: the procedure writes it (the caller's variable would
+  change); an #asm block names it (the compiler copies it in and back if it is by reference);
+  some call gives an expression or another type (6 bytes more a call by reference); a number the
+  body uses more than 3 times (3 bytes a use by reference); and procedures no program calls.
+- ALSO KEPT ByVal: Hyp.ReplyE(e), Hyp.FileOwns(slot), Hyp.BootDrive(d) in cyborgosc2/Hyp.cls.
+  By reference one of them put a stray "?" after HELP's "-- more" line with the V9990 (test
+  v9_help). Which of the three, and why, is NOT found yet.
+- Sizes: the hypervisor ends at #A2CA (it was #A2D2): 46 bytes free under UniDOS. C0 38 bytes
+  less. All built programs together about 23K smaller (HELP.CYB 11008 bytes, it was 11264).
+- Regression: 59 of 59. Six references re-taken for the sizes above (mem, unidos, v9_novdp,
+  rd_copy, rd_rename, rd_era). No source line changed but the declarations and the Option line.
+
+20261116-5
+----------
+Rebuilt with NTC 20261116-7 and moved to its option forms. No change to what CyborgOS does.
+THROW AWAY the four CyborgOS archives of earlier today (20261116-1 to -4: cyborgos20261116-0416,
+-0622, -0817, -0857). I built them from an old working folder (the 20261107-1 tree) and not
+from build 20261110-1, so they are missing everything of 8 to 10 November - the VER command,
+Version.cls, the version word at #0051. This one is built on build 20261110-1, nothing missing.
+- Source lines changed (each marked <--- CHANGED):
+    * Option RomEnable All -> Option ROM Enable All (cyborgos, c0, c2, msx Main.bas; tools/CYBADD.bas).
+    * Option Buffer Size 128 -> Option Buffer &H3F80, 128 (the four Main.bas): NTC's Option Buffer
+      needs an address. The 128 byte copy buffer is at #3F80-#3FFF, just under the window. MY CHOICE
+      of address. In c0 and c2 the first safe range is now &H0040, &H3F40 (it was &H3FC0) so that
+      it stops under the buffer: safe memory may not hold a Reserved range.
+    * Option Memory Paged &H4000, &H4000 -> Option Memory Paged 1, &H4000, &H4000 (the four
+      Main.bas and cyborgosnext's four proofs).
+    * Option Memory CPCExpansion 33 / 257 -> Option Memory Heap Pages 33 / 257.
+    * Option Safe "C0" = ... -> Option Class Safe "C0" = ... (c0, c2).
+    * Option CompactCalls taken out (c2): it is gone from NTC. SEE THE SIZE BELOW.
+    * Option NoRomDisc taken out (tools/CYBADD.bas): the ROM disc is no longer in FileSystem.
+    * cyborgos/Main.bas (the Next): Option NexData "CYBORGOS.ARC", 10 -> Option SaveNex
+      "CYBORGOS.ARC", 22 To 31 (NexData is gone; a page on the Next is the Next's 16K bank of the
+      same number). The archive is in the Next's banks 22-31, not 1-4, 6, 11, 22-25.
+    * cyborgos/Hyp.cls (the Next): the archive reader takes block b from page 22 + b; the
+      hypervisor's slot-0 page is ZXN_PROGPAGE, not 16 (NTC loads a Next program in the Next's
+      banks 0, 1, 2 now).
+    * cyborgosnext/bank_proof.bas: the program's own window is bank 1 (was 9). Comments naming
+      Option NexData: tools/nexarc/build.sh, cyborgosnext/Banks.cls, cyborgosmsx/Hyp.cls.
+- THE HYPERVISOR IS 643 BYTES BIGGER IN MAIN RAM: it ends at #A2D2, it was #A04F. That is Option
+  CompactCalls going. Its saving was in the call stubs of every procedure, and NTC's by-reference
+  change does not give it back here because the hypervisor's parameters are ByVal or used by #asm.
+  With UniDOS that leaves 38 bytes free below #A2F8 (it was 681). It runs and passes, but there is
+  no room left. If that is not acceptable, Option CompactCalls has to come back into NTC.
+- The mem, unidos and v9_novdp reference screens were re-taken for that one line.
+- tools/cosbuild's copy of the NTC compiler refreshed from NTC 20261116-7.
+- The whole build ran clean, the Next's NEX files included.
+- cosregress: 59 of 59 (VER among them).
+- NOT RUN: the Next build (no test for it in cosregress). It assembled clean. The hypervisor
+  switches its own pages by number, so it is the one that most needs a run on the real Next.
+
 20261110-1
 ----------
 - Rebuilt with NTC 20261110-2: the Next's NEX start stub no longer rewrites DivMMC's entry-point

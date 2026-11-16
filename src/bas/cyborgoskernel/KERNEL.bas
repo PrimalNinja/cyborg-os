@@ -52,6 +52,7 @@
 ' One .CYB for both machines: what differs (the keys' names, the Next's TOP keys) comes from
 ' BOOT's host. Built for NTC's cyborgos platform; it must end below KB.
 ' (c) 2026 Cyborg Unicorn Pty Ltd - MIT License
+Option ByRef
 #Const SCROLLBACK = 0             ' 1: the scrollback (Shift + Up / Down) - with CN_SB 1 in Hyp.cls's Con
 Option Explicit
 Const KB = &HEE00                 ' the block C0 reads (this bank's #EE00: below the stubs at #EF00)
@@ -245,39 +246,39 @@ ks_none:
 End Sub
 
 ' slot t's byte / word at a
-Function RB(ByVal t As Integer, ByVal a As Integer) As Integer
+Function RB(t As Integer, ByVal a As Integer) As Integer
   RB = KOp(1, t, a, 0, 0)
 End Function
-Sub WB(ByVal t As Integer, ByVal a As Integer, ByVal v As Integer)
+Sub WB(t As Integer, ByVal a As Integer, ByVal v As Integer)
   kr = KOp(2, t, a, v, 0)
 End Sub
-Function RW(ByVal t As Integer, ByVal a As Integer) As Integer
+Function RW(t As Integer, ByVal a As Integer) As Integer
   RW = KOp(3, t, a, 0, 0)
 End Function
-Sub WW(ByVal t As Integer, ByVal a As Integer, ByVal v As Integer)
+Sub WW(t As Integer, ByVal a As Integer, ByVal v As Integer)
   kr = KOp(4, t, a, v, 0)
 End Sub
 
 ' n bytes from p (here) to slot t's a
-Sub ToSlot(ByVal t As Integer, ByVal a As Integer, ByVal p As Integer, ByVal n As Integer)
+Sub ToSlot(t As Integer, a As Integer, ByVal p As Integer, ByVal n As Integer)
   KD p, n
   kr = KOp(5, t, a, n, 0)
 End Sub
 
 ' slot t's n bytes at a to p here (a string: a 0 after them)
-Sub FromSlot(ByVal t As Integer, ByVal a As Integer, ByVal p As Integer, ByVal n As Integer)
+Sub FromSlot(t As Integer, a As Integer, p As Integer, n As Integer)
   kr = KOp(6, t, a, n, 0)
   KS p, n
 End Sub
 
 ' slot t's state (C0's services see it too: a paused slot - 3 - is one with a program to them, 2)
-Sub SetSt(ByVal t As Integer, ByVal v As Integer)
+Sub SetSt(t As Integer, v As Integer)
   st(t) = v
   kr = KOp(24, t, IIf(v = 3, 2, v), 0, 0)
 End Sub
 
 ' the slot in front (0: TOP)
-Sub SetFront(ByVal f As Integer)
+Sub SetFront(f As Integer)
   front = f
   kr = KOp(25, f, 0, 0, 0)
 End Sub
@@ -708,7 +709,7 @@ Function Sys(ByVal t As Integer, ByVal p As Integer) As Integer
 End Function
 
 ' en into slot t at address a: its length, then its characters
-Sub PutEn(ByVal t As Integer, ByVal a As Integer)
+Sub PutEn(t As Integer, ByVal a As Integer)
   If Len(en) > 51 Then en = Left$(en, 51)        ' (CybSys's block is 64 bytes, the text at 4 or 8 in it, op 7's
                                                  ' word at 60: no longer)
   ob = Chr$(Len(en)) + en                        ' (empty: Chr$(0) - the 0 is the length)
@@ -726,12 +727,12 @@ Sub HClose()
 End Sub
 
 ' a slot's files closed, its claims freed (its program ended, was killed or reset)
-Sub FilesShut(ByVal t As Integer)
+Sub FilesShut(t As Integer)
   kr = KOp(15, t, 0, 0, 0)
 End Sub
 
 ' the slot's store given back (its program ended)
-Sub StoreFree(ByVal t As Integer)
+Sub StoreFree(t As Integer)
   kr = KOp(18, t, 0, 0, 0)
 End Sub
 
@@ -740,23 +741,23 @@ End Sub
 ' too. All of it is C0's Hyp.Con, in Z80
 
 ' a string to slot t's console (the command line, messages)
-Sub PutS(ByVal t As Integer, ByVal s As String)
+Sub PutS(t As Integer, ByVal s As String)
   KD VarPtr(s), Len(s)
   kr = KOp(7, t, Len(s), IIf(t = front, 1, 0), 0)
 End Sub
 
-Sub PutLn(ByVal t As Integer, ByVal s As String)
+Sub PutLn(t As Integer, ByVal s As String)
   PutS t, s + Chr$(13) + Chr$(10)
 End Sub
 
 ' one character (or control code) to slot t's console
-Sub PutC(ByVal t As Integer, ByVal c As Integer)
+Sub PutC(t As Integer, ByVal c As Integer)
   KD VarPtr(c), 1                                ' (the Integer's low byte is the character)
   kr = KOp(7, t, 1, IIf(t = front, 1, 0), 0)
 End Sub
 
 ' slot t's page cleared (ESC E: Hyp.Con clears the page, its state, and the screen if in front)
-Sub ClsT(ByVal t As Integer)
+Sub ClsT(t As Integer)
   PutS t, Chr$(27) + "E"
 End Sub
 
@@ -806,7 +807,7 @@ End Sub
 
 ' the TOP lines, to the screen (txs = 0) or slot txs's console: the slot marked with * is mark;
 ' keys <> 0: the line with the keys
-Sub TopLines(ByVal mark As Integer, ByVal keys As Integer, ByVal full As Integer)
+Sub TopLines(mark As Integer, keys As Integer, ByVal full As Integer)
   Dim j As Integer, s As String Max 14                          ' (full 0: the slots not open left out - TOP typed)
   txn = 0
   TopAdd "CyborgOS TOP"
@@ -879,7 +880,7 @@ Function Pad(ByVal v As Integer) As String
 End Function
 
 ' a count over d ticks (300 a second) as a count a second
-Function Rate(ByVal n As Integer, ByVal d As Integer) As Integer
+Function Rate(ByVal n As Integer, d As Integer) As Integer
   If n > 1000 Then Rate = n \ (d \ 300 + 1) Else Rate = n * 30 \ (d \ 10 + 1)
 End Function
 
@@ -950,7 +951,7 @@ Function TK() As String
 End Function
 
 ' en = the name of the program slot t runs (from its bank)
-Sub GetNm(ByVal t As Integer)
+Sub GetNm(t As Integer)
   en = nm(t)
 End Sub
 
@@ -959,7 +960,7 @@ Function N(ByVal v As Integer) As String
   N = Trim$(Str$(v))
 End Function
 
-Sub Prompt(ByVal t As Integer)
+Sub Prompt(t As Integer)
   ln(t) = ""                                     ' an empty command line
   PutS t, N(t) + "> "
 End Sub
@@ -1158,12 +1159,12 @@ Sub StartTask(ByVal t As Integer, ByVal s As Integer)
   If s <> t Then PutLn t, a + " runs in slot" + Str$(s)  ' that drive (its files are there), not the boot drive
 End Sub
 
-Sub NotFound(ByVal t As Integer)
+Sub NotFound(t As Integer)
   If bare Then PutLn t, "? " + a + " (HELP)" Else PutLn t, a + ": not found"
 End Sub
 
 ' the slot's own drive (CD) selected, as CP/M has one each (the boot drive to start with)
-Sub OwnDrive(ByVal t As Integer)
+Sub OwnDrive(t As Integer)
   kr = KOp(31, t, 0, 0, 0)
 End Sub
 
@@ -1224,10 +1225,10 @@ Dim xlq(MAXS) As Long              ' bytes each slot's nodes take
 Dim lquota As Long                 ' bytes a slot may have (0: not set yet)
 
 ' page pg at o to the kernel's a (n bytes), and back
-Sub PRd(ByVal pg As Integer, ByVal o As Integer, ByVal a As Integer, ByVal n As Integer)
+Sub PRd(pg As Integer, ByVal o As Integer, ByVal a As Integer, n As Integer)
   kr = KOp(44, n * 32, pg, o, a)
 End Sub
-Sub PWr(ByVal pg As Integer, ByVal o As Integer, ByVal a As Integer, ByVal n As Integer)
+Sub PWr(pg As Integer, ByVal o As Integer, ByVal a As Integer, n As Integer)
   kr = KOp(45, n * 32, pg, o, a)
 End Sub
 Function PRdW(ByVal pg As Integer, ByVal o As Integer) As Integer
@@ -1283,7 +1284,7 @@ Function LCut(ByVal z As Integer) As Integer
 End Function
 
 ' a node given back (its page in the table at i)
-Sub LFreeNode(ByVal i As Integer, ByVal o As Integer)
+Sub LFreeNode(ByVal i As Integer, o As Integer)
   PWrW lpg(i), o, lpf(i)
   lpf(i) = o
   lpu(i) = lpu(i) - 1
@@ -1291,7 +1292,7 @@ Sub LFreeNode(ByVal i As Integer, ByVal o As Integer)
 End Sub
 
 ' the table index of C0's page p (-1 none)
-Function LIdx(ByVal p As Integer) As Integer
+Function LIdx(p As Integer) As Integer
   Dim i As Integer
   For i = 0 To LPMAX
     If lpg(i) = p Then LIdx = i : Exit Function
@@ -1355,7 +1356,7 @@ Sub LSave()
 End Sub
 
 ' the place of node n of the list in hand: True, with its page (C0's number) in r2 and offset in r3
-Function LPlace(ByVal n As Integer) As Integer
+Function LPlace(n As Integer) As Integer
   LPlace = 0
   If n < 1 Or n > 4095 Or xlm = 0 Then Exit Function
   PRd xlm, n * 4, VarPtr(xlb(0)), 4
@@ -1417,7 +1418,7 @@ Sub LLink(ByVal n As Integer, ByVal a As Integer)
 End Sub
 
 ' node n of the list in hand unlinked
-Sub LUnlink(ByVal n As Integer)
+Sub LUnlink(n As Integer)
   Dim a As Integer, b As Integer
   kr = LPlace(n)
   PRd r2, r3, VarPtr(xlb(0)), 4
@@ -1436,7 +1437,7 @@ Sub LUnlink(ByVal n As Integer)
 End Sub
 
 ' node n of the list in hand freed: its place back to the heap, its number to the map's chain
-Sub LDrop(ByVal n As Integer)
+Sub LDrop(n As Integer)
   Dim i As Integer
   kr = LPlace(n)
   i = LIdx(r2)
@@ -1473,7 +1474,7 @@ Sub LDestroy()
 End Sub
 
 ' every list slot t owns destroyed (its program ended, KILL, RESET)
-Sub ListsFree(ByVal t As Integer)
+Sub ListsFree(t As Integer)
   Dim n As Integer, m As Integer, o As Integer
   If lsm = 0 Then Exit Sub
   kr = LFetch(0)

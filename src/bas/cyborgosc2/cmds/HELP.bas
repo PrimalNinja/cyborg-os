@@ -8,6 +8,7 @@
 ' (and the Next's C:CYBORGOS/HELP/), then on A and Z. The .HLP files are plain text (CR LF lines, ^Z at the end): any can be edited,
 ' and a program can have one of its own. A line longer than the console is wide is word wrapped;
 ' a page at a time (-- more --)
+Option ByRef
 Option Explicit
 Dim ax As String Max 40
 Dim a As String Max 40, v As String Max 2, s As String Max 40, pt As String Max 32

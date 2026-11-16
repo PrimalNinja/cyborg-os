@@ -18,6 +18,7 @@
 '   SAVE model                its weights saved
 '   ASK port message          any port asked, its answer as it comes (NEURAL: ASK DUNGEON Q ...)
 '   PLAN ON|OFF, DRY ON|OFF, HELP, QUIT
+Option ByRef
 Option Explicit
 Dim ln As String Max 128, c As String Max 12, a As String Max 128, w As String Max 128
 Dim plan As Integer, dry As Integer, one As Integer, j As Integer, i As Integer, n As Integer
@@ -198,6 +199,6 @@ Function Num(ByVal s As String, ByVal k As Integer) As String
   Num = Right$("     " + v, 5)
 End Function
 
-Function OnOff(ByVal v As Integer) As String
+Function OnOff(v As Integer) As String
   If v Then OnOff = "ON" Else OnOff = "OFF"
 End Function

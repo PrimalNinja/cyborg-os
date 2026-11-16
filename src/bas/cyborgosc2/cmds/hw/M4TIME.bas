@@ -3,6 +3,7 @@
 ' The network needn't be on (NET M4): C0 asks the M4 for this program (BDOS 131 op 20 / 11).
 '   M4TIME          the M4's date and time
 ' (c) 2026 Cyborg Unicorn Pty Ltd - MIT License
+Option ByRef
 Option Explicit
 Dim t(15) As Byte, k As Integer, i As Integer, r As Integer, a As String Max 40
 
@@ -24,7 +25,7 @@ If Mid$(a, 10, 4) < "2000" Then Print "(not set yet: the M4 sets its clock once 
 End
 
 ' 16 bytes of ROM r at address ad into t: True when it is there (a background ROM: type 0-2)
-Function Peek8(ByVal r As Integer, ByVal ad As Integer) As Integer
+Function Peek8(r As Integer, ad As Integer) As Integer
   CybSys.SetWord 2, r
   CybSys.SetWord 4, ad
   CybSys.SetWord 6, VarPtr(t)
@@ -35,7 +36,7 @@ Function Peek8(ByVal r As Integer, ByVal ad As Integer) As Integer
 End Function
 
 ' ROM r's name (its first command's: the last character + #80)
-Function Name(ByVal r As Integer) As String Max 16
+Function Name(r As Integer) As String Max 16
   Dim s As String Max 16, q As Integer
   Name = ""
   q = t(4) + t(5) * 256

@@ -1,4 +1,5 @@
 ' TICKER: a CyborgOS test program (build for cpm): counts, printing every 500th, until a key
+Option ByRef
 Option Explicit
 Dim i As Long, k As Integer
 Print "Ticker - a key ends it"

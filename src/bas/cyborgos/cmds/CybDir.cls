@@ -2,6 +2,7 @@
 ' cpm, with this class. The entries (64 bytes, see Ent.cls) are read into memory, changed there
 ' and written back whole. Names: "NAME.EXT"; a name with no "." is also looked for as NAME.COM.
 ' A volume is "" (the slot's drive) or "B:".
+Option ByRef
 Option Explicit
 Public Const MAXBYTES = 4096            ' 64 entries
 Private d(4095) As Byte                 ' the entries
@@ -46,7 +47,7 @@ Public Function Count() As Integer
 End Function
 
 ' Find(name): the offset of name's entry (its disc name, else its long name), or -1
-Public Function Find(ByVal name As String) As Integer
+Public Function Find(name As String) As Integer
   Dim o As Integer
   Find = -1
   For o = 0 To m - 64 Step 64
@@ -87,7 +88,7 @@ Public Function LongName(ByVal o As Integer) As String
 End Function
 
 ' Length(o): the entry at o's length in bytes
-Public Function Length(ByVal o As Integer) As Long
+Public Function Length(o As Integer) As Long
   Length = CLng(d(o + 14)) + CLng(d(o + 15)) * 256
 End Function
 

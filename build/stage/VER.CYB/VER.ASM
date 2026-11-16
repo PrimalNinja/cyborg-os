@@ -6,7 +6,8 @@
 			DEVICE AMSTRADCPC6128		; for SAVEAMSDOS at the end
 			org #0100
 
-NTC_TERM	equ 1		; Option Terminal: 0 none, 1 VT52, 2 ANSI (CP/M)
+NTC_TERM	equ 1		; Option Terminal: 0 none, 1 VT52, 2 ANSI, 3 ADM-3A, 4 Televideo (CP/M)
+NTC_TERM_RT	equ 0		; 1: the program calls StdIO.SetTerminal (the terminal is chosen while it runs)
 NTC_STRMAX	equ 60		; the longest string (library buffers, temps)
 NTC_MEMBANKS	equ 64		; Option Memory: the most 64K banks the Memory class looks for
 NTC_ROMENABLE	equ 0		; Option RomEnable (cpcfw, cpcmin): the start code starts the ROMs
@@ -35,7 +36,7 @@ ntc_start:
 main_thread:
 			dw kw_bssinit, ntc_bss, ntc_bss_size		; the arrays: do they fit, clear them
 
-			; VER.bas 10: If CybSys.Ask(7, 0) = 255 Then Print "VER: not CyborgOS" : End      ' (op 7, the memory: every CyborgOS answers it; the
+			; VER.bas 11: If CybSys.Ask(7, 0) = 255 Then Print "VER: not CyborgOS" : End      ' (op 7, the memory: every CyborgOS answers it; the
 			dw p_cybsys_ask_c, lit_7, lit_0
 			dw kw_vtov, var_cybsys_ask_ask, tmp0
 			dw kw_cpeqvl, tmp0, 255
@@ -45,19 +46,19 @@ main_thread:
 			dw kw_stop
 if1_1:
 
-			; VER.bas 11: h = CybSys.ByteAt(1)                                              ' host is its byte 1 - as MEM reads it)
+			; VER.bas 12: h = CybSys.ByteAt(1)                                              ' host is its byte 1 - as MEM reads it)
 			dw p_cybsys_byteat_c, lit_1
 			dw kw_vtov, var_cybsys_byteat_byteat, var_h
 
-			; VER.bas 12: d = CybSys.VersionDate()
+			; VER.bas 13: d = CybSys.VersionDate()
 			dw p_cybsys_versiondate_c
 			dw kw_vtov, var_cybsys_versiondate_versiondate, var_d
 
-			; VER.bas 13: n = CybSys.VersionNum()
+			; VER.bas 14: n = CybSys.VersionNum()
 			dw p_cybsys_versionnum_c
 			dw kw_vtov, var_cybsys_versionnum_versionnum, var_n
 
-			; VER.bas 14: s = Trim$(Str$(2000 + d \ 512)) + Right$("0" + Trim$(Str$((d \ 32) Mod 16)), 2) + Right$("0" + Trim$(Str$(d Mod 32)), 2)
+			; VER.bas 15: s = Trim$(Str$(2000 + d \ 512)) + Right$("0" + Trim$(Str$((d \ 32) Mod 16)), 2) + Right$("0" + Trim$(Str$(d Mod 32)), 2)
 			dw kw_divvl, var_d, 512, tmp1
 			dw kw_addl, tmp1, 2000, tmp0
 			dw kw_strstr, stmp0, tmp0
@@ -79,7 +80,7 @@ if1_1:
 			dw kw_strcpy, var_s, stmp0
 			dw kw_strcat, var_s, stmp1
 
-			; VER.bas 15: s = s + "." + Right$("00" + Trim$(Str$(n)), 3)
+			; VER.bas 16: s = s + "." + Right$("00" + Trim$(Str$(n)), 3)
 			dw kw_strcpy, stmp0, var_s
 			dw kw_strcat, stmp0, str2
 			dw kw_strstr, stmp2, var_n
@@ -90,22 +91,22 @@ if1_1:
 			dw kw_strcpy, var_s, stmp0
 			dw kw_strcat, var_s, stmp1
 
-			; VER.bas 16: Print "CyborgOS "; s; " (";
+			; VER.bas 17: Print "CyborgOS "; s; " (";
 			dw kw_printstrvar, str4
 			dw kw_irq		; let interrupts in
 			dw kw_printstrvar, var_s
 			dw kw_printstrvar, str5
 
-			; VER.bas 17: Select Case h                                    ' (0 the CPC, 1 the Next, 2 the CPC's flat C0 build, 3 the MSX, 4 a vCPC)
+			; VER.bas 18: Select Case h                                    ' (0 the CPC, 1 the Next, 2 the CPC's flat C0 build, 3 the MSX, 4 a vCPC)
 			dw kw_vtov, var_h, var___sel2
 
-			; VER.bas 18: Case 0: Print "CPC";
+			; VER.bas 19: Case 0: Print "CPC";
 			dw kw_cpeqvl, var___sel2, 0
 			dw kw_goto_iffalse_n, sel2_1
 sel2_b1:
 			dw kw_printstrvar, str6
 
-			; VER.bas 19: Case 1: Print "Next";
+			; VER.bas 20: Case 1: Print "Next";
 			dw sel2_e_go
 sel2_1:
 			dw kw_cpeqvl, var___sel2, 1
@@ -113,7 +114,7 @@ sel2_1:
 sel2_b2:
 			dw kw_printstrvar, str7
 
-			; VER.bas 20: Case 2: Print "CPC, flat C0";
+			; VER.bas 21: Case 2: Print "CPC, flat C0";
 			dw sel2_e_go
 sel2_2:
 			dw kw_cpeqvl, var___sel2, 2
@@ -121,7 +122,7 @@ sel2_2:
 sel2_b3:
 			dw kw_printstrvar, str8
 
-			; VER.bas 21: Case 3: Print "MSX";
+			; VER.bas 22: Case 3: Print "MSX";
 			dw sel2_e_go
 sel2_3:
 			dw kw_cpeqvl, var___sel2, 3
@@ -129,7 +130,7 @@ sel2_3:
 sel2_b4:
 			dw kw_printstrvar, str9
 
-			; VER.bas 22: Case 4: Print "vCPC";
+			; VER.bas 23: Case 4: Print "vCPC";
 			dw sel2_e_go
 sel2_4:
 			dw kw_cpeqvl, var___sel2, 4
@@ -137,7 +138,7 @@ sel2_4:
 sel2_b5:
 			dw kw_printstrvar, str10
 
-			; VER.bas 23: Case Else: Print "host "; Trim$(Str$(h));
+			; VER.bas 24: Case Else: Print "host "; Trim$(Str$(h));
 			dw sel2_e_go
 sel2_5:
 			dw kw_strstr, stmp0, var_h
@@ -145,10 +146,10 @@ sel2_5:
 			dw kw_printstrvar, str11
 			dw kw_printstrvar, stmp0
 
-			; VER.bas 24: End Select
+			; VER.bas 25: End Select
 sel2_e:
 
-			; VER.bas 25: Print ")"
+			; VER.bas 26: Print ")"
 			dw kw_printstrvar, str12
 			dw kw_printnl
 			dw kw_stop
@@ -159,11 +160,12 @@ sel2_e:
 
 p_cybsys_ask:
 
-			; CybSys.cls 19: b(0) = op : b(1) = v
-			dw kw_vtolptr8, var_cybsys_ask_op, arr_cybsys_b
+			; CybSys.cls 20: b(0) = op : b(1) = v
+ntc_rf1:
+			dw kw_vtolptr8, 0, arr_cybsys_b
 			dw kw_vtolptr8, var_cybsys_ask_v, arr_cybsys_b+1
 
-			; CybSys.cls 20: Ask = Bdos(131, VarPtr(b))
+			; CybSys.cls 21: Ask = Bdos(131, VarPtr(b))
 			dw p_cybsys_bdos_c, lit_131, vp_arr_cybsys_b
 			dw kw_vtov, var_cybsys_bdos_bdos, var_cybsys_ask_ask
 			dw p_cybsys_ask_r
@@ -174,7 +176,7 @@ p_cybsys_ask:
 
 p_cybsys_versiondate:
 
-			; CybSys.cls 170: VersionDate = Deek(&H51)
+			; CybSys.cls 171: VersionDate = Deek(&H51)
 			dw kw_lptrtov, 81, var_cybsys_versiondate_versiondate
 			dw p_cybsys_versiondate_r
 
@@ -184,7 +186,7 @@ p_cybsys_versiondate:
 
 p_cybsys_versionnum:
 
-			; CybSys.cls 174: VersionNum = Peek(&H53)
+			; CybSys.cls 175: VersionNum = Peek(&H53)
 			dw kw_lptrtov8, 83, var_cybsys_versionnum_versionnum
 			dw p_cybsys_versionnum_r
 
@@ -194,8 +196,9 @@ p_cybsys_versionnum:
 
 p_cybsys_byteat:
 
-			; CybSys.cls 191: ByteAt = b(i)
-			dw kw_aget8, arr_cybsys_b, var_cybsys_byteat_i, var_cybsys_byteat_byteat
+			; CybSys.cls 192: ByteAt = b(i)
+ntc_rf2:
+			dw kw_aget8, arr_cybsys_b, 0, var_cybsys_byteat_byteat
 			dw p_cybsys_byteat_r
 
 ; ============================================================
@@ -204,8 +207,8 @@ p_cybsys_byteat:
 
 p_cybsys_bdos:
 
-			; CybSys.cls 363: #asm
-			dw asm_1_363_n
+			; CybSys.cls 364: #asm
+			dw asm_1_364_n
 			dw p_cybsys_bdos_r
 
 ; ============================================================
@@ -222,12 +225,12 @@ sel2_e_go:			ld sp, sel2_e
 
 p_cybsys_ask_c:		; call ask (normal)
 			pop hl			; op
-			ld de, var_cybsys_ask_op		; (the block of 2 parameters)
-			ldi
-			ldi
+			ld (ntc_rf1 + 2), hl		; (by reference: var_cybsys_ask_op)
 			pop hl			; v
-			ldi
-			ldi
+			ld e, (hl)
+			inc hl
+			ld d, (hl)
+			ld (var_cybsys_ask_v), de
 			ld hl, 0
 			ld (var_cybsys_ask_ask), hl
 			ld (p_cybsys_ask_rs), sp
@@ -256,10 +259,7 @@ p_cybsys_versionnum_r:		; end of versionnum
 			jp ntc_xn
 p_cybsys_byteat_c:		; call byteat (normal)
 			pop hl			; i
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_cybsys_byteat_i), de
+			ld (ntc_rf2 + 4), hl		; (by reference: var_cybsys_byteat_i)
 			ld hl, 0
 			ld (var_cybsys_byteat_byteat), hl
 			ld (p_cybsys_byteat_rs), sp
@@ -289,19 +289,19 @@ p_cybsys_bdos_r:		; end of bdos
 ; Inline assembly (#asm ... #endasm)
 ; ============================================================
 
-asm_1_363_n:		; #asm, CybSys.cls line 363 (normal)
-            ld (var_cybsys_hsp), sp		; CybSys.cls 364
-            ld sp, (ntc_csp)		; CybSys.cls 365
-            ld a, (var_cybsys_bdos_f)		; CybSys.cls 366
-            ld c, a		; CybSys.cls 367
-            ld de, (var_cybsys_bdos_d)		; CybSys.cls 368
-            ei                      ; (CP/M's BDOS: interrupts on) [369]
-            call 5		; CybSys.cls 370
-            di                      ; (off before SP is the threaded code again: it comes back with them on) [371]
-            ld l, a		; CybSys.cls 372
-            ld h, 0		; CybSys.cls 373
-            ld (var_cybsys_bdos_bdos), hl		; CybSys.cls 374
-            ld sp, (var_cybsys_hsp)		; CybSys.cls 375
+asm_1_364_n:		; #asm, CybSys.cls line 364 (normal)
+            ld (var_cybsys_hsp), sp		; CybSys.cls 365
+            ld sp, (ntc_csp)		; CybSys.cls 366
+            ld a, (var_cybsys_bdos_f)		; CybSys.cls 367
+            ld c, a		; CybSys.cls 368
+            ld de, (var_cybsys_bdos_d)		; CybSys.cls 369
+            ei                      ; (CP/M's BDOS: interrupts on) [370]
+            call 5		; CybSys.cls 371
+            di                      ; (off before SP is the threaded code again: it comes back with them on) [372]
+            ld l, a		; CybSys.cls 373
+            ld h, 0		; CybSys.cls 374
+            ld (var_cybsys_bdos_bdos), hl		; CybSys.cls 375
+            ld sp, (var_cybsys_hsp)		; CybSys.cls 376
 			ret			; end of #asm
 
 
@@ -320,13 +320,11 @@ var_cybsys_versionnum_versionnum:			dw 0
 var_s:			ds 41
 var___sel2:			dw 0
 p_cybsys_ask_rs:			dw 0
-var_cybsys_ask_op:			dw 0, 0		; parameters, one block
-var_cybsys_ask_v		equ var_cybsys_ask_op + 2
+var_cybsys_ask_v:			dw 0
 var_cybsys_bdos_bdos:			dw 0
 p_cybsys_versiondate_rs:			dw 0
 p_cybsys_versionnum_rs:			dw 0
 p_cybsys_byteat_rs:			dw 0
-var_cybsys_byteat_i:			dw 0
 p_cybsys_bdos_rs:			dw 0
 var_cybsys_bdos_f:			dw 0, 0		; parameters, one block
 var_cybsys_bdos_d		equ var_cybsys_bdos_f + 2

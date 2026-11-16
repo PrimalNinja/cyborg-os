@@ -3,6 +3,7 @@
 ' Any file the drive has. The text ends at the end of the file or its first ^Z (#1A); a line
 ' longer than the console is wide is word wrapped (the next part indented as the line is); a
 ' page at a time (-- more --: space a page, Enter a line, Q / ESC / Control + C the end).
+Option ByRef
 Option Explicit
 Dim a As String Max 40, v As String Max 2, f As String Max 40
 Dim ln As String Max 255                         ' (a line: 255 characters - the library's strings are as long as the longest declared)

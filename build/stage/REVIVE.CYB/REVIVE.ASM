@@ -6,7 +6,8 @@
 			DEVICE AMSTRADCPC6128		; for SAVEAMSDOS at the end
 			org #0100
 
-NTC_TERM	equ 1		; Option Terminal: 0 none, 1 VT52, 2 ANSI (CP/M)
+NTC_TERM	equ 1		; Option Terminal: 0 none, 1 VT52, 2 ANSI, 3 ADM-3A, 4 Televideo (CP/M)
+NTC_TERM_RT	equ 0		; 1: the program calls StdIO.SetTerminal (the terminal is chosen while it runs)
 NTC_STRMAX	equ 72		; the longest string (library buffers, temps)
 NTC_MEMBANKS	equ 64		; Option Memory: the most 64K banks the Memory class looks for
 NTC_ROMENABLE	equ 0		; Option RomEnable (cpcfw, cpcmin): the start code starts the ROMs
@@ -36,15 +37,15 @@ ntc_start:
 main_thread:
 			dw kw_bssinit, ntc_bss, ntc_bss_size		; the arrays: do they fit, clear them
 
-			; REVIVE.bas 17: a = Trim$(System.CommandLine())
+			; REVIVE.bas 18: a = Trim$(System.CommandLine())
 			dw fn_system_commandline, var_system_commandline_commandline
 			dw kw_strcpy, stmp0, var_system_commandline_commandline
 			dw kw_strtrim, var_a, stmp0
 
-			; REVIVE.bas 18: force = 0
+			; REVIVE.bas 19: force = 0
 			dw kw_ztov, var_force
 
-			; REVIVE.bas 19: If InStr(UCase$(a), " -F") > 0 Then force = -1 : a = Trim$(Left$(a, InStr(UCase$(a), " -F") - 1)) + " " + Trim$(Mid$(a, InStr(UCase$(a), " -F") + 3))
+			; REVIVE.bas 20: If InStr(UCase$(a), " -F") > 0 Then force = -1 : a = Trim$(Left$(a, InStr(UCase$(a), " -F") - 1)) + " " + Trim$(Mid$(a, InStr(UCase$(a), " -F") + 3))
 			dw kw_strucase, stmp0, var_a
 			dw kw_strinstr, lit_1, stmp0, str0, tmp0
 			dw kw_scpgtvl, tmp0, 0
@@ -65,13 +66,13 @@ main_thread:
 			dw kw_strcat, var_a, stmp1
 if1_1:
 
-			; REVIVE.bas 20: a = Trim$(a)
+			; REVIVE.bas 21: a = Trim$(a)
 			dw kw_strtrim, var_a, var_a
 
-			; REVIVE.bas 21: i = InStr(a, " ")
+			; REVIVE.bas 22: i = InStr(a, " ")
 			dw kw_strinstr, lit_1, var_a, str1, var_i
 
-			; REVIVE.bas 22: If i = 0 Then Print "REVIVE slot FILE [-f]" : End   ' <--- CHANGED  REVIVE-only usage (no name-check)
+			; REVIVE.bas 23: If i = 0 Then Print "REVIVE slot FILE [-f]" : End   ' <--- CHANGED  REVIVE-only usage (no name-check)
 			dw kw_cpeqvl, var_i, 0
 			dw kw_goto_iffalse_n, if2_1
 			dw kw_printstrvar, str2
@@ -79,19 +80,19 @@ if1_1:
 			dw kw_stop
 if2_1:
 
-			; REVIVE.bas 23: s = Val(Left$(a, i - 1))
+			; REVIVE.bas 24: s = Val(Left$(a, i - 1))
 			dw kw_addl, var_i, -1, tmp1
 			dw kw_strleft, stmp0, var_a, tmp1
 			dw kw_strval, stmp0, var_s
 
-			; REVIVE.bas 24: fl = UCase$(Trim$(Mid$(a, i + 1)))
+			; REVIVE.bas 25: fl = UCase$(Trim$(Mid$(a, i + 1)))
 			dw kw_addl, var_i, 1, tmp1
 			dw kw_strmid, stmp0, var_a, tmp1, lit_255
 			dw kw_strtrim, stmp0, stmp0
 			dw kw_strucase, stmp0, stmp0
 			dw kw_strcpy, var_fl, stmp0
 
-			; REVIVE.bas 25: If CybSys.State(s) = 255 Then Print "no slot "; Num(s) : End
+			; REVIVE.bas 26: If CybSys.State(s) = 255 Then Print "no slot "; Num(s) : End
 			dw p_cybsys_state_c, var_s
 			dw kw_vtov, var_cybsys_state_state, tmp0
 			dw kw_cpeqvl, tmp0, 255
@@ -103,10 +104,10 @@ if2_1:
 			dw kw_stop
 if3_1:
 
-			; REVIVE.bas 26: Revive                                           ' <--- CHANGED  was: If REVIVE Then Revive Else Dump
+			; REVIVE.bas 27: Revive                                           ' <--- CHANGED  was: If REVIVE Then Revive Else Dump
 			dw p_revive_c
 
-			; REVIVE.bas 27: End
+			; REVIVE.bas 28: End
 			dw kw_stop
 
 ; ============================================================
@@ -115,10 +116,10 @@ if3_1:
 
 p_revive:
 
-			; REVIVE.bas 31: h = FileSystem.Open(fl, FileSystem.ForReadRaw)
+			; REVIVE.bas 32: h = FileSystem.Open(fl, FileSystem.ForReadRaw)
 			dw fn_filesystem_open, var_fl, lit_4, var_h
 
-			; REVIVE.bas 32: If h < 0 Then Print "no "; fl : End
+			; REVIVE.bas 33: If h < 0 Then Print "no "; fl : End
 			dw kw_scpltvl, var_h, 0
 			dw kw_goto_iffalse_n, if4_1
 			dw kw_printstrvar, str4
@@ -127,26 +128,26 @@ p_revive:
 			dw kw_stop
 if4_1:
 
-			; REVIVE.bas 33: r = FileSystem.Read(h, VarPtr(hd), 128)
+			; REVIVE.bas 34: r = FileSystem.Read(h, VarPtr(hd), 128)
 			dw fn_filesystem_read, var_h, vp_arr_hd, lit_128, var_r
 
-			; REVIVE.bas 34: a = ""
+			; REVIVE.bas 35: a = ""
 			dw kw_strcpy, var_a, str5
 
-			; REVIVE.bas 35: For i = 0 To 7
+			; REVIVE.bas 36: For i = 0 To 7
 			dw kw_ztov, var_i
 for5_t:
 
-			; REVIVE.bas 36: a = a + Chr$(hd(i))
+			; REVIVE.bas 37: a = a + Chr$(hd(i))
 			dw kw_aget8, arr_hd, var_i, tmp1
 			dw kw_strchr, stmp1, tmp1
 			dw kw_strcat, var_a, stmp1
 
-			; REVIVE.bas 37: Next
+			; REVIVE.bas 38: Next
 			dw kw_next1l_n, var_i, 7, for5_t
 for5_e:
 
-			; REVIVE.bas 38: If r <> 128 Or a <> "CYBDUMP1" Then r = FileSystem.Close(h) : Print fl; " is no dump" : End
+			; REVIVE.bas 39: If r <> 128 Or a <> "CYBDUMP1" Then r = FileSystem.Close(h) : Print fl; " is no dump" : End
 			dw kw_cpnevl, var_r, 128
 			dw kw_ftov, tmp0
 			dw kw_strcmpne, var_a, str6
@@ -160,11 +161,11 @@ for5_e:
 			dw kw_stop
 if6_1:
 
-			; REVIVE.bas 39: r = CybSys.SlotState(s, VarPtr(sb))             ' (this build's stamp, this host)
+			; REVIVE.bas 40: r = CybSys.SlotState(s, VarPtr(sb))             ' (this build's stamp, this host)
 			dw p_cybsys_slotstate_c, var_s, vp_arr_sb
 			dw kw_vtov, var_cybsys_slotstate_slotstate, var_r
 
-			; REVIVE.bas 40: If sb(8) <> hd(8) Or sb(9) <> hd(9) Then      ' another platform: a vCPC (host 4) takes it, else -f
+			; REVIVE.bas 41: If sb(8) <> hd(8) Or sb(9) <> hd(9) Then      ' another platform: a vCPC (host 4) takes it, else -f
 			dw kw_lptrtov8, arr_sb+8, tmp0
 			dw kw_lptrtov8, arr_hd+8, tmp1
 			dw kw_cpnevv, tmp0, tmp1
@@ -176,7 +177,7 @@ if6_1:
 			dw kw_orvv, tmp0, tmp1, tmp0
 			dw kw_goto_ifzero_n, tmp0, if7_1
 
-			; REVIVE.bas 41: If CybSys.Host() <> 4 And force = 0 Then r = FileSystem.Close(h) : Print fl; " is from "; Plat(hd(40)); " (REVIVE "; Num(s); " "; fl; " -f to force)" : End
+			; REVIVE.bas 42: If CybSys.Host() <> 4 And force = 0 Then r = FileSystem.Close(h) : Print fl; " is from "; Plat(hd(40)); " (REVIVE "; Num(s); " "; fl; " -f to force)" : End
 			dw p_cybsys_host_c
 			dw kw_vtov, var_cybsys_host_host, tmp0
 			dw kw_cpnevl, tmp0, 4
@@ -201,10 +202,10 @@ if6_1:
 			dw kw_stop
 if8_1:
 
-			; REVIVE.bas 42: End If
+			; REVIVE.bas 43: End If
 if7_1:
 
-			; REVIVE.bas 43: tpa = Peek(6) + Peek(7) * 256&                   ' this machine's TPA top
+			; REVIVE.bas 44: tpa = Peek(6) + Peek(7) * 256&                   ' this machine's TPA top
 			dw kw_lptrtov8, 6, tmp0
 			dw kw_lptrtov8, 7, tmp1
 			dw kw_l_itol, tmp1, ltmp1
@@ -212,7 +213,7 @@ if7_1:
 			dw kw_l_itol, tmp0, ltmp0
 			dw kw_l_add, ltmp0, ltmp1, var_tpa
 
-			; REVIVE.bas 44: blen = hd(48) + hd(49) * 256&
+			; REVIVE.bas 45: blen = hd(48) + hd(49) * 256&
 			dw kw_lptrtov8, arr_hd+48, tmp0
 			dw kw_lptrtov8, arr_hd+49, tmp1
 			dw kw_l_itol, tmp1, ltmp1
@@ -220,7 +221,7 @@ if7_1:
 			dw kw_l_itol, tmp0, ltmp0
 			dw kw_l_add, ltmp0, ltmp1, var_blen
 
-			; REVIVE.bas 45: If &H100 + blen > tpa Then r = FileSystem.Close(h) : Print fl; " is too big for this machine's memory" : End
+			; REVIVE.bas 46: If &H100 + blen > tpa Then r = FileSystem.Close(h) : Print fl; " is too big for this machine's memory" : End
 			dw kw_l_add, llit_256, var_blen, ltmp0
 			dw kw_l_cpgt, ltmp0, var_tpa
 			dw kw_goto_iffalse_n, if9_1
@@ -231,7 +232,7 @@ if7_1:
 			dw kw_stop
 if9_1:
 
-			; REVIVE.bas 46: If CybSys.ReviveBegin(s) <> 0 Then r = FileSystem.Close(h) : Print "slot "; Num(s); " isn't closed (RESET "; Num(s); " first)" : End
+			; REVIVE.bas 47: If CybSys.ReviveBegin(s) <> 0 Then r = FileSystem.Close(h) : Print "slot "; Num(s); " isn't closed (RESET "; Num(s); " first)" : End
 			dw p_cybsys_revivebegin_c, var_s
 			dw kw_vtov, var_cybsys_revivebegin_revivebegin, tmp0
 			dw kw_cpnevl, tmp0, 0
@@ -248,26 +249,26 @@ if9_1:
 			dw kw_stop
 if10_1:
 
-			; REVIVE.bas 47: off = &H100                                      ' the program back at #0100 (the trimmed length)
+			; REVIVE.bas 48: off = &H100                                      ' the program back at #0100 (the trimmed length)
 			dw kw_l_mov, llit_256, var_off
 
-			; REVIVE.bas 48: Do While off < &H100 + blen
+			; REVIVE.bas 49: Do While off < &H100 + blen
 do11_t:
 			dw kw_l_add, llit_256, var_blen, ltmp1
 			dw kw_l_cplt, var_off, ltmp1
 			dw kw_goto_iffalse_n, do11_e
 
-			; REVIVE.bas 49: n = &H100 + blen - off
+			; REVIVE.bas 50: n = &H100 + blen - off
 			dw kw_l_add, llit_256, var_blen, ltmp0
 			dw kw_l_sub, ltmp0, var_off, var_n
 
-			; REVIVE.bas 50: If n > 2048 Then n = 2048
+			; REVIVE.bas 51: If n > 2048 Then n = 2048
 			dw kw_l_cpgt, var_n, llit_2048
 			dw kw_goto_iffalse_n, if12_1
 			dw kw_l_mov, llit_2048, var_n
 if12_1:
 
-			; REVIVE.bas 51: If FileSystem.Read(h, VarPtr(buf), CInt(n)) <> n Then
+			; REVIVE.bas 52: If FileSystem.Read(h, VarPtr(buf), CInt(n)) <> n Then
 			dw kw_l_ltoi, var_n, tmp2
 			dw fn_filesystem_read, var_h, vp_arr_buf, tmp2, var_filesystem_read_read
 			dw kw_vtov, var_filesystem_read_read, tmp0
@@ -275,21 +276,21 @@ if12_1:
 			dw kw_l_cpne, ltmp0, var_n
 			dw kw_goto_iffalse_n, if13_1
 
-			; REVIVE.bas 52: r = FileSystem.Close(h) : r = CybSys.Ask(2, s)   ' (half read: the slot reset)
+			; REVIVE.bas 53: r = FileSystem.Close(h) : r = CybSys.Ask(2, s)   ' (half read: the slot reset)
 			dw fn_filesystem_close, var_h, var_r
 			dw p_cybsys_ask_c, lit_2, var_s
 			dw kw_vtov, var_cybsys_ask_ask, var_r
 
-			; REVIVE.bas 53: Print fl; " is short - not revived" : End
+			; REVIVE.bas 54: Print fl; " is short - not revived" : End
 			dw kw_printstrvar, var_fl
 			dw kw_printstrvar, str15
 			dw kw_printnl
 			dw kw_stop
 
-			; REVIVE.bas 54: End If
+			; REVIVE.bas 55: End If
 if13_1:
 
-			; REVIVE.bas 55: CybSys.SetWord 2, s : CybSys.SetWord 4, W16(off) : CybSys.SetWord 6, VarPtr(buf) : CybSys.SetWord 8, CInt(n)
+			; REVIVE.bas 56: CybSys.SetWord 2, s : CybSys.SetWord 4, W16(off) : CybSys.SetWord 6, VarPtr(buf) : CybSys.SetWord 8, CInt(n)
 			dw p_cybsys_setword_c, lit_2, var_s
 			dw p_w16_c, var_off
 			dw kw_vtov, var_w16_w16, tmp1
@@ -298,30 +299,30 @@ if13_1:
 			dw kw_l_ltoi, var_n, tmp1
 			dw p_cybsys_setword_c, lit_8, tmp1
 
-			; REVIVE.bas 56: r = CybSys.Ask(10, 4)
+			; REVIVE.bas 57: r = CybSys.Ask(10, 4)
 			dw p_cybsys_ask_c, lit_10, lit_4
 			dw kw_vtov, var_cybsys_ask_ask, var_r
 
-			; REVIVE.bas 57: off = off + n
+			; REVIVE.bas 58: off = off + n
 			dw kw_l_add, var_off, var_n, var_off
 
-			; REVIVE.bas 58: Loop
+			; REVIVE.bas 59: Loop
 			dw do11_t_go
 do11_e:
 
-			; REVIVE.bas 59: r = FileSystem.Close(h)
+			; REVIVE.bas 60: r = FileSystem.Close(h)
 			dw fn_filesystem_close, var_h, var_r
 
-			; REVIVE.bas 60: Clear s, &H100 + blen, tpa                        ' the rest of the TPA to NOP (#00)
+			; REVIVE.bas 61: Clear s, &H100 + blen, tpa                        ' the rest of the TPA to NOP (#00)
 			dw kw_l_add, llit_256, var_blen, ltmp1
 			dw p_clear_c, var_s, ltmp1, var_tpa
 
-			; REVIVE.bas 61: If hd(77) = 1 Then                                ' its console page and state (hd 77): the screen it had
+			; REVIVE.bas 62: If hd(77) = 1 Then                                ' its console page and state (hd 77): the screen it had
 			dw kw_lptrtov8, arr_hd+77, tmp0
 			dw kw_cpeqvl, tmp0, 1
 			dw kw_goto_iffalse_n, if14_1
 
-			; REVIVE.bas 62: If FileSystem.Read(h, VarPtr(buf), 2048) = 2048 Then Put s, W16(&HF700&), VarPtr(buf), 2048
+			; REVIVE.bas 63: If FileSystem.Read(h, VarPtr(buf), 2048) = 2048 Then Put s, W16(&HF700&), VarPtr(buf), 2048
 			dw fn_filesystem_read, var_h, vp_arr_buf, lit_2048, var_filesystem_read_read
 			dw kw_vtov, var_filesystem_read_read, tmp0
 			dw kw_cpeqvl, tmp0, 2048
@@ -331,7 +332,7 @@ do11_e:
 			dw p_put_c, var_s, tmp1, vp_arr_buf, lit_2048
 if15_1:
 
-			; REVIVE.bas 63: If FileSystem.Read(h, VarPtr(buf), 11) = 11 Then Put s, W16(&HF682&), VarPtr(buf), 8 : Put s, W16(&HF6E5&), VarPtr(buf) + 8, 3
+			; REVIVE.bas 64: If FileSystem.Read(h, VarPtr(buf), 11) = 11 Then Put s, W16(&HF682&), VarPtr(buf), 8 : Put s, W16(&HF6E5&), VarPtr(buf) + 8, 3
 			dw fn_filesystem_read, var_h, vp_arr_buf, lit_11, var_filesystem_read_read
 			dw kw_vtov, var_filesystem_read_read, tmp0
 			dw kw_cpeqvl, tmp0, 11
@@ -345,29 +346,29 @@ if15_1:
 			dw p_put_c, var_s, tmp1, tmp2, lit_3
 if16_1:
 
-			; REVIVE.bas 64: End If
+			; REVIVE.bas 65: End If
 if14_1:
 
-			; REVIVE.bas 65: If hd(52) <> 0 Then                               ' the registers' frame built this machine's way
+			; REVIVE.bas 66: If hd(52) <> 0 Then                               ' the registers' frame built this machine's way
 			dw kw_lptrtov8, arr_hd+52, tmp0
 			dw kw_cpnevl, tmp0, 0
 			dw kw_goto_iffalse_n, if17_1
 
-			; REVIVE.bas 66: r = SlotFrame.Native(s, hd)                     ' (a CPC's dump on a vCPC, or the other way)
+			; REVIVE.bas 67: r = SlotFrame.Native(s, hd)                     ' (a CPC's dump on a vCPC, or the other way)
 			dw p_slotframe_native_c, var_s, ad_arr_hd
 			dw kw_vtov, var_slotframe_native_native, var_r
 
-			; REVIVE.bas 67: Else                                              ' (an older dump: its stack pointer as it was)
+			; REVIVE.bas 68: Else                                              ' (an older dump: its stack pointer as it was)
 			dw if17_e_go
 if17_1:
 
-			; REVIVE.bas 68: b0(0) = hd(50) : b0(1) = hd(51)
+			; REVIVE.bas 69: b0(0) = hd(50) : b0(1) = hd(51)
 			dw kw_lptrtov8, arr_hd+50, tmp1
 			dw kw_vtolptr8, tmp1, arr_b0
 			dw kw_lptrtov8, arr_hd+51, tmp1
 			dw kw_vtolptr8, tmp1, arr_b0+1
 
-			; REVIVE.bas 69: CybSys.SetWord 2, s : CybSys.SetWord 4, W16(&HFFFE&) : CybSys.SetWord 6, VarPtr(b0) : CybSys.SetWord 8, 2
+			; REVIVE.bas 70: CybSys.SetWord 2, s : CybSys.SetWord 4, W16(&HFFFE&) : CybSys.SetWord 6, VarPtr(b0) : CybSys.SetWord 8, 2
 			dw p_cybsys_setword_c, lit_2, var_s
 			dw p_w16_c, llit_65534
 			dw kw_vtov, var_w16_w16, tmp1
@@ -375,40 +376,40 @@ if17_1:
 			dw p_cybsys_setword_c, lit_6, vp_arr_b0
 			dw p_cybsys_setword_c, lit_8, lit_2
 
-			; REVIVE.bas 70: r = CybSys.Ask(10, 4)
+			; REVIVE.bas 71: r = CybSys.Ask(10, 4)
 			dw p_cybsys_ask_c, lit_10, lit_4
 			dw kw_vtov, var_cybsys_ask_ask, var_r
 
-			; REVIVE.bas 71: End If
+			; REVIVE.bas 72: End If
 if17_e:
 
-			; REVIVE.bas 72: For i = 0 To 11
+			; REVIVE.bas 73: For i = 0 To 11
 			dw kw_ztov, var_i
 for18_t:
 
-			; REVIVE.bas 73: sb(i) = hd(10 + i)
+			; REVIVE.bas 74: sb(i) = hd(10 + i)
 			dw kw_addl, var_i, 10, tmp1
 			dw kw_aget8, arr_hd, tmp1, tmp1
 			dw kw_aset8, arr_sb, var_i, tmp1
 
-			; REVIVE.bas 74: Next
+			; REVIVE.bas 75: Next
 			dw kw_next1l_n, var_i, 11, for18_t
 for18_e:
 
-			; REVIVE.bas 75: For i = 0 To 12
+			; REVIVE.bas 76: For i = 0 To 12
 			dw kw_ztov, var_i
 for19_t:
 
-			; REVIVE.bas 76: nb(i) = hd(22 + i)
+			; REVIVE.bas 77: nb(i) = hd(22 + i)
 			dw kw_addl, var_i, 22, tmp1
 			dw kw_aget8, arr_hd, tmp1, tmp1
 			dw kw_aset8, arr_nb, var_i, tmp1
 
-			; REVIVE.bas 77: Next
+			; REVIVE.bas 78: Next
 			dw kw_next1l_n, var_i, 12, for19_t
 for19_e:
 
-			; REVIVE.bas 78: CybSys.SetWord 2, s : CybSys.SetWord 4, W16(&HF6D8&) : CybSys.SetWord 6, VarPtr(nb) : CybSys.SetWord 8, 13
+			; REVIVE.bas 79: CybSys.SetWord 2, s : CybSys.SetWord 4, W16(&HF6D8&) : CybSys.SetWord 6, VarPtr(nb) : CybSys.SetWord 8, 13
 			dw p_cybsys_setword_c, lit_2, var_s
 			dw p_w16_c, llit_63192
 			dw kw_vtov, var_w16_w16, tmp1
@@ -416,15 +417,15 @@ for19_e:
 			dw p_cybsys_setword_c, lit_6, vp_arr_nb
 			dw p_cybsys_setword_c, lit_8, lit_13
 
-			; REVIVE.bas 79: r = CybSys.Ask(10, 4)                            ' the program's name back in its bank (#F6D8: PS, TOP, the kernel)
+			; REVIVE.bas 80: r = CybSys.Ask(10, 4)                            ' the program's name back in its bank (#F6D8: PS, TOP, the kernel)
 			dw p_cybsys_ask_c, lit_10, lit_4
 			dw kw_vtov, var_cybsys_ask_ask, var_r
 
-			; REVIVE.bas 80: r = CybSys.ReviveDone(s, VarPtr(sb))
+			; REVIVE.bas 81: r = CybSys.ReviveDone(s, VarPtr(sb))
 			dw p_cybsys_revivedone_c, var_s, vp_arr_sb
 			dw kw_vtov, var_cybsys_revivedone_revivedone, var_r
 
-			; REVIVE.bas 81: Print "slot "; Num(s); " ("; Named(); ") revived, paused - UNPAUSE "; Num(s); " and it goes on"
+			; REVIVE.bas 82: Print "slot "; Num(s); " ("; Named(); ") revived, paused - UNPAUSE "; Num(s); " and it goes on"
 			dw p_num_c, var_s
 			dw kw_printstrvar, str12
 			dw kw_printstrvar, var_num_num
@@ -437,31 +438,31 @@ for19_e:
 			dw kw_printstrvar, str18
 			dw kw_printnl
 
-			; REVIVE.bas 82: pt = ""
+			; REVIVE.bas 83: pt = ""
 			dw kw_strcpy, var_pt, str5
 
-			; REVIVE.bas 83: For i = 1 To hd(35)
+			; REVIVE.bas 84: For i = 1 To hd(35)
 			dw kw_ltov, 1, var_i
 			dw kw_lptrtov8, arr_hd+35, for20_l
 			dw kw_forupv_n, var_i, for20_l, for20_e
 for20_t:
 
-			; REVIVE.bas 84: pt = pt + Chr$(hd(35 + i))
+			; REVIVE.bas 85: pt = pt + Chr$(hd(35 + i))
 			dw kw_addl, var_i, 35, tmp1
 			dw kw_aget8, arr_hd, tmp1, tmp1
 			dw kw_strchr, stmp1, tmp1
 			dw kw_strcat, var_pt, stmp1
 
-			; REVIVE.bas 85: Next
+			; REVIVE.bas 86: Next
 			dw kw_next1v_n, var_i, for20_l, for20_t
 for20_e:
 
-			; REVIVE.bas 86: If hd(14) >= 65 Then
+			; REVIVE.bas 87: If hd(14) >= 65 Then
 			dw kw_lptrtov8, arr_hd+14, tmp0
 			dw kw_scpgevl, tmp0, 65
 			dw kw_goto_iffalse_n, if21_1
 
-			; REVIVE.bas 87: If CybVol.PathOf(Chr$(hd(14))) <> pt Then Print "(its drive "; Chr$(hd(14)); ": was "; pt; " where it was dumped)"
+			; REVIVE.bas 88: If CybVol.PathOf(Chr$(hd(14))) <> pt Then Print "(its drive "; Chr$(hd(14)); ": was "; pt; " where it was dumped)"
 			dw kw_lptrtov8, arr_hd+14, tmp0
 			dw kw_strchr, stmp0, tmp0
 			dw p_cybvol_pathof_c, stmp0
@@ -478,7 +479,7 @@ for20_e:
 			dw kw_printnl
 if22_1:
 
-			; REVIVE.bas 88: End If
+			; REVIVE.bas 89: End If
 if21_1:
 			dw p_revive_r
 
@@ -488,29 +489,29 @@ if21_1:
 
 p_named:
 
-			; REVIVE.bas 93: Dim q As Integer
+			; REVIVE.bas 94: Dim q As Integer
 
-			; REVIVE.bas 94: Named = ""
+			; REVIVE.bas 95: Named = ""
 			dw kw_strcpy, var_named_named, str5
 
-			; REVIVE.bas 95: For q = 1 To nb(0)
+			; REVIVE.bas 96: For q = 1 To nb(0)
 			dw kw_ltov, 1, var_named_q
 			dw kw_lptrtov8, arr_nb, for23_l
 			dw kw_forupv_n, var_named_q, for23_l, for23_e
 for23_t:
 
-			; REVIVE.bas 96: If q > 12 Then Exit For
+			; REVIVE.bas 97: If q > 12 Then Exit For
 			dw kw_scpgtvl, var_named_q, 12
 			dw kw_goto_iffalse_n, if24_1
 			dw for23_e_go
 if24_1:
 
-			; REVIVE.bas 97: Named = Named + Chr$(nb(q))
+			; REVIVE.bas 98: Named = Named + Chr$(nb(q))
 			dw kw_aget8, arr_nb, var_named_q, tmp1
 			dw kw_strchr, stmp1, tmp1
 			dw kw_strcat, var_named_named, stmp1
 
-			; REVIVE.bas 98: Next
+			; REVIVE.bas 99: Next
 			dw kw_next1v_n, var_named_q, for23_l, for23_t
 for23_e:
 			dw p_named_r
@@ -521,7 +522,7 @@ for23_e:
 
 p_num:
 
-			; REVIVE.bas 102: Num = Trim$(Str$(v))
+			; REVIVE.bas 103: Num = Trim$(Str$(v))
 			dw kw_strstr, stmp0, var_num_v
 			dw kw_strtrim, stmp0, stmp0
 			dw kw_strcpy, var_num_num, stmp0
@@ -533,7 +534,7 @@ p_num:
 
 p_w16:
 
-			; REVIVE.bas 107: If v > 32767 Then W16 = CInt(v - 65536&) Else W16 = CInt(v)
+			; REVIVE.bas 108: If v > 32767 Then W16 = CInt(v - 65536&) Else W16 = CInt(v)
 			dw kw_l_cpgt, var_w16_v, llit_32767
 			dw kw_goto_iffalse_n, if25_1
 			dw kw_l_sub, var_w16_v, llit_65536, ltmp1
@@ -552,42 +553,42 @@ if25_e:
 
 p_clear:
 
-			; REVIVE.bas 112: Dim p As Long, c As Long
+			; REVIVE.bas 113: Dim p As Long, c As Long
 
-			; REVIVE.bas 113: For p = 0 To 2047
+			; REVIVE.bas 114: For p = 0 To 2047
 			dw kw_l_mov, llit_0, var_clear_p
 			dw kw_l_cpgt, var_clear_p, llit_2047
 			dw kw_goto_iftrue_n, for26_e
 for26_t:
 
-			; REVIVE.bas 114: buf(p) = 0
+			; REVIVE.bas 115: buf(p) = 0
 			dw kw_l_ltoi, var_clear_p, tmp0
 			dw kw_aset8, arr_buf, tmp0, lit_0
 
-			; REVIVE.bas 115: Next
+			; REVIVE.bas 116: Next
 			dw kw_l_add, var_clear_p, llit_1, var_clear_p
 			dw kw_l_cple, var_clear_p, llit_2047
 			dw kw_goto_iftrue_n, for26_t
 for26_e:
 
-			; REVIVE.bas 116: p = lo
+			; REVIVE.bas 117: p = lo
 			dw kw_l_mov, var_clear_lo, var_clear_p
 
-			; REVIVE.bas 117: Do While p < hi
+			; REVIVE.bas 118: Do While p < hi
 do27_t:
 			dw kw_l_cplt, var_clear_p, var_clear_hi
 			dw kw_goto_iffalse_n, do27_e
 
-			; REVIVE.bas 118: c = hi - p
+			; REVIVE.bas 119: c = hi - p
 			dw kw_l_sub, var_clear_hi, var_clear_p, var_clear_c
 
-			; REVIVE.bas 119: If c > 2048 Then c = 2048
+			; REVIVE.bas 120: If c > 2048 Then c = 2048
 			dw kw_l_cpgt, var_clear_c, llit_2048
 			dw kw_goto_iffalse_n, if28_1
 			dw kw_l_mov, llit_2048, var_clear_c
 if28_1:
 
-			; REVIVE.bas 120: CybSys.SetWord 2, t : CybSys.SetWord 4, W16(p) : CybSys.SetWord 6, VarPtr(buf) : CybSys.SetWord 8, CInt(c)
+			; REVIVE.bas 121: CybSys.SetWord 2, t : CybSys.SetWord 4, W16(p) : CybSys.SetWord 6, VarPtr(buf) : CybSys.SetWord 8, CInt(c)
 			dw p_cybsys_setword_c, lit_2, var_clear_t
 			dw p_w16_c, var_clear_p
 			dw kw_vtov, var_w16_w16, tmp1
@@ -596,14 +597,14 @@ if28_1:
 			dw kw_l_ltoi, var_clear_c, tmp1
 			dw p_cybsys_setword_c, lit_8, tmp1
 
-			; REVIVE.bas 121: r = CybSys.Ask(10, 4)
+			; REVIVE.bas 122: r = CybSys.Ask(10, 4)
 			dw p_cybsys_ask_c, lit_10, lit_4
 			dw kw_vtov, var_cybsys_ask_ask, var_r
 
-			; REVIVE.bas 122: p = p + c
+			; REVIVE.bas 123: p = p + c
 			dw kw_l_add, var_clear_p, var_clear_c, var_clear_p
 
-			; REVIVE.bas 123: Loop
+			; REVIVE.bas 124: Loop
 			dw do27_t_go
 do27_e:
 			dw p_clear_r
@@ -614,37 +615,37 @@ do27_e:
 
 p_plat:
 
-			; REVIVE.bas 128: If hh = 0 Then Plat = "an Amstrad CPC"
+			; REVIVE.bas 129: If hh = 0 Then Plat = "an Amstrad CPC"
 			dw kw_cpeqvl, var_plat_hh, 0
 			dw kw_goto_iffalse_n, if29_1
 			dw kw_strcpy, var_plat_plat, str22
 if29_1:
 
-			; REVIVE.bas 129: If hh = 1 Then Plat = "a ZX Spectrum Next"
+			; REVIVE.bas 130: If hh = 1 Then Plat = "a ZX Spectrum Next"
 			dw kw_cpeqvl, var_plat_hh, 1
 			dw kw_goto_iffalse_n, if30_1
 			dw kw_strcpy, var_plat_plat, str23
 if30_1:
 
-			; REVIVE.bas 130: If hh = 2 Then Plat = "a CPC (C0 build)"
+			; REVIVE.bas 131: If hh = 2 Then Plat = "a CPC (C0 build)"
 			dw kw_cpeqvl, var_plat_hh, 2
 			dw kw_goto_iffalse_n, if31_1
 			dw kw_strcpy, var_plat_plat, str24
 if31_1:
 
-			; REVIVE.bas 131: If hh = 3 Then Plat = "an MSX"
+			; REVIVE.bas 132: If hh = 3 Then Plat = "an MSX"
 			dw kw_cpeqvl, var_plat_hh, 3
 			dw kw_goto_iffalse_n, if32_1
 			dw kw_strcpy, var_plat_plat, str25
 if32_1:
 
-			; REVIVE.bas 132: If hh = 4 Then Plat = "a vCPC"
+			; REVIVE.bas 133: If hh = 4 Then Plat = "a vCPC"
 			dw kw_cpeqvl, var_plat_hh, 4
 			dw kw_goto_iffalse_n, if33_1
 			dw kw_strcpy, var_plat_plat, str26
 if33_1:
 
-			; REVIVE.bas 133: If Plat = "" Then Plat = "another machine"
+			; REVIVE.bas 134: If Plat = "" Then Plat = "another machine"
 			dw kw_strcmpeq, var_plat_plat, str5
 			dw kw_goto_iffalse_n, if34_1
 			dw kw_strcpy, var_plat_plat, str27
@@ -657,13 +658,13 @@ if34_1:
 
 p_put:
 
-			; REVIVE.bas 138: CybSys.SetWord 2, s : CybSys.SetWord 4, a : CybSys.SetWord 6, p : CybSys.SetWord 8, n
+			; REVIVE.bas 139: CybSys.SetWord 2, s : CybSys.SetWord 4, a : CybSys.SetWord 6, p : CybSys.SetWord 8, n
 			dw p_cybsys_setword_c, lit_2, var_put_s
 			dw p_cybsys_setword_c, lit_4, var_put_a
 			dw p_cybsys_setword_c, lit_6, var_put_p
 			dw p_cybsys_setword_c, lit_8, var_put_n
 
-			; REVIVE.bas 139: r = CybSys.Ask(10, 4)
+			; REVIVE.bas 140: r = CybSys.Ask(10, 4)
 			dw p_cybsys_ask_c, lit_10, lit_4
 			dw kw_vtov, var_cybsys_ask_ask, var_r
 			dw p_put_r
@@ -674,11 +675,12 @@ p_put:
 
 p_cybsys_ask:
 
-			; CybSys.cls 19: b(0) = op : b(1) = v
-			dw kw_vtolptr8, var_cybsys_ask_op, arr_cybsys_b
+			; CybSys.cls 20: b(0) = op : b(1) = v
+ntc_rf1:
+			dw kw_vtolptr8, 0, arr_cybsys_b
 			dw kw_vtolptr8, var_cybsys_ask_v, arr_cybsys_b+1
 
-			; CybSys.cls 20: Ask = Bdos(131, VarPtr(b))
+			; CybSys.cls 21: Ask = Bdos(131, VarPtr(b))
 			dw p_cybsys_bdos_c, lit_131, vp_arr_cybsys_b
 			dw kw_vtov, var_cybsys_bdos_bdos, var_cybsys_ask_ask
 			dw p_cybsys_ask_r
@@ -689,11 +691,12 @@ p_cybsys_ask:
 
 p_cybsys_state:
 
-			; CybSys.cls 35: b(2) = 2
+			; CybSys.cls 36: b(2) = 2
 			dw kw_ltolptr8, 2, arr_cybsys_b+2
 
-			; CybSys.cls 36: State = Ask(5, s)
-			dw p_cybsys_ask_c, lit_5, var_cybsys_state_s
+			; CybSys.cls 37: State = Ask(5, s)
+ntc_rf2:
+			dw p_cybsys_ask_c, lit_5, 0
 			dw kw_vtov, var_cybsys_ask_ask, var_cybsys_state_state
 			dw p_cybsys_state_r
 
@@ -703,14 +706,15 @@ p_cybsys_state:
 
 p_cybsys_slotstate:
 
-			; CybSys.cls 43: b(2) = 3
+			; CybSys.cls 44: b(2) = 3
 			dw kw_ltolptr8, 3, arr_cybsys_b+2
 
-			; CybSys.cls 44: SetWord 4, a
+			; CybSys.cls 45: SetWord 4, a
 			dw p_cybsys_setword_c, lit_4, var_cybsys_slotstate_a
 
-			; CybSys.cls 45: SlotState = Ask(5, s)
-			dw p_cybsys_ask_c, lit_5, var_cybsys_slotstate_s
+			; CybSys.cls 46: SlotState = Ask(5, s)
+ntc_rf3:
+			dw p_cybsys_ask_c, lit_5, 0
 			dw kw_vtov, var_cybsys_ask_ask, var_cybsys_slotstate_slotstate
 			dw p_cybsys_slotstate_r
 
@@ -720,11 +724,12 @@ p_cybsys_slotstate:
 
 p_cybsys_revivebegin:
 
-			; CybSys.cls 51: b(2) = 4
+			; CybSys.cls 52: b(2) = 4
 			dw kw_ltolptr8, 4, arr_cybsys_b+2
 
-			; CybSys.cls 52: ReviveBegin = Ask(5, s)
-			dw p_cybsys_ask_c, lit_5, var_cybsys_revivebegin_s
+			; CybSys.cls 53: ReviveBegin = Ask(5, s)
+ntc_rf4:
+			dw p_cybsys_ask_c, lit_5, 0
 			dw kw_vtov, var_cybsys_ask_ask, var_cybsys_revivebegin_revivebegin
 			dw p_cybsys_revivebegin_r
 
@@ -734,14 +739,15 @@ p_cybsys_revivebegin:
 
 p_cybsys_revivedone:
 
-			; CybSys.cls 58: b(2) = 5
+			; CybSys.cls 59: b(2) = 5
 			dw kw_ltolptr8, 5, arr_cybsys_b+2
 
-			; CybSys.cls 59: SetWord 4, a
+			; CybSys.cls 60: SetWord 4, a
 			dw p_cybsys_setword_c, lit_4, var_cybsys_revivedone_a
 
-			; CybSys.cls 60: ReviveDone = Ask(5, s)
-			dw p_cybsys_ask_c, lit_5, var_cybsys_revivedone_s
+			; CybSys.cls 61: ReviveDone = Ask(5, s)
+ntc_rf5:
+			dw p_cybsys_ask_c, lit_5, 0
 			dw kw_vtov, var_cybsys_ask_ask, var_cybsys_revivedone_revivedone
 			dw p_cybsys_revivedone_r
 
@@ -751,7 +757,7 @@ p_cybsys_revivedone:
 
 p_cybsys_host:
 
-			; CybSys.cls 144: Host = Ask(20, 5)
+			; CybSys.cls 145: Host = Ask(20, 5)
 			dw p_cybsys_ask_c, lit_20, lit_5
 			dw kw_vtov, var_cybsys_ask_ask, var_cybsys_host_host
 			dw p_cybsys_host_r
@@ -762,9 +768,11 @@ p_cybsys_host:
 
 p_cybsys_wordat:
 
-			; CybSys.cls 194: WordAt = b(i) + b(i + 1) * 256
-			dw kw_aget8, arr_cybsys_b, var_cybsys_wordat_i, tmp0
-			dw kw_addl, var_cybsys_wordat_i, 1, tmp1
+			; CybSys.cls 195: WordAt = b(i) + b(i + 1) * 256
+ntc_rf6:
+			dw kw_aget8, arr_cybsys_b, 0, tmp0
+ntc_rf7:
+			dw kw_addl, 0, 1, tmp1
 			dw kw_aget8, arr_cybsys_b, tmp1, tmp1
 			dw kw_mulvl, tmp1, 256, tmp1
 			dw kw_add, tmp0, tmp1, var_cybsys_wordat_wordat
@@ -776,7 +784,7 @@ p_cybsys_wordat:
 
 p_cybsys_setword:
 
-			; CybSys.cls 197: b(i) = v And 255 : b(i + 1) = ((v And &HFF00) \ 256) And 255   ' (And first: #8000 on, negative)
+			; CybSys.cls 198: b(i) = v And 255 : b(i + 1) = ((v And &HFF00) \ 256) And 255   ' (And first: #8000 on, negative)
 			dw kw_andvl, var_cybsys_setword_v, 255, tmp3
 			dw kw_aset8, arr_cybsys_b, var_cybsys_setword_i, tmp3
 			dw kw_addl, var_cybsys_setword_i, 1, tmp2
@@ -793,8 +801,8 @@ p_cybsys_setword:
 
 p_cybsys_bdos:
 
-			; CybSys.cls 363: #asm
-			dw asm_1_363_n
+			; CybSys.cls 364: #asm
+			dw asm_1_364_n
 			dw p_cybsys_bdos_r
 
 ; ============================================================
@@ -803,20 +811,20 @@ p_cybsys_bdos:
 
 p_cybvol_isram:
 
-			; CybVol.cls 67: Dim j As Integer
+			; CybVol.cls 68: Dim j As Integer
 
-			; CybVol.cls 68: IsRam = False
+			; CybVol.cls 69: IsRam = False
 			dw kw_ztov, var_cybvol_isram_isram
 
-			; CybVol.cls 69: For j = 0 To 7
+			; CybVol.cls 70: For j = 0 To 7
 			dw kw_ztov, var_cybvol_isram_j
 for77_t:
 
-			; CybVol.cls 70: q(0) = 3 : q(1) = j
+			; CybVol.cls 71: q(0) = 3 : q(1) = j
 			dw kw_ltolptr8, 3, arr_cybvol_q
 			dw kw_vtolptr8, var_cybvol_isram_j, arr_cybvol_q+1
 
-			; CybVol.cls 71: If Bdos(130, VarPtr(q)) <> 0 Then Exit Function
+			; CybVol.cls 72: If Bdos(130, VarPtr(q)) <> 0 Then Exit Function
 			dw p_cybvol_bdos_c, lit_130, vp_arr_cybvol_q
 			dw kw_vtov, var_cybvol_bdos_bdos, tmp2
 			dw kw_cpnevl, tmp2, 0
@@ -824,16 +832,17 @@ for77_t:
 			dw p_cybvol_isram_r
 if78_1:
 
-			; CybVol.cls 72: If q(3) = Asc(d) Then IsRam = True : Exit Function
+			; CybVol.cls 73: If q(3) = Asc(d) Then IsRam = True : Exit Function
 			dw kw_lptrtov8, arr_cybvol_q+3, tmp2
-			dw kw_strasc, var_cybvol_isram_d, tmp3
+ntc_rf8:
+			dw kw_strasc, 0, tmp3
 			dw kw_cpeqvv, tmp2, tmp3
 			dw kw_goto_iffalse_n, if79_1
 			dw kw_ltov, -1, var_cybvol_isram_isram
 			dw p_cybvol_isram_r
 if79_1:
 
-			; CybVol.cls 73: Next
+			; CybVol.cls 74: Next
 			dw kw_next1l_n, var_cybvol_isram_j, 7, for77_t
 for77_e:
 			dw p_cybvol_isram_r
@@ -844,23 +853,23 @@ for77_e:
 
 p_cybvol_pathof:
 
-			; CybVol.cls 78: Dim j As Integer, t As String Max 32
+			; CybVol.cls 79: Dim j As Integer, t As String Max 32
 
-			; CybVol.cls 79: PathOf = ""
+			; CybVol.cls 80: PathOf = ""
 			dw kw_strcpy, var_cybvol_pathof_pathof, str5
 
-			; CybVol.cls 80: b(0) = &HC1 : b(1) = Asc(d)
+			; CybVol.cls 81: b(0) = &HC1 : b(1) = Asc(d)
 			dw kw_ltolptr8, 193, arr_cybvol_b
 			dw kw_strasc, var_cybvol_pathof_d, tmp3
 			dw kw_vtolptr8, tmp3, arr_cybvol_b+1
 
-			; CybVol.cls 81: If IsRam(d) Then Exit Function
+			; CybVol.cls 82: If IsRam(d) Then Exit Function
 			dw p_cybvol_isram_c, var_cybvol_pathof_d
 			dw kw_goto_ifzero_n, var_cybvol_isram_isram, if80_1
 			dw p_cybvol_pathof_r
 if80_1:
 
-			; CybVol.cls 82: If Bdos(30, VarPtr(b)) <> 0 Then Exit Function
+			; CybVol.cls 83: If Bdos(30, VarPtr(b)) <> 0 Then Exit Function
 			dw p_cybvol_bdos_c, lit_30, vp_arr_cybvol_b
 			dw kw_vtov, var_cybvol_bdos_bdos, tmp2
 			dw kw_cpnevl, tmp2, 0
@@ -868,26 +877,26 @@ if80_1:
 			dw p_cybvol_pathof_r
 if81_1:
 
-			; CybVol.cls 83: t = ""
+			; CybVol.cls 84: t = ""
 			dw kw_strcpy, var_cybvol_pathof_t, str5
 
-			; CybVol.cls 84: For j = 1 To b(2)
+			; CybVol.cls 85: For j = 1 To b(2)
 			dw kw_ltov, 1, var_cybvol_pathof_j
 			dw kw_lptrtov8, arr_cybvol_b+2, for82_l
 			dw kw_forupv_n, var_cybvol_pathof_j, for82_l, for82_e
 for82_t:
 
-			; CybVol.cls 85: t = t + Chr$(b(j + 2))
+			; CybVol.cls 86: t = t + Chr$(b(j + 2))
 			dw kw_addl, var_cybvol_pathof_j, 2, tmp3
 			dw kw_aget8, arr_cybvol_b, tmp3, tmp3
 			dw kw_strchr, stmp3, tmp3
 			dw kw_strcat, var_cybvol_pathof_t, stmp3
 
-			; CybVol.cls 86: Next
+			; CybVol.cls 87: Next
 			dw kw_next1v_n, var_cybvol_pathof_j, for82_l, for82_t
 for82_e:
 
-			; CybVol.cls 87: PathOf = t
+			; CybVol.cls 88: PathOf = t
 			dw kw_strcpy, var_cybvol_pathof_pathof, var_cybvol_pathof_t
 			dw p_cybvol_pathof_r
 
@@ -897,8 +906,8 @@ for82_e:
 
 p_cybvol_bdos:
 
-			; CybVol.cls 161: #asm
-			dw asm_2_161_n
+			; CybVol.cls 162: #asm
+			dw asm_2_162_n
 			dw p_cybvol_bdos_r
 
 ; ============================================================
@@ -907,30 +916,30 @@ p_cybvol_bdos:
 
 p_slotframe_native:
 
-			; SlotFrame.cls 92: Dim intKind As Integer, lngSp As Long, lngPc As Long, lngP As Long, intR As Integer
+			; SlotFrame.cls 93: Dim intKind As Integer, lngSp As Long, lngPc As Long, lngP As Long, intR As Integer
 
-			; SlotFrame.cls 93: intR = 1
+			; SlotFrame.cls 94: intR = 1
 			dw kw_ltov, 1, var_slotframe_native_intr
 
-			; SlotFrame.cls 94: intKind = byHd_a(FR_KIND)
+			; SlotFrame.cls 95: intKind = byHd_a(FR_KIND)
 			dw kw_ztov, var_slotframe_native_intkind
 			dw kw_pget, pa_slotframe_native_byhd_a, lit_52, var_slotframe_native_intkind
 
-			; SlotFrame.cls 95: lngSp = GetW(byHd_a, FR_SP)
+			; SlotFrame.cls 96: lngSp = GetW(byHd_a, FR_SP)
 			dw p_slotframe_getw_c, pa_slotframe_native_byhd_a, lit_55
 			dw kw_l_mov, var_slotframe_getw_getw, var_slotframe_native_lngsp
 
-			; SlotFrame.cls 96: lngPc = GetW(byHd_a, FR_PC)
+			; SlotFrame.cls 97: lngPc = GetW(byHd_a, FR_PC)
 			dw p_slotframe_getw_c, pa_slotframe_native_byhd_a, lit_53
 			dw kw_l_mov, var_slotframe_getw_getw, var_slotframe_native_lngpc
 
-			; SlotFrame.cls 97: If CybSys.Host() = 4 Then                                   ' the vCPC's: always the whole frame
+			; SlotFrame.cls 98: If CybSys.Host() = 4 Then                                   ' the vCPC's: always the whole frame
 			dw p_cybsys_host_c
 			dw kw_vtov, var_cybsys_host_host, tmp0
 			dw kw_cpeqvl, tmp0, 4
 			dw kw_goto_iffalse_n, if105_1
 
-			; SlotFrame.cls 98: If intKind = 1 Or intKind = 2 Then
+			; SlotFrame.cls 99: If intKind = 1 Or intKind = 2 Then
 			dw kw_cpeqvl, var_slotframe_native_intkind, 1
 			dw kw_ftov, tmp0
 			dw kw_cpeqvl, var_slotframe_native_intkind, 2
@@ -938,97 +947,97 @@ p_slotframe_native:
 			dw kw_orvv, tmp0, tmp1, tmp0
 			dw kw_goto_ifzero_n, tmp0, if105_e
 
-			; SlotFrame.cls 99: If intKind = 2 Then
+			; SlotFrame.cls 100: If intKind = 2 Then
 			dw kw_cpeqvl, var_slotframe_native_intkind, 2
 			dw kw_goto_iffalse_n, if107_1
 
-			; SlotFrame.cls 100: lngSp = lngSp - 2
+			; SlotFrame.cls 101: lngSp = lngSp - 2
 			dw kw_l_sub, var_slotframe_native_lngsp, llit_2, var_slotframe_native_lngsp
 
-			; SlotFrame.cls 101: WWr intS_a, lngSp, lngPc                              ' the call's return
+			; SlotFrame.cls 102: WWr intS_a, lngSp, lngPc                              ' the call's return
 			dw p_slotframe_wwr_c, var_slotframe_native_ints_a, var_slotframe_native_lngsp, var_slotframe_native_lngpc
 
-			; SlotFrame.cls 102: lngPc = &HEF00&                                       ' (its BDOS: the answer given there)
+			; SlotFrame.cls 103: lngPc = &HEF00&                                       ' (its BDOS: the answer given there)
 			dw kw_l_mov, llit_61184, var_slotframe_native_lngpc
 
-			; SlotFrame.cls 103: End If
+			; SlotFrame.cls 104: End If
 if107_1:
 
-			; SlotFrame.cls 104: lngP = lngSp - 26
+			; SlotFrame.cls 105: lngP = lngSp - 26
 			dw kw_l_sub, var_slotframe_native_lngsp, llit_26, var_slotframe_native_lngp
 
-			; SlotFrame.cls 105: WWr intS_a, lngP, &H13&                                 ' interrupts on, IM 1
+			; SlotFrame.cls 106: WWr intS_a, lngP, &H13&                                 ' interrupts on, IM 1
 			dw p_slotframe_wwr_c, var_slotframe_native_ints_a, var_slotframe_native_lngp, llit_19
 
-			; SlotFrame.cls 106: WWr intS_a, lngP + 2, 0                                 ' I, R
+			; SlotFrame.cls 107: WWr intS_a, lngP + 2, 0                                 ' I, R
 			dw kw_l_add, var_slotframe_native_lngp, llit_2, ltmp1
 			dw p_slotframe_wwr_c, var_slotframe_native_ints_a, ltmp1, llit_0
 
-			; SlotFrame.cls 107: WWr intS_a, lngP + 4, GetReg(byHd_a, 7)                 ' HL'
+			; SlotFrame.cls 108: WWr intS_a, lngP + 4, GetReg(byHd_a, 7)                 ' HL'
 			dw kw_l_add, var_slotframe_native_lngp, llit_4, ltmp1
 			dw p_slotframe_getreg_c, pa_slotframe_native_byhd_a, lit_7
 			dw kw_l_mov, var_slotframe_getreg_getreg, ltmp2
 			dw p_slotframe_wwr_c, var_slotframe_native_ints_a, ltmp1, ltmp2
 
-			; SlotFrame.cls 108: WWr intS_a, lngP + 6, GetReg(byHd_a, 6)                 ' DE'
+			; SlotFrame.cls 109: WWr intS_a, lngP + 6, GetReg(byHd_a, 6)                 ' DE'
 			dw kw_l_add, var_slotframe_native_lngp, llit_6, ltmp1
 			dw p_slotframe_getreg_c, pa_slotframe_native_byhd_a, lit_6
 			dw kw_l_mov, var_slotframe_getreg_getreg, ltmp2
 			dw p_slotframe_wwr_c, var_slotframe_native_ints_a, ltmp1, ltmp2
 
-			; SlotFrame.cls 109: WWr intS_a, lngP + 8, GetReg(byHd_a, 5)                 ' BC'
+			; SlotFrame.cls 110: WWr intS_a, lngP + 8, GetReg(byHd_a, 5)                 ' BC'
 			dw kw_l_add, var_slotframe_native_lngp, llit_8, ltmp1
 			dw p_slotframe_getreg_c, pa_slotframe_native_byhd_a, lit_5
 			dw kw_l_mov, var_slotframe_getreg_getreg, ltmp2
 			dw p_slotframe_wwr_c, var_slotframe_native_ints_a, ltmp1, ltmp2
 
-			; SlotFrame.cls 110: WWr intS_a, lngP + 10, GetReg(byHd_a, 4)                ' AF'
+			; SlotFrame.cls 111: WWr intS_a, lngP + 10, GetReg(byHd_a, 4)                ' AF'
 			dw kw_l_add, var_slotframe_native_lngp, llit_10, ltmp1
 			dw p_slotframe_getreg_c, pa_slotframe_native_byhd_a, lit_4
 			dw kw_l_mov, var_slotframe_getreg_getreg, ltmp2
 			dw p_slotframe_wwr_c, var_slotframe_native_ints_a, ltmp1, ltmp2
 
-			; SlotFrame.cls 111: WWr intS_a, lngP + 12, GetReg(byHd_a, 9)                ' IY
+			; SlotFrame.cls 112: WWr intS_a, lngP + 12, GetReg(byHd_a, 9)                ' IY
 			dw kw_l_add, var_slotframe_native_lngp, llit_12, ltmp1
 			dw p_slotframe_getreg_c, pa_slotframe_native_byhd_a, lit_9
 			dw kw_l_mov, var_slotframe_getreg_getreg, ltmp2
 			dw p_slotframe_wwr_c, var_slotframe_native_ints_a, ltmp1, ltmp2
 
-			; SlotFrame.cls 112: WWr intS_a, lngP + 14, GetReg(byHd_a, 8)                ' IX
+			; SlotFrame.cls 113: WWr intS_a, lngP + 14, GetReg(byHd_a, 8)                ' IX
 			dw kw_l_add, var_slotframe_native_lngp, llit_14, ltmp1
 			dw p_slotframe_getreg_c, pa_slotframe_native_byhd_a, lit_8
 			dw kw_l_mov, var_slotframe_getreg_getreg, ltmp2
 			dw p_slotframe_wwr_c, var_slotframe_native_ints_a, ltmp1, ltmp2
 
-			; SlotFrame.cls 113: WWr intS_a, lngP + 16, GetReg(byHd_a, 3)                ' HL
+			; SlotFrame.cls 114: WWr intS_a, lngP + 16, GetReg(byHd_a, 3)                ' HL
 			dw kw_l_add, var_slotframe_native_lngp, llit_16, ltmp1
 			dw p_slotframe_getreg_c, pa_slotframe_native_byhd_a, lit_3
 			dw kw_l_mov, var_slotframe_getreg_getreg, ltmp2
 			dw p_slotframe_wwr_c, var_slotframe_native_ints_a, ltmp1, ltmp2
 
-			; SlotFrame.cls 114: WWr intS_a, lngP + 18, GetReg(byHd_a, 2)                ' DE
+			; SlotFrame.cls 115: WWr intS_a, lngP + 18, GetReg(byHd_a, 2)                ' DE
 			dw kw_l_add, var_slotframe_native_lngp, llit_18, ltmp1
 			dw p_slotframe_getreg_c, pa_slotframe_native_byhd_a, lit_2
 			dw kw_l_mov, var_slotframe_getreg_getreg, ltmp2
 			dw p_slotframe_wwr_c, var_slotframe_native_ints_a, ltmp1, ltmp2
 
-			; SlotFrame.cls 115: WWr intS_a, lngP + 20, GetReg(byHd_a, 1)                ' BC
+			; SlotFrame.cls 116: WWr intS_a, lngP + 20, GetReg(byHd_a, 1)                ' BC
 			dw kw_l_add, var_slotframe_native_lngp, llit_20, ltmp1
 			dw p_slotframe_getreg_c, pa_slotframe_native_byhd_a, lit_1
 			dw kw_l_mov, var_slotframe_getreg_getreg, ltmp2
 			dw p_slotframe_wwr_c, var_slotframe_native_ints_a, ltmp1, ltmp2
 
-			; SlotFrame.cls 116: WWr intS_a, lngP + 22, GetReg(byHd_a, 0)                ' AF
+			; SlotFrame.cls 117: WWr intS_a, lngP + 22, GetReg(byHd_a, 0)                ' AF
 			dw kw_l_add, var_slotframe_native_lngp, llit_22, ltmp1
 			dw p_slotframe_getreg_c, pa_slotframe_native_byhd_a, lit_0
 			dw kw_l_mov, var_slotframe_getreg_getreg, ltmp2
 			dw p_slotframe_wwr_c, var_slotframe_native_ints_a, ltmp1, ltmp2
 
-			; SlotFrame.cls 117: WWr intS_a, lngP + 24, lngPc
+			; SlotFrame.cls 118: WWr intS_a, lngP + 24, lngPc
 			dw kw_l_add, var_slotframe_native_lngp, llit_24, ltmp1
 			dw p_slotframe_wwr_c, var_slotframe_native_ints_a, ltmp1, var_slotframe_native_lngpc
 
-			; SlotFrame.cls 118: WBr intS_a, &HEF48&, IIf(intKind = 2, 1, 0)             ' a call waiting, or not
+			; SlotFrame.cls 119: WBr intS_a, &HEF48&, IIf(intKind = 2, 1, 0)             ' a call waiting, or not
 			dw kw_cpeqvl, var_slotframe_native_intkind, 2
 			dw kw_ftov, tmp2
 			dw kw_goto_ifzero_n, tmp2, ch108_0
@@ -1042,23 +1051,23 @@ ch108_1:
 ch108_e:
 			dw p_slotframe_wbr_c, var_slotframe_native_ints_a, llit_61256, tmp2
 
-			; SlotFrame.cls 119: WWr intS_a, &HFFFE&, lngP
+			; SlotFrame.cls 120: WWr intS_a, &HFFFE&, lngP
 			dw p_slotframe_wwr_c, var_slotframe_native_ints_a, llit_65534, var_slotframe_native_lngp
 
-			; SlotFrame.cls 120: intR = 0
+			; SlotFrame.cls 121: intR = 0
 			dw kw_ztov, var_slotframe_native_intr
 
-			; SlotFrame.cls 121: End If
+			; SlotFrame.cls 122: End If
 if106_1:
 
-			; SlotFrame.cls 122: Else                                                        ' the CPC's
+			; SlotFrame.cls 123: Else                                                        ' the CPC's
 			dw if105_e_go
 if105_1:
 
-			; SlotFrame.cls 123: Points
+			; SlotFrame.cls 124: Points
 			dw p_slotframe_points_c
 
-			; SlotFrame.cls 124: If intKind = 1 And m_lngRest <> 0 Then
+			; SlotFrame.cls 125: If intKind = 1 And m_lngRest <> 0 Then
 			dw kw_cpeqvl, var_slotframe_native_intkind, 1
 			dw kw_ftov, tmp0
 			dw kw_l_cpne, var_slotframe_m_lngrest, llit_0
@@ -1066,83 +1075,83 @@ if105_1:
 			dw kw_andvv, tmp0, tmp1, tmp0
 			dw kw_goto_ifzero_n, tmp0, if109_1
 
-			; SlotFrame.cls 125: lngP = lngSp - 24
+			; SlotFrame.cls 126: lngP = lngSp - 24
 			dw kw_l_sub, var_slotframe_native_lngsp, llit_24, var_slotframe_native_lngp
 
-			; SlotFrame.cls 126: WWr intS_a, lngP, m_lngRest
+			; SlotFrame.cls 127: WWr intS_a, lngP, m_lngRest
 			dw p_slotframe_wwr_c, var_slotframe_native_ints_a, var_slotframe_native_lngp, var_slotframe_m_lngrest
 
-			; SlotFrame.cls 127: WWr intS_a, lngP + 2, GetReg(byHd_a, 9)                 ' IY
+			; SlotFrame.cls 128: WWr intS_a, lngP + 2, GetReg(byHd_a, 9)                 ' IY
 			dw kw_l_add, var_slotframe_native_lngp, llit_2, ltmp1
 			dw p_slotframe_getreg_c, pa_slotframe_native_byhd_a, lit_9
 			dw kw_l_mov, var_slotframe_getreg_getreg, ltmp2
 			dw p_slotframe_wwr_c, var_slotframe_native_ints_a, ltmp1, ltmp2
 
-			; SlotFrame.cls 128: WWr intS_a, lngP + 4, GetReg(byHd_a, 8)                 ' IX
+			; SlotFrame.cls 129: WWr intS_a, lngP + 4, GetReg(byHd_a, 8)                 ' IX
 			dw kw_l_add, var_slotframe_native_lngp, llit_4, ltmp1
 			dw p_slotframe_getreg_c, pa_slotframe_native_byhd_a, lit_8
 			dw kw_l_mov, var_slotframe_getreg_getreg, ltmp2
 			dw p_slotframe_wwr_c, var_slotframe_native_ints_a, ltmp1, ltmp2
 
-			; SlotFrame.cls 129: WWr intS_a, lngP + 6, GetReg(byHd_a, 7)                 ' HL'
+			; SlotFrame.cls 130: WWr intS_a, lngP + 6, GetReg(byHd_a, 7)                 ' HL'
 			dw kw_l_add, var_slotframe_native_lngp, llit_6, ltmp1
 			dw p_slotframe_getreg_c, pa_slotframe_native_byhd_a, lit_7
 			dw kw_l_mov, var_slotframe_getreg_getreg, ltmp2
 			dw p_slotframe_wwr_c, var_slotframe_native_ints_a, ltmp1, ltmp2
 
-			; SlotFrame.cls 130: WWr intS_a, lngP + 8, GetReg(byHd_a, 6)                 ' DE'
+			; SlotFrame.cls 131: WWr intS_a, lngP + 8, GetReg(byHd_a, 6)                 ' DE'
 			dw kw_l_add, var_slotframe_native_lngp, llit_8, ltmp1
 			dw p_slotframe_getreg_c, pa_slotframe_native_byhd_a, lit_6
 			dw kw_l_mov, var_slotframe_getreg_getreg, ltmp2
 			dw p_slotframe_wwr_c, var_slotframe_native_ints_a, ltmp1, ltmp2
 
-			; SlotFrame.cls 131: WWr intS_a, lngP + 10, GetReg(byHd_a, 5)                ' BC'
+			; SlotFrame.cls 132: WWr intS_a, lngP + 10, GetReg(byHd_a, 5)                ' BC'
 			dw kw_l_add, var_slotframe_native_lngp, llit_10, ltmp1
 			dw p_slotframe_getreg_c, pa_slotframe_native_byhd_a, lit_5
 			dw kw_l_mov, var_slotframe_getreg_getreg, ltmp2
 			dw p_slotframe_wwr_c, var_slotframe_native_ints_a, ltmp1, ltmp2
 
-			; SlotFrame.cls 132: WWr intS_a, lngP + 12, GetReg(byHd_a, 4)                ' AF'
+			; SlotFrame.cls 133: WWr intS_a, lngP + 12, GetReg(byHd_a, 4)                ' AF'
 			dw kw_l_add, var_slotframe_native_lngp, llit_12, ltmp1
 			dw p_slotframe_getreg_c, pa_slotframe_native_byhd_a, lit_4
 			dw kw_l_mov, var_slotframe_getreg_getreg, ltmp2
 			dw p_slotframe_wwr_c, var_slotframe_native_ints_a, ltmp1, ltmp2
 
-			; SlotFrame.cls 133: WWr intS_a, lngP + 14, GetReg(byHd_a, 3)                ' HL
+			; SlotFrame.cls 134: WWr intS_a, lngP + 14, GetReg(byHd_a, 3)                ' HL
 			dw kw_l_add, var_slotframe_native_lngp, llit_14, ltmp1
 			dw p_slotframe_getreg_c, pa_slotframe_native_byhd_a, lit_3
 			dw kw_l_mov, var_slotframe_getreg_getreg, ltmp2
 			dw p_slotframe_wwr_c, var_slotframe_native_ints_a, ltmp1, ltmp2
 
-			; SlotFrame.cls 134: WWr intS_a, lngP + 16, GetReg(byHd_a, 2)                ' DE
+			; SlotFrame.cls 135: WWr intS_a, lngP + 16, GetReg(byHd_a, 2)                ' DE
 			dw kw_l_add, var_slotframe_native_lngp, llit_16, ltmp1
 			dw p_slotframe_getreg_c, pa_slotframe_native_byhd_a, lit_2
 			dw kw_l_mov, var_slotframe_getreg_getreg, ltmp2
 			dw p_slotframe_wwr_c, var_slotframe_native_ints_a, ltmp1, ltmp2
 
-			; SlotFrame.cls 135: WWr intS_a, lngP + 18, GetReg(byHd_a, 1)                ' BC
+			; SlotFrame.cls 136: WWr intS_a, lngP + 18, GetReg(byHd_a, 1)                ' BC
 			dw kw_l_add, var_slotframe_native_lngp, llit_18, ltmp1
 			dw p_slotframe_getreg_c, pa_slotframe_native_byhd_a, lit_1
 			dw kw_l_mov, var_slotframe_getreg_getreg, ltmp2
 			dw p_slotframe_wwr_c, var_slotframe_native_ints_a, ltmp1, ltmp2
 
-			; SlotFrame.cls 136: WWr intS_a, lngP + 20, GetReg(byHd_a, 0)                ' AF
+			; SlotFrame.cls 137: WWr intS_a, lngP + 20, GetReg(byHd_a, 0)                ' AF
 			dw kw_l_add, var_slotframe_native_lngp, llit_20, ltmp1
 			dw p_slotframe_getreg_c, pa_slotframe_native_byhd_a, lit_0
 			dw kw_l_mov, var_slotframe_getreg_getreg, ltmp2
 			dw p_slotframe_wwr_c, var_slotframe_native_ints_a, ltmp1, ltmp2
 
-			; SlotFrame.cls 137: WWr intS_a, lngP + 22, lngPc
+			; SlotFrame.cls 138: WWr intS_a, lngP + 22, lngPc
 			dw kw_l_add, var_slotframe_native_lngp, llit_22, ltmp1
 			dw p_slotframe_wwr_c, var_slotframe_native_ints_a, ltmp1, var_slotframe_native_lngpc
 
-			; SlotFrame.cls 138: WWr intS_a, &HFFFE&, lngP
+			; SlotFrame.cls 139: WWr intS_a, &HFFFE&, lngP
 			dw p_slotframe_wwr_c, var_slotframe_native_ints_a, llit_65534, var_slotframe_native_lngp
 
-			; SlotFrame.cls 139: intR = 0
+			; SlotFrame.cls 140: intR = 0
 			dw kw_ztov, var_slotframe_native_intr
 
-			; SlotFrame.cls 140: ElseIf intKind = 2 And m_lngFar <> 0 Then
+			; SlotFrame.cls 141: ElseIf intKind = 2 And m_lngFar <> 0 Then
 			dw if109_e_go
 if109_1:
 			dw kw_cpeqvl, var_slotframe_native_intkind, 2
@@ -1152,66 +1161,66 @@ if109_1:
 			dw kw_andvv, tmp0, tmp1, tmp0
 			dw kw_goto_ifzero_n, tmp0, if109_2
 
-			; SlotFrame.cls 141: lngP = lngSp - 16
+			; SlotFrame.cls 142: lngP = lngSp - 16
 			dw kw_l_sub, var_slotframe_native_lngsp, llit_16, var_slotframe_native_lngp
 
-			; SlotFrame.cls 142: WWr intS_a, lngP, m_lngFar
+			; SlotFrame.cls 143: WWr intS_a, lngP, m_lngFar
 			dw p_slotframe_wwr_c, var_slotframe_native_ints_a, var_slotframe_native_lngp, var_slotframe_m_lngfar
 
-			; SlotFrame.cls 143: WWr intS_a, lngP + 2, GetReg(byHd_a, 7)                 ' HL'
+			; SlotFrame.cls 144: WWr intS_a, lngP + 2, GetReg(byHd_a, 7)                 ' HL'
 			dw kw_l_add, var_slotframe_native_lngp, llit_2, ltmp1
 			dw p_slotframe_getreg_c, pa_slotframe_native_byhd_a, lit_7
 			dw kw_l_mov, var_slotframe_getreg_getreg, ltmp2
 			dw p_slotframe_wwr_c, var_slotframe_native_ints_a, ltmp1, ltmp2
 
-			; SlotFrame.cls 144: WWr intS_a, lngP + 4, GetReg(byHd_a, 6)                 ' DE'
+			; SlotFrame.cls 145: WWr intS_a, lngP + 4, GetReg(byHd_a, 6)                 ' DE'
 			dw kw_l_add, var_slotframe_native_lngp, llit_4, ltmp1
 			dw p_slotframe_getreg_c, pa_slotframe_native_byhd_a, lit_6
 			dw kw_l_mov, var_slotframe_getreg_getreg, ltmp2
 			dw p_slotframe_wwr_c, var_slotframe_native_ints_a, ltmp1, ltmp2
 
-			; SlotFrame.cls 145: WWr intS_a, lngP + 6, GetReg(byHd_a, 5)                 ' BC'
+			; SlotFrame.cls 146: WWr intS_a, lngP + 6, GetReg(byHd_a, 5)                 ' BC'
 			dw kw_l_add, var_slotframe_native_lngp, llit_6, ltmp1
 			dw p_slotframe_getreg_c, pa_slotframe_native_byhd_a, lit_5
 			dw kw_l_mov, var_slotframe_getreg_getreg, ltmp2
 			dw p_slotframe_wwr_c, var_slotframe_native_ints_a, ltmp1, ltmp2
 
-			; SlotFrame.cls 146: WWr intS_a, lngP + 8, GetReg(byHd_a, 4)                 ' AF'
+			; SlotFrame.cls 147: WWr intS_a, lngP + 8, GetReg(byHd_a, 4)                 ' AF'
 			dw kw_l_add, var_slotframe_native_lngp, llit_8, ltmp1
 			dw p_slotframe_getreg_c, pa_slotframe_native_byhd_a, lit_4
 			dw kw_l_mov, var_slotframe_getreg_getreg, ltmp2
 			dw p_slotframe_wwr_c, var_slotframe_native_ints_a, ltmp1, ltmp2
 
-			; SlotFrame.cls 147: WWr intS_a, lngP + 10, GetReg(byHd_a, 9)                ' IY
+			; SlotFrame.cls 148: WWr intS_a, lngP + 10, GetReg(byHd_a, 9)                ' IY
 			dw kw_l_add, var_slotframe_native_lngp, llit_10, ltmp1
 			dw p_slotframe_getreg_c, pa_slotframe_native_byhd_a, lit_9
 			dw kw_l_mov, var_slotframe_getreg_getreg, ltmp2
 			dw p_slotframe_wwr_c, var_slotframe_native_ints_a, ltmp1, ltmp2
 
-			; SlotFrame.cls 148: WWr intS_a, lngP + 12, GetReg(byHd_a, 8)                ' IX
+			; SlotFrame.cls 149: WWr intS_a, lngP + 12, GetReg(byHd_a, 8)                ' IX
 			dw kw_l_add, var_slotframe_native_lngp, llit_12, ltmp1
 			dw p_slotframe_getreg_c, pa_slotframe_native_byhd_a, lit_8
 			dw kw_l_mov, var_slotframe_getreg_getreg, ltmp2
 			dw p_slotframe_wwr_c, var_slotframe_native_ints_a, ltmp1, ltmp2
 
-			; SlotFrame.cls 149: WWr intS_a, lngP + 14, lngPc                            ' the call's return
+			; SlotFrame.cls 150: WWr intS_a, lngP + 14, lngPc                            ' the call's return
 			dw kw_l_add, var_slotframe_native_lngp, llit_14, ltmp1
 			dw p_slotframe_wwr_c, var_slotframe_native_ints_a, ltmp1, var_slotframe_native_lngpc
 
-			; SlotFrame.cls 150: WWr intS_a, &HFFFE&, lngP
+			; SlotFrame.cls 151: WWr intS_a, &HFFFE&, lngP
 			dw p_slotframe_wwr_c, var_slotframe_native_ints_a, llit_65534, var_slotframe_native_lngp
 
-			; SlotFrame.cls 151: intR = 0
+			; SlotFrame.cls 152: intR = 0
 			dw kw_ztov, var_slotframe_native_intr
 
-			; SlotFrame.cls 152: End If
+			; SlotFrame.cls 153: End If
 if109_2:
 if109_e:
 
-			; SlotFrame.cls 153: End If
+			; SlotFrame.cls 154: End If
 if105_e:
 
-			; SlotFrame.cls 154: Native = intR
+			; SlotFrame.cls 155: Native = intR
 			dw kw_vtov, var_slotframe_native_intr, var_slotframe_native_native
 			dw p_slotframe_native_r
 
@@ -1221,37 +1230,37 @@ if105_e:
 
 p_slotframe_points:
 
-			; SlotFrame.cls 187: CybSys.SetWord 2, 0 : CybSys.SetWord 4, 0
+			; SlotFrame.cls 188: CybSys.SetWord 2, 0 : CybSys.SetWord 4, 0
 			dw p_cybsys_setword_c, lit_2, lit_0
 			dw p_cybsys_setword_c, lit_4, lit_0
 
-			; SlotFrame.cls 188: If CybSys.Ask(42, 0) = 0 Then
+			; SlotFrame.cls 189: If CybSys.Ask(42, 0) = 0 Then
 			dw p_cybsys_ask_c, lit_42, lit_0
 			dw kw_vtov, var_cybsys_ask_ask, tmp0
 			dw kw_cpeqvl, tmp0, 0
 			dw kw_goto_iffalse_n, if110_1
 
-			; SlotFrame.cls 189: m_lngRest = CLng(CybSys.WordAt(2)) And 65535
+			; SlotFrame.cls 190: m_lngRest = CLng(CybSys.WordAt(2)) And 65535
 			dw p_cybsys_wordat_c, lit_2
 			dw kw_vtov, var_cybsys_wordat_wordat, tmp0
 			dw kw_l_itol, tmp0, ltmp0
 			dw kw_l_and, ltmp0, llit_65535, var_slotframe_m_lngrest
 
-			; SlotFrame.cls 190: m_lngFar = CLng(CybSys.WordAt(4)) And 65535
+			; SlotFrame.cls 191: m_lngFar = CLng(CybSys.WordAt(4)) And 65535
 			dw p_cybsys_wordat_c, lit_4
 			dw kw_vtov, var_cybsys_wordat_wordat, tmp0
 			dw kw_l_itol, tmp0, ltmp0
 			dw kw_l_and, ltmp0, llit_65535, var_slotframe_m_lngfar
 
-			; SlotFrame.cls 191: Else
+			; SlotFrame.cls 192: Else
 			dw if110_e_go
 if110_1:
 
-			; SlotFrame.cls 192: m_lngRest = 0 : m_lngFar = 0
+			; SlotFrame.cls 193: m_lngRest = 0 : m_lngFar = 0
 			dw kw_l_mov, llit_0, var_slotframe_m_lngrest
 			dw kw_l_mov, llit_0, var_slotframe_m_lngfar
 
-			; SlotFrame.cls 193: End If
+			; SlotFrame.cls 194: End If
 if110_e:
 			dw p_slotframe_points_r
 
@@ -1261,9 +1270,9 @@ if110_e:
 
 p_slotframe_wwr:
 
-			; SlotFrame.cls 207: Dim intR As Integer
+			; SlotFrame.cls 208: Dim intR As Integer
 
-			; SlotFrame.cls 208: m_byW(0) = CInt(lngV_a And 255) : m_byW(1) = CInt((lngV_a \ 256) And 255)
+			; SlotFrame.cls 209: m_byW(0) = CInt(lngV_a And 255) : m_byW(1) = CInt((lngV_a \ 256) And 255)
 			dw kw_l_and, var_slotframe_wwr_lngv_a, llit_255, ltmp1
 			dw kw_l_ltoi, ltmp1, tmp1
 			dw kw_vtolptr8, tmp1, arr_slotframe_m_byw
@@ -1272,15 +1281,16 @@ p_slotframe_wwr:
 			dw kw_l_ltoi, ltmp1, tmp1
 			dw kw_vtolptr8, tmp1, arr_slotframe_m_byw+1
 
-			; SlotFrame.cls 209: CybSys.SetWord 2, intS_a : CybSys.SetWord 4, W16(lngA_a) : CybSys.SetWord 6, VarPtr(m_byW) : CybSys.SetWord 8, 2
-			dw p_cybsys_setword_c, lit_2, var_slotframe_wwr_ints_a
+			; SlotFrame.cls 210: CybSys.SetWord 2, intS_a : CybSys.SetWord 4, W16(lngA_a) : CybSys.SetWord 6, VarPtr(m_byW) : CybSys.SetWord 8, 2
+ntc_rf9:
+			dw p_cybsys_setword_c, lit_2, 0
 			dw p_slotframe_w16_c, var_slotframe_wwr_lnga_a
 			dw kw_vtov, var_slotframe_w16_w16, tmp1
 			dw p_cybsys_setword_c, lit_4, tmp1
 			dw p_cybsys_setword_c, lit_6, vp_arr_slotframe_m_byw
 			dw p_cybsys_setword_c, lit_8, lit_2
 
-			; SlotFrame.cls 210: intR = CybSys.Ask(10, 4)
+			; SlotFrame.cls 211: intR = CybSys.Ask(10, 4)
 			dw p_cybsys_ask_c, lit_10, lit_4
 			dw kw_vtov, var_cybsys_ask_ask, var_slotframe_wwr_intr
 			dw p_slotframe_wwr_r
@@ -1291,20 +1301,22 @@ p_slotframe_wwr:
 
 p_slotframe_wbr:
 
-			; SlotFrame.cls 214: Dim intR As Integer
+			; SlotFrame.cls 215: Dim intR As Integer
 
-			; SlotFrame.cls 215: m_byW(0) = intV_a
+			; SlotFrame.cls 216: m_byW(0) = intV_a
 			dw kw_vtolptr8, var_slotframe_wbr_intv_a, arr_slotframe_m_byw
 
-			; SlotFrame.cls 216: CybSys.SetWord 2, intS_a : CybSys.SetWord 4, W16(lngA_a) : CybSys.SetWord 6, VarPtr(m_byW) : CybSys.SetWord 8, 1
-			dw p_cybsys_setword_c, lit_2, var_slotframe_wbr_ints_a
-			dw p_slotframe_w16_c, var_slotframe_wbr_lnga_a
+			; SlotFrame.cls 217: CybSys.SetWord 2, intS_a : CybSys.SetWord 4, W16(lngA_a) : CybSys.SetWord 6, VarPtr(m_byW) : CybSys.SetWord 8, 1
+ntc_rf10:
+			dw p_cybsys_setword_c, lit_2, 0
+ntc_rf11:
+			dw p_slotframe_w16_c, 0
 			dw kw_vtov, var_slotframe_w16_w16, tmp1
 			dw p_cybsys_setword_c, lit_4, tmp1
 			dw p_cybsys_setword_c, lit_6, vp_arr_slotframe_m_byw
 			dw p_cybsys_setword_c, lit_8, lit_1
 
-			; SlotFrame.cls 217: intR = CybSys.Ask(10, 4)
+			; SlotFrame.cls 218: intR = CybSys.Ask(10, 4)
 			dw p_cybsys_ask_c, lit_10, lit_4
 			dw kw_vtov, var_cybsys_ask_ask, var_slotframe_wbr_intr
 			dw p_slotframe_wbr_r
@@ -1315,7 +1327,7 @@ p_slotframe_wbr:
 
 p_slotframe_getreg:
 
-			; SlotFrame.cls 225: GetReg = GetW(byHd_a, FR_REG + intN_a * 2)
+			; SlotFrame.cls 226: GetReg = GetW(byHd_a, FR_REG + intN_a * 2)
 			dw kw_2x, var_slotframe_getreg_intn_a, tmp4
 			dw kw_addl, tmp4, 57, tmp3
 			dw p_slotframe_getw_c, pa_slotframe_getreg_byhd_a, tmp3
@@ -1328,16 +1340,16 @@ p_slotframe_getreg:
 
 p_slotframe_getw:
 
-			; SlotFrame.cls 233: Dim intL As Integer, intH As Integer
+			; SlotFrame.cls 234: Dim intL As Integer, intH As Integer
 
-			; SlotFrame.cls 234: intL = byHd_a(intAt_a) : intH = byHd_a(intAt_a + 1)       ' (into variables first: CLng(arr(i + 1)) * 256&
+			; SlotFrame.cls 235: intL = byHd_a(intAt_a) : intH = byHd_a(intAt_a + 1)       ' (into variables first: CLng(arr(i + 1)) * 256&
 			dw kw_ztov, var_slotframe_getw_intl
 			dw kw_pget, pa_slotframe_getw_byhd_a, var_slotframe_getw_intat_a, var_slotframe_getw_intl
 			dw kw_addl, var_slotframe_getw_intat_a, 1, tmp2
 			dw kw_ztov, var_slotframe_getw_inth
 			dw kw_pget, pa_slotframe_getw_byhd_a, tmp2, var_slotframe_getw_inth
 
-			; SlotFrame.cls 235: GetW = CLng(intL) + CLng(intH) * 256&                    ' on an array parameter read element 0 - NTC's
+			; SlotFrame.cls 236: GetW = CLng(intL) + CLng(intH) * 256&                    ' on an array parameter read element 0 - NTC's
 			dw kw_l_itol, var_slotframe_getw_intl, ltmp2
 			dw kw_l_itol, var_slotframe_getw_inth, ltmp3
 			dw kw_l_mul, ltmp3, llit_256, ltmp3
@@ -1350,12 +1362,13 @@ p_slotframe_getw:
 
 p_slotframe_w16:
 
-			; SlotFrame.cls 240: Dim lngV As Long
+			; SlotFrame.cls 241: Dim lngV As Long
 
-			; SlotFrame.cls 241: lngV = lngV_a And 65535
-			dw kw_l_and, var_slotframe_w16_lngv_a, llit_65535, var_slotframe_w16_lngv
+			; SlotFrame.cls 242: lngV = lngV_a And 65535
+ntc_rf12:
+			dw kw_l_and, 0, llit_65535, var_slotframe_w16_lngv
 
-			; SlotFrame.cls 242: If lngV > 32767 Then W16 = CInt(lngV - 65536&) Else W16 = CInt(lngV)
+			; SlotFrame.cls 243: If lngV > 32767 Then W16 = CInt(lngV - 65536&) Else W16 = CInt(lngV)
 			dw kw_l_cpgt, var_slotframe_w16_lngv, llit_32767
 			dw kw_goto_iffalse_n, if112_1
 			dw kw_l_sub, var_slotframe_w16_lngv, llit_65536, ltmp3
@@ -1504,12 +1517,12 @@ p_put_r:		; end of put
 			jp ntc_xn
 p_cybsys_ask_c:		; call ask (normal)
 			pop hl			; op
-			ld de, var_cybsys_ask_op		; (the block of 2 parameters)
-			ldi
-			ldi
+			ld (ntc_rf1 + 2), hl		; (by reference: var_cybsys_ask_op)
 			pop hl			; v
-			ldi
-			ldi
+			ld e, (hl)
+			inc hl
+			ld d, (hl)
+			ld (var_cybsys_ask_v), de
 			ld hl, 0
 			ld (var_cybsys_ask_ask), hl
 			ld (p_cybsys_ask_rs), sp
@@ -1520,10 +1533,7 @@ p_cybsys_ask_r:		; end of ask
 			jp ntc_xn
 p_cybsys_state_c:		; call state (normal)
 			pop hl			; s
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_cybsys_state_s), de
+			ld (ntc_rf2 + 4), hl		; (by reference: var_cybsys_state_s)
 			ld hl, 0
 			ld (var_cybsys_state_state), hl
 			ld (p_cybsys_state_rs), sp
@@ -1534,12 +1544,12 @@ p_cybsys_state_r:		; end of state
 			jp ntc_xn
 p_cybsys_slotstate_c:		; call slotstate (normal)
 			pop hl			; s
-			ld de, var_cybsys_slotstate_s		; (the block of 2 parameters)
-			ldi
-			ldi
+			ld (ntc_rf3 + 4), hl		; (by reference: var_cybsys_slotstate_s)
 			pop hl			; a
-			ldi
-			ldi
+			ld e, (hl)
+			inc hl
+			ld d, (hl)
+			ld (var_cybsys_slotstate_a), de
 			ld hl, 0
 			ld (var_cybsys_slotstate_slotstate), hl
 			ld (p_cybsys_slotstate_rs), sp
@@ -1550,10 +1560,7 @@ p_cybsys_slotstate_r:		; end of slotstate
 			jp ntc_xn
 p_cybsys_revivebegin_c:		; call revivebegin (normal)
 			pop hl			; s
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_cybsys_revivebegin_s), de
+			ld (ntc_rf4 + 4), hl		; (by reference: var_cybsys_revivebegin_s)
 			ld hl, 0
 			ld (var_cybsys_revivebegin_revivebegin), hl
 			ld (p_cybsys_revivebegin_rs), sp
@@ -1564,12 +1571,12 @@ p_cybsys_revivebegin_r:		; end of revivebegin
 			jp ntc_xn
 p_cybsys_revivedone_c:		; call revivedone (normal)
 			pop hl			; s
-			ld de, var_cybsys_revivedone_s		; (the block of 2 parameters)
-			ldi
-			ldi
+			ld (ntc_rf5 + 4), hl		; (by reference: var_cybsys_revivedone_s)
 			pop hl			; a
-			ldi
-			ldi
+			ld e, (hl)
+			inc hl
+			ld d, (hl)
+			ld (var_cybsys_revivedone_a), de
 			ld hl, 0
 			ld (var_cybsys_revivedone_revivedone), hl
 			ld (p_cybsys_revivedone_rs), sp
@@ -1589,10 +1596,8 @@ p_cybsys_host_r:		; end of host
 			jp ntc_xn
 p_cybsys_wordat_c:		; call wordat (normal)
 			pop hl			; i
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_cybsys_wordat_i), de
+			ld (ntc_rf6 + 4), hl		; (by reference: var_cybsys_wordat_i)
+			ld (ntc_rf7 + 2), hl		; (by reference: var_cybsys_wordat_i)
 			ld hl, 0
 			ld (var_cybsys_wordat_wordat), hl
 			ld (p_cybsys_wordat_rs), sp
@@ -1633,19 +1638,7 @@ p_cybsys_bdos_r:		; end of bdos
 			jp ntc_xn
 p_cybvol_isram_c:		; call isram (normal)
 			pop hl			; d
-			ld de, var_cybvol_isram_d
-			ld b, 72
-p_cybvol_isram_si0:
-			ld a, (hl)
-			ld (de), a
-			or a
-			jr z, p_cybvol_isram_si0_e
-			inc hl
-			inc de
-			djnz p_cybvol_isram_si0
-			xor a
-			ld (de), a
-p_cybvol_isram_si0_e:
+			ld (ntc_rf8 + 2), hl		; (by reference: var_cybvol_isram_d)
 			ld hl, 0
 			ld (var_cybvol_isram_isram), hl
 			ld (var_cybvol_isram_j), hl
@@ -1733,10 +1726,7 @@ p_slotframe_points_r:		; end of points
 			jp ntc_xn
 p_slotframe_wwr_c:		; call wwr (normal)
 			pop hl			; ints_a
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_slotframe_wwr_ints_a), de
+			ld (ntc_rf9 + 4), hl		; (by reference: var_slotframe_wwr_ints_a)
 			pop hl			; lnga_a
 			ld de, var_slotframe_wwr_lnga_a
 			ld bc, 4
@@ -1755,14 +1745,9 @@ p_slotframe_wwr_r:		; end of wwr
 			jp ntc_xn
 p_slotframe_wbr_c:		; call wbr (normal)
 			pop hl			; ints_a
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_slotframe_wbr_ints_a), de
+			ld (ntc_rf10 + 4), hl		; (by reference: var_slotframe_wbr_ints_a)
 			pop hl			; lnga_a
-			ld de, var_slotframe_wbr_lnga_a
-			ld bc, 4
-			ldir
+			ld (ntc_rf11 + 2), hl		; (by reference: var_slotframe_wbr_lnga_a)
 			pop hl			; intv_a
 			ld e, (hl)
 			inc hl
@@ -1818,9 +1803,7 @@ p_slotframe_getw_r:		; end of getw
 			jp ntc_xn
 p_slotframe_w16_c:		; call w16 (normal)
 			pop hl			; lngv_a
-			ld de, var_slotframe_w16_lngv_a
-			ld bc, 4
-			ldir
+			ld (ntc_rf12 + 2), hl		; (by reference: var_slotframe_w16_lngv_a)
 			ld hl, 0
 			ld (var_slotframe_w16_w16), hl
 			ld (var_slotframe_w16_lngv), hl
@@ -1836,34 +1819,34 @@ p_slotframe_w16_r:		; end of w16
 ; Inline assembly (#asm ... #endasm)
 ; ============================================================
 
-asm_1_363_n:		; #asm, CybSys.cls line 363 (normal)
-            ld (var_cybsys_hsp), sp		; CybSys.cls 364
-            ld sp, (ntc_csp)		; CybSys.cls 365
-            ld a, (var_cybsys_bdos_f)		; CybSys.cls 366
-            ld c, a		; CybSys.cls 367
-            ld de, (var_cybsys_bdos_d)		; CybSys.cls 368
-            ei                      ; (CP/M's BDOS: interrupts on) [369]
-            call 5		; CybSys.cls 370
-            di                      ; (off before SP is the threaded code again: it comes back with them on) [371]
-            ld l, a		; CybSys.cls 372
-            ld h, 0		; CybSys.cls 373
-            ld (var_cybsys_bdos_bdos), hl		; CybSys.cls 374
-            ld sp, (var_cybsys_hsp)		; CybSys.cls 375
+asm_1_364_n:		; #asm, CybSys.cls line 364 (normal)
+            ld (var_cybsys_hsp), sp		; CybSys.cls 365
+            ld sp, (ntc_csp)		; CybSys.cls 366
+            ld a, (var_cybsys_bdos_f)		; CybSys.cls 367
+            ld c, a		; CybSys.cls 368
+            ld de, (var_cybsys_bdos_d)		; CybSys.cls 369
+            ei                      ; (CP/M's BDOS: interrupts on) [370]
+            call 5		; CybSys.cls 371
+            di                      ; (off before SP is the threaded code again: it comes back with them on) [372]
+            ld l, a		; CybSys.cls 373
+            ld h, 0		; CybSys.cls 374
+            ld (var_cybsys_bdos_bdos), hl		; CybSys.cls 375
+            ld sp, (var_cybsys_hsp)		; CybSys.cls 376
 			ret			; end of #asm
 
-asm_2_161_n:		; #asm, CybVol.cls line 161 (normal)
-            ld (var_cybvol_hsp), sp		; CybVol.cls 162
-            ld sp, (ntc_csp)		; CybVol.cls 163
-            ld a, (var_cybvol_bdos_fn)		; CybVol.cls 164
-            ld c, a		; CybVol.cls 165
-            ld de, (var_cybvol_bdos_dd)		; CybVol.cls 166
-            ei                      ; (CP/M's BDOS: interrupts on) [167]
-            call 5		; CybVol.cls 168
-            di                      ; (off before SP is the threaded code again: it comes back with them on) [169]
-            ld l, a		; CybVol.cls 170
-            ld h, 0		; CybVol.cls 171
-            ld (var_cybvol_bdos_bdos), hl		; CybVol.cls 172
-            ld sp, (var_cybvol_hsp)		; CybVol.cls 173
+asm_2_162_n:		; #asm, CybVol.cls line 162 (normal)
+            ld (var_cybvol_hsp), sp		; CybVol.cls 163
+            ld sp, (ntc_csp)		; CybVol.cls 164
+            ld a, (var_cybvol_bdos_fn)		; CybVol.cls 165
+            ld c, a		; CybVol.cls 166
+            ld de, (var_cybvol_bdos_dd)		; CybVol.cls 167
+            ei                      ; (CP/M's BDOS: interrupts on) [168]
+            call 5		; CybVol.cls 169
+            di                      ; (off before SP is the threaded code again: it comes back with them on) [170]
+            ld l, a		; CybVol.cls 171
+            ld h, 0		; CybVol.cls 172
+            ld (var_cybvol_bdos_bdos), hl		; CybVol.cls 173
+            ld sp, (var_cybvol_hsp)		; CybVol.cls 174
 			ret			; end of #asm
 
 fn_system_commandline:		; function commandline (asm keyword), System.cls line 68
@@ -1982,22 +1965,16 @@ var_put_a		equ var_put_s + 2
 var_put_p		equ var_put_s + 4
 var_put_n		equ var_put_s + 6
 p_cybsys_ask_rs:			dw 0
-var_cybsys_ask_op:			dw 0, 0		; parameters, one block
-var_cybsys_ask_v		equ var_cybsys_ask_op + 2
+var_cybsys_ask_v:			dw 0
 var_cybsys_bdos_bdos:			dw 0
 p_cybsys_state_rs:			dw 0
-var_cybsys_state_s:			dw 0
 p_cybsys_slotstate_rs:			dw 0
-var_cybsys_slotstate_s:			dw 0, 0		; parameters, one block
-var_cybsys_slotstate_a		equ var_cybsys_slotstate_s + 2
+var_cybsys_slotstate_a:			dw 0
 p_cybsys_revivebegin_rs:			dw 0
-var_cybsys_revivebegin_s:			dw 0
 p_cybsys_revivedone_rs:			dw 0
-var_cybsys_revivedone_s:			dw 0, 0		; parameters, one block
-var_cybsys_revivedone_a		equ var_cybsys_revivedone_s + 2
+var_cybsys_revivedone_a:			dw 0
 p_cybsys_host_rs:			dw 0
 p_cybsys_wordat_rs:			dw 0
-var_cybsys_wordat_i:			dw 0
 var_cybsys_wordat_wordat:			dw 0
 p_cybsys_setword_rs:			dw 0
 var_cybsys_setword_i:			dw 0, 0		; parameters, one block
@@ -2007,8 +1984,6 @@ var_cybsys_bdos_f:			dw 0, 0		; parameters, one block
 var_cybsys_bdos_d		equ var_cybsys_bdos_f + 2
 var_cybsys_hsp:			dw 0
 p_cybvol_isram_rs:			dw 0
-			db 72			; capacity
-var_cybvol_isram_d:			ds 73
 var_cybvol_isram_isram:			dw 0
 var_cybvol_isram_j:			dw 0
 var_cybvol_bdos_bdos:			dw 0
@@ -2036,15 +2011,12 @@ var_slotframe_m_lngrest:			dw 0, 0
 var_slotframe_m_lngfar:			dw 0, 0
 p_slotframe_points_rs:			dw 0
 p_slotframe_wwr_rs:			dw 0
-var_slotframe_wwr_ints_a:			dw 0
 var_slotframe_wwr_lnga_a:			dw 0, 0
 var_slotframe_wwr_lngv_a:			dw 0, 0
 var_slotframe_wwr_intr:			dw 0
 var_slotframe_w16_w16:			dw 0
 p_slotframe_wbr_rs:			dw 0
-var_slotframe_wbr_ints_a:			dw 0
 var_slotframe_wbr_intv_a:			dw 0
-var_slotframe_wbr_lnga_a:			dw 0, 0
 var_slotframe_wbr_intr:			dw 0
 p_slotframe_getreg_rs:			dw 0
 var_slotframe_getreg_intn_a:			dw 0
@@ -2053,7 +2025,6 @@ var_slotframe_getw_intat_a:			dw 0
 var_slotframe_getw_intl:			dw 0
 var_slotframe_getw_inth:			dw 0
 p_slotframe_w16_rs:			dw 0
-var_slotframe_w16_lngv_a:			dw 0, 0
 var_slotframe_w16_lngv:			dw 0, 0
 tmp0:			dw 0
 tmp1:			dw 0

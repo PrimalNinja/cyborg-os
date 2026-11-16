@@ -7,6 +7,7 @@
 ' free RAM, the pages, the totals line), 8 32 pages of the map from page Word(2), 9 MODE (0-4 set,
 ' 255 which), 15 a table (Byte(1) 4: the claims, 10 bytes each), 16-19 the claims (Claim ...),
 ' 20 3 the clock (Clock), 4 the uptime (Uptime, 32 bits), 5 the host (Host), 28-33 the ports (PortOpen ...), 34 a port's name (PortName)
+Option ByRef
 Option Explicit
 Private rn(63) As Byte            ' RunIn's name (its length, then it)
 Private b(63) As Byte
@@ -15,7 +16,7 @@ Private pm(127) As Byte                       ' (a port's message on its way)
 Private pn As Integer, pc As Integer, ps As Integer, psl As Integer   ' its length, its caller, the last status
 
 ' Ask(op, v): the call made; its answer (A): 0 done, 1 nothing to do, 255 no such slot / not CyborgOS
-Public Function Ask(ByVal op As Integer, ByVal v As Integer) As Integer
+Public Function Ask(op As Integer, ByVal v As Integer) As Integer
   b(0) = op : b(1) = v
   Ask = Bdos(131, VarPtr(b))
 End Function
@@ -23,7 +24,7 @@ End Function
 ' Pause(s, p): slot s's program paused (p True: the scheduler passes it over, everything it had
 ' kept kept) or going on again (p False) - 0 done, 1 nothing to do (not running / not paused / this
 ' slot itself), 255 no such slot (or not CyborgOS)
-Public Function Pause(ByVal s As Integer, ByVal p As Integer) As Integer
+Public Function Pause(s As Integer, p As Integer) As Integer
   b(2) = 0
   If p Then b(2) = 1
   Pause = Ask(5, s)
@@ -31,7 +32,7 @@ End Function
 
 ' State(s): slot s's state - 0 closed, 1 its command line, 2 running a program, 3 paused (255 no
 ' such slot, or not CyborgOS)
-Public Function State(ByVal s As Integer) As Integer
+Public Function State(s As Integer) As Integer
   b(2) = 2
   State = Ask(5, s)
 End Function
@@ -39,7 +40,7 @@ End Function
 ' SlotState(s, a): slot s's state, as DUMP keeps it, into the 12 bytes at a - +0 its state, +1 the key
 ' handed to it, +2 its BDOS answer waiting, +4 its drive, +5 1 when it has a file open, +6 its DMA,
 ' +8 the build's stamp (REVIVE takes a dump only from the same): 0, 255 no such slot
-Public Function SlotState(ByVal s As Integer, ByVal a As Integer) As Integer
+Public Function SlotState(s As Integer, ByVal a As Integer) As Integer
   b(2) = 3
   SetWord 4, a
   SlotState = Ask(5, s)
@@ -47,14 +48,14 @@ End Function
 
 ' ReviveBegin(s): slot s (closed, or at its command line - not this one) made a paused slot with a
 ' program, whose bank the caller then writes (BDOS 131 op 10, kind 4): 0, 1 it isn't closed
-Public Function ReviveBegin(ByVal s As Integer) As Integer
+Public Function ReviveBegin(s As Integer) As Integer
   b(2) = 4
   ReviveBegin = Ask(5, s)
 End Function
 
 ' ReviveDone(s, a): slot s's bank made its own again and its state set from the 12 bytes at a
 ' (SlotState's, from the dump) - it stays paused (Pause(s, False) to go on): 0, 1 not reviving
-Public Function ReviveDone(ByVal s As Integer, ByVal a As Integer) As Integer
+Public Function ReviveDone(s As Integer, ByVal a As Integer) As Integer
   b(2) = 5
   SetWord 4, a
   ReviveDone = Ask(5, s)
@@ -62,7 +63,7 @@ End Function
 
 ' RunIn(s, name): that program started in slot s (closed, or at its command line - not this one),
 ' looked for as RUN looks: 0, 1 not started (no such program, the slot busy)
-Public Function RunIn(ByVal s As Integer, ByVal nm As String) As Integer
+Public Function RunIn(s As Integer, nm As String) As Integer
   Dim k As Integer
   rn(0) = Len(nm)                                  ' (its length, then its letters)
   For k = 1 To Len(nm)
@@ -75,14 +76,14 @@ End Function
 
 ' Listen(port): a socket listening on that TCP port (SLOTD's - listening is never on otherwise): its
 ' number, 255 none (no network, none free, or not on this machine yet: the vCPC only, for now)
-Public Function Listen(ByVal port As Integer) As Integer
+Public Function Listen(port As Integer) As Integer
   SetWord 2, port
   Listen = Ask(35, 0)
 End Function
 
 ' Accept(k): a connection that came to listening socket k - its socket (connected), 254 none yet,
 ' 255 k isn't listening
-Public Function Accept(ByVal k As Integer) As Integer
+Public Function Accept(k As Integer) As Integer
   Accept = Ask(36, k)
 End Function
 
@@ -97,14 +98,14 @@ End Function
 ' A program is the same .CYB on both; what differs is the hardware under the hypervisor
 ' Nap(s, n): this slot (s: its number) sleeps n ticks (a key ends it sooner) - a wait that costs the
 ' machine nothing
-Public Function Nap(ByVal s As Integer, ByVal n As Integer) As Integer
+Public Function Nap(s As Integer, n As Integer) As Integer
   b(2) = 8 : b(3) = n
   Nap = Ask(5, s)
 End Function
 
 ' Type(p, n): n bytes at p typed into this slot's command line by the kernel, a line a prompt (lines
 ' end with 13): AUTOEXEC's
-Public Sub Type(ByVal p As Integer, ByVal n As Integer)
+Public Sub Type(ByVal p As Integer, n As Integer)
   Dim r As Integer, s As Integer, j As Integer
   s = 0 : j = &HF68B
   Do While Peek(j) >= 48 And Peek(j) <= 57
@@ -128,14 +129,14 @@ Public Function SetFont(ByVal p As Integer) As Integer
   SetFont = Ask(41, 0)
 End Function
 
-Public Sub SetLang(ByVal n As Integer)
+Public Sub SetLang(n As Integer)
   Dim r As Integer
   b(2) = 9 : b(3) = n
   r = Ask(5, 1)
 End Sub
 
 ' Stats(s, p): slot s's last second - turns, BDOS calls, characters - as 3 words at p (TASKMAN)
-Public Function Stats(ByVal s As Integer, ByVal p As Integer) As Integer
+Public Function Stats(s As Integer, ByVal p As Integer) As Integer
   b(2) = 7 : SetWord 4, p
   Stats = Ask(5, s)
 End Function
@@ -187,10 +188,10 @@ Public Function Uptime() As Long
 End Function
 
 ' the block's byte i, word i (from Ask), and the text at i (its length, then its characters)
-Public Function ByteAt(ByVal i As Integer) As Integer
+Public Function ByteAt(i As Integer) As Integer
   ByteAt = b(i)
 End Function
-Public Function WordAt(ByVal i As Integer) As Integer
+Public Function WordAt(i As Integer) As Integer
   WordAt = b(i) + b(i + 1) * 256
 End Function
 Public Sub SetWord(ByVal i As Integer, ByVal v As Integer)
@@ -216,19 +217,19 @@ End Function
 ' Take: it is yours now, from whoever had it (CLAIMS TAKE): the slot that had it (0 nobody)
 ' Held: 0 still yours, else the slot that has it (254 nobody) - a program that can lose it to
 '   Take (a music player) asks now and then, and stops touching the hardware when it isn't
-Public Function Claim(ByVal nm As String, ByVal u As Integer) As Integer
+Public Function Claim(nm As String, u As Integer) As Integer
   Claim = Cl(16, nm, u)
 End Function
-Public Function Release(ByVal nm As String, ByVal u As Integer) As Integer
+Public Function Release(nm As String, u As Integer) As Integer
   Release = Cl(17, nm, u)
 End Function
-Public Function Take(ByVal nm As String, ByVal u As Integer) As Integer
+Public Function Take(nm As String, u As Integer) As Integer
   Take = Cl(18, nm, u)
 End Function
-Public Function Held(ByVal nm As String, ByVal u As Integer) As Integer
+Public Function Held(nm As String, u As Integer) As Integer
   Held = Cl(19, nm, u)
 End Function
-Private Function Cl(ByVal op As Integer, ByVal nm As String, ByVal u As Integer) As Integer
+Private Function Cl(op As Integer, ByVal nm As String, u As Integer) As Integer
   Dim k As Integer
   nm = UCase$(nm)
   b(0) = op : b(1) = u
@@ -250,10 +251,10 @@ End Function
 ' PortGet(nm): the server's next message - 0 one came (PortMessage(), PortCaller()), 1 none yet
 ' (the slot slept a tick: look at the keys, then again), 2 not this program's port
 ' PortReply(nm, msg): the answer to the message got: 0 done, 2 nothing to answer
-Public Function PortOpen(ByVal nm As String) As Integer
+Public Function PortOpen(nm As String) As Integer
   PortOpen = Pt(28, nm, 0)
 End Function
-Public Function PortClose(ByVal nm As String) As Integer
+Public Function PortClose(nm As String) As Integer
   PortClose = Pt(29, nm, 0)
 End Function
 Public Function PortCall(ByVal nm As String, ByVal msg As String) As String Max 128
@@ -271,7 +272,7 @@ Public Function PortCall(ByVal nm As String, ByVal msg As String) As String Max 
   ps = r
   If r = 0 Then PortCall = GetMsg()
 End Function
-Public Function PortGet(ByVal nm As String) As Integer
+Public Function PortGet(nm As String) As Integer
   PortGet = Pt(32, nm, 0)
   If PortGet = 0 Then pc = b(13)
 End Function
@@ -281,12 +282,12 @@ End Function
 Public Function PortCaller() As Integer
   PortCaller = pc
 End Function
-Public Function PortReply(ByVal nm As String, ByVal msg As String) As Integer
+Public Function PortReply(nm As String, msg As String) As Integer
   PutMsg msg
   PortReply = Pt(33, nm, pn)
 End Function
 ' PortName(i): port i's name (0-7: the table's places), "" a free place; its slot: PortSlot()
-Public Function PortName(ByVal i As Integer) As String
+Public Function PortName(i As Integer) As String
   Dim k As Integer, t As String Max 8
   t = "" : b(10) = 0
   If Ask(34, i) = 0 And b(10) <> 0 Then
@@ -303,7 +304,7 @@ End Function
 Public Function PortStatus() As Integer
   PortStatus = ps
 End Function
-Private Function Pt(ByVal op As Integer, ByVal nm As String, ByVal n As Integer) As Integer
+Private Function Pt(op As Integer, ByVal nm As String, n As Integer) As Integer
   Dim k As Integer, a As Integer
   nm = UCase$(nm)
   b(0) = op
@@ -316,7 +317,7 @@ Private Function Pt(ByVal op As Integer, ByVal nm As String, ByVal n As Integer)
   Pt = Bdos(131, VarPtr(b))
   pn = b(12)
 End Function
-Private Sub PutMsg(ByVal msg As String)
+Private Sub PutMsg(msg As String)
   Dim k As Integer
   pn = Len(msg)
   If pn > 128 Then pn = 128

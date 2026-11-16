@@ -1,5 +1,6 @@
 ' ASK port message: a port called (CyborgOS) - the message sent, its answer printed: a service
 ' tried from the command line (ASK RAT RATMODEL food:10 tv, ASK NPC Q seen=wolf action?)
+Option ByRef
 Option Explicit
 Dim t As String Max 72, p As String Max 8, k As Integer, a As String Max 128
 t = Trim$(CybSys.Tail())

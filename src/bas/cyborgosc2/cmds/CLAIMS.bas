@@ -4,6 +4,7 @@
 '   CLAIMS                    each claim: its name, its unit, the slot and its program
 '   CLAIMS TAKE name [unit]   taken back from the program that has it (unit 0 if not given):
 '                             free for another program (the one that had it stops using it)
+Option ByRef
 Option Explicit
 Dim t(159) As Byte, a As String Max 40, nm As String Max 8, w As String Max 8
 Dim i As Integer, j As Integer, s As Integer, n As Integer, u As Integer, r As Integer

@@ -6,7 +6,8 @@
 			DEVICE AMSTRADCPC6128		; for SAVEAMSDOS at the end
 			org #0100
 
-NTC_TERM	equ 1		; Option Terminal: 0 none, 1 VT52, 2 ANSI (CP/M)
+NTC_TERM	equ 1		; Option Terminal: 0 none, 1 VT52, 2 ANSI, 3 ADM-3A, 4 Televideo (CP/M)
+NTC_TERM_RT	equ 0		; 1: the program calls StdIO.SetTerminal (the terminal is chosen while it runs)
 NTC_STRMAX	equ 72		; the longest string (library buffers, temps)
 NTC_MEMBANKS	equ 64		; Option Memory: the most 64K banks the Memory class looks for
 NTC_ROMENABLE	equ 0		; Option RomEnable (cpcfw, cpcmin): the start code starts the ROMs
@@ -36,68 +37,68 @@ ntc_start:
 main_thread:
 			dw kw_bssinit, ntc_bss, ntc_bss_size		; the arrays: do they fit, clear them
 
-			; KEYMGR.bas 24: a = Trim$(CybSys.Tail())
+			; KEYMGR.bas 25: a = Trim$(CybSys.Tail())
 			dw p_cybsys_tail_c
 			dw kw_strcpy, stmp0, var_cybsys_tail_tail
 			dw kw_strtrim, var_a, stmp0
 
-			; KEYMGR.bas 25: If a = "" Then
+			; KEYMGR.bas 26: If a = "" Then
 			dw kw_strcmpeq, var_a, str0
 			dw kw_goto_iffalse_n, if1_1
 
-			; KEYMGR.bas 26: Print "KEYMGR LIST | JPEG name pic.jpg size | ENTROPY name size f1 .. f5"
+			; KEYMGR.bas 27: Print "KEYMGR LIST | JPEG name pic.jpg size | ENTROPY name size f1 .. f5"
 			dw kw_printstrvar, str1
 			dw kw_printnl
 
-			; KEYMGR.bas 27: End
+			; KEYMGR.bas 28: End
 			dw kw_stop
 
-			; KEYMGR.bas 28: End If
+			; KEYMGR.bas 29: End If
 if1_1:
 
-			; KEYMGR.bas 29: cmd = UCase$(Word(1))
+			; KEYMGR.bas 30: cmd = UCase$(Word(1))
 			dw p_word_c, lit_1
 			dw kw_strcpy, stmp0, var_word_word
 			dw kw_strucase, stmp0, stmp0
 			dw kw_strcpy, var_cmd, stmp0
 
-			; KEYMGR.bas 30: If cmd = "LIST" Then
+			; KEYMGR.bas 31: If cmd = "LIST" Then
 			dw kw_strcmpeq, var_cmd, str2
 			dw kw_goto_iffalse_n, if2_1
 
-			; KEYMGR.bas 31: DoList
+			; KEYMGR.bas 32: DoList
 			dw p_dolist_c
 
-			; KEYMGR.bas 32: ElseIf cmd = "JPEG" Then
+			; KEYMGR.bas 33: ElseIf cmd = "JPEG" Then
 			dw if2_e_go
 if2_1:
 			dw kw_strcmpeq, var_cmd, str3
 			dw kw_goto_iffalse_n, if2_2
 
-			; KEYMGR.bas 33: DoJpeg
+			; KEYMGR.bas 34: DoJpeg
 			dw p_dojpeg_c
 
-			; KEYMGR.bas 34: ElseIf cmd = "ENTROPY" Then
+			; KEYMGR.bas 35: ElseIf cmd = "ENTROPY" Then
 			dw if2_e_go
 if2_2:
 			dw kw_strcmpeq, var_cmd, str4
 			dw kw_goto_iffalse_n, if2_3
 
-			; KEYMGR.bas 35: DoEntropy
+			; KEYMGR.bas 36: DoEntropy
 			dw p_doentropy_c
 
-			; KEYMGR.bas 36: Else
+			; KEYMGR.bas 37: Else
 			dw if2_e_go
 if2_3:
 
-			; KEYMGR.bas 37: Print "KEYMGR: LIST, JPEG or ENTROPY"
+			; KEYMGR.bas 38: Print "KEYMGR: LIST, JPEG or ENTROPY"
 			dw kw_printstrvar, str5
 			dw kw_printnl
 
-			; KEYMGR.bas 38: End If
+			; KEYMGR.bas 39: End If
 if2_e:
 
-			; KEYMGR.bas 39: End
+			; KEYMGR.bas 40: End
 			dw kw_stop
 
 ; ============================================================
@@ -106,42 +107,42 @@ if2_e:
 
 p_word:
 
-			; KEYMGR.bas 43: Dim s As String Max 72, p As Integer
+			; KEYMGR.bas 44: Dim s As String Max 72, p As Integer
 
-			; KEYMGR.bas 44: s = a
+			; KEYMGR.bas 45: s = a
 			dw kw_strcpy, var_word_s, var_a
 
-			; KEYMGR.bas 45: Do While k > 1
+			; KEYMGR.bas 46: Do While k > 1
 do3_t:
 			dw kw_scpgtvl, var_word_k, 1
 			dw kw_goto_iffalse_n, do3_e
 
-			; KEYMGR.bas 46: p = InStr(s, " ")
+			; KEYMGR.bas 47: p = InStr(s, " ")
 			dw kw_strinstr, lit_1, var_word_s, str6, var_word_p
 
-			; KEYMGR.bas 47: If p = 0 Then Word = "" : Exit Function
+			; KEYMGR.bas 48: If p = 0 Then Word = "" : Exit Function
 			dw kw_cpeqvl, var_word_p, 0
 			dw kw_goto_iffalse_n, if4_1
 			dw kw_strcpy, var_word_word, str0
 			dw p_word_r
 if4_1:
 
-			; KEYMGR.bas 48: s = Trim$(Mid$(s, p + 1))
+			; KEYMGR.bas 49: s = Trim$(Mid$(s, p + 1))
 			dw kw_addl, var_word_p, 1, tmp2
 			dw kw_strmid, stmp1, var_word_s, tmp2, lit_255
 			dw kw_strtrim, var_word_s, stmp1
 
-			; KEYMGR.bas 49: k = k - 1
+			; KEYMGR.bas 50: k = k - 1
 			dw kw_dec, var_word_k
 
-			; KEYMGR.bas 50: Loop
+			; KEYMGR.bas 51: Loop
 			dw do3_t_go
 do3_e:
 
-			; KEYMGR.bas 51: p = InStr(s, " ")
+			; KEYMGR.bas 52: p = InStr(s, " ")
 			dw kw_strinstr, lit_1, var_word_s, str6, var_word_p
 
-			; KEYMGR.bas 52: If p = 0 Then Word = s Else Word = Left$(s, p - 1)
+			; KEYMGR.bas 53: If p = 0 Then Word = s Else Word = Left$(s, p - 1)
 			dw kw_cpeqvl, var_word_p, 0
 			dw kw_goto_iffalse_n, if5_1
 			dw kw_strcpy, var_word_word, var_word_s
@@ -158,37 +159,37 @@ if5_e:
 
 p_dolist:
 
-			; KEYMGR.bas 56: Dim e As String Max 40, sz As Long, kind As String Max 10, cnt As Integer
+			; KEYMGR.bas 57: Dim e As String Max 40, sz As Long, kind As String Max 10, cnt As Integer
 
-			; KEYMGR.bas 57: cnt = 0
+			; KEYMGR.bas 58: cnt = 0
 			dw kw_ztov, var_dolist_cnt
 
-			; KEYMGR.bas 58: i = 0
+			; KEYMGR.bas 59: i = 0
 			dw kw_ztov, var_i
 
-			; KEYMGR.bas 59: Do
+			; KEYMGR.bas 60: Do
 do6_t:
 
-			; KEYMGR.bas 60: e = FileSystem.DirEntry(i)
+			; KEYMGR.bas 61: e = FileSystem.DirEntry(i)
 			dw p_filesystem_direntry_c, var_i
 			dw kw_strcpy, var_dolist_e, var_filesystem_direntry_direntry
 
-			; KEYMGR.bas 61: If e = "" Then Exit Do
+			; KEYMGR.bas 62: If e = "" Then Exit Do
 			dw kw_strcmpeq, var_dolist_e, str0
 			dw kw_goto_iffalse_n, if7_1
 			dw do6_e_go
 if7_1:
 
-			; KEYMGR.bas 62: If Right$(UCase$(e), 4) = ".KEY" Then
+			; KEYMGR.bas 63: If Right$(UCase$(e), 4) = ".KEY" Then
 			dw kw_strucase, stmp0, var_dolist_e
 			dw kw_strright, stmp0, stmp0, lit_4
 			dw kw_strcmpeq, stmp0, str7
 			dw kw_goto_iffalse_n, if8_1
 
-			; KEYMGR.bas 63: sz = FileSystem.Size(e)
+			; KEYMGR.bas 64: sz = FileSystem.Size(e)
 			dw fn_filesystem_size, var_dolist_e, var_dolist_sz
 
-			; KEYMGR.bas 64: If sz <= 128 Then kind = "microROM" Else kind = "ROM"
+			; KEYMGR.bas 65: If sz <= 128 Then kind = "microROM" Else kind = "ROM"
 			dw kw_l_cple, var_dolist_sz, llit_128
 			dw kw_goto_iffalse_n, if9_1
 			dw kw_strcpy, var_dolist_kind, str8
@@ -197,7 +198,7 @@ if9_1:
 			dw kw_strcpy, var_dolist_kind, str9
 if9_e:
 
-			; KEYMGR.bas 65: Print e; " "; sz; " bytes ("; kind; ")"
+			; KEYMGR.bas 66: Print e; " "; sz; " bytes ("; kind; ")"
 			dw kw_printstrvar, var_dolist_e
 			dw kw_printstrvar, str6
 			dw kw_l_print, var_dolist_sz
@@ -206,20 +207,20 @@ if9_e:
 			dw kw_printstrvar, str11
 			dw kw_printnl
 
-			; KEYMGR.bas 66: cnt = cnt + 1
+			; KEYMGR.bas 67: cnt = cnt + 1
 			dw kw_inc, var_dolist_cnt
 
-			; KEYMGR.bas 67: End If
+			; KEYMGR.bas 68: End If
 if8_1:
 
-			; KEYMGR.bas 68: i = i + 1
+			; KEYMGR.bas 69: i = i + 1
 			dw kw_inc, var_i
 
-			; KEYMGR.bas 69: Loop
+			; KEYMGR.bas 70: Loop
 			dw do6_t_go
 do6_e:
 
-			; KEYMGR.bas 70: If cnt = 0 Then Print "No keys in KEYS/ (make one: KEYMGR JPEG / ENTROPY)"
+			; KEYMGR.bas 71: If cnt = 0 Then Print "No keys in KEYS/ (make one: KEYMGR JPEG / ENTROPY)"
 			dw kw_cpeqvl, var_dolist_cnt, 0
 			dw kw_goto_iffalse_n, if10_1
 			dw kw_printstrvar, str12
@@ -233,24 +234,24 @@ if10_1:
 
 p_dojpeg:
 
-			; KEYMGR.bas 74: Dim src As String Max 16, h As Integer, want As Integer
+			; KEYMGR.bas 75: Dim src As String Max 16, h As Integer, want As Integer
 
-			; KEYMGR.bas 75: nm = UCase$(Word(2))
+			; KEYMGR.bas 76: nm = UCase$(Word(2))
 			dw p_word_c, lit_2
 			dw kw_strcpy, stmp0, var_word_word
 			dw kw_strucase, stmp0, stmp0
 			dw kw_strcpy, var_nm, stmp0
 
-			; KEYMGR.bas 76: src = Word(3)
+			; KEYMGR.bas 77: src = Word(3)
 			dw p_word_c, lit_3
 			dw kw_strcpy, var_dojpeg_src, var_word_word
 
-			; KEYMGR.bas 77: want = Val(Word(4))
+			; KEYMGR.bas 78: want = Val(Word(4))
 			dw p_word_c, lit_4
 			dw kw_strcpy, stmp0, var_word_word
 			dw kw_strval, stmp0, var_dojpeg_want
 
-			; KEYMGR.bas 78: If nm = "" Or src = "" Or want <= 0 Then Print "KEYMGR JPEG name picture.jpg size" : Exit Sub
+			; KEYMGR.bas 79: If nm = "" Or src = "" Or want <= 0 Then Print "KEYMGR JPEG name picture.jpg size" : Exit Sub
 			dw kw_strcmpeq, var_nm, str0
 			dw kw_ftov, tmp0
 			dw kw_strcmpeq, var_dojpeg_src, str0
@@ -265,7 +266,7 @@ p_dojpeg:
 			dw p_dojpeg_r
 if11_1:
 
-			; KEYMGR.bas 79: If want > KEYMAX Then Print "size too big (max"; KEYMAX; ")" : Exit Sub
+			; KEYMGR.bas 80: If want > KEYMAX Then Print "size too big (max"; KEYMAX; ")" : Exit Sub
 			dw kw_scpgtvl, var_dojpeg_want, 8192
 			dw kw_goto_iffalse_n, if12_1
 			dw kw_printstrvar, str14
@@ -273,10 +274,10 @@ if11_1:
 			dw p_dojpeg_r
 if12_1:
 
-			; KEYMGR.bas 80: h = FileSystem.Open(src, FileSystem.ForReadRaw)
+			; KEYMGR.bas 81: h = FileSystem.Open(src, FileSystem.ForReadRaw)
 			dw fn_filesystem_open, var_dojpeg_src, lit_4, var_dojpeg_h
 
-			; KEYMGR.bas 81: If h < 0 Then Print "No such file: "; src : Exit Sub
+			; KEYMGR.bas 82: If h < 0 Then Print "No such file: "; src : Exit Sub
 			dw kw_scpltvl, var_dojpeg_h, 0
 			dw kw_goto_iffalse_n, if13_1
 			dw kw_printstrvar, str15
@@ -285,13 +286,13 @@ if12_1:
 			dw p_dojpeg_r
 if13_1:
 
-			; KEYMGR.bas 82: n = FileSystem.Read(h, VarPtr(kb(0)), want)
+			; KEYMGR.bas 83: n = FileSystem.Read(h, VarPtr(kb(0)), want)
 			dw fn_filesystem_read, var_dojpeg_h, vp_arr_kb, var_dojpeg_want, var_n
 
-			; KEYMGR.bas 83: FileSystem.Close h
+			; KEYMGR.bas 84: FileSystem.Close h
 			dw fn_filesystem_close, var_dojpeg_h, var_filesystem_close_close
 
-			; KEYMGR.bas 84: If n < want Then Print src; " has only"; n; "bytes" : Exit Sub
+			; KEYMGR.bas 85: If n < want Then Print src; " has only"; n; "bytes" : Exit Sub
 			dw kw_scpltvv, var_n, var_dojpeg_want
 			dw kw_goto_iffalse_n, if14_1
 			dw kw_printstrvar, var_dojpeg_src
@@ -302,7 +303,7 @@ if13_1:
 			dw p_dojpeg_r
 if14_1:
 
-			; KEYMGR.bas 85: If Save(nm, want) = 1 Then Print "KEYS/"; nm; ".KEY made ("; want; " bytes from "; src; ")"
+			; KEYMGR.bas 86: If Save(nm, want) = 1 Then Print "KEYS/"; nm; ".KEY made ("; want; " bytes from "; src; ")"
 			dw p_save_c, var_nm, var_dojpeg_want
 			dw kw_vtov, var_save_save, tmp0
 			dw kw_cpeqvl, tmp0, 1
@@ -324,22 +325,22 @@ if15_1:
 
 p_doentropy:
 
-			; KEYMGR.bas 89: Dim size As Integer, nf As Integer, fn(4) As String Max 16, ln(4) As Integer, ps(4) As Integer, fwd(4) As Integer
+			; KEYMGR.bas 90: Dim size As Integer, nf As Integer, fn(4) As String Max 16, ln(4) As Integer, ps(4) As Integer, fwd(4) As Integer
 
-			; KEYMGR.bas 90: Dim h As Integer, k As Integer, seed As Integer, sug As Long, o As Integer
+			; KEYMGR.bas 91: Dim h As Integer, k As Integer, seed As Integer, sug As Long, o As Integer
 
-			; KEYMGR.bas 91: nm = UCase$(Word(2))
+			; KEYMGR.bas 92: nm = UCase$(Word(2))
 			dw p_word_c, lit_2
 			dw kw_strcpy, stmp0, var_word_word
 			dw kw_strucase, stmp0, stmp0
 			dw kw_strcpy, var_nm, stmp0
 
-			; KEYMGR.bas 92: size = Val(Word(3))
+			; KEYMGR.bas 93: size = Val(Word(3))
 			dw p_word_c, lit_3
 			dw kw_strcpy, stmp0, var_word_word
 			dw kw_strval, stmp0, var_doentropy_size
 
-			; KEYMGR.bas 93: If nm = "" Or size <= 0 Then Print "KEYMGR ENTROPY name size f1 .. f5" : Exit Sub
+			; KEYMGR.bas 94: If nm = "" Or size <= 0 Then Print "KEYMGR ENTROPY name size f1 .. f5" : Exit Sub
 			dw kw_strcmpeq, var_nm, str0
 			dw kw_ftov, tmp0
 			dw kw_scplevl, var_doentropy_size, 0
@@ -351,7 +352,7 @@ p_doentropy:
 			dw p_doentropy_r
 if16_1:
 
-			; KEYMGR.bas 94: If size > KEYMAX Then Print "size too big (max"; KEYMAX; ")" : Exit Sub
+			; KEYMGR.bas 95: If size > KEYMAX Then Print "size too big (max"; KEYMAX; ")" : Exit Sub
 			dw kw_scpgtvl, var_doentropy_size, 8192
 			dw kw_goto_iffalse_n, if17_1
 			dw kw_printstrvar, str14
@@ -359,30 +360,30 @@ if16_1:
 			dw p_doentropy_r
 if17_1:
 
-			; KEYMGR.bas 95: nf = 0
+			; KEYMGR.bas 96: nf = 0
 			dw kw_ztov, var_doentropy_nf
 
-			; KEYMGR.bas 96: For k = 0 To 4
+			; KEYMGR.bas 97: For k = 0 To 4
 			dw kw_ztov, var_doentropy_k
 for18_t:
 
-			; KEYMGR.bas 97: fn(k) = Word(4 + k)
+			; KEYMGR.bas 98: fn(k) = Word(4 + k)
 			dw kw_addl, var_doentropy_k, 4, tmp1
 			dw p_word_c, tmp1
 			dw kw_sset, arr_doentropy_fn, var_doentropy_k, var_word_word, 17
 
-			; KEYMGR.bas 98: If fn(k) <> "" Then nf = k + 1
+			; KEYMGR.bas 99: If fn(k) <> "" Then nf = k + 1
 			dw kw_sget, arr_doentropy_fn, var_doentropy_k, stmp0, 17
 			dw kw_strcmpne, stmp0, str0
 			dw kw_goto_iffalse_n, if19_1
 			dw kw_addl, var_doentropy_k, 1, var_doentropy_nf
 if19_1:
 
-			; KEYMGR.bas 99: Next
+			; KEYMGR.bas 100: Next
 			dw kw_next1l_n, var_doentropy_k, 4, for18_t
 for18_e:
 
-			; KEYMGR.bas 100: If nf = 0 Then Print "Name at least one source file" : Exit Sub
+			; KEYMGR.bas 101: If nf = 0 Then Print "Name at least one source file" : Exit Sub
 			dw kw_cpeqvl, var_doentropy_nf, 0
 			dw kw_goto_iffalse_n, if20_1
 			dw kw_printstrvar, str22
@@ -390,34 +391,34 @@ for18_e:
 			dw p_doentropy_r
 if20_1:
 
-			; KEYMGR.bas 102: sug = CybSys.Uptime()
+			; KEYMGR.bas 103: sug = CybSys.Uptime()
 			dw p_cybsys_uptime_c
 			dw kw_l_mov, var_cybsys_uptime_uptime, var_doentropy_sug
 
-			; KEYMGR.bas 103: For i = 0 To size - 1
+			; KEYMGR.bas 104: For i = 0 To size - 1
 			dw kw_ztov, var_i
 			dw kw_addl, var_doentropy_size, -1, for21_l
 			dw kw_forupv_n, var_i, for21_l, for21_e
 for21_t:
 
-			; KEYMGR.bas 104: kb(i) = 0
+			; KEYMGR.bas 105: kb(i) = 0
 			dw kw_aset8, arr_kb, var_i, lit_0
 
-			; KEYMGR.bas 105: Next
+			; KEYMGR.bas 106: Next
 			dw kw_next1v_n, var_i, for21_l, for21_t
 for21_e:
 
-			; KEYMGR.bas 106: For k = 0 To nf - 1
+			; KEYMGR.bas 107: For k = 0 To nf - 1
 			dw kw_ztov, var_doentropy_k
 			dw kw_addl, var_doentropy_nf, -1, for22_l
 			dw kw_forupv_n, var_doentropy_k, for22_l, for22_e
 for22_t:
 
-			; KEYMGR.bas 107: h = FileSystem.Open(fn(k), FileSystem.ForReadRaw)
+			; KEYMGR.bas 108: h = FileSystem.Open(fn(k), FileSystem.ForReadRaw)
 			dw kw_sget, arr_doentropy_fn, var_doentropy_k, stmp0, 17
 			dw fn_filesystem_open, stmp0, lit_4, var_doentropy_h
 
-			; KEYMGR.bas 108: If h < 0 Then Print "No such file: "; fn(k) : Exit Sub
+			; KEYMGR.bas 109: If h < 0 Then Print "No such file: "; fn(k) : Exit Sub
 			dw kw_scpltvl, var_doentropy_h, 0
 			dw kw_goto_iffalse_n, if23_1
 			dw kw_sget, arr_doentropy_fn, var_doentropy_k, stmp0, 17
@@ -427,14 +428,14 @@ for22_t:
 			dw p_doentropy_r
 if23_1:
 
-			; KEYMGR.bas 109: ln(k) = FileSystem.Read(h, VarPtr(sb(0)), SRCMAX)
+			; KEYMGR.bas 110: ln(k) = FileSystem.Read(h, VarPtr(sb(0)), SRCMAX)
 			dw fn_filesystem_read, var_doentropy_h, vp_arr_sb, lit_8192, var_filesystem_read_read
 			dw kw_aset, arr_doentropy_ln, var_doentropy_k, var_filesystem_read_read
 
-			; KEYMGR.bas 110: FileSystem.Close h
+			; KEYMGR.bas 111: FileSystem.Close h
 			dw fn_filesystem_close, var_doentropy_h, var_filesystem_close_close
 
-			; KEYMGR.bas 111: If ln(k) <= 0 Then Print fn(k); ": empty" : Exit Sub
+			; KEYMGR.bas 112: If ln(k) <= 0 Then Print fn(k); ": empty" : Exit Sub
 			dw kw_aget, arr_doentropy_ln, var_doentropy_k, tmp0
 			dw kw_scplevl, tmp0, 0
 			dw kw_goto_iffalse_n, if24_1
@@ -445,7 +446,7 @@ if23_1:
 			dw p_doentropy_r
 if24_1:
 
-			; KEYMGR.bas 112: seed = (sug And 32767) + k * 2659 + CybSys.Clock()
+			; KEYMGR.bas 113: seed = (sug And 32767) + k * 2659 + CybSys.Clock()
 			dw kw_l_and, var_doentropy_sug, llit_32767, ltmp0
 			dw kw_mulvl, var_doentropy_k, 2659, tmp1
 			dw kw_l_itol, tmp1, ltmp1
@@ -456,39 +457,39 @@ if24_1:
 			dw kw_l_add, ltmp0, ltmp1, ltmp0
 			dw kw_l_ltoi, ltmp0, var_doentropy_seed
 
-			; KEYMGR.bas 113: If seed < 0 Then seed = -seed
+			; KEYMGR.bas 114: If seed < 0 Then seed = -seed
 			dw kw_scpltvl, var_doentropy_seed, 0
 			dw kw_goto_iffalse_n, if25_1
 			dw kw_negv, var_doentropy_seed, var_doentropy_seed
 if25_1:
 
-			; KEYMGR.bas 114: fwd(k) = 1 - (seed And 1)
+			; KEYMGR.bas 115: fwd(k) = 1 - (seed And 1)
 			dw kw_andvl, var_doentropy_seed, 1, tmp2
 			dw kw_sublv, 1, tmp2, tmp1
 			dw kw_aset, arr_doentropy_fwd, var_doentropy_k, tmp1
 
-			; KEYMGR.bas 115: o = seed Mod ln(k)
+			; KEYMGR.bas 116: o = seed Mod ln(k)
 			dw kw_aget, arr_doentropy_ln, var_doentropy_k, tmp1
 			dw kw_modvv, var_doentropy_seed, tmp1, var_doentropy_o
 
-			; KEYMGR.bas 117: For i = 0 To size - 1
+			; KEYMGR.bas 118: For i = 0 To size - 1
 			dw kw_ztov, var_i
 			dw kw_addl, var_doentropy_size, -1, for26_l
 			dw kw_forupv_n, var_i, for26_l, for26_e
 for26_t:
 
-			; KEYMGR.bas 118: kb(i) = kb(i) Xor sb(o)
+			; KEYMGR.bas 119: kb(i) = kb(i) Xor sb(o)
 			dw kw_aget8, arr_kb, var_i, tmp1
 			dw kw_aget8, arr_sb, var_doentropy_o, tmp2
 			dw kw_xorvv, tmp1, tmp2, tmp1
 			dw kw_aset8, arr_kb, var_i, tmp1
 
-			; KEYMGR.bas 119: If fwd(k) = 1 Then
+			; KEYMGR.bas 120: If fwd(k) = 1 Then
 			dw kw_aget, arr_doentropy_fwd, var_doentropy_k, tmp0
 			dw kw_cpeqvl, tmp0, 1
 			dw kw_goto_iffalse_n, if27_1
 
-			; KEYMGR.bas 120: o = o + 1 : If o >= ln(k) Then o = 0
+			; KEYMGR.bas 121: o = o + 1 : If o >= ln(k) Then o = 0
 			dw kw_inc, var_doentropy_o
 			dw kw_aget, arr_doentropy_ln, var_doentropy_k, tmp1
 			dw kw_scpgevv, var_doentropy_o, tmp1
@@ -496,11 +497,11 @@ for26_t:
 			dw kw_ztov, var_doentropy_o
 if28_1:
 
-			; KEYMGR.bas 121: Else
+			; KEYMGR.bas 122: Else
 			dw if27_e_go
 if27_1:
 
-			; KEYMGR.bas 122: o = o - 1 : If o < 0 Then o = ln(k) - 1
+			; KEYMGR.bas 123: o = o - 1 : If o < 0 Then o = ln(k) - 1
 			dw kw_dec, var_doentropy_o
 			dw kw_scpltvl, var_doentropy_o, 0
 			dw kw_goto_iffalse_n, if29_1
@@ -508,18 +509,18 @@ if27_1:
 			dw kw_addl, tmp0, -1, var_doentropy_o
 if29_1:
 
-			; KEYMGR.bas 123: End If
+			; KEYMGR.bas 124: End If
 if27_e:
 
-			; KEYMGR.bas 124: Next
+			; KEYMGR.bas 125: Next
 			dw kw_next1v_n, var_i, for26_l, for26_t
 for26_e:
 
-			; KEYMGR.bas 125: Next
+			; KEYMGR.bas 126: Next
 			dw kw_next1v_n, var_doentropy_k, for22_l, for22_t
 for22_e:
 
-			; KEYMGR.bas 126: If Save(nm, size) = 1 Then Print "KEYS/"; nm; ".KEY made ("; size; " bytes from"; nf; "files, entropy-seeded)"
+			; KEYMGR.bas 127: If Save(nm, size) = 1 Then Print "KEYS/"; nm; ".KEY made ("; size; " bytes from"; nf; "files, entropy-seeded)"
 			dw p_save_c, var_nm, var_doentropy_size
 			dw kw_vtov, var_save_save, tmp0
 			dw kw_cpeqvl, tmp0, 1
@@ -541,34 +542,37 @@ if30_1:
 
 p_save:
 
-			; KEYMGR.bas 131: Dim h As Integer, w As Integer
+			; KEYMGR.bas 132: Dim h As Integer, w As Integer
 
-			; KEYMGR.bas 132: Save = 0
+			; KEYMGR.bas 133: Save = 0
 			dw kw_ztov, var_save_save
 
-			; KEYMGR.bas 133: h = FileSystem.Open("KEYS/" + name + ".KEY", FileSystem.ForWrite)
+			; KEYMGR.bas 134: h = FileSystem.Open("KEYS/" + name + ".KEY", FileSystem.ForWrite)
 			dw kw_strcpy, stmp0, str18
-			dw kw_strcat, stmp0, var_save_name
+ntc_rf1:
+			dw kw_strcat, stmp0, 0
 			dw kw_strcat, stmp0, str7
 			dw fn_filesystem_open, stmp0, lit_2, var_save_h
 
-			; KEYMGR.bas 134: If h < 0 Then Print "Could not make KEYS/"; name; ".KEY" : Exit Function
+			; KEYMGR.bas 135: If h < 0 Then Print "Could not make KEYS/"; name; ".KEY" : Exit Function
 			dw kw_scpltvl, var_save_h, 0
 			dw kw_goto_iffalse_n, if31_1
 			dw kw_printstrvar, str26
-			dw kw_printstrvar, var_save_name
+ntc_rf2:
+			dw kw_printstrvar, 0
 			dw kw_printstrvar, str7
 			dw kw_printnl
 			dw p_save_r
 if31_1:
 
-			; KEYMGR.bas 135: w = FileSystem.Write(h, VarPtr(kb(0)), n)
-			dw fn_filesystem_write, var_save_h, vp_arr_kb, var_save_n, var_save_w
+			; KEYMGR.bas 136: w = FileSystem.Write(h, VarPtr(kb(0)), n)
+ntc_rf3:
+			dw fn_filesystem_write, var_save_h, vp_arr_kb, 0, var_save_w
 
-			; KEYMGR.bas 136: FileSystem.Close h
+			; KEYMGR.bas 137: FileSystem.Close h
 			dw fn_filesystem_close, var_save_h, var_filesystem_close_close
 
-			; KEYMGR.bas 137: Save = 1
+			; KEYMGR.bas 138: Save = 1
 			dw kw_ltov, 1, var_save_save
 			dw p_save_r
 
@@ -578,11 +582,12 @@ if31_1:
 
 p_cybsys_ask:
 
-			; CybSys.cls 19: b(0) = op : b(1) = v
-			dw kw_vtolptr8, var_cybsys_ask_op, arr_cybsys_b
+			; CybSys.cls 20: b(0) = op : b(1) = v
+ntc_rf4:
+			dw kw_vtolptr8, 0, arr_cybsys_b
 			dw kw_vtolptr8, var_cybsys_ask_v, arr_cybsys_b+1
 
-			; CybSys.cls 20: Ask = Bdos(131, VarPtr(b))
+			; CybSys.cls 21: Ask = Bdos(131, VarPtr(b))
 			dw p_cybsys_bdos_c, lit_131, vp_arr_cybsys_b
 			dw kw_vtov, var_cybsys_bdos_bdos, var_cybsys_ask_ask
 			dw p_cybsys_ask_r
@@ -593,15 +598,15 @@ p_cybsys_ask:
 
 p_cybsys_clock:
 
-			; CybSys.cls 91: b(6) = 0 : b(7) = 0
+			; CybSys.cls 92: b(6) = 0 : b(7) = 0
 			dw kw_ltolptr8, 0, arr_cybsys_b+6
 			dw kw_ltolptr8, 0, arr_cybsys_b+7
 
-			; CybSys.cls 92: Clock = Ask(20, 3)
+			; CybSys.cls 93: Clock = Ask(20, 3)
 			dw p_cybsys_ask_c, lit_20, lit_3
 			dw kw_vtov, var_cybsys_ask_ask, var_cybsys_clock_clock
 
-			; CybSys.cls 93: Clock = b(6) + b(7) * 256
+			; CybSys.cls 94: Clock = b(6) + b(7) * 256
 			dw kw_lptrtov8, arr_cybsys_b+6, tmp1
 			dw kw_lptrtov8, arr_cybsys_b+7, tmp2
 			dw kw_mulvl, tmp2, 256, tmp2
@@ -614,41 +619,41 @@ p_cybsys_clock:
 
 p_cybsys_uptime:
 
-			; CybSys.cls 179: Dim u As Long
+			; CybSys.cls 180: Dim u As Long
 
-			; CybSys.cls 180: b(6) = 0 : b(7) = 0 : b(8) = 0 : b(9) = 0
+			; CybSys.cls 181: b(6) = 0 : b(7) = 0 : b(8) = 0 : b(9) = 0
 			dw kw_ltolptr8, 0, arr_cybsys_b+6
 			dw kw_ltolptr8, 0, arr_cybsys_b+7
 			dw kw_ltolptr8, 0, arr_cybsys_b+8
 			dw kw_ltolptr8, 0, arr_cybsys_b+9
 
-			; CybSys.cls 181: u = Ask(20, 4)
+			; CybSys.cls 182: u = Ask(20, 4)
 			dw p_cybsys_ask_c, lit_20, lit_4
 			dw kw_l_itol, var_cybsys_ask_ask, var_cybsys_uptime_u
 
-			; CybSys.cls 182: u = b(9)
+			; CybSys.cls 183: u = b(9)
 			dw kw_lptrtov8, arr_cybsys_b+9, tmp0
 			dw kw_l_itol, tmp0, var_cybsys_uptime_u
 
-			; CybSys.cls 183: u = u * 256 + b(8)
+			; CybSys.cls 184: u = u * 256 + b(8)
 			dw kw_l_mul, var_cybsys_uptime_u, llit_256, ltmp0
 			dw kw_lptrtov8, arr_cybsys_b+8, tmp1
 			dw kw_l_itol, tmp1, ltmp1
 			dw kw_l_add, ltmp0, ltmp1, var_cybsys_uptime_u
 
-			; CybSys.cls 184: u = u * 256 + b(7)
+			; CybSys.cls 185: u = u * 256 + b(7)
 			dw kw_l_mul, var_cybsys_uptime_u, llit_256, ltmp0
 			dw kw_lptrtov8, arr_cybsys_b+7, tmp1
 			dw kw_l_itol, tmp1, ltmp1
 			dw kw_l_add, ltmp0, ltmp1, var_cybsys_uptime_u
 
-			; CybSys.cls 185: u = u * 256 + b(6)
+			; CybSys.cls 186: u = u * 256 + b(6)
 			dw kw_l_mul, var_cybsys_uptime_u, llit_256, ltmp0
 			dw kw_lptrtov8, arr_cybsys_b+6, tmp1
 			dw kw_l_itol, tmp1, ltmp1
 			dw kw_l_add, ltmp0, ltmp1, var_cybsys_uptime_u
 
-			; CybSys.cls 186: Uptime = u
+			; CybSys.cls 187: Uptime = u
 			dw kw_l_mov, var_cybsys_uptime_u, var_cybsys_uptime_uptime
 			dw p_cybsys_uptime_r
 
@@ -658,31 +663,31 @@ p_cybsys_uptime:
 
 p_cybsys_tail:
 
-			; CybSys.cls 340: Dim k As Integer, n As Integer, m As Integer, c As Integer
+			; CybSys.cls 341: Dim k As Integer, n As Integer, m As Integer, c As Integer
 
-			; CybSys.cls 341: Tail = Trim$(System.CommandLine())
+			; CybSys.cls 342: Tail = Trim$(System.CommandLine())
 			dw fn_system_commandline, var_system_commandline_commandline
 			dw kw_strcpy, stmp0, var_system_commandline_commandline
 			dw kw_strtrim, var_cybsys_tail_tail, stmp0
 
-			; CybSys.cls 342: m = Len(Tail)
+			; CybSys.cls 343: m = Len(Tail)
 			dw kw_strlen, var_cybsys_tail_tail, var_cybsys_tail_m
 
-			; CybSys.cls 343: n = Peek(&HF68F)
+			; CybSys.cls 344: n = Peek(&HF68F)
 			dw kw_lptrtov8, -2417, var_cybsys_tail_n
 
-			; CybSys.cls 344: If n > 70 Then n = 70
+			; CybSys.cls 345: If n > 70 Then n = 70
 			dw kw_scpgtvl, var_cybsys_tail_n, 70
 			dw kw_goto_iffalse_n, if54_1
 			dw kw_ltov, 70, var_cybsys_tail_n
 if54_1:
 
-			; CybSys.cls 345: Do While n > 0                                 ' (the line's end: spaces after it left out)
+			; CybSys.cls 346: Do While n > 0                                 ' (the line's end: spaces after it left out)
 do55_t:
 			dw kw_scpgtvl, var_cybsys_tail_n, 0
 			dw kw_goto_iffalse_n, do55_e
 
-			; CybSys.cls 346: If Peek(&HF68F + n) <> 32 Then Exit Do
+			; CybSys.cls 347: If Peek(&HF68F + n) <> 32 Then Exit Do
 			dw kw_addl, var_cybsys_tail_n, -2417, tmp0
 			dw kw_vptrtov8, tmp0, tmp0
 			dw kw_cpnevl, tmp0, 32
@@ -690,14 +695,14 @@ do55_t:
 			dw do55_e_go
 if56_1:
 
-			; CybSys.cls 347: n = n - 1
+			; CybSys.cls 348: n = n - 1
 			dw kw_dec, var_cybsys_tail_n
 
-			; CybSys.cls 348: Loop
+			; CybSys.cls 349: Loop
 			dw do55_t_go
 do55_e:
 
-			; CybSys.cls 349: If n < m Or m = 0 Then Exit Function
+			; CybSys.cls 350: If n < m Or m = 0 Then Exit Function
 			dw kw_scpltvv, var_cybsys_tail_n, var_cybsys_tail_m
 			dw kw_ftov, tmp0
 			dw kw_cpeqvl, var_cybsys_tail_m, 0
@@ -707,19 +712,19 @@ do55_e:
 			dw p_cybsys_tail_r
 if57_1:
 
-			; CybSys.cls 350: For k = 1 To m                                 ' its last m characters: the tail, in capitals?
+			; CybSys.cls 351: For k = 1 To m                                 ' its last m characters: the tail, in capitals?
 			dw kw_ltov, 1, var_cybsys_tail_k
 			dw kw_vtov, var_cybsys_tail_m, for58_l
 			dw kw_forupv_n, var_cybsys_tail_k, for58_l, for58_e
 for58_t:
 
-			; CybSys.cls 351: c = Peek(&HF68F + n - m + k)
+			; CybSys.cls 352: c = Peek(&HF68F + n - m + k)
 			dw kw_addl, var_cybsys_tail_n, -2417, tmp0
 			dw kw_subvv, tmp0, var_cybsys_tail_m, tmp0
 			dw kw_add, tmp0, var_cybsys_tail_k, tmp0
 			dw kw_vptrtov8, tmp0, var_cybsys_tail_c
 
-			; CybSys.cls 352: If c >= 97 And c <= 122 Then c = c - 32
+			; CybSys.cls 353: If c >= 97 And c <= 122 Then c = c - 32
 			dw kw_scpgevl, var_cybsys_tail_c, 97
 			dw kw_ftov, tmp0
 			dw kw_scplevl, var_cybsys_tail_c, 122
@@ -729,7 +734,7 @@ for58_t:
 			dw kw_addl, var_cybsys_tail_c, -32, var_cybsys_tail_c
 if59_1:
 
-			; CybSys.cls 353: If c <> Asc(Mid$(Tail, k, 1)) Then Exit Function
+			; CybSys.cls 354: If c <> Asc(Mid$(Tail, k, 1)) Then Exit Function
 			dw kw_strmid, stmp1, var_cybsys_tail_tail, var_cybsys_tail_k, lit_1
 			dw kw_strasc, stmp1, tmp1
 			dw kw_cpnevv, var_cybsys_tail_c, tmp1
@@ -737,20 +742,20 @@ if59_1:
 			dw p_cybsys_tail_r
 if60_1:
 
-			; CybSys.cls 354: Next
+			; CybSys.cls 355: Next
 			dw kw_next1v_n, var_cybsys_tail_k, for58_l, for58_t
 for58_e:
 
-			; CybSys.cls 355: Tail = ""
+			; CybSys.cls 356: Tail = ""
 			dw kw_strcpy, var_cybsys_tail_tail, str0
 
-			; CybSys.cls 356: For k = 1 To m
+			; CybSys.cls 357: For k = 1 To m
 			dw kw_ltov, 1, var_cybsys_tail_k
 			dw kw_vtov, var_cybsys_tail_m, for61_l
 			dw kw_forupv_n, var_cybsys_tail_k, for61_l, for61_e
 for61_t:
 
-			; CybSys.cls 357: Tail = Tail + Chr$(Peek(&HF68F + n - m + k))
+			; CybSys.cls 358: Tail = Tail + Chr$(Peek(&HF68F + n - m + k))
 			dw kw_addl, var_cybsys_tail_n, -2417, tmp1
 			dw kw_subvv, tmp1, var_cybsys_tail_m, tmp1
 			dw kw_add, tmp1, var_cybsys_tail_k, tmp1
@@ -758,7 +763,7 @@ for61_t:
 			dw kw_strchr, stmp1, tmp1
 			dw kw_strcat, var_cybsys_tail_tail, stmp1
 
-			; CybSys.cls 358: Next
+			; CybSys.cls 359: Next
 			dw kw_next1v_n, var_cybsys_tail_k, for61_l, for61_t
 for61_e:
 			dw p_cybsys_tail_r
@@ -769,8 +774,8 @@ for61_e:
 
 p_cybsys_bdos:
 
-			; CybSys.cls 363: #asm
-			dw asm_1_363_n
+			; CybSys.cls 364: #asm
+			dw asm_1_364_n
 			dw p_cybsys_bdos_r
 
 ; ============================================================
@@ -895,24 +900,10 @@ p_doentropy_r:		; end of doentropy
 			jp ntc_xn
 p_save_c:		; call save (normal)
 			pop hl			; name
-			ld de, var_save_name
-			ld b, 72
-p_save_si0:
-			ld a, (hl)
-			ld (de), a
-			or a
-			jr z, p_save_si0_e
-			inc hl
-			inc de
-			djnz p_save_si0
-			xor a
-			ld (de), a
-p_save_si0_e:
+			ld (ntc_rf1 + 4), hl		; (by reference: var_save_name)
+			ld (ntc_rf2 + 2), hl		; (by reference: var_save_name)
 			pop hl			; n
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_save_n), de
+			ld (ntc_rf3 + 6), hl		; (by reference: var_save_n)
 			ld hl, 0
 			ld (var_save_save), hl
 			ld (var_save_h), hl
@@ -925,12 +916,12 @@ p_save_r:		; end of save
 			jp ntc_xn
 p_cybsys_ask_c:		; call ask (normal)
 			pop hl			; op
-			ld de, var_cybsys_ask_op		; (the block of 2 parameters)
-			ldi
-			ldi
+			ld (ntc_rf4 + 2), hl		; (by reference: var_cybsys_ask_op)
 			pop hl			; v
-			ldi
-			ldi
+			ld e, (hl)
+			inc hl
+			ld d, (hl)
+			ld (var_cybsys_ask_v), de
 			ld hl, 0
 			ld (var_cybsys_ask_ask), hl
 			ld (p_cybsys_ask_rs), sp
@@ -1009,19 +1000,19 @@ p_filesystem_direntry_r:		; end of direntry
 ; Inline assembly (#asm ... #endasm)
 ; ============================================================
 
-asm_1_363_n:		; #asm, CybSys.cls line 363 (normal)
-            ld (var_cybsys_hsp), sp		; CybSys.cls 364
-            ld sp, (ntc_csp)		; CybSys.cls 365
-            ld a, (var_cybsys_bdos_f)		; CybSys.cls 366
-            ld c, a		; CybSys.cls 367
-            ld de, (var_cybsys_bdos_d)		; CybSys.cls 368
-            ei                      ; (CP/M's BDOS: interrupts on) [369]
-            call 5		; CybSys.cls 370
-            di                      ; (off before SP is the threaded code again: it comes back with them on) [371]
-            ld l, a		; CybSys.cls 372
-            ld h, 0		; CybSys.cls 373
-            ld (var_cybsys_bdos_bdos), hl		; CybSys.cls 374
-            ld sp, (var_cybsys_hsp)		; CybSys.cls 375
+asm_1_364_n:		; #asm, CybSys.cls line 364 (normal)
+            ld (var_cybsys_hsp), sp		; CybSys.cls 365
+            ld sp, (ntc_csp)		; CybSys.cls 366
+            ld a, (var_cybsys_bdos_f)		; CybSys.cls 367
+            ld c, a		; CybSys.cls 368
+            ld de, (var_cybsys_bdos_d)		; CybSys.cls 369
+            ei                      ; (CP/M's BDOS: interrupts on) [370]
+            call 5		; CybSys.cls 371
+            di                      ; (off before SP is the threaded code again: it comes back with them on) [372]
+            ld l, a		; CybSys.cls 373
+            ld h, 0		; CybSys.cls 374
+            ld (var_cybsys_bdos_bdos), hl		; CybSys.cls 375
+            ld sp, (var_cybsys_hsp)		; CybSys.cls 376
 			ret			; end of #asm
 
 fn_system_commandline:		; function commandline (asm keyword), System.cls line 68
@@ -1161,14 +1152,10 @@ var_filesystem_read_read:			dw 0
 var_cybsys_clock_clock:			dw 0
 for26_l:			dw 0
 p_save_rs:			dw 0
-var_save_n:			dw 0
-			db 72			; capacity
-var_save_name:			ds 73
 var_save_h:			dw 0
 var_save_w:			dw 0
 p_cybsys_ask_rs:			dw 0
-var_cybsys_ask_op:			dw 0, 0		; parameters, one block
-var_cybsys_ask_v		equ var_cybsys_ask_op + 2
+var_cybsys_ask_v:			dw 0
 var_cybsys_ask_ask:			dw 0
 var_cybsys_bdos_bdos:			dw 0
 p_cybsys_clock_rs:			dw 0

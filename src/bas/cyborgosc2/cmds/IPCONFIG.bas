@@ -3,6 +3,7 @@
 ' and the signal. BDOS 131 20/8. Build for the cyborgos platform with CybSys.cls; a .CYB.
 '   IPCONFIG
 ' (c) 2026 Cyborg Unicorn Pty Ltd - MIT License
+Option ByRef
 Option Explicit
 Dim d(63) As Byte, r As Integer, i As Integer, m As String Max 40
 
@@ -33,6 +34,6 @@ Function Ip(ByVal i As Integer) As String
   Ip = Trim$(Str$(d(i))) + "." + Trim$(Str$(d(i + 1))) + "." + Trim$(Str$(d(i + 2))) + "." + Trim$(Str$(d(i + 3)))
 End Function
 
-Function Hx(ByVal i As Integer) As String
+Function Hx(i As Integer) As String
   Hx = Right$("0" + Hex$(d(i)), 2)
 End Function

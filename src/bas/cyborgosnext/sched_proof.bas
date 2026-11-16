@@ -2,8 +2,9 @@
 ' state lives in its own 64K slot, so it advances independently across turns - the scheduler model
 ' on the Next MMU. (The real register/SP context switch is asm, staged; this proves the banked
 ' per-task state + the round-robin loop.)
+Option ByRef
 Option Explicit
-Option Memory Paged &H4000, &H4000
+Option Memory Paged 1, &H4000, &H4000   ' <--- CHANGED (start bank first: was Option Memory Paged addr, size)
 Const NT = 3
 Dim turn As Integer, t As Integer, c As Integer
 

@@ -6,7 +6,8 @@
 			DEVICE AMSTRADCPC6128		; for SAVEAMSDOS at the end
 			org #0100
 
-NTC_TERM	equ 1		; Option Terminal: 0 none, 1 VT52, 2 ANSI (CP/M)
+NTC_TERM	equ 1		; Option Terminal: 0 none, 1 VT52, 2 ANSI, 3 ADM-3A, 4 Televideo (CP/M)
+NTC_TERM_RT	equ 0		; 1: the program calls StdIO.SetTerminal (the terminal is chosen while it runs)
 NTC_STRMAX	equ 40		; the longest string (library buffers, temps)
 NTC_MEMBANKS	equ 64		; Option Memory: the most 64K banks the Memory class looks for
 NTC_ROMENABLE	equ 0		; Option RomEnable (cpcfw, cpcmin): the start code starts the ROMs
@@ -35,13 +36,13 @@ ntc_start:
 
 main_thread:
 
-			; RENAME.bas 8: a = UCase$(Trim$(System.CommandLine()))
+			; RENAME.bas 9: a = UCase$(Trim$(System.CommandLine()))
 			dw fn_system_commandline, var_system_commandline_commandline
 			dw kw_strcpy, stmp0, var_system_commandline_commandline
 			dw kw_strtrim, stmp0, stmp0
 			dw kw_strucase, var_a, stmp0
 
-			; RENAME.bas 9: If Len(a) = 40 And Peek(&H80) > 41 Then Print "RENAME: the line is too long (40 characters at most)" : End   ' (the tail's length at #0080, CP/M's: not cut short - a cut name is another file)
+			; RENAME.bas 10: If Len(a) = 40 And Peek(&H80) > 41 Then Print "RENAME: the line is too long (40 characters at most)" : End   ' (the tail's length at #0080, CP/M's: not cut short - a cut name is another file)
 			dw kw_strlen, var_a, tmp0
 			dw kw_cpeqvl, tmp0, 40
 			dw kw_ftov, tmp0
@@ -55,10 +56,10 @@ main_thread:
 			dw kw_stop
 if1_1:
 
-			; RENAME.bas 10: p = InStr(a, " ")
+			; RENAME.bas 11: p = InStr(a, " ")
 			dw kw_strinstr, lit_1, var_a, str1, var_p
 
-			; RENAME.bas 11: If p = 0 Then Print "RENAME [v:]name newname" : End
+			; RENAME.bas 12: If p = 0 Then Print "RENAME [v:]name newname" : End
 			dw kw_cpeqvl, var_p, 0
 			dw kw_goto_iffalse_n, if2_1
 			dw kw_printstrvar, str2
@@ -66,45 +67,45 @@ if1_1:
 			dw kw_stop
 if2_1:
 
-			; RENAME.bas 12: nn = Trim$(Mid$(a, p + 1))
+			; RENAME.bas 13: nn = Trim$(Mid$(a, p + 1))
 			dw kw_addl, var_p, 1, tmp1
 			dw kw_strmid, stmp0, var_a, tmp1, lit_255
 			dw kw_strtrim, var_nn, stmp0
 
-			; RENAME.bas 13: a = Left$(a, p - 1)
+			; RENAME.bas 14: a = Left$(a, p - 1)
 			dw kw_addl, var_p, -1, tmp1
 			dw kw_strleft, var_a, var_a, tmp1
 
-			; RENAME.bas 14: If Mid$(a, 2, 1) = ":" Then
+			; RENAME.bas 15: If Mid$(a, 2, 1) = ":" Then
 			dw kw_strmid, stmp0, var_a, lit_2, lit_1
 			dw kw_strcmpeq, stmp0, str3
 			dw kw_goto_iffalse_n, if3_1
 
-			; RENAME.bas 15: v = Left$(a, 2) : f = Mid$(a, 3)
+			; RENAME.bas 16: v = Left$(a, 2) : f = Mid$(a, 3)
 			dw kw_strleft, stmp0, var_a, lit_2
 			dw kw_strcpy, var_v, stmp0
 			dw kw_strmid, var_f, var_a, lit_3, lit_255
 
-			; RENAME.bas 16: Else
+			; RENAME.bas 17: Else
 			dw if3_e_go
 if3_1:
 
-			; RENAME.bas 17: v = FileSystem.CurrentVolume() + ":" : f = a
+			; RENAME.bas 18: v = FileSystem.CurrentVolume() + ":" : f = a
 			dw fn_filesystem_currentvolume, var_filesystem_currentvolume_currentvolume
 			dw kw_strcpy, stmp0, var_filesystem_currentvolume_currentvolume
 			dw kw_strcpy, var_v, stmp0
 			dw kw_strcat, var_v, str3
 			dw kw_strcpy, var_f, var_a
 
-			; RENAME.bas 18: End If
+			; RENAME.bas 19: End If
 if3_e:
 
-			; RENAME.bas 19: If Mid$(nn, 2, 1) = ":" Then
+			; RENAME.bas 20: If Mid$(nn, 2, 1) = ":" Then
 			dw kw_strmid, stmp0, var_nn, lit_2, lit_1
 			dw kw_strcmpeq, stmp0, str3
 			dw kw_goto_iffalse_n, if4_1
 
-			; RENAME.bas 20: If Left$(nn, 2) <> v Then Print "RENAME can't move a file to another volume (COPY, then ERA)" : End
+			; RENAME.bas 21: If Left$(nn, 2) <> v Then Print "RENAME can't move a file to another volume (COPY, then ERA)" : End
 			dw kw_strleft, stmp0, var_nn, lit_2
 			dw kw_strcmpne, stmp0, var_v
 			dw kw_goto_iffalse_n, if5_1
@@ -113,16 +114,16 @@ if3_e:
 			dw kw_stop
 if5_1:
 
-			; RENAME.bas 21: nn = Mid$(nn, 3)
+			; RENAME.bas 22: nn = Mid$(nn, 3)
 			dw kw_strmid, var_nn, var_nn, lit_3, lit_255
 
-			; RENAME.bas 22: End If
+			; RENAME.bas 23: End If
 if4_1:
 
-			; RENAME.bas 23: p = InStr(nn, ".")
+			; RENAME.bas 24: p = InStr(nn, ".")
 			dw kw_strinstr, lit_1, var_nn, str5, var_p
 
-			; RENAME.bas 24: If nn = "" Or InStr(nn, " ") > 0 Or (p = 0 And Len(nn) > 8) Or (p > 9) Or (p > 0 And Len(nn) - p > 3) Then Print nn; ": not a disc name (NAME.EXT)" : End
+			; RENAME.bas 25: If nn = "" Or InStr(nn, " ") > 0 Or (p = 0 And Len(nn) > 8) Or (p > 9) Or (p > 0 And Len(nn) - p > 3) Then Print nn; ": not a disc name (NAME.EXT)" : End
 			dw kw_strcmpeq, var_nn, str6
 			dw kw_ftov, tmp0
 			dw kw_strinstr, lit_1, var_nn, str1, tmp1
@@ -154,7 +155,7 @@ if4_1:
 			dw kw_stop
 if6_1:
 
-			; RENAME.bas 25: If FileSystem.Exists(v + f) = 0 Then Print v; f; ": not found" : End
+			; RENAME.bas 26: If FileSystem.Exists(v + f) = 0 Then Print v; f; ": not found" : End
 			dw kw_strcpy, stmp0, var_v
 			dw kw_strcat, stmp0, var_f
 			dw fn_filesystem_exists, stmp0, var_filesystem_exists_exists
@@ -168,7 +169,7 @@ if6_1:
 			dw kw_stop
 if7_1:
 
-			; RENAME.bas 26: If FileSystem.Exists(v + nn) Then Print v; nn; ": taken already" : End
+			; RENAME.bas 27: If FileSystem.Exists(v + nn) Then Print v; nn; ": taken already" : End
 			dw kw_strcpy, stmp0, var_v
 			dw kw_strcat, stmp0, var_nn
 			dw fn_filesystem_exists, stmp0, var_filesystem_exists_exists
@@ -180,14 +181,14 @@ if7_1:
 			dw kw_stop
 if8_1:
 
-			; RENAME.bas 27: r = FileSystem.Rename(v + f, v + nn)
+			; RENAME.bas 28: r = FileSystem.Rename(v + f, v + nn)
 			dw kw_strcpy, stmp0, var_v
 			dw kw_strcat, stmp0, var_f
 			dw kw_strcpy, stmp1, var_v
 			dw kw_strcat, stmp1, var_nn
 			dw fn_filesystem_rename, stmp0, stmp1, var_r
 
-			; RENAME.bas 28: If FileSystem.Exists(v + nn) = False Then Print v; f; ": not renamed ("; r; ")" : End
+			; RENAME.bas 29: If FileSystem.Exists(v + nn) = False Then Print v; f; ": not renamed ("; r; ")" : End
 			dw kw_strcpy, stmp0, var_v
 			dw kw_strcat, stmp0, var_nn
 			dw fn_filesystem_exists, stmp0, var_filesystem_exists_exists
@@ -203,7 +204,7 @@ if8_1:
 			dw kw_stop
 if9_1:
 
-			; RENAME.bas 29: Print v; f; " is "; v; nn; " now"
+			; RENAME.bas 30: Print v; f; " is "; v; nn; " now"
 			dw kw_printstrvar, var_v
 			dw kw_printstrvar, var_f
 			dw kw_printstrvar, str12

@@ -1,5 +1,6 @@
 ' CRUNCH: a CyborgOS test program (build for cpm): sums 1 to 30000 with no BDOS call on the
 ' way - it only gives up the CPU when an interrupt stops it (at NTC's safe points)
+Option ByRef
 Option Explicit
 Dim i As Integer, x As Long
 Print "Crunch - summing"

@@ -6,7 +6,8 @@
 			DEVICE AMSTRADCPC6128		; for SAVEAMSDOS at the end
 			org #0100
 
-NTC_TERM	equ 1		; Option Terminal: 0 none, 1 VT52, 2 ANSI (CP/M)
+NTC_TERM	equ 1		; Option Terminal: 0 none, 1 VT52, 2 ANSI, 3 ADM-3A, 4 Televideo (CP/M)
+NTC_TERM_RT	equ 0		; 1: the program calls StdIO.SetTerminal (the terminal is chosen while it runs)
 NTC_STRMAX	equ 128		; the longest string (library buffers, temps)
 NTC_MEMBANKS	equ 64		; Option Memory: the most 64K banks the Memory class looks for
 NTC_ROMENABLE	equ 0		; Option RomEnable (cpcfw, cpcmin): the start code starts the ROMs
@@ -35,26 +36,26 @@ ntc_start:
 main_thread:
 			dw kw_bssinit, ntc_bss, ntc_bss_size		; the arrays: do they fit, clear them
 
-			; CKEY.bas 7: s = "KEYMAN test - hello from the client slot!"
+			; CKEY.bas 8: s = "KEYMAN test - hello from the client slot!"
 			dw kw_strcpy, var_s, str0
 
-			; CKEY.bas 8: For i = 1 To Len(s)
+			; CKEY.bas 9: For i = 1 To Len(s)
 			dw kw_ltov, 1, var_i
 			dw kw_strlen, var_s, for1_l
 			dw kw_forupv_n, var_i, for1_l, for1_e
 for1_t:
 
-			; CKEY.bas 9: msg(i - 1) = Asc(Mid$(s, i, 1))
+			; CKEY.bas 10: msg(i - 1) = Asc(Mid$(s, i, 1))
 			dw kw_addl, var_i, -1, tmp0
 			dw kw_strmid, stmp1, var_s, var_i, lit_1
 			dw kw_strasc, stmp1, tmp1
 			dw kw_aset8, arr_msg, tmp0, tmp1
 
-			; CKEY.bas 10: Next
+			; CKEY.bas 11: Next
 			dw kw_next1v_n, var_i, for1_l, for1_t
 for1_e:
 
-			; CKEY.bas 11: rep = CybSys.PortCall("KEYMAN", "E mu:TK " + Hex4(Len(s)) + " " + Hex4(VarPtr(msg(0))) + " " + Hex4(VarPtr(enc(0))))
+			; CKEY.bas 12: rep = CybSys.PortCall("KEYMAN", "E mu:TK " + Hex4(Len(s)) + " " + Hex4(VarPtr(msg(0))) + " " + Hex4(VarPtr(enc(0))))
 			dw kw_strlen, var_s, tmp2
 			dw p_hex4_c, tmp2
 			dw kw_strcpy, stmp2, var_hex4_hex4
@@ -71,25 +72,25 @@ for1_e:
 			dw p_cybsys_portcall_c, str1, stmp1
 			dw kw_strcpy, var_rep, var_cybsys_portcall_portcall
 
-			; CKEY.bas 12: Print "E -> "; rep
+			; CKEY.bas 13: Print "E -> "; rep
 			dw kw_printstrvar, str4
 			dw kw_printstrvar, var_rep
 			dw kw_printnl
 
-			; CKEY.bas 13: If Left$(rep, 2) <> "ok" Then End
+			; CKEY.bas 14: If Left$(rep, 2) <> "ok" Then End
 			dw kw_strleft, stmp0, var_rep, lit_2
 			dw kw_strcmpne, stmp0, str5
 			dw kw_goto_iffalse_n, if2_1
 			dw kw_stop
 if2_1:
 
-			; CKEY.bas 14: el = HexV(Trim$(Mid$(rep, 3)))
+			; CKEY.bas 15: el = HexV(Trim$(Mid$(rep, 3)))
 			dw kw_strmid, stmp0, var_rep, lit_3, lit_255
 			dw kw_strtrim, stmp0, stmp0
 			dw p_hexv_c, stmp0
 			dw kw_vtov, var_hexv_hexv, var_el
 
-			; CKEY.bas 15: rep = CybSys.PortCall("KEYMAN", "D mu:TK " + Hex4(el) + " " + Hex4(VarPtr(enc(0))) + " " + Hex4(VarPtr(dec(0))))
+			; CKEY.bas 16: rep = CybSys.PortCall("KEYMAN", "D mu:TK " + Hex4(el) + " " + Hex4(VarPtr(enc(0))) + " " + Hex4(VarPtr(dec(0))))
 			dw p_hex4_c, var_el
 			dw kw_strcpy, stmp2, var_hex4_hex4
 			dw kw_strcpy, stmp1, str6
@@ -105,35 +106,35 @@ if2_1:
 			dw p_cybsys_portcall_c, str1, stmp1
 			dw kw_strcpy, var_rep, var_cybsys_portcall_portcall
 
-			; CKEY.bas 16: Print "D -> "; rep
+			; CKEY.bas 17: Print "D -> "; rep
 			dw kw_printstrvar, str7
 			dw kw_printstrvar, var_rep
 			dw kw_printnl
 
-			; CKEY.bas 17: dl = HexV(Trim$(Mid$(rep, 3)))
+			; CKEY.bas 18: dl = HexV(Trim$(Mid$(rep, 3)))
 			dw kw_strmid, stmp0, var_rep, lit_3, lit_255
 			dw kw_strtrim, stmp0, stmp0
 			dw p_hexv_c, stmp0
 			dw kw_vtov, var_hexv_hexv, var_dl
 
-			; CKEY.bas 18: ok = 1
+			; CKEY.bas 19: ok = 1
 			dw kw_ltov, 1, var_ok
 
-			; CKEY.bas 19: If dl <> Len(s) Then ok = 0
+			; CKEY.bas 20: If dl <> Len(s) Then ok = 0
 			dw kw_strlen, var_s, tmp1
 			dw kw_cpnevv, var_dl, tmp1
 			dw kw_goto_iffalse_n, if3_1
 			dw kw_ztov, var_ok
 if3_1:
 
-			; CKEY.bas 20: For i = 0 To Len(s) - 1
+			; CKEY.bas 21: For i = 0 To Len(s) - 1
 			dw kw_ztov, var_i
 			dw kw_strlen, var_s, tmp0
 			dw kw_addl, tmp0, -1, for4_l
 			dw kw_forupv_n, var_i, for4_l, for4_e
 for4_t:
 
-			; CKEY.bas 21: If dec(i) <> msg(i) Then ok = 0
+			; CKEY.bas 22: If dec(i) <> msg(i) Then ok = 0
 			dw kw_aget8, arr_dec, var_i, tmp0
 			dw kw_aget8, arr_msg, var_i, tmp1
 			dw kw_cpnevv, tmp0, tmp1
@@ -141,11 +142,11 @@ for4_t:
 			dw kw_ztov, var_ok
 if5_1:
 
-			; CKEY.bas 22: Next
+			; CKEY.bas 23: Next
 			dw kw_next1v_n, var_i, for4_l, for4_t
 for4_e:
 
-			; CKEY.bas 23: If ok = 1 Then Print "ROUNDTRIP ok enc "; el; " bytes" Else Print "ROUNDTRIP FAIL dl "; dl
+			; CKEY.bas 24: If ok = 1 Then Print "ROUNDTRIP ok enc "; el; " bytes" Else Print "ROUNDTRIP FAIL dl "; dl
 			dw kw_cpeqvl, var_ok, 1
 			dw kw_goto_iffalse_n, if6_1
 			dw kw_printstrvar, str8
@@ -159,7 +160,7 @@ if6_1:
 			dw kw_printnl
 if6_e:
 
-			; CKEY.bas 24: End
+			; CKEY.bas 25: End
 			dw kw_stop
 
 ; ============================================================
@@ -168,23 +169,23 @@ if6_e:
 
 p_hexv:
 
-			; CKEY.bas 27: Dim q As Integer, c As Integer, v As Integer
+			; CKEY.bas 28: Dim q As Integer, c As Integer, v As Integer
 
-			; CKEY.bas 28: v = 0
+			; CKEY.bas 29: v = 0
 			dw kw_ztov, var_hexv_v
 
-			; CKEY.bas 29: For q = 1 To Len(h)
+			; CKEY.bas 30: For q = 1 To Len(h)
 			dw kw_ltov, 1, var_hexv_q
 			dw kw_strlen, var_hexv_h, for7_l
 			dw kw_forupv_n, var_hexv_q, for7_l, for7_e
 for7_t:
 
-			; CKEY.bas 30: c = Asc(UCase$(Mid$(h, q, 1)))
+			; CKEY.bas 31: c = Asc(UCase$(Mid$(h, q, 1)))
 			dw kw_strmid, stmp0, var_hexv_h, var_hexv_q, lit_1
 			dw kw_strucase, stmp0, stmp0
 			dw kw_strasc, stmp0, var_hexv_c
 
-			; CKEY.bas 31: If c >= 65 Then c = c - 55 Else c = c - 48
+			; CKEY.bas 32: If c >= 65 Then c = c - 55 Else c = c - 48
 			dw kw_scpgevl, var_hexv_c, 65
 			dw kw_goto_iffalse_n, if8_1
 			dw kw_addl, var_hexv_c, -55, var_hexv_c
@@ -193,15 +194,15 @@ if8_1:
 			dw kw_addl, var_hexv_c, -48, var_hexv_c
 if8_e:
 
-			; CKEY.bas 32: v = v * 16 + c
+			; CKEY.bas 33: v = v * 16 + c
 			dw kw_mulvl, var_hexv_v, 16, tmp0
 			dw kw_add, tmp0, var_hexv_c, var_hexv_v
 
-			; CKEY.bas 33: Next
+			; CKEY.bas 34: Next
 			dw kw_next1v_n, var_hexv_q, for7_l, for7_t
 for7_e:
 
-			; CKEY.bas 34: HexV = v
+			; CKEY.bas 35: HexV = v
 			dw kw_vtov, var_hexv_v, var_hexv_hexv
 			dw p_hexv_r
 
@@ -211,19 +212,19 @@ for7_e:
 
 p_hex4:
 
-			; CKEY.bas 37: Dim s2 As String Max 4, i As Integer, d As Integer, v As Long
+			; CKEY.bas 38: Dim s2 As String Max 4, i As Integer, d As Integer, v As Long
 
-			; CKEY.bas 38: v = n And &HFFFF
+			; CKEY.bas 39: v = n And &HFFFF
 			dw kw_l_itol, var_hex4_n, var_hex4_v
 
-			; CKEY.bas 39: s2 = ""
+			; CKEY.bas 40: s2 = ""
 			dw kw_strcpy, var_hex4_s2, str11
 
-			; CKEY.bas 40: For i = 0 To 3
+			; CKEY.bas 41: For i = 0 To 3
 			dw kw_ztov, var_hex4_i
 for9_t:
 
-			; CKEY.bas 41: d = (v \ (16 ^ (3 - i))) And 15
+			; CKEY.bas 42: d = (v \ (16 ^ (3 - i))) And 15
 			dw kw_sublv, 3, var_hex4_i, tmp4
 			dw kw_pow, lit_16, tmp4, tmp3
 			dw kw_l_itol, tmp3, ltmp3
@@ -231,16 +232,16 @@ for9_t:
 			dw kw_l_and, ltmp2, llit_15, ltmp2
 			dw kw_l_ltoi, ltmp2, var_hex4_d
 
-			; CKEY.bas 42: s2 = s2 + Mid$("0123456789ABCDEF", d + 1, 1)
+			; CKEY.bas 43: s2 = s2 + Mid$("0123456789ABCDEF", d + 1, 1)
 			dw kw_addl, var_hex4_d, 1, tmp4
 			dw kw_strmid, stmp3, str12, tmp4, lit_1
 			dw kw_strcat, var_hex4_s2, stmp3
 
-			; CKEY.bas 43: Next
+			; CKEY.bas 44: Next
 			dw kw_next1l_n, var_hex4_i, 3, for9_t
 for9_e:
 
-			; CKEY.bas 44: Hex4 = s2
+			; CKEY.bas 45: Hex4 = s2
 			dw kw_strcpy, var_hex4_hex4, var_hex4_s2
 			dw p_hex4_r
 
@@ -250,51 +251,51 @@ for9_e:
 
 p_cybsys_portcall:
 
-			; CybSys.cls 260: Dim r As Integer
+			; CybSys.cls 261: Dim r As Integer
 
-			; CybSys.cls 261: PortCall = ""
+			; CybSys.cls 262: PortCall = ""
 			dw kw_strcpy, var_cybsys_portcall_portcall, str11
 
-			; CybSys.cls 262: PutMsg msg
+			; CybSys.cls 263: PutMsg msg
 			dw p_cybsys_putmsg_c, var_cybsys_portcall_msg
 
-			; CybSys.cls 263: Do
+			; CybSys.cls 264: Do
 do19_t:
 
-			; CybSys.cls 264: r = Pt(30, nm, pn)                           ' (1: another call in the box - its turn first)
+			; CybSys.cls 265: r = Pt(30, nm, pn)                           ' (1: another call in the box - its turn first)
 			dw p_cybsys_pt_c, lit_30, var_cybsys_portcall_nm, var_cybsys_pn
 			dw kw_vtov, var_cybsys_pt_pt, var_cybsys_portcall_r
 
-			; CybSys.cls 265: Loop While r = 1
+			; CybSys.cls 266: Loop While r = 1
 			dw kw_cpeqvl, var_cybsys_portcall_r, 1
 			dw kw_goto_iftrue_n, do19_t
 do19_e:
 
-			; CybSys.cls 266: ps = r
+			; CybSys.cls 267: ps = r
 			dw kw_vtov, var_cybsys_portcall_r, var_cybsys_ps
 
-			; CybSys.cls 267: If r <> 0 Then Exit Function
+			; CybSys.cls 268: If r <> 0 Then Exit Function
 			dw kw_cpnevl, var_cybsys_portcall_r, 0
 			dw kw_goto_iffalse_n, if20_1
 			dw p_cybsys_portcall_r
 if20_1:
 
-			; CybSys.cls 268: Do
+			; CybSys.cls 269: Do
 do21_t:
 
-			; CybSys.cls 269: r = Pt(31, nm, 0)                            ' (1: not answered yet)
+			; CybSys.cls 270: r = Pt(31, nm, 0)                            ' (1: not answered yet)
 			dw p_cybsys_pt_c, lit_31, var_cybsys_portcall_nm, lit_0
 			dw kw_vtov, var_cybsys_pt_pt, var_cybsys_portcall_r
 
-			; CybSys.cls 270: Loop While r = 1
+			; CybSys.cls 271: Loop While r = 1
 			dw kw_cpeqvl, var_cybsys_portcall_r, 1
 			dw kw_goto_iftrue_n, do21_t
 do21_e:
 
-			; CybSys.cls 271: ps = r
+			; CybSys.cls 272: ps = r
 			dw kw_vtov, var_cybsys_portcall_r, var_cybsys_ps
 
-			; CybSys.cls 272: If r = 0 Then PortCall = GetMsg()
+			; CybSys.cls 273: If r = 0 Then PortCall = GetMsg()
 			dw kw_cpeqvl, var_cybsys_portcall_r, 0
 			dw kw_goto_iffalse_n, if22_1
 			dw p_cybsys_getmsg_c
@@ -308,19 +309,20 @@ if22_1:
 
 p_cybsys_pt:
 
-			; CybSys.cls 307: Dim k As Integer, a As Integer
+			; CybSys.cls 308: Dim k As Integer, a As Integer
 
-			; CybSys.cls 308: nm = UCase$(nm)
+			; CybSys.cls 309: nm = UCase$(nm)
 			dw kw_strucase, var_cybsys_pt_nm, var_cybsys_pt_nm
 
-			; CybSys.cls 309: b(0) = op
-			dw kw_vtolptr8, var_cybsys_pt_op, arr_cybsys_b
+			; CybSys.cls 310: b(0) = op
+ntc_rf1:
+			dw kw_vtolptr8, 0, arr_cybsys_b
 
-			; CybSys.cls 310: For k = 1 To 8
+			; CybSys.cls 311: For k = 1 To 8
 			dw kw_ltov, 1, var_cybsys_pt_k
 for27_t:
 
-			; CybSys.cls 311: If k <= Len(nm) Then b(k + 1) = Asc(Mid$(nm, k, 1)) Else b(k + 1) = 32
+			; CybSys.cls 312: If k <= Len(nm) Then b(k + 1) = Asc(Mid$(nm, k, 1)) Else b(k + 1) = 32
 			dw kw_strlen, var_cybsys_pt_nm, tmp1
 			dw kw_scplevv, var_cybsys_pt_k, tmp1
 			dw kw_goto_iffalse_n, if28_1
@@ -334,14 +336,14 @@ if28_1:
 			dw kw_aset8, arr_cybsys_b, tmp0, lit_32
 if28_e:
 
-			; CybSys.cls 312: Next
+			; CybSys.cls 313: Next
 			dw kw_next1l_n, var_cybsys_pt_k, 8, for27_t
 for27_e:
 
-			; CybSys.cls 313: a = VarPtr(pm)
+			; CybSys.cls 314: a = VarPtr(pm)
 			dw kw_vtov, vp_arr_cybsys_pm, var_cybsys_pt_a
 
-			; CybSys.cls 314: b(10) = a And 255 : b(11) = ((a And &HFF00) \ 256) And 255
+			; CybSys.cls 315: b(10) = a And 255 : b(11) = ((a And &HFF00) \ 256) And 255
 			dw kw_andvl, var_cybsys_pt_a, 255, tmp1
 			dw kw_vtolptr8, tmp1, arr_cybsys_b+10
 			dw kw_andvl, var_cybsys_pt_a, -256, tmp1
@@ -349,14 +351,15 @@ for27_e:
 			dw kw_andvl, tmp1, 255, tmp1
 			dw kw_vtolptr8, tmp1, arr_cybsys_b+11
 
-			; CybSys.cls 315: b(12) = n
-			dw kw_vtolptr8, var_cybsys_pt_n, arr_cybsys_b+12
+			; CybSys.cls 316: b(12) = n
+ntc_rf2:
+			dw kw_vtolptr8, 0, arr_cybsys_b+12
 
-			; CybSys.cls 316: Pt = Bdos(131, VarPtr(b))
+			; CybSys.cls 317: Pt = Bdos(131, VarPtr(b))
 			dw p_cybsys_bdos_c, lit_131, vp_arr_cybsys_b
 			dw kw_vtov, var_cybsys_bdos_bdos, var_cybsys_pt_pt
 
-			; CybSys.cls 317: pn = b(12)
+			; CybSys.cls 318: pn = b(12)
 			dw kw_lptrtov8, arr_cybsys_b+12, var_cybsys_pn
 			dw p_cybsys_pt_r
 
@@ -366,30 +369,32 @@ for27_e:
 
 p_cybsys_putmsg:
 
-			; CybSys.cls 320: Dim k As Integer
+			; CybSys.cls 321: Dim k As Integer
 
-			; CybSys.cls 321: pn = Len(msg)
-			dw kw_strlen, var_cybsys_putmsg_msg, var_cybsys_pn
+			; CybSys.cls 322: pn = Len(msg)
+ntc_rf3:
+			dw kw_strlen, 0, var_cybsys_pn
 
-			; CybSys.cls 322: If pn > 128 Then pn = 128
+			; CybSys.cls 323: If pn > 128 Then pn = 128
 			dw kw_scpgtvl, var_cybsys_pn, 128
 			dw kw_goto_iffalse_n, if29_1
 			dw kw_ltov, 128, var_cybsys_pn
 if29_1:
 
-			; CybSys.cls 323: For k = 1 To pn
+			; CybSys.cls 324: For k = 1 To pn
 			dw kw_ltov, 1, var_cybsys_putmsg_k
 			dw kw_vtov, var_cybsys_pn, for30_l
 			dw kw_forupv_n, var_cybsys_putmsg_k, for30_l, for30_e
 for30_t:
 
-			; CybSys.cls 324: pm(k - 1) = Asc(Mid$(msg, k, 1))
+			; CybSys.cls 325: pm(k - 1) = Asc(Mid$(msg, k, 1))
 			dw kw_addl, var_cybsys_putmsg_k, -1, tmp0
-			dw kw_strmid, stmp1, var_cybsys_putmsg_msg, var_cybsys_putmsg_k, lit_1
+ntc_rf4:
+			dw kw_strmid, stmp1, 0, var_cybsys_putmsg_k, lit_1
 			dw kw_strasc, stmp1, tmp1
 			dw kw_aset8, arr_cybsys_pm, tmp0, tmp1
 
-			; CybSys.cls 325: Next
+			; CybSys.cls 326: Next
 			dw kw_next1v_n, var_cybsys_putmsg_k, for30_l, for30_t
 for30_e:
 			dw p_cybsys_putmsg_r
@@ -400,23 +405,23 @@ for30_e:
 
 p_cybsys_getmsg:
 
-			; CybSys.cls 328: Dim k As Integer
+			; CybSys.cls 329: Dim k As Integer
 
-			; CybSys.cls 329: GetMsg = ""
+			; CybSys.cls 330: GetMsg = ""
 			dw kw_strcpy, var_cybsys_getmsg_getmsg, str11
 
-			; CybSys.cls 330: For k = 0 To pn - 1
+			; CybSys.cls 331: For k = 0 To pn - 1
 			dw kw_ztov, var_cybsys_getmsg_k
 			dw kw_addl, var_cybsys_pn, -1, for31_l
 			dw kw_forupv_n, var_cybsys_getmsg_k, for31_l, for31_e
 for31_t:
 
-			; CybSys.cls 331: GetMsg = GetMsg + Chr$(pm(k))
+			; CybSys.cls 332: GetMsg = GetMsg + Chr$(pm(k))
 			dw kw_aget8, arr_cybsys_pm, var_cybsys_getmsg_k, tmp1
 			dw kw_strchr, stmp1, tmp1
 			dw kw_strcat, var_cybsys_getmsg_getmsg, stmp1
 
-			; CybSys.cls 332: Next
+			; CybSys.cls 333: Next
 			dw kw_next1v_n, var_cybsys_getmsg_k, for31_l, for31_t
 for31_e:
 			dw p_cybsys_getmsg_r
@@ -427,8 +432,8 @@ for31_e:
 
 p_cybsys_bdos:
 
-			; CybSys.cls 363: #asm
-			dw asm_1_363_n
+			; CybSys.cls 364: #asm
+			dw asm_1_364_n
 			dw p_cybsys_bdos_r
 
 ; ============================================================
@@ -535,10 +540,7 @@ p_cybsys_portcall_r:		; end of portcall
 			jp ntc_xn
 p_cybsys_pt_c:		; call pt (normal)
 			pop hl			; op
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_cybsys_pt_op), de
+			ld (ntc_rf1 + 2), hl		; (by reference: var_cybsys_pt_op)
 			pop hl			; nm
 			ld de, var_cybsys_pt_nm
 			ld b, 128
@@ -554,10 +556,7 @@ p_cybsys_pt_si1:
 			ld (de), a
 p_cybsys_pt_si1_e:
 			pop hl			; n
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_cybsys_pt_n), de
+			ld (ntc_rf2 + 2), hl		; (by reference: var_cybsys_pt_n)
 			ld hl, 0
 			ld (var_cybsys_pt_pt), hl
 			ld (var_cybsys_pt_k), hl
@@ -570,19 +569,8 @@ p_cybsys_pt_r:		; end of pt
 			jp ntc_xn
 p_cybsys_putmsg_c:		; call putmsg (normal)
 			pop hl			; msg
-			ld de, var_cybsys_putmsg_msg
-			ld b, 128
-p_cybsys_putmsg_si0:
-			ld a, (hl)
-			ld (de), a
-			or a
-			jr z, p_cybsys_putmsg_si0_e
-			inc hl
-			inc de
-			djnz p_cybsys_putmsg_si0
-			xor a
-			ld (de), a
-p_cybsys_putmsg_si0_e:
+			ld (ntc_rf3 + 2), hl		; (by reference: var_cybsys_putmsg_msg)
+			ld (ntc_rf4 + 4), hl		; (by reference: var_cybsys_putmsg_msg)
 			ld hl, 0
 			ld (var_cybsys_putmsg_k), hl
 			ld (p_cybsys_putmsg_rs), sp
@@ -623,19 +611,19 @@ p_cybsys_bdos_r:		; end of bdos
 ; Inline assembly (#asm ... #endasm)
 ; ============================================================
 
-asm_1_363_n:		; #asm, CybSys.cls line 363 (normal)
-            ld (var_cybsys_hsp), sp		; CybSys.cls 364
-            ld sp, (ntc_csp)		; CybSys.cls 365
-            ld a, (var_cybsys_bdos_f)		; CybSys.cls 366
-            ld c, a		; CybSys.cls 367
-            ld de, (var_cybsys_bdos_d)		; CybSys.cls 368
-            ei                      ; (CP/M's BDOS: interrupts on) [369]
-            call 5		; CybSys.cls 370
-            di                      ; (off before SP is the threaded code again: it comes back with them on) [371]
-            ld l, a		; CybSys.cls 372
-            ld h, 0		; CybSys.cls 373
-            ld (var_cybsys_bdos_bdos), hl		; CybSys.cls 374
-            ld sp, (var_cybsys_hsp)		; CybSys.cls 375
+asm_1_364_n:		; #asm, CybSys.cls line 364 (normal)
+            ld (var_cybsys_hsp), sp		; CybSys.cls 365
+            ld sp, (ntc_csp)		; CybSys.cls 366
+            ld a, (var_cybsys_bdos_f)		; CybSys.cls 367
+            ld c, a		; CybSys.cls 368
+            ld de, (var_cybsys_bdos_d)		; CybSys.cls 369
+            ei                      ; (CP/M's BDOS: interrupts on) [370]
+            call 5		; CybSys.cls 371
+            di                      ; (off before SP is the threaded code again: it comes back with them on) [372]
+            ld l, a		; CybSys.cls 373
+            ld h, 0		; CybSys.cls 374
+            ld (var_cybsys_bdos_bdos), hl		; CybSys.cls 375
+            ld sp, (var_cybsys_hsp)		; CybSys.cls 376
 			ret			; end of #asm
 
 
@@ -684,16 +672,12 @@ var_cybsys_ps:			dw 0
 			db 128			; capacity
 var_cybsys_getmsg_getmsg:			ds 129
 p_cybsys_pt_rs:			dw 0
-var_cybsys_pt_op:			dw 0
-var_cybsys_pt_n:			dw 0
 			db 128			; capacity
 var_cybsys_pt_nm:			ds 129
 var_cybsys_pt_k:			dw 0
 var_cybsys_pt_a:			dw 0
 var_cybsys_bdos_bdos:			dw 0
 p_cybsys_putmsg_rs:			dw 0
-			db 128			; capacity
-var_cybsys_putmsg_msg:			ds 129
 var_cybsys_putmsg_k:			dw 0
 for30_l:			dw 0
 p_cybsys_getmsg_rs:			dw 0

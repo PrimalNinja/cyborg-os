@@ -6,5 +6,6 @@
 ' address: a name or 192.168.1.20; the port SLOTD's (6464) unless given. word: the one SLOTD asks for.
 ' -o target: that slot there killed and taken over (only one SLOTD allows). -f: a running slot taken by
 ' another kind of machine (a vCPC takes any anyway; a CPC only with -f).
+Option ByRef
 Option Explicit
 CybXfer.Run(0)                                   ' copy: pause, copy, unpause (the source goes on)

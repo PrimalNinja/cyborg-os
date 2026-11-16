@@ -8,6 +8,7 @@
 ' Any file the drive has (its own directory: UniDOS's folder, a RAM disc's). A file is copied as
 ' CP/M sees it, 8K at a time: from UniDOS to its exact length (from its listing), else to its
 ' last record. An AMSDOS header (a CPC .BIN's) is not copied (CP/M reads past it)
+Option ByRef
 Option Explicit
 Dim buf(8191) As Byte
 Dim sns(63) As String Max 12, szs(63) As Long, k As Integer

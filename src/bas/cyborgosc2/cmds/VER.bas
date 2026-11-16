@@ -5,6 +5,7 @@
 ' answers its own, and nothing is asked of the kernel. Build for cyborgos with CybSys.cls.
 '   VER            CyborgOS 20261108.003 (CPC)
 ' (c) 2026 Cyborg Unicorn Pty Ltd - MIT License
+Option ByRef
 Option Explicit
 Dim d As Integer, n As Integer, h As Integer, s As String Max 40
 If CybSys.Ask(7, 0) = 255 Then Print "VER: not CyborgOS" : End      ' (op 7, the memory: every CyborgOS answers it; the

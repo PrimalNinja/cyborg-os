@@ -6,7 +6,8 @@
 			DEVICE AMSTRADCPC6128		; for SAVEAMSDOS at the end
 			org #0100
 
-NTC_TERM	equ 1		; Option Terminal: 0 none, 1 VT52, 2 ANSI (CP/M)
+NTC_TERM	equ 1		; Option Terminal: 0 none, 1 VT52, 2 ANSI, 3 ADM-3A, 4 Televideo (CP/M)
+NTC_TERM_RT	equ 0		; 1: the program calls StdIO.SetTerminal (the terminal is chosen while it runs)
 NTC_STRMAX	equ 72		; the longest string (library buffers, temps)
 NTC_MEMBANKS	equ 64		; Option Memory: the most 64K banks the Memory class looks for
 NTC_ROMENABLE	equ 0		; Option RomEnable (cpcfw, cpcmin): the start code starts the ROMs
@@ -36,7 +37,7 @@ ntc_start:
 main_thread:
 			dw kw_bssinit, ntc_bss, ntc_bss_size		; the arrays: do they fit, clear them
 
-			; RTCTEST.bas 17: If Not Found() Then Print "No DS12887 clock at &FD14 / &FD15 (register D: "; Hex2(Rg(13)); ")" : End
+			; RTCTEST.bas 18: If Not Found() Then Print "No DS12887 clock at &FD14 / &FD15 (register D: "; Hex2(Rg(13)); ")" : End
 			dw p_found_c
 			dw kw_vtov, var_found_found, tmp0
 			dw kw_notv, tmp0, tmp0
@@ -51,36 +52,36 @@ main_thread:
 			dw kw_stop
 if1_1:
 
-			; RTCTEST.bas 18: regb = Rg(11)
+			; RTCTEST.bas 19: regb = Rg(11)
 			dw p_rg_c, lit_11
 			dw kw_vtov, var_rg_rg, var_regb
 
-			; RTCTEST.bas 19: bin = (regb And 4) <> 0
+			; RTCTEST.bas 20: bin = (regb And 4) <> 0
 			dw kw_andvl, var_regb, 4, tmp0
 			dw kw_cpnevl, tmp0, 0
 			dw kw_ftov, var_bin
 
-			; RTCTEST.bas 20: h24 = (regb And 2) <> 0
+			; RTCTEST.bas 21: h24 = (regb And 2) <> 0
 			dw kw_andvl, var_regb, 2, tmp0
 			dw kw_cpnevl, tmp0, 0
 			dw kw_ftov, var_h24
 
-			; RTCTEST.bas 21: a = UCase$(Trim$(CybSys.Tail()))
+			; RTCTEST.bas 22: a = UCase$(Trim$(CybSys.Tail()))
 			dw p_cybsys_tail_c
 			dw kw_strcpy, stmp0, var_cybsys_tail_tail
 			dw kw_strtrim, stmp0, stmp0
 			dw kw_strucase, var_a, stmp0
 
-			; RTCTEST.bas 22: If Left$(a, 4) = "SET " Then
+			; RTCTEST.bas 23: If Left$(a, 4) = "SET " Then
 			dw kw_strleft, stmp0, var_a, lit_4
 			dw kw_strcmpeq, stmp0, str2
 			dw kw_goto_iffalse_n, if2_1
 
-			; RTCTEST.bas 23: a = Trim$(Mid$(a, 5))
+			; RTCTEST.bas 24: a = Trim$(Mid$(a, 5))
 			dw kw_strmid, stmp0, var_a, lit_5, lit_255
 			dw kw_strtrim, var_a, stmp0
 
-			; RTCTEST.bas 24: If Len(a) < 19 Then Print "RTCTEST SET yyyy-mm-dd hh:mm:ss" : End
+			; RTCTEST.bas 25: If Len(a) < 19 Then Print "RTCTEST SET yyyy-mm-dd hh:mm:ss" : End
 			dw kw_strlen, var_a, tmp0
 			dw kw_scpltvl, tmp0, 19
 			dw kw_goto_iffalse_n, if3_1
@@ -89,11 +90,11 @@ if1_1:
 			dw kw_stop
 if3_1:
 
-			; RTCTEST.bas 25: r = CybSys.Claim("RTC", 0)
+			; RTCTEST.bas 26: r = CybSys.Claim("RTC", 0)
 			dw p_cybsys_claim_c, str4, lit_0
 			dw kw_vtov, var_cybsys_claim_claim, var_r
 
-			; RTCTEST.bas 26: If r <> 0 And r <> 255 Then Print "The clock is claimed by slot "; Trim$(Str$(r)); " (CLAIMS)" : End
+			; RTCTEST.bas 27: If r <> 0 And r <> 255 Then Print "The clock is claimed by slot "; Trim$(Str$(r)); " (CLAIMS)" : End
 			dw kw_cpnevl, var_r, 0
 			dw kw_ftov, tmp0
 			dw kw_cpnevl, var_r, 255
@@ -109,7 +110,7 @@ if3_1:
 			dw kw_stop
 if4_1:
 
-			; RTCTEST.bas 27: yy = Val(Mid$(a, 1, 4)) : mo = Val(Mid$(a, 6, 2)) : dd = Val(Mid$(a, 9, 2))
+			; RTCTEST.bas 28: yy = Val(Mid$(a, 1, 4)) : mo = Val(Mid$(a, 6, 2)) : dd = Val(Mid$(a, 9, 2))
 			dw kw_strmid, stmp0, var_a, lit_1, lit_4
 			dw kw_strval, stmp0, var_yy
 			dw kw_strmid, stmp0, var_a, lit_6, lit_2
@@ -117,7 +118,7 @@ if4_1:
 			dw kw_strmid, stmp0, var_a, lit_9, lit_2
 			dw kw_strval, stmp0, var_dd
 
-			; RTCTEST.bas 28: hh = Val(Mid$(a, 12, 2)) : mi = Val(Mid$(a, 15, 2)) : ss = Val(Mid$(a, 18, 2))
+			; RTCTEST.bas 29: hh = Val(Mid$(a, 12, 2)) : mi = Val(Mid$(a, 15, 2)) : ss = Val(Mid$(a, 18, 2))
 			dw kw_strmid, stmp0, var_a, lit_12, lit_2
 			dw kw_strval, stmp0, var_hh
 			dw kw_strmid, stmp0, var_a, lit_15, lit_2
@@ -125,11 +126,11 @@ if4_1:
 			dw kw_strmid, stmp0, var_a, lit_18, lit_2
 			dw kw_strval, stmp0, var_ss
 
-			; RTCTEST.bas 29: WrReg 11, regb Or 128                         ' SET: the clock held while it is written
+			; RTCTEST.bas 30: WrReg 11, regb Or 128                         ' SET: the clock held while it is written
 			dw kw_orvl, var_regb, 128, tmp1
 			dw p_wrreg_c, lit_11, tmp1
 
-			; RTCTEST.bas 30: WrReg 0, Fm(ss) : WrReg 2, Fm(mi) : WrReg 4, Fm(hh)
+			; RTCTEST.bas 31: WrReg 0, Fm(ss) : WrReg 2, Fm(mi) : WrReg 4, Fm(hh)
 			dw p_fm_c, var_ss
 			dw kw_vtov, var_fm_fm, tmp1
 			dw p_wrreg_c, lit_0, tmp1
@@ -140,7 +141,7 @@ if4_1:
 			dw kw_vtov, var_fm_fm, tmp1
 			dw p_wrreg_c, lit_4, tmp1
 
-			; RTCTEST.bas 31: WrReg 7, Fm(dd) : WrReg 8, Fm(mo) : WrReg 9, Fm(yy Mod 100) : WrReg 50, Fm(yy \ 100)
+			; RTCTEST.bas 32: WrReg 7, Fm(dd) : WrReg 8, Fm(mo) : WrReg 9, Fm(yy Mod 100) : WrReg 50, Fm(yy \ 100)
 			dw p_fm_c, var_dd
 			dw kw_vtov, var_fm_fm, tmp1
 			dw p_wrreg_c, lit_7, tmp1
@@ -156,51 +157,51 @@ if4_1:
 			dw kw_vtov, var_fm_fm, tmp1
 			dw p_wrreg_c, lit_50, tmp1
 
-			; RTCTEST.bas 32: WrReg 11, (regb And 127) Or 2                 ' running again, 24 hours
+			; RTCTEST.bas 33: WrReg 11, (regb And 127) Or 2                 ' running again, 24 hours
 			dw kw_andvl, var_regb, 127, tmp1
 			dw kw_orvl, tmp1, 2, tmp1
 			dw p_wrreg_c, lit_11, tmp1
 
-			; RTCTEST.bas 33: regb = Rg(11)
+			; RTCTEST.bas 34: regb = Rg(11)
 			dw p_rg_c, lit_11
 			dw kw_vtov, var_rg_rg, var_regb
 
-			; RTCTEST.bas 34: h24 = 1
+			; RTCTEST.bas 35: h24 = 1
 			dw kw_ltov, 1, var_h24
 
-			; RTCTEST.bas 35: r = CybSys.Release("RTC", 0)
+			; RTCTEST.bas 36: r = CybSys.Release("RTC", 0)
 			dw p_cybsys_release_c, str4, lit_0
 			dw kw_vtov, var_cybsys_release_release, var_r
 
-			; RTCTEST.bas 36: Print "Set."
+			; RTCTEST.bas 37: Print "Set."
 			dw kw_printstrvar, str7
 			dw kw_printnl
 
-			; RTCTEST.bas 37: ElseIf a <> "" Then
+			; RTCTEST.bas 38: ElseIf a <> "" Then
 			dw if2_e_go
 if2_1:
 			dw kw_strcmpne, var_a, str8
 			dw kw_goto_iffalse_n, if2_2
 
-			; RTCTEST.bas 38: Print "RTCTEST                          the date and time"
+			; RTCTEST.bas 39: Print "RTCTEST                          the date and time"
 			dw kw_printstrvar, str9
 			dw kw_printnl
 
-			; RTCTEST.bas 39: Print "RTCTEST SET yyyy-mm-dd hh:mm:ss  set it"
+			; RTCTEST.bas 40: Print "RTCTEST SET yyyy-mm-dd hh:mm:ss  set it"
 			dw kw_printstrvar, str10
 			dw kw_printnl
 
-			; RTCTEST.bas 40: End
+			; RTCTEST.bas 41: End
 			dw kw_stop
 
-			; RTCTEST.bas 41: End If
+			; RTCTEST.bas 42: End If
 if2_2:
 if2_e:
 
-			; RTCTEST.bas 42: n = 0
+			; RTCTEST.bas 43: n = 0
 			dw kw_ztov, var_n
 
-			; RTCTEST.bas 43: Do While (Rg(10) And 128) <> 0                  ' an update going on: wait for it to end (under 2 ms)
+			; RTCTEST.bas 44: Do While (Rg(10) And 128) <> 0                  ' an update going on: wait for it to end (under 2 ms)
 do5_t:
 			dw p_rg_c, lit_10
 			dw kw_vtov, var_rg_rg, tmp0
@@ -208,10 +209,10 @@ do5_t:
 			dw kw_cpnevl, tmp0, 0
 			dw kw_goto_iffalse_n, do5_e
 
-			; RTCTEST.bas 44: n = n + 1
+			; RTCTEST.bas 45: n = n + 1
 			dw kw_inc, var_n
 
-			; RTCTEST.bas 45: If n > 1000 Then Print "The clock stays in its update (register A: "; Hex2(Rg(10)); ")" : End
+			; RTCTEST.bas 46: If n > 1000 Then Print "The clock stays in its update (register A: "; Hex2(Rg(10)); ")" : End
 			dw kw_scpgtvl, var_n, 1000
 			dw kw_goto_iffalse_n, do5_t
 			dw p_rg_c, lit_10
@@ -224,11 +225,11 @@ do5_t:
 			dw kw_stop
 if6_1:
 
-			; RTCTEST.bas 46: Loop
+			; RTCTEST.bas 47: Loop
 			dw do5_t_go
 do5_e:
 
-			; RTCTEST.bas 47: ss = Dc(Rg(0)) : mi = Dc(Rg(2)) : r = Rg(4) : wd = Dc(Rg(6))
+			; RTCTEST.bas 48: ss = Dc(Rg(0)) : mi = Dc(Rg(2)) : r = Rg(4) : wd = Dc(Rg(6))
 			dw p_rg_c, lit_0
 			dw kw_vtov, var_rg_rg, tmp0
 			dw p_dc_c, tmp0
@@ -244,7 +245,7 @@ do5_e:
 			dw p_dc_c, tmp0
 			dw kw_vtov, var_dc_dc, var_wd
 
-			; RTCTEST.bas 48: dd = Dc(Rg(7)) : mo = Dc(Rg(8)) : yy = Dc(Rg(9)) : cen = Rg(50)
+			; RTCTEST.bas 49: dd = Dc(Rg(7)) : mo = Dc(Rg(8)) : yy = Dc(Rg(9)) : cen = Rg(50)
 			dw p_rg_c, lit_7
 			dw kw_vtov, var_rg_rg, tmp0
 			dw p_dc_c, tmp0
@@ -260,50 +261,50 @@ do5_e:
 			dw p_rg_c, lit_50
 			dw kw_vtov, var_rg_rg, var_cen
 
-			; RTCTEST.bas 49: pm = 0
+			; RTCTEST.bas 50: pm = 0
 			dw kw_ztov, var_pm
 
-			; RTCTEST.bas 50: If Not h24 Then
+			; RTCTEST.bas 51: If Not h24 Then
 			dw kw_notv, var_h24, tmp0
 			dw kw_goto_ifzero_n, tmp0, if7_1
 
-			; RTCTEST.bas 51: pm = (r And 128) <> 0
+			; RTCTEST.bas 52: pm = (r And 128) <> 0
 			dw kw_andvl, var_r, 128, tmp0
 			dw kw_cpnevl, tmp0, 0
 			dw kw_ftov, var_pm
 
-			; RTCTEST.bas 52: hh = Dc(r And 127)
+			; RTCTEST.bas 53: hh = Dc(r And 127)
 			dw kw_andvl, var_r, 127, tmp0
 			dw p_dc_c, tmp0
 			dw kw_vtov, var_dc_dc, var_hh
 
-			; RTCTEST.bas 53: If hh = 12 Then hh = 0
+			; RTCTEST.bas 54: If hh = 12 Then hh = 0
 			dw kw_cpeqvl, var_hh, 12
 			dw kw_goto_iffalse_n, if8_1
 			dw kw_ztov, var_hh
 if8_1:
 
-			; RTCTEST.bas 54: If pm Then hh = hh + 12
+			; RTCTEST.bas 55: If pm Then hh = hh + 12
 			dw kw_goto_ifzero_n, var_pm, if7_e
 			dw kw_addl, var_hh, 12, var_hh
 if9_1:
 
-			; RTCTEST.bas 55: Else
+			; RTCTEST.bas 56: Else
 			dw if7_e_go
 if7_1:
 
-			; RTCTEST.bas 56: hh = Dc(r)
+			; RTCTEST.bas 57: hh = Dc(r)
 			dw p_dc_c, var_r
 			dw kw_vtov, var_dc_dc, var_hh
 
-			; RTCTEST.bas 57: End If
+			; RTCTEST.bas 58: End If
 if7_e:
 
-			; RTCTEST.bas 58: cen = Dc(cen)
+			; RTCTEST.bas 59: cen = Dc(cen)
 			dw p_dc_c, var_cen
 			dw kw_vtov, var_dc_dc, var_cen
 
-			; RTCTEST.bas 59: If cen < 19 Or cen > 21 Then cen = 20                ' (no century register: 20)
+			; RTCTEST.bas 60: If cen < 19 Or cen > 21 Then cen = 20                ' (no century register: 20)
 			dw kw_scpltvl, var_cen, 19
 			dw kw_ftov, tmp0
 			dw kw_scpgtvl, var_cen, 21
@@ -313,7 +314,7 @@ if7_e:
 			dw kw_ltov, 20, var_cen
 if10_1:
 
-			; RTCTEST.bas 60: Print "DS12887 at &FD14: "; Trim$(Str$(cen)); Two(yy); "-"; Two(mo); "-"; Two(dd); " "; Two(hh); ":"; Two(mi); ":"; Two(ss); "  ("; Day(wd); ")"
+			; RTCTEST.bas 61: Print "DS12887 at &FD14: "; Trim$(Str$(cen)); Two(yy); "-"; Two(mo); "-"; Two(dd); " "; Two(hh); ":"; Two(mi); ":"; Two(ss); "  ("; Day(wd); ")"
 			dw kw_strstr, stmp0, var_cen
 			dw kw_strtrim, stmp0, stmp0
 			dw kw_printstrvar, str12
@@ -341,15 +342,15 @@ if10_1:
 			dw kw_printstrvar, str1
 			dw kw_printnl
 
-			; RTCTEST.bas 61: a = "BCD"
+			; RTCTEST.bas 62: a = "BCD"
 			dw kw_strcpy, var_a, str17
 
-			; RTCTEST.bas 62: If bin Then a = "binary"
+			; RTCTEST.bas 63: If bin Then a = "binary"
 			dw kw_goto_ifzero_n, var_bin, if11_1
 			dw kw_strcpy, var_a, str18
 if11_1:
 
-			; RTCTEST.bas 63: If h24 Then a = a + ", 24 hour" Else a = a + ", 12 hour"
+			; RTCTEST.bas 64: If h24 Then a = a + ", 24 hour" Else a = a + ", 12 hour"
 			dw kw_goto_ifzero_n, var_h24, if12_1
 			dw kw_strcat, var_a, str19
 			dw if12_e_go
@@ -357,7 +358,7 @@ if12_1:
 			dw kw_strcat, var_a, str20
 if12_e:
 
-			; RTCTEST.bas 64: Print "Mode: "; a; "  A="; Hex2(Rg(10)); " B="; Hex2(regb); " D="; Hex2(Rg(13))
+			; RTCTEST.bas 65: Print "Mode: "; a; "  A="; Hex2(Rg(10)); " B="; Hex2(regb); " D="; Hex2(Rg(13))
 			dw kw_printstrvar, str21
 			dw kw_printstrvar, var_a
 			dw p_rg_c, lit_10
@@ -375,7 +376,7 @@ if12_e:
 			dw kw_printstrvar, var_hex2_hex2
 			dw kw_printnl
 
-			; RTCTEST.bas 65: End
+			; RTCTEST.bas 66: End
 			dw kw_stop
 
 ; ============================================================
@@ -384,10 +385,11 @@ if12_e:
 
 p_rg:
 
-			; RTCTEST.bas 69: Out RSEL, i
-			dw kw_out, lit_m747, var_rg_i
+			; RTCTEST.bas 70: Out RSEL, i
+ntc_rf1:
+			dw kw_out, lit_m747, 0
 
-			; RTCTEST.bas 70: Rg = Inp(RDAT) And 255
+			; RTCTEST.bas 71: Rg = Inp(RDAT) And 255
 			dw kw_inp, lit_m748, tmp1
 			dw kw_andvl, tmp1, 255, var_rg_rg
 			dw p_rg_r
@@ -398,10 +400,11 @@ p_rg:
 
 p_wrreg:
 
-			; RTCTEST.bas 73: Out RSEL, i
-			dw kw_out, lit_m747, var_wrreg_i
+			; RTCTEST.bas 74: Out RSEL, i
+ntc_rf2:
+			dw kw_out, lit_m747, 0
 
-			; RTCTEST.bas 74: Out RDAT, v
+			; RTCTEST.bas 75: Out RDAT, v
 			dw kw_out, lit_m748, var_wrreg_v
 			dw p_wrreg_r
 
@@ -411,7 +414,7 @@ p_wrreg:
 
 p_found:
 
-			; RTCTEST.bas 78: Found = ((Rg(10) And &H70) = &H20) And ((Rg(13) And 127) = 0)
+			; RTCTEST.bas 79: Found = ((Rg(10) And &H70) = &H20) And ((Rg(13) And 127) = 0)
 			dw p_rg_c, lit_10
 			dw kw_vtov, var_rg_rg, tmp0
 			dw kw_andvl, tmp0, 112, tmp0
@@ -431,7 +434,7 @@ p_found:
 
 p_dc:
 
-			; RTCTEST.bas 82: If bin Then Dc = v Else Dc = (v \ 16) * 10 + (v And 15)
+			; RTCTEST.bas 83: If bin Then Dc = v Else Dc = (v \ 16) * 10 + (v And 15)
 			dw kw_goto_ifzero_n, var_bin, if13_1
 			dw kw_vtov, var_dc_v, var_dc_dc
 			dw if13_e_go
@@ -449,7 +452,7 @@ if13_e:
 
 p_fm:
 
-			; RTCTEST.bas 85: If bin Then Fm = v Else Fm = (v \ 10) * 16 + (v Mod 10)
+			; RTCTEST.bas 86: If bin Then Fm = v Else Fm = (v \ 10) * 16 + (v Mod 10)
 			dw kw_goto_ifzero_n, var_bin, if14_1
 			dw kw_vtov, var_fm_v, var_fm_fm
 			dw if14_e_go
@@ -467,8 +470,9 @@ if14_e:
 
 p_two:
 
-			; RTCTEST.bas 88: Two = Right$("0" + Trim$(Str$(v)), 2)
-			dw kw_strstr, stmp1, var_two_v
+			; RTCTEST.bas 89: Two = Right$("0" + Trim$(Str$(v)), 2)
+ntc_rf3:
+			dw kw_strstr, stmp1, 0
 			dw kw_strtrim, stmp1, stmp1
 			dw kw_strcpy, stmp0, str25
 			dw kw_strcat, stmp0, stmp1
@@ -481,7 +485,7 @@ p_two:
 
 p_hex2:
 
-			; RTCTEST.bas 91: Hex2 = "&" + Right$("0" + Hex$(v), 2)
+			; RTCTEST.bas 92: Hex2 = "&" + Right$("0" + Hex$(v), 2)
 			dw kw_strhex, stmp2, var_hex2_v
 			dw kw_strcpy, stmp1, str25
 			dw kw_strcat, stmp1, stmp2
@@ -496,10 +500,12 @@ p_hex2:
 
 p_day:
 
-			; RTCTEST.bas 95: If w < 1 Or w > 7 Then Day = "?" : Exit Function
-			dw kw_scpltvl, var_day_w, 1
+			; RTCTEST.bas 96: If w < 1 Or w > 7 Then Day = "?" : Exit Function
+ntc_rf4:
+			dw kw_scpltvl, 0, 1
 			dw kw_ftov, tmp0
-			dw kw_scpgtvl, var_day_w, 7
+ntc_rf5:
+			dw kw_scpgtvl, 0, 7
 			dw kw_ftov, tmp1
 			dw kw_orvv, tmp0, tmp1, tmp0
 			dw kw_goto_ifzero_n, tmp0, if15_1
@@ -507,8 +513,9 @@ p_day:
 			dw p_day_r
 if15_1:
 
-			; RTCTEST.bas 96: Day = Mid$("SunMonTueWedThuFriSat", 1 + 3 * ((w - 1) Mod 7), 3)
-			dw kw_addl, var_day_w, -1, tmp3
+			; RTCTEST.bas 97: Day = Mid$("SunMonTueWedThuFriSat", 1 + 3 * ((w - 1) Mod 7), 3)
+ntc_rf6:
+			dw kw_addl, 0, -1, tmp3
 			dw kw_modvl, tmp3, 7, tmp3
 			dw kw_mulvl, tmp3, 3, tmp2
 			dw kw_addl, tmp2, 1, tmp1
@@ -521,8 +528,9 @@ if15_1:
 
 p_cybsys_claim:
 
-			; CybSys.cls 220: Claim = Cl(16, nm, u)
-			dw p_cybsys_cl_c, lit_16, var_cybsys_claim_nm, var_cybsys_claim_u
+			; CybSys.cls 221: Claim = Cl(16, nm, u)
+ntc_rf7:
+			dw p_cybsys_cl_c, lit_16, 0, 0
 			dw kw_vtov, var_cybsys_cl_cl, var_cybsys_claim_claim
 			dw p_cybsys_claim_r
 
@@ -532,8 +540,9 @@ p_cybsys_claim:
 
 p_cybsys_release:
 
-			; CybSys.cls 223: Release = Cl(17, nm, u)
-			dw p_cybsys_cl_c, lit_17, var_cybsys_release_nm, var_cybsys_release_u
+			; CybSys.cls 224: Release = Cl(17, nm, u)
+ntc_rf8:
+			dw p_cybsys_cl_c, lit_17, 0, 0
 			dw kw_vtov, var_cybsys_cl_cl, var_cybsys_release_release
 			dw p_cybsys_release_r
 
@@ -543,20 +552,22 @@ p_cybsys_release:
 
 p_cybsys_cl:
 
-			; CybSys.cls 232: Dim k As Integer
+			; CybSys.cls 233: Dim k As Integer
 
-			; CybSys.cls 233: nm = UCase$(nm)
+			; CybSys.cls 234: nm = UCase$(nm)
 			dw kw_strucase, var_cybsys_cl_nm, var_cybsys_cl_nm
 
-			; CybSys.cls 234: b(0) = op : b(1) = u
-			dw kw_vtolptr8, var_cybsys_cl_op, arr_cybsys_b
-			dw kw_vtolptr8, var_cybsys_cl_u, arr_cybsys_b+1
+			; CybSys.cls 235: b(0) = op : b(1) = u
+ntc_rf9:
+			dw kw_vtolptr8, 0, arr_cybsys_b
+ntc_rf10:
+			dw kw_vtolptr8, 0, arr_cybsys_b+1
 
-			; CybSys.cls 235: For k = 1 To 8
+			; CybSys.cls 236: For k = 1 To 8
 			dw kw_ltov, 1, var_cybsys_cl_k
 for23_t:
 
-			; CybSys.cls 236: If k <= Len(nm) Then b(k + 1) = Asc(Mid$(nm, k, 1)) Else b(k + 1) = 32
+			; CybSys.cls 237: If k <= Len(nm) Then b(k + 1) = Asc(Mid$(nm, k, 1)) Else b(k + 1) = 32
 			dw kw_strlen, var_cybsys_cl_nm, tmp1
 			dw kw_scplevv, var_cybsys_cl_k, tmp1
 			dw kw_goto_iffalse_n, if24_1
@@ -570,11 +581,11 @@ if24_1:
 			dw kw_aset8, arr_cybsys_b, tmp0, lit_32
 if24_e:
 
-			; CybSys.cls 237: Next
+			; CybSys.cls 238: Next
 			dw kw_next1l_n, var_cybsys_cl_k, 8, for23_t
 for23_e:
 
-			; CybSys.cls 238: Cl = Bdos(131, VarPtr(b))
+			; CybSys.cls 239: Cl = Bdos(131, VarPtr(b))
 			dw p_cybsys_bdos_c, lit_131, vp_arr_cybsys_b
 			dw kw_vtov, var_cybsys_bdos_bdos, var_cybsys_cl_cl
 			dw p_cybsys_cl_r
@@ -585,31 +596,31 @@ for23_e:
 
 p_cybsys_tail:
 
-			; CybSys.cls 340: Dim k As Integer, n As Integer, m As Integer, c As Integer
+			; CybSys.cls 341: Dim k As Integer, n As Integer, m As Integer, c As Integer
 
-			; CybSys.cls 341: Tail = Trim$(System.CommandLine())
+			; CybSys.cls 342: Tail = Trim$(System.CommandLine())
 			dw fn_system_commandline, var_system_commandline_commandline
 			dw kw_strcpy, stmp0, var_system_commandline_commandline
 			dw kw_strtrim, var_cybsys_tail_tail, stmp0
 
-			; CybSys.cls 342: m = Len(Tail)
+			; CybSys.cls 343: m = Len(Tail)
 			dw kw_strlen, var_cybsys_tail_tail, var_cybsys_tail_m
 
-			; CybSys.cls 343: n = Peek(&HF68F)
+			; CybSys.cls 344: n = Peek(&HF68F)
 			dw kw_lptrtov8, -2417, var_cybsys_tail_n
 
-			; CybSys.cls 344: If n > 70 Then n = 70
+			; CybSys.cls 345: If n > 70 Then n = 70
 			dw kw_scpgtvl, var_cybsys_tail_n, 70
 			dw kw_goto_iffalse_n, if38_1
 			dw kw_ltov, 70, var_cybsys_tail_n
 if38_1:
 
-			; CybSys.cls 345: Do While n > 0                                 ' (the line's end: spaces after it left out)
+			; CybSys.cls 346: Do While n > 0                                 ' (the line's end: spaces after it left out)
 do39_t:
 			dw kw_scpgtvl, var_cybsys_tail_n, 0
 			dw kw_goto_iffalse_n, do39_e
 
-			; CybSys.cls 346: If Peek(&HF68F + n) <> 32 Then Exit Do
+			; CybSys.cls 347: If Peek(&HF68F + n) <> 32 Then Exit Do
 			dw kw_addl, var_cybsys_tail_n, -2417, tmp0
 			dw kw_vptrtov8, tmp0, tmp0
 			dw kw_cpnevl, tmp0, 32
@@ -617,14 +628,14 @@ do39_t:
 			dw do39_e_go
 if40_1:
 
-			; CybSys.cls 347: n = n - 1
+			; CybSys.cls 348: n = n - 1
 			dw kw_dec, var_cybsys_tail_n
 
-			; CybSys.cls 348: Loop
+			; CybSys.cls 349: Loop
 			dw do39_t_go
 do39_e:
 
-			; CybSys.cls 349: If n < m Or m = 0 Then Exit Function
+			; CybSys.cls 350: If n < m Or m = 0 Then Exit Function
 			dw kw_scpltvv, var_cybsys_tail_n, var_cybsys_tail_m
 			dw kw_ftov, tmp0
 			dw kw_cpeqvl, var_cybsys_tail_m, 0
@@ -634,19 +645,19 @@ do39_e:
 			dw p_cybsys_tail_r
 if41_1:
 
-			; CybSys.cls 350: For k = 1 To m                                 ' its last m characters: the tail, in capitals?
+			; CybSys.cls 351: For k = 1 To m                                 ' its last m characters: the tail, in capitals?
 			dw kw_ltov, 1, var_cybsys_tail_k
 			dw kw_vtov, var_cybsys_tail_m, for42_l
 			dw kw_forupv_n, var_cybsys_tail_k, for42_l, for42_e
 for42_t:
 
-			; CybSys.cls 351: c = Peek(&HF68F + n - m + k)
+			; CybSys.cls 352: c = Peek(&HF68F + n - m + k)
 			dw kw_addl, var_cybsys_tail_n, -2417, tmp0
 			dw kw_subvv, tmp0, var_cybsys_tail_m, tmp0
 			dw kw_add, tmp0, var_cybsys_tail_k, tmp0
 			dw kw_vptrtov8, tmp0, var_cybsys_tail_c
 
-			; CybSys.cls 352: If c >= 97 And c <= 122 Then c = c - 32
+			; CybSys.cls 353: If c >= 97 And c <= 122 Then c = c - 32
 			dw kw_scpgevl, var_cybsys_tail_c, 97
 			dw kw_ftov, tmp0
 			dw kw_scplevl, var_cybsys_tail_c, 122
@@ -656,7 +667,7 @@ for42_t:
 			dw kw_addl, var_cybsys_tail_c, -32, var_cybsys_tail_c
 if43_1:
 
-			; CybSys.cls 353: If c <> Asc(Mid$(Tail, k, 1)) Then Exit Function
+			; CybSys.cls 354: If c <> Asc(Mid$(Tail, k, 1)) Then Exit Function
 			dw kw_strmid, stmp1, var_cybsys_tail_tail, var_cybsys_tail_k, lit_1
 			dw kw_strasc, stmp1, tmp1
 			dw kw_cpnevv, var_cybsys_tail_c, tmp1
@@ -664,20 +675,20 @@ if43_1:
 			dw p_cybsys_tail_r
 if44_1:
 
-			; CybSys.cls 354: Next
+			; CybSys.cls 355: Next
 			dw kw_next1v_n, var_cybsys_tail_k, for42_l, for42_t
 for42_e:
 
-			; CybSys.cls 355: Tail = ""
+			; CybSys.cls 356: Tail = ""
 			dw kw_strcpy, var_cybsys_tail_tail, str8
 
-			; CybSys.cls 356: For k = 1 To m
+			; CybSys.cls 357: For k = 1 To m
 			dw kw_ltov, 1, var_cybsys_tail_k
 			dw kw_vtov, var_cybsys_tail_m, for45_l
 			dw kw_forupv_n, var_cybsys_tail_k, for45_l, for45_e
 for45_t:
 
-			; CybSys.cls 357: Tail = Tail + Chr$(Peek(&HF68F + n - m + k))
+			; CybSys.cls 358: Tail = Tail + Chr$(Peek(&HF68F + n - m + k))
 			dw kw_addl, var_cybsys_tail_n, -2417, tmp1
 			dw kw_subvv, tmp1, var_cybsys_tail_m, tmp1
 			dw kw_add, tmp1, var_cybsys_tail_k, tmp1
@@ -685,7 +696,7 @@ for45_t:
 			dw kw_strchr, stmp1, tmp1
 			dw kw_strcat, var_cybsys_tail_tail, stmp1
 
-			; CybSys.cls 358: Next
+			; CybSys.cls 359: Next
 			dw kw_next1v_n, var_cybsys_tail_k, for45_l, for45_t
 for45_e:
 			dw p_cybsys_tail_r
@@ -696,8 +707,8 @@ for45_e:
 
 p_cybsys_bdos:
 
-			; CybSys.cls 363: #asm
-			dw asm_1_363_n
+			; CybSys.cls 364: #asm
+			dw asm_1_364_n
 			dw p_cybsys_bdos_r
 
 ; ============================================================
@@ -730,10 +741,7 @@ do39_t_go:			ld sp, do39_t
 
 p_rg_c:		; call rg (normal)
 			pop hl			; i
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_rg_i), de
+			ld (ntc_rf1 + 4), hl		; (by reference: var_rg_i)
 			ld hl, 0
 			ld (var_rg_rg), hl
 			ld (p_rg_rs), sp
@@ -744,12 +752,12 @@ p_rg_r:		; end of rg
 			jp ntc_xn
 p_wrreg_c:		; call wrreg (normal)
 			pop hl			; i
-			ld de, var_wrreg_i		; (the block of 2 parameters)
-			ldi
-			ldi
+			ld (ntc_rf2 + 4), hl		; (by reference: var_wrreg_i)
 			pop hl			; v
-			ldi
-			ldi
+			ld e, (hl)
+			inc hl
+			ld d, (hl)
+			ld (var_wrreg_v), de
 			ld (p_wrreg_rs), sp
 			ld sp, p_wrreg
 			jp ntc_xn
@@ -795,10 +803,7 @@ p_fm_r:		; end of fm
 			jp ntc_xn
 p_two_c:		; call two (normal)
 			pop hl			; v
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_two_v), de
+			ld (ntc_rf3 + 4), hl		; (by reference: var_two_v)
 			xor a
 			ld (var_two_two), a
 			ld (p_two_rs), sp
@@ -823,10 +828,9 @@ p_hex2_r:		; end of hex2
 			jp ntc_xn
 p_day_c:		; call day (normal)
 			pop hl			; w
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_day_w), de
+			ld (ntc_rf4 + 2), hl		; (by reference: var_day_w)
+			ld (ntc_rf5 + 2), hl		; (by reference: var_day_w)
+			ld (ntc_rf6 + 2), hl		; (by reference: var_day_w)
 			xor a
 			ld (var_day_day), a
 			ld (p_day_rs), sp
@@ -837,24 +841,9 @@ p_day_r:		; end of day
 			jp ntc_xn
 p_cybsys_claim_c:		; call claim (normal)
 			pop hl			; nm
-			ld de, var_cybsys_claim_nm
-			ld b, 72
-p_cybsys_claim_si0:
-			ld a, (hl)
-			ld (de), a
-			or a
-			jr z, p_cybsys_claim_si0_e
-			inc hl
-			inc de
-			djnz p_cybsys_claim_si0
-			xor a
-			ld (de), a
-p_cybsys_claim_si0_e:
+			ld (ntc_rf7 + 4), hl		; (by reference: var_cybsys_claim_nm)
 			pop hl			; u
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_cybsys_claim_u), de
+			ld (ntc_rf7 + 6), hl		; (by reference: var_cybsys_claim_u)
 			ld hl, 0
 			ld (var_cybsys_claim_claim), hl
 			ld (p_cybsys_claim_rs), sp
@@ -865,24 +854,9 @@ p_cybsys_claim_r:		; end of claim
 			jp ntc_xn
 p_cybsys_release_c:		; call release (normal)
 			pop hl			; nm
-			ld de, var_cybsys_release_nm
-			ld b, 72
-p_cybsys_release_si0:
-			ld a, (hl)
-			ld (de), a
-			or a
-			jr z, p_cybsys_release_si0_e
-			inc hl
-			inc de
-			djnz p_cybsys_release_si0
-			xor a
-			ld (de), a
-p_cybsys_release_si0_e:
+			ld (ntc_rf8 + 4), hl		; (by reference: var_cybsys_release_nm)
 			pop hl			; u
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_cybsys_release_u), de
+			ld (ntc_rf8 + 6), hl		; (by reference: var_cybsys_release_u)
 			ld hl, 0
 			ld (var_cybsys_release_release), hl
 			ld (p_cybsys_release_rs), sp
@@ -893,10 +867,7 @@ p_cybsys_release_r:		; end of release
 			jp ntc_xn
 p_cybsys_cl_c:		; call cl (normal)
 			pop hl			; op
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_cybsys_cl_op), de
+			ld (ntc_rf9 + 2), hl		; (by reference: var_cybsys_cl_op)
 			pop hl			; nm
 			ld de, var_cybsys_cl_nm
 			ld b, 72
@@ -912,10 +883,7 @@ p_cybsys_cl_si1:
 			ld (de), a
 p_cybsys_cl_si1_e:
 			pop hl			; u
-			ld e, (hl)
-			inc hl
-			ld d, (hl)
-			ld (var_cybsys_cl_u), de
+			ld (ntc_rf10 + 2), hl		; (by reference: var_cybsys_cl_u)
 			ld hl, 0
 			ld (var_cybsys_cl_cl), hl
 			ld (var_cybsys_cl_k), hl
@@ -960,19 +928,19 @@ p_cybsys_bdos_r:		; end of bdos
 ; Inline assembly (#asm ... #endasm)
 ; ============================================================
 
-asm_1_363_n:		; #asm, CybSys.cls line 363 (normal)
-            ld (var_cybsys_hsp), sp		; CybSys.cls 364
-            ld sp, (ntc_csp)		; CybSys.cls 365
-            ld a, (var_cybsys_bdos_f)		; CybSys.cls 366
-            ld c, a		; CybSys.cls 367
-            ld de, (var_cybsys_bdos_d)		; CybSys.cls 368
-            ei                      ; (CP/M's BDOS: interrupts on) [369]
-            call 5		; CybSys.cls 370
-            di                      ; (off before SP is the threaded code again: it comes back with them on) [371]
-            ld l, a		; CybSys.cls 372
-            ld h, 0		; CybSys.cls 373
-            ld (var_cybsys_bdos_bdos), hl		; CybSys.cls 374
-            ld sp, (var_cybsys_hsp)		; CybSys.cls 375
+asm_1_364_n:		; #asm, CybSys.cls line 364 (normal)
+            ld (var_cybsys_hsp), sp		; CybSys.cls 365
+            ld sp, (ntc_csp)		; CybSys.cls 366
+            ld a, (var_cybsys_bdos_f)		; CybSys.cls 367
+            ld c, a		; CybSys.cls 368
+            ld de, (var_cybsys_bdos_d)		; CybSys.cls 369
+            ei                      ; (CP/M's BDOS: interrupts on) [370]
+            call 5		; CybSys.cls 371
+            di                      ; (off before SP is the threaded code again: it comes back with them on) [372]
+            ld l, a		; CybSys.cls 373
+            ld h, 0		; CybSys.cls 374
+            ld (var_cybsys_bdos_bdos), hl		; CybSys.cls 375
+            ld sp, (var_cybsys_hsp)		; CybSys.cls 376
 			ret			; end of #asm
 
 fn_system_commandline:		; function commandline (asm keyword), System.cls line 68
@@ -1016,33 +984,21 @@ var_two_two:			ds 73
 			db 72			; capacity
 var_day_day:			ds 73
 p_rg_rs:			dw 0
-var_rg_i:			dw 0
 p_wrreg_rs:			dw 0
-var_wrreg_i:			dw 0, 0		; parameters, one block
-var_wrreg_v		equ var_wrreg_i + 2
+var_wrreg_v:			dw 0
 p_found_rs:			dw 0
 p_dc_rs:			dw 0
 var_dc_v:			dw 0
 p_fm_rs:			dw 0
 var_fm_v:			dw 0
 p_two_rs:			dw 0
-var_two_v:			dw 0
 p_hex2_rs:			dw 0
 var_hex2_v:			dw 0
 p_day_rs:			dw 0
-var_day_w:			dw 0
 p_cybsys_claim_rs:			dw 0
-var_cybsys_claim_u:			dw 0
-			db 72			; capacity
-var_cybsys_claim_nm:			ds 73
 var_cybsys_cl_cl:			dw 0
 p_cybsys_release_rs:			dw 0
-var_cybsys_release_u:			dw 0
-			db 72			; capacity
-var_cybsys_release_nm:			ds 73
 p_cybsys_cl_rs:			dw 0
-var_cybsys_cl_op:			dw 0
-var_cybsys_cl_u:			dw 0
 			db 72			; capacity
 var_cybsys_cl_nm:			ds 73
 var_cybsys_cl_k:			dw 0
