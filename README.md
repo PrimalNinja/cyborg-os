@@ -156,8 +156,7 @@ between slots) are BDOS 30/131 calls wrapped by `CybSys.cls`.
   folder` binds a free letter to a folder, as UniDOS does on the CPC. No Z: is made at boot (an
   SD card is as quick); `RAMDISC Z SYSTEM A` makes one from the list in `CYBORGOS.Z`.
 - **Not there yet** (docs/cyborgos-msx-port.md): the network (the GR8NET's TCP/IP UNAPI - NET says
-  "no network" for now), GUI (the CPC's and the Next's only), FLOPPY, a run on a real MSX or in
-  openMSX - only the test harness so far.
+  "no network" for now), GUI (the CPC's and the Next's only), FLOPPY.
 
 ## Getting it onto a Next
 
@@ -245,6 +244,15 @@ work on the CPC and are not stopped from doing so; they'll be wrong on the Next.
 | [docs/cyborgos-moving-slots.md](docs/cyborgos-moving-slots.md) | moving a running program to another machine: RMOVE, RCOPY and SLOTD, with a tutorial (user's view) |
 | [docs/cyborgos-next-port.md](docs/cyborgos-next-port.md) | the Next port: what was done and why, the hardware map, the Next's memory map, the keys, the archive drive, the SD driver, the installer |
 | [docs/cyborgos.md](docs/cyborgos.md) | the design: the bank switch, the time slices, the memory maps, decisions |
+| [docs/cyborgos-design.md](docs/cyborgos-design.md) | the technical design, written from the code (2026-11-01) |
+| [docs/cyborgos-requirements.md](docs/cyborgos-requirements.md) | the user requirements, written from the code (2026-11-01) |
+| [docs/cyborgos-c2.md](docs/cyborgos-c2.md), [docs/cyborgos-c0.md](docs/cyborgos-c0.md) | the hypervisor's own memory: the split build (the real CyborgOS) and the flat build, with their addresses and options |
+| [docs/cyborgos-memory-model.md](docs/cyborgos-memory-model.md) | the memory model: the machines' switches, a slot's 64K, the store, RAM discs |
+| [docs/cyborgos-slot-lists.md](docs/cyborgos-slot-lists.md) | slot lists: linked lists for slot programs in the hypervisor's heap (COSList) |
+| [docs/cyborgos-generative.md](docs/cyborgos-generative.md) | the generative model: GEN, MIND, GRU |
+| [docs/cyborgos-vdp.md](docs/cyborgos-vdp.md) | the Pi as a VDP (the vdp service) |
+| [docs/cyborgos-next-update-2026-10-22.md](docs/cyborgos-next-update-2026-10-22.md) | the Next: the update of 22 October |
+| [docs/SlaveProtocol.md](docs/SlaveProtocol.md) | SlaveProtocol: hardware offering its resources to a pool over queues - a PROPOSAL, not implemented |
 | [docs/cyborgos-gui.md](docs/cyborgos-gui.md) | the GUI: GUI.CYB (the service, the port GUI), its heads (the CPC's mode 2, the Next's tilemap), GuiCli for programs, GUIDEMO |
 | [docs/cyborgos-decisions.md](docs/cyborgos-decisions.md) | the decision services: ports, RAT and MODEL, NEURAL, PROBE, the virtual pet, and how to get an AI to build models |
 | [docs/pluto.md](docs/pluto.md) | Pluto: NTS on the CPC - the six-layer encode / decode engine, the ENC / DEC file tools and KEYMGR |
@@ -252,7 +260,9 @@ work on the CPC and are not stopped from doing so; they'll be wrong on the Next.
 | [docs/cyborgos-msx-port.md](docs/cyborgos-msx-port.md) | the MSX port: the mapper, the slot switch, TEXT 2, the V9990, the keys, the files, the clock |
 | [docs/cyborgos-hardware.md](docs/cyborgos-hardware.md) | the hardware: the claims and their names, what is supported, the plan, the hardware tests, the V9990's VRAM as a RAM disc |
 | [docs/cyborgos-pi.md](docs/cyborgos-pi.md) | the Pi as a coprocessor: the links (CPLink, CPLink2, serial), the frames, credit, the services |
-| [docs/cyborgos-todo.md](docs/cyborgos-todo.md) | what has been done (dated), what is next, ideas for later (POSIX slots, the Coleco Adam, the SC-3000) |
+| [docs/build-info.txt](docs/build-info.txt) | every build, newest first: what changed, what was and was not run; the packaging rule |
+| [docs/cyborgos-done.md](docs/cyborgos-done.md), [docs/buglist.md](docs/buglist.md), [docs/components.md](docs/components.md) | what is done; the known bugs; the components, numbered (the todo, the done list and the buglist go by those numbers) |
+| [docs/cyborgos-todo.md](docs/cyborgos-todo.md) | the open work, by component; ideas for later (POSIX slots, the Coleco Adam, the SC-3000) |
 | `pi/README.md`, `tools/emu84/README.md`, `tools/vdu/README.md`, `tools/regress/README.md` | the Pi side; CyborgOS in the 1984 emulator; the remote displays; the regression tests |
 | `deprecated/cyborgos128kb/` (README.md, USERGUIDE.md, DESIGN.md) | the 128K version, frozen for reference - dropped, not built |
 

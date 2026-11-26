@@ -2,10 +2,17 @@
 
 Open work for CyborgOS, by component - the numbers are [components.md](components.md)'s; bugs are in
 buglist.md under the same numbers; what is done is in [cyborgos-done.md](cyborgos-done.md). Items for NTC
-BASIC itself are in NTC's todo.md. 71-75: components that had no number; 76 on: future components
-(no code yet) - one keeps its number when it is built. The 128K version is frozen (changed only when asked).
+BASIC itself are in NTC's todo.md. 71-75: components that had no number; 76 to 85: future components
+(no code yet) - one keeps its number when it is built; 105 on: added 2026-11-26. The 128K version is frozen (changed only when asked).
 
 ## 1 C0 CPC 320K+
+- (2026-11-26) The hypervisor's main RAM is full: with UniDOS and an IDE node 46 bytes are free at
+  576K, and a machine with more than 816K loses the rest (buglist.md, 1 - CONFIRMED in the
+  harness). About 630 bytes have to come out of block 1, or the Memory class's page tables have to
+  move. Open since 20261116-5: whether Option CompactCalls comes back into NTC (it was the 643
+  bytes). The regression's 'unidos' test should also run at 4160K, so this shows.
+- (2026-11-26, from 20261116-6) Hyp.ReplyE, Hyp.FileOwns, Hyp.BootDrive are still ByVal: find
+  which one puts the stray "?" on the V9990 screen by reference, and why.
 - The claim tags (one list, C0 claiming what it drives), a TIME command (RTC, Nova, M4, NTP; the
   MSX's clock), a Net4CPC / GR8NET W5100 driver, optional listening (off by default), serial,
   CPC-CPLink with the Pi as a coprocessor (plugins, slots on the Pi; the Next's Pi Zero), speech,
@@ -42,9 +49,10 @@ BASIC itself are in NTC's todo.md. 71-75: components that had no number; 76 on: 
   bringing back for console programs that work the hardware
 
 ## 4 C0 ZX Spectrum Next
+- (2026-11-26, from 20261116-5) cosregress has no test for the Next build.
 - **Next and MSX receiving slots** (Julian's list, 2026-11-01): LISTEN / ACCEPT in their C0s (both
   say "Never AT+CIPSERVER: nothing listens") so SLOTD runs there - also 5, 39
-- **Next: the Russian / Spanish font** seen in ZEsarUX only, never on a real Next (2026-11-01)
+- **Next: the Russian / Spanish font** (2026-11-01)
 
 ## 5 C0 MSX
 - **GR8NET network driver** (Julian's list, 2026-11-01): the MSX has no network yet ("the GR8NET's
@@ -387,7 +395,7 @@ BASIC itself are in NTC's todo.md. 71-75: components that had no number; 76 on: 
   .CYB, the loader honouring it, VER name - the stubs on the Next and the MSX are at #F240, so
   the loader's check needs bytes found there first.
 
-## 86 Generative model: bigger than one slot (GEN / MIND / GRU)
+## 105 Generative model: bigger than one slot (GEN / MIND / GRU) (this section was headed 86)
 - Built 2026-11-04: GEN (completer), MIND (a model served on a port), GRU (the terminal), and
   Cynthia (CYNTHIA.MDL, a chitchat model).
 - Done 2026-11-04 (later): k-trit weights - Net reads k balanced-trit planes (DotK, Horner,
@@ -410,7 +418,7 @@ BASIC itself are in NTC's todo.md. 71-75: components that had no number; 76 on: 
   per-char compute at one expert); fan-in decision over parallel candidate answers (a judge MIND,
   RAT, or executing the candidates on a vCPC - GEN proposes, the OS runs, RAT decides).
 
-## 87 RMOVE / RCOPY / SLOTD: packet-based with confirmation (Julian, 2026-11-04)
+## 108 RMOVE / RCOPY / SLOTD: packet-based with confirmation (was headed 87) (Julian, 2026-11-04)
 - The slot migration over TCP is paced by timing (the sender streams, the receiver keeps up),
   which races under load - vcpctest's rmove fails intermittently. Make it packet-based with
   confirmation: each block sent, then an ACK from the receiver before the next; a final ACK that
@@ -418,3 +426,12 @@ BASIC itself are in NTC's todo.md. 71-75: components that had no number; 76 on: 
   here (RMOVE) - so a lost or slow packet retries or aborts cleanly instead of corrupting or
   half-moving. RCOPY the same, minus the local kill. Touches SLOTD and RMOVE/RCOPY on CyborgOS and
   the vCPC's TCP path (cyborg-os-vcpc/src/vcpc.c). Not today's generative work.
+
+## 109 SlaveProtocol (Julian, 2026-11-26)
+- A PROPOSAL, not implemented: docs/SlaveProtocol.md. Hardware offering its resources (storage,
+  audio, speech, display, input, a clock) to a private pool over queues - two queue IDs a claim, in
+  and out, to be wired to ZOSCII MQ - used from CyborgOS, a vCPC or a web app. A slave may be a
+  program in CyborgOS. To do first: review the document's PROPOSED sections (the availability
+  post's fields, the packet header, the command names), then a first slave and a controller
+  library in JS. The case with real value: a C64 with a real 1541 as a slave, so a CPC or a PC
+  reads and writes 1541 discs.

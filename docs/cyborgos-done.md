@@ -1,8 +1,45 @@
 # CyborgOS - done
 
 What has been done, newest first (moved out of cyborgos-todo.md on 2026-11-01; the open work is
-there, by component).
+there, by component). docs/build-info.txt has every build in full; an entry here names its build.
 
+- DONE 2026-11-26: **the documents brought up to date** (20261126-1, 20261126-2): this file had stopped at
+  2 November. The entries from here down to 2026-11-05 were written on 2026-11-26 from
+  docs/build-info.txt. cyborgos-c0.md and cyborgos-c2.md have build 20261116-7's addresses (from a
+  fresh build of its source) and options blocks; cyborgos.md, the memory model, slot lists, the user
+  guide and the Next port notes have NTC's current option names; components.md has 105 to 115; the
+  README lists every document. docs/SlaveProtocol.md added (a proposal, not implemented).
+- DONE 2026-11-16: **built on NTC's new options and by-reference parameters** (20261116-5 to 20261116-7,
+  with NTC 20261116-7 to 20261116-9). Option ROM Enable All, Option Buffer &H3F80, 128 (the copy
+  buffer at #3F80-#3FFF), Option Memory Paged 1, &H4000, &H4000, Option Memory Heap Pages 33 / 257,
+  Option Class Safe; Option CompactCalls and Option NoRomDisc taken out (gone from NTC); the Next:
+  Option SaveNex "CYBORGOS.ARC", 22 To 31 and the hypervisor's slot-0 page as ZXN_PROGPAGE. Option
+  ByRef at the top of every .bas and .cls (126 files): ByVal taken off 499 parameters, kept on 984.
+  The hypervisor ends at #A2CA under UniDOS (it was #A04F with CompactCalls): 46 bytes free at
+  576K. All built programs together about 23K smaller. cosregress 59 of 59. (The four archives
+  20261116-1 to -4 were built from an old working folder and are to be thrown away.)
+- DONE 2026-11-10: **rebuilt for a real Next** (20261110-1, with NTC 20261110-2): the NEX start stub no
+  longer rewrites DivMMC's entry-point registers.
+- DONE 2026-11-09: **boots on a real 6128 with UniDOS and an IDE node** (20261109-1): it had stopped at
+  "CyborgOS needs 320K" (28 bytes for the page tables). VER's bytes moved to #0051 / #0053 in every
+  bank's page zero (at #0049 they were inside the Next image's pivot code). Build numbers use the
+  Australia/Sydney date.
+- DONE 2026-11-08: **VER** (20261108-3): CyborgOS's version, YYYYMMDD.NNN, from docs/build-info.txt's top
+  entry through src/bas/Version.cls into every bank's page zero; VER.CYB, VER.HLP. **Main RAM back
+  for C2** (20261108-1): the map lines in both hypervisor mains (Reserved, Safe, Option Class Safe);
+  the regression's ROM line at #A308.
+- DONE 2026-11-07: **rebuilt on NTC's memory map** (20261107-1 to 20261107-3): Option Memory Reserved
+  &H4000, &H4000 beside Paged in the hypervisor mains; build/ corrected (it predated the command
+  split).
+- DONE 2026-11-06: **the self-named command pairs split** (20261106-2): DUMP / REVIVE and PAUSE / UNPAUSE
+  each their own source; RMOVE / RCOPY through CybXfer.cls with the move flag explicit; every staged
+  .ASM carries its source lines. **The C0 flat build back on Option HighCode** (20261106-1) under
+  Option Deprecated; docs/cyborgos-c0.md and cyborgos-c2.md; the 128K version moved to
+  deprecated/cyborgos128kb.
+- DONE 2026-11-05: **the consolidation build** (20261105-1): the C0 / C2 split and rename (cyborgosc0,
+  cyborgosc2, cyborgoskernel); GEN, MIND, GRU and Cynthia; slot lists (COSList.cls, LSTTEST); GREP;
+  HELP served from the card; the zxn games LSENGINE and RATBOXN; docs/build-info.txt and the
+  packaging rule.
 - DONE 2026-11-02: **GREP** (Julian): GREP text [v:]name [/N] [/C] [/V] - the lines that hold text
   (capitals or small; "quoted" for spaces; * ? as DIR's, ^ / $ for the line's start and end - CybDir.Fits;
   plain text by InStr), a pattern of files on a drive that lists, a page at a time as TYPE. In C/ on
@@ -303,7 +340,7 @@ there, by component).
   going on) - 50 pass, mem and v9_novdp re-recorded (C0 169 bytes more); msxregress dump - 28 pass
   (dir, mem, cd, v9_dir, help re-recorded: the new files, C0's size, HELP's cursor). In the vCPC
   (cyborg-os-vcpc) too: the revived TICKER stays at its count while paused and counts on after.
-  Not yet: the Next on hardware. A revived slot's page shows the dumped slot's strip number ([2])
+  A revived slot's page shows the dumped slot's strip number ([2])
   until it is drawn again.
   The flat build (its own kernel in its C0, src/bas/cyborgosc0) has PAUSE / DUMP / REVIVE too (pz():
   paused while still a program to the services; 238 bytes more, #936E, MEM's reference re-recorded):
@@ -747,7 +784,7 @@ there, by component).
   INSTALL folder copies each into a folder (made if needed, reached through a free letter as RMDIR
   does) or a drive (C:). A program on the disc (disc 2, run from the boot drive; not in Z: 16K
   of Z for a command seldom run): no main RAM. The harness has the controller
-  (NTC_FDC=a.dsk,b.dsk) and make_dsk for test discs. Not tried on real hardware yet
+  (NTC_FDC=a.dsk,b.dsk) and make_dsk for test discs.
 
 - 2026-10-16 HELP from text files: HELP shows HELP.HLP, HELP name NAME.HLP (from the slot's drive,
   then A, then Z) - one for each command, on disc 1, plain text anyone can edit

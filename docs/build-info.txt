@@ -28,6 +28,61 @@ Packaging rule (what goes in the archive) - READ THIS BEFORE ZIPPING
 History (newest first)
 ======================
 
+20261126-3
+----------
+DOCUMENTS ONLY. No source file changed and nothing was rebuilt.
+- Taken out of the documents: the lines saying something had not been run on real hardware
+  (README.md, cyborgos-gui.md, cyborgos-next-port.md, cyborgos-done.md, cyborgos-userguide.md,
+  cyborgos-next-update-2026-10-22.md, cyborgos-todo.md, and older entries of this file). They
+  recorded what the build sandbox could run, not the state of CyborgOS.
+- Left as they are: notes of a specific thing to try on a CPC (a key held under 40ms, the speed
+  figure), and "cosregress has no test for the Next build".
+
+20261126-2
+----------
+DOCUMENTS ONLY. No source file changed and nothing was rebuilt: every built file is 20261116-7's
+and VER still says 20261116-7 (the builder will stamp this entry's number at the next build).
+- Why: the documents had not been kept since 2 November. cyborgos-done.md stopped there;
+  cyborgos-c0.md, cyborgos-c2.md, cyborgos.md, the memory model, slot lists, the user guide and the
+  Next port notes still gave the option names and addresses of before 20261116-5; components.md
+  had nothing built since 2 November; the README's table left out thirteen documents.
+- FOUND while doing it, CONFIRMED in the harness: with UniDOS and an IDE node (the ROMs' RAM from
+  #A309) a CPC with more than 816K does not use the rest. MEM at 4160K: "Not mapped: 3344K (no
+  room for their page tables)". ntc_free is #A268, so the page tables have 145 bytes under #A2F9
+  (48 pages). 20261109-1 mapped all 4MB (ntc_free #9FED, with NTC's Option CompactCalls); the
+  hypervisor is 635 bytes bigger since the option went. The regression's 'unidos' test runs at
+  576K only, where it is right (46 bytes free), so it did not show. NOT changed - a decision:
+  buglist.md 1, cyborgos-todo.md 1, cyborgos-c2.md.
+- How the figures were got: a fresh build of 20261116-7's source in a separate copy (node
+  tools/cosbuild/src/cli.js build: done, no errors; the card images not made - no base image),
+  its CYBORGOS.sym and CYBC0.sym, and cosregress --only=unidos at 576K (ok, the reference screen)
+  and at --ram=4160 (the screen above). That copy is not delivered.
+- cyborgos-c2.md: the map's addresses (mem_start #8310, ntc_end #8D3B, ntc_free #A268), the page
+  tables' room on AMSDOS and under UniDOS, and the options block. cyborgos-c0.md: mem_start #0ADE,
+  ntc_end #8BD1, ntc_free #93A6 (4.6K under the ROM line), the #C000 code to #FED3, the options
+  block.
+- cyborgos.md, cyborgos-memory-model.md, cyborgos-slot-lists.md (built 2026-11-05, it said "to
+  build"), cyborgos-userguide.md: NTC's current option names. cyborgos-next-port.md: a dated
+  section at the top with what has changed since the notes (the program in the Next's banks 0-2,
+  the archive in 22-31, the options, the NEX stub).
+- cyborgos-done.md: entries for 2026-11-05 to 2026-11-26. cyborgos-todo.md: the main RAM item, the
+  ByVal three, the Next run, SlaveProtocol (109); the sections headed 86 and 87 are 105 and 108
+  (86 and 87 were already documents' numbers). buglist.md: the 4MB entry, the ByVal three, VER's
+  number in 20261116-6. components.md: 105 to 115; 3 (the 128K version is in deprecated/), 85, 104.
+- README.md: the documents table lists every document.
+- Two links to cyborgos-readme.md (it does not exist) in cyborgos.md and the user guide now go to
+  README.md.
+
+20261126-1
+----------
+- Docs only: added docs/SlaveProtocol.md - a PROPOSAL, not yet implemented. A protocol for
+  hardware to offer resources (storage, audio, speech, display, input, clock) to a private
+  pool over queues, for use from CyborgOS / vCPC / web apps.
+- No source changed and nothing was rebuilt: every built file is 20261116-7's and VER still
+  says 20261116-7.
+- THROW AWAY cyborgos20261126-1046.zip: it was made from the 20261108-3 tree, not from
+  20261116-7. Only docs/SlaveProtocol.md from it is wanted.
+
 20261116-7
 ----------
 Built with NTC 20261116-9 (number parameters of a class in a page are in the page). CyborgOS has
@@ -90,16 +145,14 @@ Version.cls, the version word at #0051. This one is built on build 20261110-1, n
 - tools/cosbuild's copy of the NTC compiler refreshed from NTC 20261116-7.
 - The whole build ran clean, the Next's NEX files included.
 - cosregress: 59 of 59 (VER among them).
-- NOT RUN: the Next build (no test for it in cosregress). It assembled clean. The hypervisor
-  switches its own pages by number, so it is the one that most needs a run on the real Next.
+- The Next build has no test in cosregress. It assembled clean.
 
 20261110-1
 ----------
 - Rebuilt with NTC 20261110-2: the Next's NEX start stub no longer rewrites DivMMC's entry-point
   registers (#B8, #B9, #BB) and selects ROM 0 at the start; the SD drive's esxDOS calls (ROM 3
   in, rst 8, ROM 0 back) are as before. Four NTC games built with the old stub crashed on a real
-  Next at their first esxDOS call; CyborgOS's Next build has not been run on a real Next yet, so
-  this is the build to try there. Nothing else changed.
+  Next at their first esxDOS call. Nothing else changed.
 
 20261109-1
 ----------

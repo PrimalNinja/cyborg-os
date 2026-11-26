@@ -4,6 +4,26 @@ Living notes for the CyborgOS → ZX Spectrum Next port. Kept as the work goes s
 Z80 machines, the planned CPC-free virtual Z80) can reuse the hardware map and the decisions.
 Started 2026-10-18.
 
+## 2026-11-16 - what changed since these notes (builds 20261110-1 to 20261116-7)
+
+The notes below are as they were written; where they give bank numbers, option names or the NEX
+start stub, this is what is true as of build 20261116-7:
+
+- **Where the program is.** NTC loads a Next program in the Next's banks 0, 1, 2 (it was 8, 9, 10).
+  A page n is the Next's 16K bank n. The hypervisor's slot-0 page is `ZXN_PROGPAGE`, not 16; "main
+  RAM's own bank 9" below is no longer so.
+- **The archive.** `Option SaveNex "CYBORGOS.ARC", 22 To 31`: the archive is in the Next's banks
+  22-31, and the reader takes block b from page 22 + b. `Option NexData` (banks 1-4, 6, 11, 22 on)
+  is gone from NTC.
+- **The options.** `Option Memory Paged 1, &H4000, &H4000`, `Option Memory Reserved &H4000, &H4000`,
+  `Option Memory Heap Pages 33 / 257` (it was Memory CPCExpansion), `Option Buffer &H3F80, 128`,
+  `Option ROM Enable All`, `Option ByRef`.
+- **The NEX start stub** no longer rewrites DivMMC's entry-point registers (#B8, #B9, #BB) and
+  selects ROM 0 at the start (NTC 20261110-2). Four NTC games built with the old stub crashed on a
+  real Next at their first esxDOS call.
+- **Bank 7** is the DOS's workspace: nothing of CyborgOS's is put there.
+- cosregress has no test for the Next build of 20261116-5 and later. It assembled clean.
+
 ## 2026-10-21 — boots to a working system in RAM with a Z: drive
 
 The startup crash, found and fixed (traced in ZEsarUX, built from source and driven over its remote

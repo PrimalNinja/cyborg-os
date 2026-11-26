@@ -69,10 +69,11 @@ so nothing creeps back.
        |              also kept as an unused "2nd screen" |  codes C4-C7); the VDU still
        |              - volatile, never resident code     |  reads block 1, so no glitch
  #8000 +--------------------------------------------------+
-       | #8000-#8E72  code + page tables (3 bytes a page) |  mem_start #83D3
-       |              + data                              |  ntc_end #8E72
-       | #8E72-#A39F  BSS                                 |  ntc_free #A39F
-       | #A39F-#A5F0  free (~0.6K under the ROM line)     |
+       | #8000-#8D3B  code + data                         |  mem_start #8310
+       |                                                  |  ntc_end #8D3B
+       | #8D3B-#A268  BSS (the arrays)                    |  ntc_free #A268
+       | #A268-       the Memory class's page tables      |  3 bytes a page, cut to what
+       |              then free up to the ROMs' RAM       |  fits below the ROMs' RAM
  #A5F0 +--------------------------------------------------+  NTC_FWBLK: ROMs' RAM
        | #A5F0-#BFFF  AMSDOS / UniDOS workspace           |
  #C000 +--------------------------------------------------+
@@ -90,7 +91,23 @@ so nothing creeps back.
 ## Why it fits, and why it needs no HighCode
 
 Because the kernel lives in its own bank, the block-1 hypervisor is small: its code and data end at
-`ntc_free #A39F`, just under the ROM-RAM line at #A5F0. Nothing overflows, so there is no need to
+`ntc_free #A268` (build 20261116-7; it was #A39F when this was written), under the ROM-RAM line at
+#A5F0. On plain AMSDOS that leaves 904 bytes for the Memory class's page tables (3 bytes a page): every
+page of a 4MB machine (771 bytes) fits.
+
+With UniDOS and an IDE node the ROMs' RAM starts lower, at #A309, so the tables have #A268-#A2F8:
+145 bytes, 48 pages. Run in the harness on 2026-11-26 (cosregress 'unidos', a fresh build of
+20261116-7's source):
+
+- 576K: MEM shows the hypervisor and its tables ending at #A2CA, #A2CB-#A2F8 free (46 bytes). As the
+  reference screen.
+- 4160K: MEM shows them ending at #A2F7, "Total memory: 4160 KB", "Not mapped: 3344K (no room for
+  their page tables)". Only 816K is used.
+
+So on a real 6128 with UniDOS and an IDE node, memory past 816K is not used in this build. Build
+20261109-1 mapped all of it (`ntc_free` was #9FED with NTC's Option CompactCalls); the option went in
+NTC 20261116-2 and the hypervisor grew by 643 bytes (build-info 20261116-5 says so and that there
+is no room left; it did not say what that does at 4MB). buglist.md, 1. Nothing overflows, so there is no need to
 relocate code to #C000 - and the screen stays at its default #C000.
 
 That keeps a real advantage the C0 build loses: **bank -> screen copies are direct.** A bank is
@@ -117,3 +134,23 @@ The Next and the MSX run the same split (thin C0 + kernel bank) with their own s
 MMU, the MSX mapper) and no CPC #C000/#4000 constraints - HighCode is CPC-only and not used there. The
 vCPC is the host program and needs no window at all. The slot layout (cyborgos-memory-model.md) is
 identical on all of them.
+
+## The options block (cyborgosc2/Main.bas), build 20261116-7
+
+```
+Option ByRef                          ' a parameter is ByRef unless it says ByVal
+Option NoTurbo                        ' normal mode only (interrupt classes, the clock)
+Option ROM Enable All                 ' every background ROM back after RUN"
+Option Memory Paged 1, &H4000, &H4000 ' the window (start bank first)
+Option Memory Reserved &H4000, &H4000 ' the hypervisor itself stays out of the window
+Option Memory Safe &H0040, &H3F40     ' safe memory: below the copy buffer ...
+Option Memory Safe &H8000, &H2300     ' ... and #8000-#A2FF
+Option Class Safe "C0" = Hyp, Ent, Hot, V9   ' the classes that run while a slot's bank is in
+Option Buffer &H3F80, 128             ' the copy buffer, #3F80-#3FFF
+Option Memory Heap Pages 33 / 257     ' the Memory class's tables (8 banks / 64 banks)
+```
+
+No `Option HighCode`, no `Option Deprecated`. `Option CompactCalls` (20261109-1 to 20261116-4) is
+gone from NTC; the 643 bytes it had saved came back, and `Option ByRef` with ByVal taken off 499
+parameters (20261116-6) then gave 8 of them back. The same block is in the Next's and the MSX's
+Main.bas (the Next's with `Option SaveNex "CYBORGOS.ARC", 22 To 31`).

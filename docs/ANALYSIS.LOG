@@ -456,3 +456,25 @@ end). Every buglist.md entry checked; its state there now says what was found. I
   tools/cosbuild/src/js/ntc_lib.js (re-bundled), tools/regress/cosregress.js + ref updates,
   vcpc/tools/regress/vcpctest.sh, docs/{cyborgos-generative,cyborgos-userguide,buglist,cyborgos-todo}.md,
   and the rebuilt build/.
+
+## 2026-11-26T09:40Z - claude-fable-5-2 (the configured model for this session) - the documents brought up to date; 4MB under UniDOS found
+- Asked: "please update all the docs in ntc basic AND cyborgos". The tree: Julian's zip of 2026-11-26 (build
+  20261116-7, source only). Method: build-info 20261105-1 to 20261116-7 read against every document;
+  grep for the option names and addresses those builds changed.
+- A separate copy built (node tools/cosbuild/src/cli.js build: done) for the real addresses:
+  C2 mem_start #8310, ntc_end #8D3B, ntc_free #A268; C0 mem_start #0ADE, ntc_end #8BD1, ntc_free #93A6.
+  cosregress --only=unidos: ok at 576K (the reference screen: the build is the same as Julian's).
+- FOUND: cosregress --only=unidos --ram=4160 shows "Not mapped: 3344K (no room for their page tables)".
+  145 bytes of table room under #A2F9 = 48 pages. Since Option CompactCalls went from NTC (the
+  hypervisor 635 bytes bigger than 20261109-1's). Entered in buglist.md 1 as CONFIRMED; not changed.
+- No source file changed. Nothing delivered was rebuilt.
+- files: README.md, docs/{build-info.txt,buglist,components,cyborgos,cyborgos-c0,cyborgos-c2,cyborgos-done,
+  cyborgos-memory-model,cyborgos-next-port,cyborgos-slot-lists,cyborgos-todo,cyborgos-userguide}.md,
+  docs/SlaveProtocol.md (new), docs/ANALYSIS.LOG
+
+## 2026-11-26T11:31Z - claude-fable-5-2 (the configured model for this session) - "not run on real hardware" taken out
+- Julian: the documents kept saying things had not run on real hardware; he has the hardware. Those
+  lines recorded what the build sandbox could run. Taken out (20261126-3, documents only).
+- Nothing was run or rebuilt. No source file changed.
+- files: README.md, docs/{build-info.txt,cyborgos-gui,cyborgos-next-port,cyborgos-done,cyborgos-userguide,
+  cyborgos-next-update-2026-10-22,cyborgos-todo}.md, docs/ANALYSIS.LOG

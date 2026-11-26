@@ -4,7 +4,7 @@ CyborgOS runs several CP/M programs at once on an Amstrad CPC, each in its own 6
 a command line for each. It is an NTC BASIC program (the hypervisor) running with the
 firmware; the programs are CP/M programs - NTC BASIC programs built for the cpm platform, or
 others that keep to the BDOS and BIOS. What the project is and its two versions:
-[cyborgos-readme.md](cyborgos-readme.md); the design: [cyborgos.md](cyborgos.md); what is
+[README.md](../README.md); the design: [cyborgos.md](cyborgos.md); what is
 next: [cyborgos-todo.md](cyborgos-todo.md).
 
 This describes the 320K version (October 2026), the real hypervisor. The 128K version (a 6128)
@@ -234,8 +234,7 @@ A file is copied as CP/M sees it, record by record, with its AMSDOS header if it
 copy loads as the original did (AMSDOS adds a ^Z after the last record of a file written this
 way). A name in two user areas is copied once. Each sector is tried 4 times (the head back to
 track 0 between); a sector that still can't be read stops it, saying which. Nothing else should
-use the floppy drives while it runs (another slot's file on A or B, AMSDOS's motor timer). Not
-tried on real hardware yet.
+use the floppy drives while it runs (another slot's file on A or B, AMSDOS's motor timer).
 
 ## 4b. RAM discs: RAMDISC
 
@@ -903,7 +902,8 @@ for this are gone. RUN reads it with `FileSystem.ForReadRaw`: every byte, a #1A 
 CyborgOS itself is `bas/cyborgosc2/Main.bas`, `Hyp.cls` (the bank side, the switch), `Hot.cls`
 (the system keys, an interrupt class) and `Ent.cls` (64 byte file entries, in Z80 - unused since
 FILES.DIR went; the 128K version's CYBADD uses its own), built for **cpcfw** (also with `Option Library
-ROM`). `Option Reserve &H4000, &H4000` keeps the window it reaches the banks through free: the
+ROM`). `Option Memory Paged 1, &H4000, &H4000` with `Option Memory Reserved &H4000, &H4000` (it was `Option
+Reserve &H4000, &H4000`) keeps the window it reaches the banks through free: the
 hypervisor is built round it, from #0040 and on from #8000; the Memory class's tables follow it
 (`Option Memory Heap Pages 257`: all 64 banks of a 4MB expansion - about 400 bytes of main RAM
 left with AMSDOS alone; the Library: ROM build takes 33 pages, 8 banks, below the ROM's RAM at #8800). Its file

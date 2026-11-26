@@ -4,7 +4,7 @@
 
 CyborgOS is a hypervisor for the Amstrad CPC, written in NTC BASIC (with `#asm` where speed or
 the bank switch needs it), running up to 20 CP/M programs, each in its own 64K bank. It is a
-separate project from NTC BASIC (see [cyborgos-readme.md](cyborgos-readme.md): the two
+separate project from NTC BASIC (see [README.md](../README.md): the two
 versions and what each is for); the hypervisor is an ordinary NTC program for cpcfw, and the
 programs are cpm builds.
 
@@ -169,7 +169,8 @@ memory model turned round: CP/M Plus runs the programs in C2 and the system in m
   #8212 (with MODE), its tables to #8800.
 - Room: the file work in Z80 (Hyp.FileCall, no FileSystem class or 2K buffer), the program
   names in each bank (#F6D8), HELP on the disc. Copies between main RAM and a slot are
-  `Memory.Copy` through a 128 byte buffer (`Option Buffer Size 128`: PRIMAL's copy buffer size).
+  `Memory.Copy` through a 128 byte buffer (`Option Buffer &H3F80, 128`: PRIMAL's copy buffer size, at
+  #3F80-#3FFF just under the window - it was `Option Buffer Size 128` until NTC 20261116-1).
   AMSDOS's own messages ("NAME.CYB not found" when RUN looks) are kept off
   the console with TXT VDU DISABLE (Hyp.Vdu 0; on again for the last Print). Firmware
   jumpblock calls only - nothing in a ROM's own RAM (every CPC model's ROMs differ): so a disc
@@ -192,7 +193,7 @@ as `build/dsk`):
 |---|---|
 | #0040-#3FFF | the start code, NTC's library code, Hyp and Ent (Option Place: never in #C000-#FFFF), then as much of the rest as fits |
 | #4000-#7FFF | the screen (main RAM's page 1); the window for the banks' pages as before (the gate array shows main RAM whatever the CPU has there) |
-| #8000- | the variables, strings, the library's data, the arrays, the memory tables (#921E with 512K: about 5K free under #A5F0) |
+| #8000- | the variables, strings, the library's data, the arrays, the memory tables (build 20261116-7: `ntc_free` #93A6, about 4.6K free under #A5F0; it was #921E when this was written) |
 | #C000-#FFFF | the rest of the code (the BASIC procedures, Main's and the Memory class's #asm) |
 
 NTC's Option HighCode (cpcfw) puts the code for #C000 in the file at #4000-#7FFF, round the window

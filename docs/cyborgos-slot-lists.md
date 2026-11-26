@@ -1,4 +1,8 @@
-# Slot lists - linked lists for slot programs in the hypervisor's heap (design, to build)
+# Slot lists - linked lists for slot programs in the hypervisor's heap (design; built 2026-11-05)
+
+Built in build 20261105-1: COSList.cls (in NTC's lib/cyborgos: List's calls, the nodes in the
+hypervisor's heap) and the LSTTEST program (apps/lsttest). What follows is the design as written
+before it was built.
 
 Julian's design, 2026-11-02, written up from the conversation for the session that builds it.
 PRIMAL (Julian's Z80 OS: load.asm's heaps, mem.asm's bank select and far copies) is the model.
@@ -15,7 +19,7 @@ by 2K copies, an REU. So a slot program cannot have a 3 MB list today.
 ## 2. The design
 
 **Two kinds of list, one heap.** The hypervisor has its own lists, and each slot has its lists.
-All of them live in the hypervisor's heap: C0's Memory (Option Memory CPCExpansion) heap, D pages
+All of them live in the hypervisor's heap: C0's Memory (Option Memory Heap Pages; it was Option Memory CPCExpansion) heap, D pages
 taken from the free pool, nodes packed into them by NTC's Memory.Alloc. The system allocates 16K
 pages fast through its RAT (the page type table: a free page is a CPIR); node allocation inside a
 page is Memory.Alloc's / List's own (blocks cut into nodes on a free chain, nothing fragments).

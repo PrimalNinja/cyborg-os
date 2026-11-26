@@ -43,9 +43,10 @@ The hypervisor switches a slot's bank in for its slice and out again. A program 
 and nothing else, and must not touch the bank switch: CyborgOS owns the banks and the window.
 
 A slot program is built for NTC's cyborgos target, which is CP/M underneath (";@base cpm") with
-CyborgOS's classes on top. So its Memory class is Memory Small: no paging, Alloc / Free over the
+CyborgOS's classes on top. So its Memory class is the heap in main memory (`Option Memory Heap
+Main`; it was called Memory Small): no paging, Alloc / Free over the
 free part of the 59.5K, far pointers plain addresses, Pages() = 0. List (linked lists in Memory's
-heap) lives there too. The compiler refuses Option Memory CPCExpansion for cyborgos. This is the
+heap) lives there too. Option Memory Heap Pages (it was Option Memory CPCExpansion) does not build for cyborgos. This is the
 same on all four machines, and it is why one .CYB runs in a slot on any of them: it never touches
 the hardware that differs.
 

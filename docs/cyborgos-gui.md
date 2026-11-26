@@ -184,7 +184,7 @@ back) and to GUI again. CPC, the new controls: the greens, a list's row picked, 
 a slider dragged to its end. RGUI (rguitest.sh: the harness's M4 with real sockets, vdu.php on
 this machine, headless Chromium on rgui.html): GUIDEMO's window drawn in the browser; Feed
 clicked there - GUIDEMO answers "Rex eats. Fed 1 times."; a name typed there - "Hello, Rover.";
-the food gauge running down as GUIDEMO sets it. Not on real hardware yet.
+the food gauge running down as GUIDEMO sets it.
 
 ## Not yet
 

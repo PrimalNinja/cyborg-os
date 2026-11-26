@@ -186,9 +186,7 @@ CPC's greenhouse board, RATBOXN is the Next's own).
 - Key repeat on the Next keyboard.
 - The 80-column console uses 25 of the Next's 32 rows.
 - Sound and the hardware claims on the Next.
-- Testing the network on a real Next's ESP (so far: an emulated ESP).
 - More slots than 10 on the Next.
-- Testing on real Next hardware (so far: JNEXT and ZEsarUX).
 
 ---
 

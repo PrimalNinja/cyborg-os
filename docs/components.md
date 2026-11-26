@@ -9,7 +9,7 @@ numbers must stay as written.)
 |---|---|
 | 1 | C0 CPC 320K+ - src/bas/cyborgosc2 (Main.bas, Hyp.cls): CYBORGOS.BIN, with the M4 network |
 | 2 | C0 CPC flat (one bank, no kernel bank) - src/bas/cyborgosc0: CYBC0.BIN |
-| 3 | C0 CPC 128K (the first, kept) - src/bas/cyborgos128kb |
+| 3 | C0 CPC 128K (the first, kept; not built) - deprecated/cyborgos128kb since 20261106-1 |
 | 4 | C0 ZX Spectrum Next - src/bas/cyborgos (NEX, tilemap console, esxDOS, ESP) |
 | 5 | C0 MSX (MSX-DOS 2, mapper, V9990) - src/bas/cyborgosmsx |
 | 6 | C0 vCPC (C, Windows/Linux/Mac, host network) - repo cyborg-os-vcpc (src/vcpc.c, compat.h) |
@@ -140,7 +140,7 @@ numbers must stay as written.)
 | 82 | A native Linux boot into CyborgOS |
 | 83 | Own filesystem drivers (no UniDOS ROMs) |
 | 84 | Printer and punch drivers |
-| 85 | VER - a version header in every .CYB, and the VER command |
+| 85 | VER - a version header in every .CYB and VER name (the VER command and CyborgOS's own version are built: 80 in the commands table) |
 
 ## Documents that had no number (2026-11-01)
 
@@ -164,4 +164,20 @@ numbers must stay as written.)
 | 101 | docs/cyborgos-requirements.md - the user requirements, written from the code (2026-11-01: Julian to verify) |
 | 102 | GREP - the lines of text files that hold a text (cmds/GREP.bas, 2026-11-02; after the commands 12-46 were numbered) |
 | 103 | docs/cyborgos-memory-model.md - the memory model in CyborgOS: the machines' switches, a slot's 64K, the store, RAM discs (2026-11-02: Julian to verify) |
-| 104 | docs/cyborgos-slot-lists.md - slot lists in the hypervisor's heap, Julian's design (2026-11-02, to build) |
+| 104 | docs/cyborgos-slot-lists.md - slot lists in the hypervisor's heap, Julian's design (2026-11-02; built 2026-11-05: 106) |
+
+## Added 2026-11-26 (built or written since 2 November; nothing here had a number)
+
+| # | Component |
+|---|---|
+| 105 | The generative model - GEN (the completer), MIND (a model served on a port), GRU (the terminal), Cynthia (CYNTHIA.MDL) - apps/gen, apps/gru (2026-11-04) |
+| 106 | Slot lists - COSList.cls (in NTC's lib/cyborgos: List's calls, the nodes in the hypervisor's heap) and LSTTEST (apps/lsttest) (2026-11-05) |
+| 107 | CybXfer.cls - RMOVE's and RCOPY's shared code (Run(mv)); DUMP / REVIVE and PAUSE / UNPAUSE each their own source (2026-11-06) |
+| 108 | RMOVE / RCOPY / SLOTD packet-based with confirmation (future; the todo's section) |
+| 109 | SlaveProtocol - hardware offering resources to a pool over queues (future; docs/SlaveProtocol.md, a proposal) |
+| 110 | src/bas/Version.cls - the version's two Consts, written by the builder from docs/build-info.txt's top entry |
+| 111 | docs/build-info.txt - every build, newest first; the packaging rule |
+| 112 | docs/cyborgos-c0.md and docs/cyborgos-c2.md - the hypervisor's own memory models (2: the flat build; 1: the split build) |
+| 113 | docs/cyborgos-generative.md - the generative model and where it goes (105) |
+| 114 | docs/cyborgos-vdp.md - the Pi as a VDP (71) |
+| 115 | docs/SlaveProtocol.md - the SlaveProtocol proposal (109) |

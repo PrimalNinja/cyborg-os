@@ -20,6 +20,24 @@ the wrong ones marked NOT A BUG with why, work that isn't a fault moved to cybor
 
 ## 1 C0 CPC 320K+
 
+- CONFIRMED 2026-11-26 (found while bringing the documents up to date; build 20261116-7) A CPC with
+  UniDOS and an IDE node (the ROMs' RAM from #A309) and more than 816K: the memory past 816K is not
+  used. MEM on 4160K: "Not mapped: 3344K (no room for their page tables)", the hypervisor and its
+  tables ending at #A2F7. Run in the harness (cosregress 'unidos' with --ram=4160, a fresh build of
+  20261116-7's source; at 576K the same build gives the reference screen, #A2CB-#A2F8 free). Why:
+  `ntc_free` is #A268, so the Memory class's page tables (3 bytes a page) have 145 bytes under #A2F9:
+  48 pages. In 20261109-1 `ntc_free` was #9FED (780 bytes, all 257 pages) because of NTC's Option
+  CompactCalls; that option went in NTC 20261116-2 and the hypervisor is 635 bytes bigger than then
+  (+643 in 20261116-5, -8 with Option ByRef in 20261116-6). The regression does not catch it: its
+  'unidos' test runs at 576K only. Plain AMSDOS (#A5F0) is not affected: 904 bytes of table room.
+  To cure it the hypervisor's main RAM has to come down by about 630 bytes (Option CompactCalls
+  back in NTC, or code moved out of block 1), or the tables have to go somewhere else. Not
+  changed: it is a decision.
+- REPORTED 2026-11-16 (20261116-6) Hyp.ReplyE(e), Hyp.FileOwns(slot) and Hyp.BootDrive(d) in
+  cyborgosc2/Hyp.cls are kept ByVal: by reference one of them put a stray "?" after HELP's "-- more"
+  line with the V9990 (test v9_help). Which of the three, and why, is NOT found.
+- FIXED 2026-11-16 (20261116-7) VER said 20261116-5 in build 20261116-6: its files were built before
+  its build-info entry was written. The entry is written first now.
 - FIXED (shown, not cured) 2026-11-01 A 4 MB CPC (Julian's WinAPE): MEM shows "Total 4160 KB, Free 320 KB" and a map
   of ~52 pages - inconsistent figures from one C0 call. Not reproduced here yet: 1984 stops at 1 MB
   (memory = 4096 is invalid there - an earlier "doesn't boot at 4 MB" was that), and the Python
