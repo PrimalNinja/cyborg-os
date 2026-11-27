@@ -28,6 +28,22 @@ Packaging rule (what goes in the archive) - READ THIS BEFORE ZIPPING
 History (newest first)
 ======================
 
+20261127-1
+----------
+pi/cplink-bridge.c ONLY. Nothing else changed, nothing rebuilt (it is built on the Pi).
+From a review of it against the CPLink2's own tested library (cplink_rom.c / cplink_rom.h):
+- RNF is BCM 13 and RRD2 is BCM 26. They were the other way round (from an older drawing), so the
+  Pi drove the card's RRD2 output, RNF was never raised and every "ROM write" went into the FIFO.
+- A byte from the CPC: the full handshake - SOB up, DOR seen low, SOB down. It was a fixed 300 ns
+  SOB pulse, which can read the last byte of a burst twice.
+- A ROM write waits for DIR, RRD1 and RRD2 together with no time limit (it wrote over the ROM after
+  5 s, read or not) and says so every 5 s; waits for DIR before every byte with no time limit (after
+  10 ms it strobed the byte in unseen); waits for DIR after the last byte before RNF goes low.
+  The 1 ms wait after RNF is gone.
+- Compiled here with -Wall -Wextra: no warnings. It needs the card to be run.
+- To know: while a ROM write waits, the bridge serves nothing else. If the CPC never reads the ROM
+  (a reset in the middle), the FIFO stays quiet until the bridge is started again.
+
 20261126-3
 ----------
 DOCUMENTS ONLY. No source file changed and nothing was rebuilt.

@@ -9,11 +9,21 @@
  *
  * The GPIO (BCM numbers, the cards' header): D0-D7 2 3 4 7 8 9 10 11, DIR 17 (in: the CPC's FIFO
  * has room), DOR 23 (in: a byte from the CPC waiting), SI 18 (out: a byte in), SOB 22 (out: a byte
- * taken), WNR 24 (out: the Pi writing), RNF 26 (out, CPLink2: to the ROM, not the FIFO - pulled
- * low on the card: the original card's behaviour), RRD1 19, RRD2 13 (in, CPLink2: the CPC has read
+ * taken), WNR 24 (out: the Pi writing), RNF 13 (out, CPLink2: to the ROM, not the FIFO - pulled
+ * low on the card: the original card's behaviour), RRD1 19, RRD2 26 (in, CPLink2: the CPC has read
  * ROM 1 / 2). Registers through /dev/gpiomem (no root, no library): the BCM2835 / 2837 / 2711
  * GPIO block - GPFSEL at 0, GPSET0 at #1C, GPCLR0 at #28, GPLEV0 at #34.
- * Settle times (the CPLink2's): RNF 1000 us, WNR 300 ns, data 300 ns, SI high 500 ns, low 300 ns.
+ * Settle times: WNR 300 ns, data 300 ns, SI high 500 ns, low 300 ns.
+ *
+ * 2026-11-27, from the CPLink2's own tested library (cplink_rom.c / cplink_rom.h):
+ *   - RNF is BCM 13 and RRD2 is BCM 26 (they were the other way round here, from an older drawing:
+ *     the Pi drove the card's RRD2 output and every ROM write went into the FIFO)
+ *   - a byte from the CPC is taken with the full handshake: SOB up, DOR seen low, SOB down (a fixed
+ *     SOB pulse read the last byte of a burst twice)
+ *   - a ROM write waits for DIR, RRD1 and RRD2 together, with no time limit (it never writes over a
+ *     ROM the CPC may be reading), waits for DIR before every byte with no time limit (no byte is
+ *     strobed in unseen), and waits for DIR after the last byte before RNF goes low
+ *   - the 1 ms wait after RNF is gone (not needed)
  *
  * Build on the Pi:  cc -O2 -o cplink-bridge cplink-bridge.c
  * (c) 2026 Cyborg Unicorn Pty Ltd - MIT License
@@ -38,9 +48,9 @@
 #define P_SI   18
 #define P_SOB  22
 #define P_WNR  24
-#define P_RNF  26
+#define P_RNF  13                       /* <--- CHANGED (was 26) */
 #define P_RRD1 19
-#define P_RRD2 13
+#define P_RRD2 26                       /* <--- CHANGED (was 13) */
 static const int D[8] = { 2, 3, 4, 7, 8, 9, 10, 11 };
 static volatile uint32_t *g;
 
@@ -88,12 +98,17 @@ static void setup(void)
 	mode(P_RNF, 1); set(P_RNF, 0);       /* the FIFO (an original card: no such pin, harmless) */
 }
 
-/* a byte from the CPC (DOR high): read, SOB pulsed, DOR given time to fall */
+/* a byte from the CPC (DOR high): read, then the full handshake - SOB up, DOR seen low, SOB down.
+ * (DOR stuck high for 100 ms - no card, or a fault: SOB is dropped all the same and it is said once) */
 static int fifo_in(void)
 {
-	int v = get8(), t = 50;
-	set(P_SOB, 1); ns(300); set(P_SOB, 0);
-	while (get(P_DOR) && t--) { ns(20); }
+	static int told = 0;                                        /* <--- NEW */
+	int v = get8();
+	long t = 1000000;                                           /* <--- CHANGED (was a fixed 300 ns SOB pulse) */
+	set(P_SOB, 1);                                              /* <--- CHANGED */
+	while (get(P_DOR) && t--) { ns(100); }                      /* <--- CHANGED: DOR low before SOB goes down */
+	set(P_SOB, 0);                                              /* <--- CHANGED */
+	if (t < 0 && !told) { told = 1; fprintf(stderr, "cplink-bridge: DOR stayed high after SOB (100 ms)\n"); }   /* <--- NEW */
 	return v;
 }
 /* a byte to the CPC (DIR high): WNR, the data, SI pulsed, back to idle */
@@ -105,28 +120,35 @@ static void fifo_out(int v)
 	bus(0);
 	set(P_WNR, 0);
 }
-/* n bytes to the Pi ROM (CPLink2): after the CPC read the last (RRD1 / RRD2 - 5 s at most) */
+/* n bytes to the Pi ROM (CPLink2): after the CPC read the last (DIR, RRD1 and RRD2 all high). It
+ * waits as long as that takes - the ROM is never written over while the CPC may be reading it - and
+ * says so every 5 s. Nothing else is served while it waits. */
 static int rom_write(const uint8_t *b, int n)
 {
-	int i, t;
+	int i, said = 0;                                            /* <--- CHANGED */
 	struct timespec a, c;
 	clock_gettime(CLOCK_MONOTONIC, &a);
 	for (;;)
 	{
-		if (get(P_RRD1) && (n <= 16384 || get(P_RRD2))) { break; }
+		if (get(P_DIR) && get(P_RRD1) && get(P_RRD2)) { break; }   /* <--- CHANGED: DIR too, RRD2 always */
 		clock_gettime(CLOCK_MONOTONIC, &c);
-		if (c.tv_sec - a.tv_sec > 5) { fprintf(stderr, "cplink-bridge: the CPC hasn't read the ROM (5 s) - written over\n"); break; }
+		if (c.tv_sec - a.tv_sec >= 5 * (said + 1))                 /* <--- CHANGED: said, not written over */
+		{
+			said++;
+			fprintf(stderr, "cplink-bridge: waiting for the CPC to read the ROM (%d s: DIR %d RRD1 %d RRD2 %d)\n", said * 5, get(P_DIR), get(P_RRD1), get(P_RRD2));
+		}
 		ns(100000);
 	}
-	set(P_RNF, 1); ns(1000000);
+	set(P_RNF, 1); ns(300);                                     /* <--- CHANGED (was 1 ms) */
 	set(P_WNR, 1); ns(300);
 	bus(1);
 	for (i = 0; i < n; i++)
 	{
-		for (t = 100000; !get(P_DIR) && t; t--) { ns(100); }
+		while (!get(P_DIR)) { ns(100); }                        /* <--- CHANGED: no time limit, no byte strobed unseen */
 		put8(b[i]); ns(300);
 		set(P_SI, 1); ns(500); set(P_SI, 0); ns(300);
 	}
+	while (!get(P_DIR)) { ns(100); }                            /* <--- NEW: the last byte taken while RNF is still high */
 	bus(0);
 	set(P_WNR, 0); ns(300);
 	set(P_RNF, 0);

@@ -478,3 +478,10 @@ end). Every buglist.md entry checked; its state there now says what was found. I
 - Nothing was run or rebuilt. No source file changed.
 - files: README.md, docs/{build-info.txt,cyborgos-gui,cyborgos-next-port,cyborgos-done,cyborgos-userguide,
   cyborgos-next-update-2026-10-22,cyborgos-todo}.md, docs/ANALYSIS.LOG
+
+## 2026-11-27T07:15Z - claude-fable-5-2 (the configured model for this session) - cplink-bridge.c against the CPLink2's library
+- Julian passed on a review (the card maker's) of pi/cplink-bridge.c: RNF / RRD2 pins swapped, the
+  FIFO read without the full SOB / DOR handshake, the ROM write's time limits. Each point checked
+  against the source: all as described. The pin numbers themselves are the card maker's (not checked
+  against a drawing here). Fixed in place, no library (20261127-1).
+- files: pi/cplink-bridge.c, docs/build-info.txt, docs/ANALYSIS.LOG
