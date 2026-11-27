@@ -12,7 +12,7 @@ The protocol runs over any byte stream:
 | Link | The CPC / Next side | The Pi side (cosd.js --link=) |
 |---|---|---|
 | CPC-CPLink (Julian has two: a Pi 3B, a Pi 4B) | &FD80 data, &FD81 status (bit 0 a byte waiting, bit 1 room to write), 16 byte FIFOs | `cplink:7001` - cplink-bridge on the GPIO |
-| CPLink2 (github.com/rabs664/Amstrad-CPC-CPLink2) | the same ports, 1K FIFOs; status bits 4-7 read 1010; **the Pi ROM**: ROM 32 / 33 (&DFxx) read at &C000, 32K the Pi writes - bulk data at LDIR speed | `cplink2:7001` - big answers through the Pi ROM |
+| CPLink2 (github.com/rabs664/Amstrad-CPC-CPLink2) | the same ports, 1K FIFOs; status bits 2 / 3 are ROR1 / ROR2 (new data in Pi ROM 1 / 2, cleared when the CPC deselects that ROM), bits 4-7 the version (1); **the Pi ROM**: ROM 32 / 33 (&DFxx) read at &C000, 32K the Pi writes - bulk data at LDIR speed | `cplink2:7001` - big answers through the Pi ROM |
 | USIfAC II, any serial line | &FBD0 / &FBD1 | `serial:/dev/ttyUSB0:115200` |
 | the Next's Pi Zero | the Next's UART to the accelerator | `serial:/dev/ttyAMA0:115200` (the Zero's side) |
 | tests, emulators | cosctl.js; 1984's USIfAC in TCP mode | `tcp:7000`, `tcp-connect:127.0.0.1:4001` |
@@ -109,7 +109,9 @@ On a `cplink2` link an answer whose data is more than two frames' worth (and 32K
 through the Pi ROM: cosd hands the data to cplink-bridge (its port + 1), which waits until the CPC
 has read the last ROM data (RRD1 / RRD2), writes the new data (RNF high: to the ROM, from offset 0),
 then the frame goes out with no data: `BULK n` then the answer's text (`BULK 3000 OK 3000`). The
-CPC selects ROM 32 (and 33 past 16K) through &DFxx and copies n bytes from &C000 - one LDIR,
+CPC selects ROM 32 and then ROM 33 through &DFxx - both every time, whatever n is: the card marks
+both as new after any write and the bridge waits for both to be read (RRD1, RRD2) before the next
+one - and copies n bytes from &C000 - one LDIR,
 instead of n FIFO reads.
 
 ## 7. The CPC side (next)

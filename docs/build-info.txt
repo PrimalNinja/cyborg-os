@@ -28,6 +28,17 @@ Packaging rule (what goes in the archive) - READ THIS BEFORE ZIPPING
 History (newest first)
 ======================
 
+20261127-2
+----------
+docs/cyborgos-pi.md ONLY, from the CPLink2's overview sheet. No source changed.
+- The status byte: bits 2 / 3 are ROR1 / ROR2 (new data in Pi ROM 1 / 2), bits 4-7 the card's
+  version, 1. The document said bits 4-7 read 1010.
+- The CPC selects ROM 32 and ROM 33 after every Pi ROM write, whatever the length: the card marks
+  both as new and the bridge waits for both to be read before the next write.
+- pi/cplink-bridge.c (20261127-1) checked against the sheet: pins, idle state, FIFO read, FIFO
+  write and ROM write all as the sheet has them. It does not fill a part ROM with &00 (the sheet's
+  "should"): the CPC side reads only the count it is told.
+
 20261127-1
 ----------
 pi/cplink-bridge.c ONLY. Nothing else changed, nothing rebuilt (it is built on the Pi).
